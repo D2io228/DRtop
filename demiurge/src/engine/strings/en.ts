@@ -97,7 +97,13 @@ export const en = {
   'cmd.crashtest.panel': 'Throwing inside an interface panel…',
   'cmd.clear.desc': 'clear the console and the error list',
 
-  'world.begun': 'A new world begins. Seed: {seed}',
+  'gen.done': '{name} is ready. Seed {seed}, {size}×{size} tiles',
+  'gen.time': 'Generation {work} ms of work, {total} ms on the clock',
+  'gen.stage': '  {stage} {ms} ms',
+
+  'stats.land': 'Land      {size}×{size} tiles · {land}% land, {mountains}% of it mountains',
+  'stats.water': 'Water     {rivers} rivers ({tiles} tiles) · {lakes} lakes · {islands} landmasses',
+  'stats.checks': 'Checks    {broken} rivers ending on land · {specks} islands or lakes under 3 tiles',
 
   'fault.system': 'The “{id}” system kept failing and was suspended. The game goes on.',
   'fault.layer': 'The “{id}” layer kept failing and was suspended. The game goes on.',

@@ -1,6 +1,6 @@
 import { SEASONS, TICKS_PER_SEASON, TICKS_PER_YEAR, type Season } from './config';
-import type { Game } from './Game';
 import type { System } from './Scheduler';
+import type { Sim } from './Sim';
 
 /** Year 1 starts in spring at tick 0. */
 export function yearOf(tick: number): number {
@@ -27,10 +27,10 @@ export class Calendar implements System {
 
   init(): void {}
 
-  tick(g: Game): void {
-    if (g.tick % TICKS_PER_SEASON !== 0) return;
-    const year = yearOf(g.tick);
-    g.events.emit('season.changed', 0, { season: seasonIndexOf(g.tick), year });
-    if (g.tick % TICKS_PER_YEAR === 0) g.events.emit('year.changed', 0, { year });
+  tick(s: Sim): void {
+    if (s.tick % TICKS_PER_SEASON !== 0) return;
+    const year = yearOf(s.tick);
+    s.events.emit('season.changed', 0, { season: seasonIndexOf(s.tick), year });
+    if (s.tick % TICKS_PER_YEAR === 0) s.events.emit('year.changed', 0, { year });
   }
 }

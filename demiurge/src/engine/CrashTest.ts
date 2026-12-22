@@ -35,7 +35,7 @@ export class CrashTest {
   };
 
   armSystem(g: Game): void {
-    g.scheduler.resume(SYSTEM_ID);
+    g.sim?.scheduler.resume(SYSTEM_ID);
     this.systemArmed = true;
   }
 

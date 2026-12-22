@@ -5,7 +5,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 ## Phase 1 — Foundation and living nature (in progress)
 
 - [x] **1.1 Engine core & app shell** — loop at 60 FPS, speeds and pause, hotkeys on a Russian layout, error isolation
-- [ ] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
+- [x] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
 - [ ] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
 - [ ] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
 - [ ] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
@@ -41,10 +41,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.1 | "Reduce motion" follows the operating system until the player changes it. | Accessibility by default. |
 | 1.1 | `crashtest` also takes `layer` and `panel`; suspended units restart with a new world. | Each boundary of rule 14 can be proven, not only systems. |
 | 1.1 | When behind, the loop keeps at most 100 ms of debt. | Absorbs short spikes without a visible catch-up burst. |
+| 1.2 | The simulation lives in `Sim`, a class without DOM. The game, `ff`, `ecotest` and the tests all run it. | One code path: what is tested is what is played. |
+| 1.2 | Erosion uses a fixed number of droplets (0.25 per tile) instead of a time limit. | A limit by clock would give slow devices another world for the same seed. L needs about 100 ms, far below the 500 ms budget. |
+| 1.2 | Continents are separated by a strait along the line between their centers. | Blobs alone merged into one landmass in half of the seeds. |
+| 1.2 | Coasts colder than −10 °C are snow, not beach. | A yellow beach around an ice sheet looked wrong. |
+| 1.2 | On live edits an existing river survives down to 85% of the flow threshold. | Rivers far from an edit would otherwise flicker on and off. |
+| 1.2 | Flat Grassland has its own constant climate and no rivers until a spring is placed. | "Flat temperate land" must not cross every climate band. |
 
 ## Known limitations
 
-- There is no world yet: time, seasons and seeds run, terrain arrives with 1.2 and 1.3.
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
 - Performance was measured on a CPU-only machine: 60 FPS at rest, but about 45 FPS at 1280×720 with
   four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.

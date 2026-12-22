@@ -1,5 +1,5 @@
 import { Fault, type FaultReporter } from './Fault';
-import type { Game } from './Game';
+import type { Sim } from './Sim';
 
 /** Tile rectangle, max edges exclusive. */
 export interface Rect {
@@ -14,8 +14,8 @@ export interface System {
   readonly id: string;
   /** Runs every N ticks. */
   readonly every: number;
-  init(g: Game): void;
-  tick(g: Game): void;
+  init(s: Sim): void;
+  tick(s: Sim): void;
   /** Terrain inside the rectangle was changed by a power. */
   onRegionEdited?(r: Rect): void;
 }
@@ -51,11 +51,11 @@ export class Scheduler {
   }
 
   /** Clears old faults, so a new world starts with every system running. */
-  init(g: Game): void {
+  init(s: Sim): void {
     for (const entry of this.entries) {
       entry.fault.reset();
       try {
-        entry.system.init(g);
+        entry.system.init(s);
       } catch (error) {
         entry.fault.suspend();
         this.report(entry.fault, error);
@@ -63,14 +63,14 @@ export class Scheduler {
     }
   }
 
-  tick(g: Game): void {
+  tick(s: Sim): void {
     const entries = this.entries;
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i];
-      if (entry.fault.suspended || (g.tick + entry.offset) % entry.system.every !== 0) continue;
+      if (entry.fault.suspended || (s.tick + entry.offset) % entry.system.every !== 0) continue;
       const start = this.now();
       try {
-        entry.system.tick(g);
+        entry.system.tick(s);
         entry.fault.succeed(this.now() - start);
       } catch (error) {
         entry.fault.fail();

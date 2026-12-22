@@ -5,6 +5,7 @@ import type { Game } from './Game';
 import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
+import { defaultParams } from './WorldFlow';
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
@@ -27,7 +28,7 @@ export class Commands {
   beginWorld(seedText: string): boolean {
     const seed = parseSeed(seedText);
     if (!seed) return false;
-    this.g.enqueue({ type: 'beginWorld', seed });
+    this.g.enqueue({ type: 'beginWorld', params: defaultParams(seed), name: '' });
     return true;
   }
 

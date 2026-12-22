@@ -3,7 +3,7 @@ import { seasonOf, seasonProgress, yearOf } from '../src/engine/Calendar';
 import { HOTKEYS, TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from '../src/engine/config';
 import { EventBus } from '../src/engine/EventBus';
 import type { Fault } from '../src/engine/Fault';
-import type { Game } from '../src/engine/Game';
+import type { Sim } from '../src/engine/Sim';
 import { Gesture } from '../src/engine/Gesture';
 import { PerfMonitor } from '../src/engine/PerfMonitor';
 import { Scheduler, type System } from '../src/engine/Scheduler';
@@ -25,7 +25,7 @@ describe('Scheduler', () => {
   const setup = () => {
     const reports: Array<[string, boolean]> = [];
     const scheduler = new Scheduler((fault: Fault) => reports.push([fault.id, fault.suspended]), () => 0);
-    const g = { tick: 0 } as Game;
+    const g = { tick: 0 } as Sim;
     const run = (n: number): void => {
       for (let i = 0; i < n; i++) {
         g.tick++;

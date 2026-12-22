@@ -1,28 +1,30 @@
 import { Backdrop } from '../render/Backdrop';
 import { Renderer } from '../render/Renderer';
-import { Calendar, seasonOf, seasonProgress, yearOf } from './Calendar';
+import type { WorldKit } from '../world/WorldGen';
+import type { WorldParams } from '../world/World';
+import { seasonOf, seasonProgress, yearOf } from './Calendar';
 import { Commands } from './Commands';
 import { SNAPSHOT_INTERVAL_MS, SPEEDS } from './config';
 import { ConsoleLog } from './console/ConsoleLog';
 import { CrashTest } from './CrashTest';
 import { Diagnostics } from './Diagnostics';
-import { EventBus } from './EventBus';
 import type { Fault } from './Fault';
 import { Fullscreen } from './Fullscreen';
 import { Input } from './Input';
 import { Loop, type FrameStats, type LoopHost } from './Loop';
 import { PerfMonitor } from './PerfMonitor';
 import { RngStreams } from './Rng';
-import { Scheduler } from './Scheduler';
 import { freshSeed, type Seed } from './Seed';
 import { loadSettings, saveSettings, type Settings } from './Settings';
+import { Sim } from './Sim';
 import type { PerfSlice, TimeSlice, UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
 import { Toasts } from './Toasts';
+import { defaultParams, WorldFlow } from './WorldFlow';
 
 /** Changes to the simulation. They are applied between ticks, never in the middle of one. */
-export type SimCommand = { type: 'beginWorld'; seed: Seed };
+export type SimCommand = { type: 'beginWorld'; params: WorldParams; name: string };
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
@@ -31,24 +33,25 @@ const PROGRESS_STEPS = 60;
 export class Game implements LoopHost {
   private static alive = 0;
 
-  tick = 0;
   seed: Seed = freshSeed();
+  /** The living world; null until the first one is ready. */
+  sim: Sim | null = null;
   settings: Settings = loadSettings();
 
-  readonly rng = new RngStreams(this.seed.value);
+  /** Visual randomness only; the simulation has its own stream. */
+  readonly fx = new RngStreams(this.seed.value).fx;
   readonly loop = new Loop(this);
   readonly perf = new PerfMonitor();
   readonly crashTest = new CrashTest();
   readonly cmd = new Commands(this);
   readonly store: Store<UiSnapshot>;
   readonly diagnostics: Diagnostics;
-  readonly events: EventBus;
-  readonly scheduler: Scheduler;
   readonly renderer: Renderer;
   readonly input: Input;
   readonly toasts: Toasts;
   readonly console: ConsoleLog;
   readonly fullscreen: Fullscreen;
+  readonly flow: WorldFlow;
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
@@ -60,7 +63,7 @@ export class Game implements LoopHost {
     this.toasts = new Toasts((toasts) => this.store.publish({ toasts }));
     this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
     this.diagnostics = new Diagnostics(
-      () => this.tick,
+      () => this.tick(),
       (errors, latest) => {
         this.store.publish({ errors });
         if (!latest) return;
@@ -68,11 +71,6 @@ export class Game implements LoopHost {
         this.console.print(t('console.threw', { source, message }), 'error');
       },
     );
-    this.events = new EventBus(
-      () => this.tick,
-      (error, type) => this.diagnostics.report(`event ${type}`, error),
-    );
-    this.scheduler = new Scheduler(this.onFault);
     this.renderer = new Renderer(canvas, this.onFault);
     this.input = new Input(canvas, (action) => this.cmd.hotkey(action));
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
@@ -80,13 +78,9 @@ export class Game implements LoopHost {
       if (refused) this.toastFullscreenRefused();
     });
 
-    this.scheduler.add(new Calendar());
-    this.scheduler.add(this.crashTest.system);
-    this.renderer.add(new Backdrop(this.rng.fx, this.input.gesture));
+    this.flow = new WorldFlow(this.console, (kit) => this.enter(kit));
+    this.renderer.add(new Backdrop(this.fx, this.input.gesture));
     this.renderer.add(this.crashTest.layer);
-    this.events.on('fault.suspended', (event) => {
-      this.toastSuspended(String(event.data?.id), event.data?.kind === 'layer');
-    });
     this.console.print(t('console.welcome'), 'info');
   }
 
@@ -98,7 +92,9 @@ export class Game implements LoopHost {
     this.fullscreen.listen(signal);
     this.renderer.observe(signal);
     document.addEventListener('visibilitychange', () => this.loop.resync(), { signal });
-    this.beginWorld(this.seed);
+    this.renderer.reduceMotion = this.settings.reduceMotion;
+    this.renderer.begin();
+    this.flow.begin(defaultParams(this.seed));
     this.loop.start();
   }
 
@@ -110,12 +106,16 @@ export class Game implements LoopHost {
     Game.alive--;
   }
 
+  tick(): number {
+    return this.sim?.tick ?? 0;
+  }
+
   aliveCount(): number {
     return Game.alive;
   }
 
   units(): Fault[] {
-    return [...this.scheduler.faults(), ...this.renderer.faults()];
+    return [...(this.sim?.scheduler.faults() ?? []), ...this.renderer.faults()];
   }
 
   enqueue(command: SimCommand): void {
@@ -139,13 +139,12 @@ export class Game implements LoopHost {
 
   beginFrame(dtMs: number): void {
     if (this.queue.length > 0) this.runQueue();
+    this.flow.update();
     this.toasts.update(dtMs);
   }
 
   tickOnce(): void {
-    this.tick++;
-    this.scheduler.tick(this);
-    this.events.flush();
+    this.sim?.step();
   }
 
   render(alpha: number, dtMs: number): void {
@@ -155,7 +154,7 @@ export class Game implements LoopHost {
   endFrame(frame: FrameStats): void {
     this.input.gesture.consume();
     // Faults of render layers are emitted outside of ticks, possibly while paused.
-    this.events.flush();
+    this.sim?.events.flush();
     this.perf.record(frame);
     this.sinceSnapshotMs += frame.intervalMs;
     if (!this.snapshotDue && this.sinceSnapshotMs < SNAPSHOT_INTERVAL_MS) return;
@@ -174,28 +173,33 @@ export class Game implements LoopHost {
   private runQueue(): void {
     const commands = this.queue;
     this.queue = [];
-    for (const command of commands) this.beginWorld(command.seed);
+    for (const command of commands) this.flow.begin(command.params, command.name);
   }
 
-  private beginWorld(seed: Seed): void {
-    this.seed = seed;
-    this.tick = 0;
-    this.rng.reseed(seed.value);
+  /** The world is built: life begins. */
+  private enter(kit: WorldKit): void {
+    const sim = new Sim(kit, {
+      onFault: this.onFault,
+      onEventError: (error, type) => this.diagnostics.report(`event ${type}`, error),
+    });
+    sim.scheduler.add(this.crashTest.system);
+    sim.events.on('fault.suspended', (event) => {
+      this.toastSuspended(String(event.data?.id), event.data?.kind === 'layer');
+    });
+    this.sim = sim;
+    this.seed = kit.world.params.seed;
     this.loop.resetTime();
-    this.events.reset();
-    this.renderer.reduceMotion = this.settings.reduceMotion;
-    this.scheduler.init(this);
+    sim.begin();
     this.renderer.begin();
-    this.events.emit('world.begun', 1, { seed: seed.label });
-    this.console.print(t('world.begun', { seed: seed.label }), 'info');
-    this.store.publish({ world: { seed: seed.label } });
+    sim.events.emit('world.begun', 1, { seed: this.seed.label });
+    this.store.publish({ world: { seed: this.seed.label } });
     this.publishSoon();
   }
 
   private readonly onFault = (fault: Fault, error: unknown): void => {
     this.diagnostics.report(`${fault.kind} ${fault.id}`, error);
     if (!fault.suspended) return;
-    this.events.emit('fault.suspended', 1, { id: fault.id, kind: fault.kind });
+    this.sim?.events.emit('fault.suspended', 1, { id: fault.id, kind: fault.kind });
     this.console.print(t(`fault.${fault.kind}`, { id: fault.id }), 'error');
   };
 
@@ -232,7 +236,8 @@ export class Game implements LoopHost {
   }
 
   private timeSlice(): TimeSlice {
-    const { loop, tick } = this;
+    const { loop } = this;
+    const tick = this.tick();
     return {
       year: yearOf(tick),
       season: seasonOf(tick),

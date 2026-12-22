@@ -33,6 +33,25 @@ export const BASE_COLORS = {
   info: '#58a6ff',
   blossom: '#e58fb0',
   voidMist: '#2a2d5c',
+  // Ore, plants and creatures.
+  ironOre: '#b5613c',
+  copperOre: '#3fae97',
+  gems: '#b56fe0',
+  oakLeaf: '#4f9a3f',
+  birchLeaf: '#86b84a',
+  birchBark: '#d9d3c4',
+  pineLeaf: '#2f6e4f',
+  palmLeaf: '#5fa53d',
+  jungleLeaf: '#2f8a44',
+  swampLeaf: '#5d7a45',
+  cactus: '#4f9b57',
+  berry: '#c8414f',
+  furDeer: '#b07a4a',
+  furWolf: '#6f7686',
+  furPale: '#d8dbe2',
+  skinDark: '#4b4048',
+  scale: '#c98a5a',
+  bird: '#4a5268',
 } as const;
 export type RampId = keyof typeof BASE_COLORS;
 

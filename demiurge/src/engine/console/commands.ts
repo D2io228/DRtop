@@ -2,6 +2,7 @@ import { seasonOf, yearOf } from '../Calendar';
 import type { Game } from '../Game';
 import { Loop } from '../Loop';
 import { t, type StrKey } from '../strings';
+import { describeWorld } from '../WorldFlow';
 
 export interface ConsoleCommand {
   name: string;
@@ -61,11 +62,12 @@ function stats(g: Game): boolean {
   log.print(
     t('cmd.stats.world', {
       seed: g.seed.label,
-      year: yearOf(g.tick),
-      season: t(`season.${seasonOf(g.tick)}`),
-      tick: g.tick,
+      year: yearOf(g.tick()),
+      season: t(`season.${seasonOf(g.tick())}`),
+      tick: g.tick(),
     }),
   );
+  if (g.sim) for (const line of describeWorld(g.sim.kit)) log.print(line);
   log.print(
     t('cmd.stats.loop', {
       fps: perf.fps().toFixed(0),
@@ -86,7 +88,7 @@ function stats(g: Game): boolean {
     t('cmd.stats.engines', {
       engines: g.aliveCount(),
       loops: Loop.alive,
-      events: g.events.history.length,
+      events: g.sim?.events.history.length ?? 0,
     }),
   );
   for (const unit of g.units()) {

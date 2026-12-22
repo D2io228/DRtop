@@ -35,3 +35,6 @@ export const EVENT_FLUSH_LIMIT = 4096;
 
 /** Distinct errors kept for the Dev Console. */
 export const ERROR_HISTORY = 50;
+
+/** Ring of pending visual and sound wishes; a power of two. */
+export const EFFECT_QUEUE = 1024;
