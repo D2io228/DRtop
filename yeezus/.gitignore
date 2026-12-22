@@ -1,2 +1,5 @@
 build/
 tools/node_modules/
+render/__pycache__/
+assets/r/*.png
+assets/p/*.final

@@ -1,391 +1,211 @@
-/* ===================================================================
-   YEEZUS — book assembly + pagination engine
-   =================================================================== */
-const TRACKS = [
-  { n: 1, id: 't1', title: 'On Sight', ru: 'Агрессия как способ немедленно завладеть миром', dur: '2:36', ch: 0,
-    theme: 'dark', bg: '#0A0A0A', acc: '#E0201B',
-    vibe: 'Сигнал, который не должен был включиться. Кислота, металл, сухие удары — и хор за стеной, на несколько секунд открывающий дверь в другой мир.',
-    tags: 'Кислотный синт · сухие удары · искажённый низ · госпел', who: 'Интерполяция «Sermon (He’ll Give Us What We Really Need)»', dev: 'Обрыв' },
-  { n: 2, id: 't2', title: 'Black Skinhead', ru: 'Тело под наблюдением', dur: '3:08', ch: 0,
-    theme: 'dark', bg: '#070707', acc: '#E3231C',
-    vibe: 'Барабаны как погоня. Дыхание как сирена. Прожекторы ищут тело, которое уже назначили чудовищем.',
-    tags: 'Марш · дыхание · скандирование · погоня', who: 'Образ: Кинг-Конг на вершине', dev: 'Присвоение символа' },
-  { n: 3, id: 't3', title: 'I Am a God', ru: 'Самообожествление и страх', dur: '3:51', ch: 1,
-    theme: 'bone', bg: '#F1F1EE', acc: '#C81A14', fg: '#111214', mute: '#7D8085',
-    vibe: 'Холодный зал. Нимб, который приходится всё время поддерживать. Крик, которого никто не ждал, — и круассаны, которых ждут слишком долго.',
-    tags: 'Холод · разреженность · крик · дыхание', who: 'В треклисте: feat. God', dev: 'Батос' },
-  { n: 4, id: 't4', title: 'New Slaves', ru: 'Освобождение, которое застревает в языке господства', dur: '4:16', ch: 1,
-    theme: 'bone', bg: '#DCD8D1', acc: '#C41C16', fg: '#121110', mute: '#6E6A63',
-    vibe: 'Штрихкод на стене здания. Решётка из цен. И горизонт, который открывается только в самом конце.',
-    tags: 'Проекция · обвинение · кода', who: 'Frank Ocean · семпл Omega «Gyöngyhajú lány»', dev: 'Переименование' },
-  { n: 5, id: 't5', title: 'Hold My Liquor', ru: 'Когда возвращение оказывается повторением', dur: '5:26', ch: 2,
-    theme: 'dark', bg: '#0E0A07', acc: '#E0962F', fg: '#EADFCC', mute: '#8F7F68',
-    vibe: 'Четыре утра. Фары на мокром асфальте. Гитара, которая договаривает то, что ты так и не смог сказать.',
-    tags: 'Туман · похмелье · гитарное соло', who: 'Justin Vernon · Chief Keef · соло Mike Dean', dev: 'Звуковая петля' },
-  { n: 6, id: 't6', title: 'I’m in It', ru: 'Желание, утратившее обещание свободы', dur: '3:54', ch: 2,
-    theme: 'dark', bg: '#140404', acc: '#FF3B2E', fg: '#F0DCD6', mute: '#9A6A62',
-    vibe: 'Красная комната без окон. Дыхание, вшитое в ритм. Чем глубже — тем меньше выхода.',
-    tags: 'Дыхание · дэнсхолл · дымка', who: 'Assassin · Justin Vernon', dev: 'Присвоение символов' },
-  { n: 7, id: 't7', title: 'Blood on the Leaves', ru: 'Частная катастрофа перед лицом исторической боли', dur: '6:00', ch: 2,
-    theme: 'dark', bg: '#070505', acc: '#B3141A', fg: '#E8E1D6', mute: '#8C7F78',
-    vibe: 'Фортепиано. Голос, несущий память о терроре. Медь, которая обрушивается как небо, — и человек, не способный вместить масштаб чужой боли.',
-    tags: 'Фортепиано · медь · Auto-Tune', who: 'Nina Simone «Strange Fruit» · TNGHT «R U Ready»', dev: 'Несоразмерность' },
-  { n: 8, id: 't8', title: 'Guilt Trip', ru: 'Остроумие как защита от признания', dur: '4:03', ch: 3,
-    theme: 'dark', bg: '#060A14', acc: '#8FB0EA', fg: '#DCE3F0', mute: '#6F7C96',
-    vibe: 'Синий туман после бури. Звёзды, которые никак не складываются в созвездие. Голос, который остался, когда все ушли.',
-    tags: 'Мерцание · струнные · дымка', who: 'Kid Cudi', dev: 'Каламбур как уклонение' },
-  { n: 9, id: 't9', title: 'Send It Up', ru: 'Последняя попытка заглушить память', dur: '2:58', ch: 3,
-    theme: 'dark', bg: '#090909', acc: '#FF2A1F', fg: '#ECE6DC', mute: '#8A847A',
-    vibe: 'Сирена над танцполом. Бархатный канат. Память, которую не перекричать никакой громкостью.',
-    tags: 'Сирена · клуб · холодный ритм', who: 'King Louie · семпл Beenie Man «Memories»', dev: 'Самоумаление' },
-  { n: 10, id: 't10', title: 'Bound 2', ru: 'Возможность связи и предел превращения', dur: '3:49', ch: 4,
-    theme: 'bone', bg: '#F3E8D8', acc: '#D2552C', fg: '#2A1A12', mute: '#94705A',
-    vibe: 'Окно настежь. Тёплый соул, закатный свет, нарезанный грубыми ножницами. И впервые — слёзы.',
-    tags: 'Соул · нарезка · тепло', who: 'Ponderosa Twins Plus One · Brenda Lee · Charlie Wilson', dev: 'Двусмысленность' },
-];
-const CHAPTERS = [
-  { n: 'I', en: 'Fighting', ru: 'Борьба', tracks: [1, 2], note: 'Голос входит без стука и требует, чтобы на него смотрели.' },
-  { n: 'II', en: 'Rising', ru: 'Восхождение', tracks: [3, 4], note: 'Подъём на вершину — и вопрос о том, кто ею владеет.' },
-  { n: 'III', en: 'Falling', ru: 'Падение', tracks: [5, 6, 7], note: 'Частная жизнь, желание и катастрофа, которую не удаётся объяснить.' },
-  { n: 'IV', en: 'Searching', ru: 'Поиск', tracks: [8, 9], note: 'Вина, клуб, память — и попытки не чувствовать.' },
-  { n: 'V', en: 'Finding', ru: 'Обретение', tracks: [10], note: 'Маска снята. Окно открыто.' },
-];
-const SOURCES = {
-  'apple': ['Apple Music — Kanye West, «Yeezus» (2013)', 'music.apple.com/us/album/yeezus/1440873068'],
-  'wiki': ['Wikipedia — «Yeezus»: запись, упаковка, минимализм, презентация «New Slaves»', 'en.wikipedia.org/wiki/Yeezus'],
-  'wmag': ['W Magazine — Kanye West on Kim Kardashian and His New Album «Yeezus»', 'wmagazine.com/story/kanye-west-on-kim-kardashian-and-his-new-album-yeezus'],
-  'credits-pf': ['Pitchfork — Check Out the Full Credits for Kanye West’s «Yeezus»', 'pitchfork.com/news/51178-check-out-the-full-credits-for-kanye-wests-yeezus'],
-  'rubin': ['Pitchfork — Rick Rubin Discusses the Intense Completion of Kanye West’s «Yeezus»', 'pitchfork.com/news/51175-rick-rubin-discusses-the-intense-completion-of-kanye-wests-yeezus'],
-  'lou': ['Talkhouse — Lou Reed Talks Kanye West’s «Yeezus»', 'talkhouse.com/lou-reed-of-the-velvet-underground-talks-kanye-wests-yeezus'],
-  'stereogum': ['Stereogum — «Yeezus» Cover Revealed', 'stereogum.com/1370362/yeezus-cover-revealed/news'],
-  'credits': ['Официальные кредиты «Yeezus» (PDF)', 'images.modlife.com.s3.amazonaws.com/custom/kanye/YEEZUS-CREDITS.pdf'],
-  'ohhla-bs': ['OHHLA — текст «Black Skinhead»', 'ohhla.com/anonymous/kan_west/yeezus/blk_skin.wst.txt'],
-  'ohhla-god': ['OHHLA — текст «I Am a God»', 'ohhla.com/anonymous/kan_west/yeezus/iam_agod.wst.txt'],
-  'shazam': ['Shazam — «New Slaves»', 'shazam.com/song/1440873235/new-slaves'],
-  'ohhla-hml': ['OHHLA — текст «Hold My Liquor»', 'ohhla.com/anonymous/kan_west/yeezus/hold_my.wst.txt'],
-  'sessions': ['Pitchfork — The «Yeezus» Sessions', 'pitchfork.com/features/article/9157-the-yeezus-sessions'],
-  'ohhla-im': ['OHHLA — текст «I’m in It»', 'ohhla.com/anonymous/kan_west/yeezus/im_in_it.wst.txt'],
-  'loc': ['Library of Congress Blog — The Power of a Poem', 'blogs.loc.gov/loc/2015/04/the-power-of-a-poem'],
-  'ohhla-blood': ['OHHLA — текст «Blood on the Leaves»', 'ohhla.com/anonymous/kan_west/yeezus/blood_on.wst.txt'],
-  'lw-gt': ['LyricsWeb — «Guilt Trip»', 'lyricsweb.com/song/kanye-west/kanye-west-guilt-trip'],
-  'cudi': ['Pitchfork — Kid Cudi Is Annoyed With His «Yeezus» Feature', 'pitchfork.com/news/54155-kid-cudi-is-annoyed-with-his-yeezus-feature'],
-  'lw-siu': ['LyricsWeb — «Send It Up»', 'lyricsweb.com/song/kanye-west/kanye-west-send-it-up'],
-  'ohhla-b2': ['OHHLA — текст «Bound 2»', 'ohhla.com/anonymous/kan_west/yeezus/bound_2.wst.txt'],
-  'tour': ['Wikipedia — The Yeezus Tour: сцена, маски, пять глав шоу', 'en.wikipedia.org/wiki/The_Yeezus_Tour'],
-  'bs-wiki': ['Wikipedia — «Black Skinhead»: барабаны, клип Ника Найта, SNL', 'en.wikipedia.org/wiki/Black_Skinhead'],
-  'god-wiki': ['Wikipedia — «I Am a God»: feat. God, крик', 'en.wikipedia.org/wiki/I_Am_a_God'],
-  'ns-wiki': ['Wikipedia — «New Slaves»: проекции, SNL, Omega', 'en.wikipedia.org/wiki/New_Slaves'],
-  'hml-wiki': ['Wikipedia — «Hold My Liquor»', 'en.wikipedia.org/wiki/Hold_My_Liquor'],
-  'blood-wiki': ['Wikipedia — «Blood on the Leaves»: VMA 2013, медь', 'en.wikipedia.org/wiki/Blood_on_the_Leaves'],
-  'gt-wiki': ['Wikipedia — «Guilt Trip»: семплы', 'en.wikipedia.org/wiki/Guilt_Trip_(song)'],
-  'siu-wiki': ['Wikipedia — «Send It Up»: King Louie, Beenie Man', 'en.wikipedia.org/wiki/Send_It_Up'],
-  'b2-wiki': ['Wikipedia — «Bound 2»: семплы, клип', 'en.wikipedia.org/wiki/Bound_2'],
+/* YEEZUS: book assembly. Page 170 x 240 mm. */
+const $ = (s, e = document) => e.querySelector(s), book = document.getElementById('book');
+const pad = n => String(n).padStart(2, '0');
+const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+const G = window.GEO || {};                                    // label positions projected from the 3D scenes
+const IMG = n => `../assets/p/${n}.jpg`;
+
+/* palettes sampled from each scene's light */
+const PAL = {
+  prologue: ['#0d0a09', '#efe3d6', '#ff4a32'], context: ['#e4ddd0', '#1a1613', '#a3160c'], sound: ['#1a0504', '#f7e0d2', '#ffa84a'],
+  t1: ['#0f0907', '#f3e4d2', '#ffa63d'], t2: ['#ecebe7', '#0c0c0d', '#c9140b'], t3: ['#cfd6db', '#12171b', '#8a4a10'], t4: ['#cbc4b8', '#18130f', '#7d4c05'], t5: ['#21110a', '#f5dfc3', '#ffab45'],
+  t6: ['#8e0a04', '#ffeae0', '#ffd0be'], t7: ['#d9d4ce', '#181311', '#9c0d12'], t8: ['#0b1626', '#dbe7f7', '#93b9f5'], t9: ['#1c0403', '#fbdfd4', '#ff5a40'], t10: ['#f2d6ba', '#2b160a', '#a94711'],
+  whole: ['#e4ddd0', '#1a1613', '#a3160c'], limit: ['#0d0a09', '#efe3d6', '#ff4a32'], sources: ['#e4ddd0', '#1a1613', '#a3160c'],
 };
-const SECTIONS = {
-  prologue: { label: 'Пролог', title: 'Неисправность', theme: 'dark', mini: 'prologue', hdrR: 'Пролог · 0:00' },
-  context: { label: 'I · Контекст', title: 'После вершины', theme: 'bone', mini: 'context', hdrR: 'Контекст' },
-  sound: { label: 'II · Звук', title: 'Тщательно устроенная грубость', theme: 'bone', mini: 'sound', hdrR: 'Музыкальная эстетика', vars: { bg: '#E4E2DE' } },
-  whole: { label: 'Целое', title: 'Человек внутри машины', theme: 'bone', mini: 'whole', hdrR: 'Литературная целостность' },
-  limit: { label: 'Предел', title: 'Выразительность и правота', theme: 'dark', mini: 'limit', hdrR: 'Самое серьёзное ограничение', head: true, sub: 'Соблазн принять выразительность за правоту' },
-};
+const pal = k => { const [p, i, a] = PAL[k]; const dark = parseInt(p.slice(1, 3), 16) < 150; return `--paper:${p};--ink:${i};--acc:${a};--acc2:${k === 't8' ? '#ff6b57' : a};--tape:#c4120a;--tint:${dark ? 'rgba(255,240,225,.085)' : 'rgba(30,18,8,.075)'};`; };
 
-const BOOK_TITLE = 'Yeezus — власть, желание и человек внутри машины';
-const $ = (s, el = document) => el.querySelector(s);
-const book = document.getElementById('book');
-const pagesMeta = []; // {el, anchor}
+const TR = [
+  { id: 't1', n: 1, title: 'On Sight', ru: 'Агрессия как способ немедленно завладеть миром', dur: '2:36', who: 'Хор: заново исполненная «Sermon (He’ll Give Us What We Really Need)»', dev: 'Обрыв', vibe: 'Стена звука. И щель, за которой на несколько секунд горит совсем другой свет.' },
+  { id: 't2', n: 2, title: 'Black Skinhead', ru: 'Тело под наблюдением', dur: '3:08', who: 'Барабаны из неиспользованного материала Daft Punk', dev: 'Присвоение чужого символа', vibe: 'Прожекторы ищут на вершине того, кого внизу уже назвали чудовищем.' },
+  { id: 't3', n: 3, title: 'I Am a God', ru: 'Самообожествление и страх', dur: '3:51', who: 'В официальном треклисте: feat. God', dev: 'Батос', vibe: 'Божественный свет. Мраморный алтарь. Завтрак.' },
+  { id: 't4', n: 4, title: 'New Slaves', ru: 'Освобождение, которое застревает в языке господства', dur: '4:16', who: 'Frank Ocean. Семпл: Omega, «Gyöngyhajú lány»', dev: 'Переименование', vibe: 'Железо можно покрыть золотом. Цепь от этого не перестаёт быть цепью.' },
+  { id: 't5', n: 5, title: 'Hold My Liquor', ru: 'Когда возвращение оказывается повторением', dur: '5:26', who: 'Justin Vernon, Chief Keef. Соло: Mike Dean', dev: 'Звуковая петля', vibe: 'Каждый круг на столе — ещё один раз, когда он обещал, что это в последний.' },
+  { id: 't6', n: 6, title: 'I’m in It', ru: 'Желание, утратившее обещание свободы', dur: '3:54', who: 'Assassin, Justin Vernon', dev: 'Нагнетание без разрядки', vibe: 'За каждой дверью ещё одна такая же. Окон здесь нет.' },
+  { id: 't7', n: 7, title: 'Blood on the Leaves', ru: 'Частная катастрофа перед лицом исторической боли', dur: '6:00', who: 'Семплы: Нина Симон, «Strange Fruit»; TNGHT, «R U Ready»', dev: 'Несоразмерность', vibe: 'Дерево помнит больше, чем тот, кто под ним плачет.' },
+  { id: 't8', n: 8, title: 'Guilt Trip', ru: 'Остроумие как защита от признания', dur: '4:03', who: 'Голос: Kid Cudi. Семплы: Lords of the Underground, Pusha T', dev: 'Каламбур вместо признания', vibe: 'Два красных огня уходят в туман. Догонять их уже незачем. Он всё равно едет.' },
+  { id: 't9', n: 9, title: 'Send It Up', ru: 'Последняя попытка заглушить память', dur: '2:58', who: 'King Louie. Семпл: Beenie Man, «Memories»', dev: 'Самоумаление', vibe: 'Канат натянут. Дверь закрыта. Теперь решает он — и внутри всё равно пусто.' },
+  { id: 't10', n: 10, title: 'Bound 2', ru: 'Возможность связи и предел превращения', dur: '3:49', who: 'Ponderosa Twins Plus One, Brenda Lee, Charlie Wilson', dev: 'Двусмысленность', vibe: 'От цепи осталось два звена. Их уже не хочется разомкнуть.' },
+];
+const CH = [
+  { n: 'I', en: 'FIGHTING', ru: 'Борьба', t: [1, 2], note: 'Голос входит без стука и требует, чтобы на него смотрели.', c: '#c4130a', ink: '#f6e7d6', s: 6 },
+  { n: 'II', en: 'RISING', ru: 'Восхождение', t: [3, 4], note: 'Подъём на вершину и вопрос о том, кому она принадлежит.', c: '#0c0c0d', ink: '#f4f2ee', s: 7.6 },
+  { n: 'III', en: 'FALLING', ru: 'Падение', t: [5, 6, 7], note: 'Частная жизнь, желание и катастрофа, которую не удаётся объяснить.', c: '#e8220f', ink: '#fbe6da', s: 7 },
+  { n: 'IV', en: 'SEARCHING', ru: 'Поиск', t: [8, 9], note: 'Вина, клуб, память. И попытки ничего не чувствовать.', c: '#a9c8ff', ink: '#e6efff', s: 4.6 },
+  { n: 'V', en: 'FINDING', ru: 'Обретение', t: [10], note: 'Маска снята. Окно открыто.', c: '#fff0df', ink: '#fff3e6', s: 6.8 },
+];
 
-function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
-function styleVars(o) { if (!o) return ''; return Object.entries(o).filter(([k, v]) => v).map(([k, v]) => `--${k}:${v}`).join(';'); }
-function trackVars(t) { return styleVars({ bg: t.bg, acc: t.acc, fg: t.fg, mute: t.mute }); }
-
-function addPage(cls, inner, opts = {}) {
-  const p = el(`<section class="page ${cls}" style="${opts.style || ''}">${inner}</section>`);
-  if (opts.anchor) p.dataset.anchor = opts.anchor;
-  if (opts.notape) p.dataset.notape = '1';
-  book.appendChild(p);
-  return p;
+/* ---------------------------------------------------------------- page helpers */
+function add(inner, o = {}) { const p = el(`<section class="page ${o.cls || ''}" style="${o.style || ''}">${inner}</section>`); if (o.id) { p.dataset.anchor = o.id; p.id = 'pg-' + o.id; } if (o.name) p.dataset.name = o.name; p.dataset.lv = o.lv || 1; book.appendChild(p); return p; }
+const img = n => `<img class="full" src="${IMG(n)}">`;
+const at = (style, html, cls = '') => `<div class="over ${cls}" style="${style}">${html}</div>`;
+/* full-bleed photograph with lettering that can pass behind the subject */
+function photo(n, lettering = '', o = {}) {
+  const clip = (window.CLIPS || {})[n];
+  return img(n) + `<svg class="full" viewBox="0 0 170 240" style="${o.blend ? 'mix-blend-mode:' + o.blend : ''}">${o.under || ''}${lettering}</svg>` + (clip && !o.front ? `<svg class="full" viewBox="0 0 170 240"><defs><clipPath id="cp-${n}"><path d="${clip}" clip-rule="evenodd"/></clipPath></defs><image href="${IMG(n)}" width="170" height="240" preserveAspectRatio="none" clip-path="url(#cp-${n})"/></svg>` : '');
 }
-function tapeHTML(seed) { return `<div class="tape"><svg viewBox="0 0 8.4 44" preserveAspectRatio="none">${A.tape(8.4, 44, seed, { tornTop: false })}</svg><div class="pn"></div></div>`; }
+const shade = (id, stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1) => `<defs><linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient></defs><rect width="170" height="240" fill="url(#${id})"/>`;
 
-/* ------------------------------------------------------------------ */
-/* FLOW ENGINE                                                          */
-/* ------------------------------------------------------------------ */
-function flowPage(conf, idx) {
-  const { theme, vars, hdrL, hdrR, mini, rail, head } = conf;
-  const p = addPage(`theme-${theme} flow`, `
-      <div class="txbg" style="background-image:url(../assets/tx-${conf.id}.jpg)"></div>
-      <div class="grain"></div>
-      ${tapeHTML(idx * 31 + conf.seed)}
-      <div class="hdr mono"><span class="l">${hdrL}</span><span class="r">${hdrR}</span></div>
-      <div class="rail"></div>
-      <div class="col ${idx === 0 && head ? 'withhead' : ''}"></div>
-      <div class="mini">${A.mini(mini, 'var(--acc)', 'var(--fg)').replace(/var\(--acc\)/g, conf.accHex).replace(/var\(--fg\)/g, conf.fgHex)}</div>
-      <div class="ftr mono"><span>${BOOK_TITLE}</span><span class="fr"></span></div>`, { style: styleVars(vars) });
-  if (idx === 0 && head) {
-    p.appendChild(el(`<div class="shead"><div class="lab mono">${head.lab}</div><h2>${head.title}</h2><div class="sub">${head.sub || ''}</div></div>`));
-  }
-  p.dataset.flow = conf.id; p.dataset.fidx = idx;
-  if (idx === 0 && conf.anchor) p.dataset.anchor = conf.anchor;
-  return p;
+/* ---------------------------------------------------------------- flow engine */
+function flowPage(c, i) {
+  const p = add(`<div class="run ui"><span>${c.head}</span><span class="folio"></span></div><div class="col ${i === 0 && c.low ? 'low' : ''}"></div>`, { style: pal(c.pal || c.id) + (c.low ? `--low:${c.low}mm;` : '') });
+  if (i === 0 && c.top) p.insertAdjacentHTML('beforeend', c.top); if (i === 0 && c.anchor) { p.dataset.anchor = c.anchor; p.id = 'pg-' + c.anchor; p.dataset.name = c.name; p.dataset.lv = c.lv || 1; } p.dataset.flow = c.id; return p;
 }
-
-function wordBoundaries(node) {
-  const res = []; const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-  let tn; while ((tn = walker.nextNode())) { const t = tn.data; for (let i = 1; i < t.length; i++) if (t[i] === ' ' && t[i - 1] !== ' ') res.push([tn, i]); }
-  return res;
+function bounds(node) { const r = [], w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) for (let i = 1; i < t.data.length; i++) if (t.data[i] === ' ' && t.data[i - 1] !== ' ') r.push([t, i]); return r; }
+function initial(p, h) {                                        // hanging initial in the book's own lettering
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), t = w.nextNode(), ch = t.data[0]; const r = t.splitText(1); r.data = r.data.replace(/^[\s\u00a0]+/, ''); const z = document.createElement('span'); z.className = 'z'; z.textContent = ch; t.replaceWith(z);
+  p.insertAdjacentHTML('afterbegin', `<svg class="init" viewBox="0 0 17 ${h}" style="height:${h}mm">${TALL.block(ch, 0, 0, /[ШЩЖМЮЫ]/.test(ch) ? 17 : 14, h, { s: 3.5 })}</svg>`);
 }
-
-function runFlow(conf) {
-  const src = document.querySelector(`#src section[data-flow="${conf.id}"]`);
-  const nodes = [...src.children];
-  if (nodes[0] && nodes[0].tagName === 'P') nodes[0].classList.add('lead');
-  let idx = 0; let page = flowPage(conf, idx); let col = $('.col', page);
-  const pages = [page];
-  const bottom = () => col.getBoundingClientRect().bottom;
-  const fits = () => { const l = col.lastElementChild; if (!l) return true; const r = l.getBoundingClientRect(); const mb = parseFloat(getComputedStyle(l).marginBottom) || 0; return r.bottom <= bottom() + .5; };
-  const next = () => { idx++; page = flowPage(conf, idx); col = $('.col', page); pages.push(page); };
-  const queue = nodes.slice();
-  while (queue.length) {
-    const node = queue.shift();
-    col.appendChild(node);
+function flow(c) {
+  const nodes = [...$(`#src section[data-flow="${c.id}"]`).children]; if (nodes[0].tagName === 'P' && !nodes[0].classList.contains('thesis')) nodes[0].classList.add('lead');
+  nodes.forEach(n => { if (n.tagName === 'FIGURE') n.innerHTML = D[n.dataset.fig](); });
+  let i = 0, page = flowPage(c, 0), col = $('.col', page); const pages = [page], q = nodes.slice(); const bot = () => col.getBoundingClientRect().bottom;
+  const fits = () => { const l = col.lastElementChild; return !l || l.getBoundingClientRect().bottom <= bot() + .6; }; const next = () => { page = flowPage(c, ++i); col = $('.col', page); pages.push(page); };
+  let lead = false;
+  while (q.length) {
+    const n = q.shift(); col.appendChild(n); if (!lead && n.classList.contains('lead')) { lead = true; const h = n.getBoundingClientRect().height / 3.7795 - 3.2; initial(n, Math.max(18, Math.min(52, h))); }
     if (fits()) continue;
-    // try splitting paragraphs
-    if (node.tagName === 'P') {
-      const lh = parseFloat(getComputedStyle(node).lineHeight);
-      const avail = bottom() - node.getBoundingClientRect().top;
-      const totalLines = Math.round(node.getBoundingClientRect().height / lh);
-      const fitLines = Math.floor((avail + 1) / lh);
-      if (fitLines >= 2 && totalLines - fitLines >= 1) {
-        const b = wordBoundaries(node);
-        // binary search the largest boundary that fits
-        let lo = 0, hi = b.length - 1, best = -1;
-        const original = node.cloneNode(true);
-        const tryCut = (k) => {
-          node.replaceChildren(...original.cloneNode(true).childNodes);
-          const bb = wordBoundaries(node)[k];
-          const rg = document.createRange(); rg.setStart(bb[0], bb[1]); rg.setEnd(node, node.childNodes.length);
-          rg.deleteContents();
-          return fits();
-        };
-        while (lo <= hi) { const mid = (lo + hi) >> 1; if (tryCut(mid)) { best = mid; lo = mid + 1; } else hi = mid - 1; }
-        if (best >= 0) {
-          // widow control: tail must have >= 2 lines if possible
-          tryCut(best);
-          let headLines = Math.round(node.getBoundingClientRect().height / lh);
-          let restLines = totalLines - headLines;
-          if (restLines < 2 && headLines >= 3) {
-            // back off ~one line
-            const targetBottom = node.getBoundingClientRect().bottom - lh;
-            let k = best; while (k > 0) { k--; tryCut(k); if (node.getBoundingClientRect().bottom <= targetBottom + .5) break; }
-            best = k;
-          }
-          tryCut(best);
-          headLines = Math.round(node.getBoundingClientRect().height / lh);
-          if (headLines >= 2) {
-            // build tail
-            const tail = original.cloneNode(true);
-            const bb = wordBoundaries(tail)[best];
-            const rg = document.createRange(); rg.setStart(tail, 0); rg.setEnd(bb[0], bb[1] + 1);
-            rg.deleteContents();
-            tail.classList.add('cont'); tail.classList.remove('lead');
-            node.classList.add('splithead');
-            next();
-            queue.unshift(tail);
-            continue;
-          }
-          node.replaceChildren(...original.childNodes);
-        } else node.replaceChildren(...original.childNodes);
+    if (n.tagName === 'P' && !n.classList.contains('lead')) {
+      const lh = parseFloat(getComputedStyle(n).lineHeight), tot = Math.round(n.getBoundingClientRect().height / lh), av = Math.floor((bot() - n.getBoundingClientRect().top + 1) / lh);
+      if (av >= 2 && tot - av >= 1 && tot > 3) {
+        const o = n.cloneNode(true), B = bounds(o).length; const cut = k => { n.replaceChildren(...o.cloneNode(true).childNodes); const b = bounds(n)[k], r = document.createRange(); r.setStart(b[0], b[1]); r.setEnd(n, n.childNodes.length); r.deleteContents(); return fits(); };
+        let lo = 0, hi = B - 1, best = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (cut(m)) { best = m; lo = m + 1; } else hi = m - 1; }
+        if (best >= 0) { cut(best); let hl = Math.round(n.getBoundingClientRect().height / lh); if (tot - hl < 2 && hl >= 3) { const tg = n.getBoundingClientRect().bottom - lh; while (best > 0) { cut(--best); if (n.getBoundingClientRect().bottom <= tg + .5) break; } hl--; }
+          if (hl >= 2) { const t = o.cloneNode(true), b = bounds(t)[best], r = document.createRange(); r.setStart(t, 0); r.setEnd(b[0], b[1] + 1); r.deleteContents(); t.classList.add('cont'); n.classList.add('sh'); next(); q.unshift(t); continue; } }
+        n.replaceChildren(...o.childNodes);
       }
     }
-    // move to the next page
-    col.removeChild(node);
-    const carry = [];
-    while (col.lastElementChild && col.lastElementChild.tagName === 'H3') carry.unshift(col.removeChild(col.lastElementChild));
-    next();
-    carry.forEach(c => col.appendChild(c));
-    col.appendChild(node);
+    // a figure that does not fit: let the following text fill the page, then place the figure at the top of the next one
+    if (n.tagName === 'FIGURE' && !n.dataset.def) { col.removeChild(n); n.dataset.def = 1; let k = 0; while (k < q.length && k < 3 && !['FIGURE', 'H3'].includes(q[k].tagName)) k++; if (k) { q.splice(k, 0, n); continue; } col.appendChild(n); if (fits()) continue; }
+    col.removeChild(n); const car = []; while (col.lastElementChild && col.lastElementChild.tagName === 'H3') car.unshift(col.removeChild(col.lastElementChild)); next(); car.forEach(x => col.appendChild(x)); col.appendChild(n);
   }
-  // end mark
-  if (conf.end) {
-    const em = el(`<div class="endmark mono">${conf.end}</div>`);
-    col.appendChild(em);
-    if (!fits()) col.removeChild(em);
-  }
-  // rail: first page meta + playhead on all pages
-  pages.forEach((pg, i) => {
-    const rail = $('.rail', pg);
-    if (i === 0 && conf.railMeta) rail.insertAdjacentHTML('beforeend', conf.railMeta);
-    if (conf.play !== undefined) {
-      const t1 = (i + 1) / pages.length;
-      pg.querySelector('.hdr').insertAdjacentHTML('beforeend', `<div class="prog"><div class="pdone" style="width:${(t1 * 100).toFixed(1)}%"></div><div class="pdot" style="left:${(t1 * 100).toFixed(1)}%"></div></div>`);
-      if (conf.play) pg.querySelector('.hdr .r').insertAdjacentHTML('afterbegin', `<span class="ptime">${conf.play}</span>`);
-    }
-  });
   return pages;
 }
+const insertAfter = (page, ...ps) => ps.reduce((a, b) => (a.after(b), b), page);
 
-/* ------------------------------------------------------------------ */
-/* STATIC PAGES                                                         */
-/* ------------------------------------------------------------------ */
-function art(name, ...args) { try { return A[name] ? A[name](...args) : ''; } catch (e) { console.error('art fail', name, e); return ''; } }
-
-function pageCover() {
-  addPage('cover', `${art('cover')}<div class="grain" style="--grain:url(../assets/grain-dark.png);--gop:.35"></div>
-    <div class="over mono" style="left:31mm;top:22mm;color:#1a1a1a">Kanye West · 18.06.2013</div>
-    <div class="over mono" style="right:31mm;top:22mm;color:#1a1a1a;text-align:right">10 треков · 40:01</div>
-    <div class="over sticker" style="left:122mm;top:160mm;width:51mm;">
-      <div class="mono" style="font-size:5.6pt;letter-spacing:.14em;color:#111"><b>Критическое прочтение</b></div>
-      <div style="font:italic 500 10.5pt/1.12 var(--serif);color:#111;margin-top:1.4mm">Власть, желание и человек внутри машины</div>
-      <div class="mono" style="font-size:5pt;color:#777;margin-top:1.6mm">Разбор альбома · иллюстрированное издание</div>
-    </div>
-    <div class="over" style="left:29mm;top:199mm;font:900 100pt/0.8 var(--grot);letter-spacing:-.045em;color:#0E0E0E">YEEZUS</div>
-    <div class="over tsub" style="left:31mm;top:241mm;font-size:21pt;color:#1a1a1a;line-height:1.1">Власть, желание<br>и человек внутри машины</div>
-    <div class="over mono" style="left:31mm;bottom:16mm;color:#555">Разбор альбома Kanye West</div>
-    <div class="over mono" style="right:31mm;bottom:16mm;color:#555;text-align:right">Fighting · Rising · Falling · Searching · Finding</div>
-  `, { notape: true });
+/* ---------------------------------------------------------------- pages */
+function cover() { add(img('cover') + at('left:32.6mm;top:83mm;width:0;height:0;transform:rotate(-84.6deg)', `<div style="position:absolute;width:96mm;left:-48mm;top:-6.4mm;text-align:center;color:#fff3ea;font:600 9pt/1.32 'Onest'">Власть, желание<br>и человек внутри машины</div>`), { id: 'cover', name: 'Обложка' }); }
+function epigraph() { add(`<svg class="full" viewBox="0 0 170 240"><rect width="170" height="240" fill="#a80d05"/></svg>` + at('left:18mm;right:18mm;top:26mm;font-size:45pt;line-height:.98;color:#ffe9dc;letter-spacing:-.02em', 'Сначала он даёт почувствовать себя неуязвимым.', 'dis') + at('left:18mm;right:18mm;top:129mm;font-size:45pt;line-height:.98;color:#1a0302;letter-spacing:-.02em', 'Потом предъявляет счёт.', 'dis')
+  + at('left:18mm;width:98mm;bottom:16mm;color:#ffe9dc', 'Авторское критическое прочтение альбома Kanye West «Yeezus» (2013). Сведения о записи опираются на источники, их список в конце. Трактовки образов остаются интерпретациями: альбом допускает больше одного честного прочтения.', 'ui'), { style: '--paper:#a80d05;--ink:#ffe9dc;' }); }
+function contents() {
+  const row = t => `<a class="trk" href="#pg-${t.id}"><span class="n">${pad(t.n)}</span><span class="t">${t.title}</span><span class="s">${t.ru}</span><span class="p" data-ref="${t.id}"></span></a>`, sec = (t, a) => `<a class="sec" href="#pg-${a}"><span class="t">${t}</span><span class="p" data-ref="${a}"></span></a>`;
+  add(at('left:18mm;right:16mm;top:16mm;display:flex;justify-content:space-between', `<span>Содержание</span><span>10 треков, 40 минут 1 секунда</span>`, 'ui') + at('left:18mm;top:24mm', `<svg viewBox="0 0 136 19" style="width:136mm;height:19mm;display:block">${D.strip(136, 19, 'var(--acc)', '#c98a1e')}</svg>`)
+    + at('left:18mm;right:16mm;top:45.5mm', `<div style="display:flex;justify-content:space-between"><span>Высота штриха — давление. Золото — моменты нежности.</span></div>`, 'uis')
+    + at('left:18mm;width:136mm;top:53mm', sec('Пролог. Неисправность', 'prologue') + sec('Контекст. После вершины', 'context') + sec('Звук. Тщательно устроенная грубость', 'sound') + sec('Партитура, возраст голосов, корона, гора', 'score')
+      + CH.map((c, i) => `<a class="ch" href="#pg-ch${i}"><span>${c.ru}</span></a>` + c.t.map(n => row(TR[n - 1])).join('')).join('') + `<div class="ch"><span>После музыки</span></div>` + sec('Целое. Человек внутри машины', 'whole') + sec('Предел. Выразительность и правота', 'limit') + sec('Кода', 'coda') + sec('Источники', 'sources'), 'toc'), { id: 'contents', name: 'Содержание', style: pal('context') });
 }
-
-function pageTitle() {
-  addPage('theme-dark', `<div class="grain"></div>${art('titleArt')}
-    <div class="over mono acc" style="left:27mm;top:24mm">Эпиграф</div>
-    <div class="over" style="left:27mm;right:24mm;top:96mm;font:italic 400 30pt/1.12 var(--serif);color:var(--fg)">Сначала он даёт почувствовать себя неуязвимым.<br><span style="color:var(--acc)">Потом предъявляет счёт.</span></div>
-    <div class="over mono mute" style="left:27mm;top:150mm">— о том, как действует «Yeezus»</div>
-    <div class="over" style="left:27mm;width:96mm;bottom:28mm;font:500 9.5pt/1.45 var(--serif);color:var(--mute)">
-      Это авторское критическое прочтение. Сведения о записи, семплах и участниках опираются на источники — их список в конце книги. Трактовки образов и драматургии остаются интерпретациями: альбом допускает больше одного честного прочтения.</div>
-    <div class="over mono mute" style="right:24mm;bottom:28mm;text-align:right">Yeezus<br>2013 / Def Jam<br>40:01</div>`, { notape: true });
+function prologueOpener() { add(photo('cables', '', {}) + `<svg class="full" viewBox="0 0 170 240" style="color:#fff0e2">${shade('pg', [[.62, '#000', 0], [1, '#000', .75]])}${TALL.block('НЕИСПРАВНОСТЬ', 12, 163, 146, 48, { s: 4.3, gap: 2.1 })}</svg>` + at('left:12mm;bottom:12mm;width:120mm;font-size:18pt;line-height:1.08;color:#fff0e2', 'Человек внутри машины', 'dis'), { id: 'prologue', name: 'Пролог. Неисправность', style: '--paper:#000;' }); }
+function contextOpener() {
+  add(`<svg class="full" viewBox="0 0 170 240"><image href="${IMG('hall')}" x="0" y="0" width="85" height="240" preserveAspectRatio="none"/><image href="${IMG('room')}" x="85" y="0" width="85" height="240" preserveAspectRatio="none"/>${`<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#1a0802" stop-opacity="0"/><stop offset="1" stop-color="#1a0802" stop-opacity=".82"/></linearGradient></defs><rect width="170" height="240" fill="url(#cg)"/>`}<g style="color:#fff3df">${TALL.block('ПОСЛЕ', 9, 12, 67, 62, { s: 4.4 })}</g><g style="color:#ffe2b4">${TALL.block('ВЕРШИНЫ', 94, 12, 67, 62, { s: 2.7, gap: 1.7 })}</g></svg>`
+    + at('left:9mm;width:68mm;bottom:12mm;color:#fff3df', `<div class="dis" style="font-size:25pt;line-height:1">Дворец</div><div class="ui" style="margin-top:2mm">«My Beautiful Dark Twisted Fantasy», 2010. Длинные композиции, хоры гостей, роскошь как среда обитания.</div>`) + at('left:94mm;width:67mm;bottom:12mm;color:#ffe7c4', `<div class="dis" style="font-size:25pt;line-height:1">Одна лампа</div><div class="ui" style="margin-top:2mm">«Yeezus», 2013. Голый бетон, один источник света. Красоту теперь приходится ждать.</div>`), { id: 'context', name: 'Контекст. После вершины', style: '--paper:#000;' });
 }
-
-function pageContents() {
-  const rows = [];
-  const sec = (num, title, sub, anchor) => rows.push(`<div class="toc-row sec"><span class="n mono">${num}</span><span class="t">${title}</span><span class="s">${sub}</span><span class="d mono"></span><span class="pg mono" data-ref="${anchor}"></span></div>`);
-  sec('◦', 'Пролог', 'Неисправность', 'prologue');
-  sec('I', 'Контекст', 'После вершины', 'context');
-  sec('II', 'Звук', 'Тщательно устроенная грубость', 'sound');
-  CHAPTERS.forEach((c, ci) => {
-    rows.push(`<div class="toc-ch mono"><span>Глава ${c.n} — ${c.ru}</span><span>${c.en}</span></div>`);
-    c.tracks.forEach(n => { const t = TRACKS[n - 1]; rows.push(`<div class="toc-row trk" style="--c:${t.acc}"><span class="n">${String(n).padStart(2, '0')}</span><span class="t">${t.title}</span><span class="s">${t.ru}</span><span class="d mono">${t.dur}</span><span class="pg mono" data-ref="${t.id}"></span></div>`); });
-  });
-  rows.push(`<div class="toc-ch mono"><span>После</span><span>Outro</span></div>`);
-  sec('◦', 'Целое', 'Человек внутри машины', 'whole');
-  sec('◦', 'Предел', 'Выразительность и правота', 'limit');
-  sec('◦', 'Кода', 'Другой человек', 'coda');
-  sec('◦', 'Источники', 'И выходные данные', 'sources');
-  // timeline
-  const total = 2401; const secs = ['2:36', '3:08', '3:51', '4:16', '5:26', '3:54', '6:00', '4:03', '2:58', '3:49'].map(s => { const [m, x] = s.split(':'); return +m * 60 + +x; });
-  let acc = 0; let bar = '';
-  secs.forEach((s, i) => { const t = TRACKS[i]; bar += `<div class="seg" style="left:${(acc / total * 100).toFixed(3)}%;width:${(s / total * 100).toFixed(3)}%;background:${t.acc};--bgc:${t.bg}"><span class="mono">${String(i + 1).padStart(2, '0')}</span></div>`; acc += s; });
-  addPage('theme-bone contents', `<div class="grain"></div>${tapeHTML(5)}
-    <div class="over mono acc" style="left:27mm;top:22mm">Содержание / Tracklist</div>
-    <div class="over" style="left:27mm;top:30mm;font:900 54pt/.86 var(--cond);text-transform:uppercase;color:var(--fg)">Сорок минут<br>и одна секунда</div>
-    <div class="over tl" style="left:27mm;right:18mm;top:64mm;height:12mm">${A.albumWave(165, 9)}<div class="tl-a mono">0:00</div><div class="tl-b mono">40:01</div><div class="tl-c mono">${['01','02','03','04','05','06','07','08','09','10'].map((n,i)=>`<span style="left:${(DUR.slice(0,i).reduce((a,b)=>a+b,0)/2401*100).toFixed(2)}%">${n}</span>`).join('')}</div></div>
-    <div class="over toc" style="left:27mm;right:18mm;top:84mm;">${rows.join('')}</div>
-    <div class="over" style="left:27mm;right:18mm;bottom:15mm;font:italic 500 9.6pt/1.4 var(--serif);color:var(--mute)">Главы книги названы по пяти актам тура Yeezus 2013–2014 годов — Fighting, Rising, Falling, Searching, Finding.<sup class="fnx" data-s="tour"></sup> Распределение песен по главам — интерпретация, а не авторский замысел.</div>
-  `, { anchor: 'contents' });
+const PEOPLE = [['Daft Punk', 'Mike Dean', 'Arca', 'Gesaffelstein', 'Hudson Mohawke', 'Evian Christ', 'Rick Rubin'], ['Frank Ocean', 'Justin Vernon', 'Chief Keef', 'Assassin', 'Kid Cudi', 'King Louie', 'Charlie Wilson'], ['«Sermon»', 'Omega', 'Nina Simone', 'TNGHT', 'Beenie Man', 'Ponderosa Twins +1', 'Brenda Lee']];
+function consolePage() {
+  const xs = G.console || [], all = PEOPLE.flat(); let s = ''; all.forEach((n, i) => { const x = xs[i] || 10 + i * 7.4; s += `<rect x="${x - 3.1}" y="184" width="6.2" height="35" fill="${i === 6 ? '#c4120a' : '#efe6d6'}"/>` + X(0, 0, n, { s: 3.05, w: 600, c: i === 6 ? '#fff' : '#17120e', tr: `translate(${x + 1.1} 216.8) rotate(-90)` }); });
+  [['Продакшн', 0], ['Голоса', 7], ['Семплы', 14]].forEach(([t, i]) => s += X(xs[i] - 3, 230, t, { f: 'n', i: 1, w: 400, s: 7.4, c: '#ffe6cf' }));
+  add(img('console') + `<svg class="full" viewBox="0 0 170 240">${s}</svg>` + at('left:9mm;right:9mm;top:9mm;display:flex;justify-content:space-between;align-items:flex-end;color:#ffe6cf', `<div class="dis" style="font-size:25pt;line-height:1">Люди внутри машины</div>`), { id: 'people', name: 'Люди внутри машины', lv: 2, style: '--paper:#0a0a0b;' });
 }
-
-function pageOpenerSection(key) {
-  const fn = { prologue: 'prologueArt', context: 'contextArt', sound: 'soundArt', whole: 'wholeArt' }[key];
-  const s = SECTIONS[key];
-  const p = addPage(`theme-${s.theme} opener op-${key}`, `${art(fn)}<div class="grain"></div>${(window.OPENER_TXT[key] || (() => ''))()}`, { anchor: key, style: styleVars(s.vars) });
-  return p;
+function chronicle() {
+  const E = [['Январь', 'Париж. Первые сессии проходят в гостиной лофта.'], ['17 мая', 'Лицо Канье появляется на 66 зданиях мира. Так звучит премьера «New Slaves».'], ['18 мая', 'Saturday Night Live: ценники, оскаленные псы, надпись «Not for sale».'], ['Конец мая', 'Малибу, студия Shangri-La. Рик Рубин начинает убирать лишнее.'], ['18 июня', 'Альбом выходит: прозрачный футляр, красная лента, ни одной картинки.'], ['25 августа', 'MTV VMA. «Blood on the Leaves» на фоне леса.'], ['19 октября', 'Начинается тур: гора, маски, пять актов.'], ['19 ноября', 'Клип «Bound 2», который должен был выглядеть как можно фальшивее.']];
+  add(`<svg class="full" viewBox="0 0 170 240" style="color:#f7e6d6"><rect width="170" height="240" fill="#b10f07"/>${TALL.block('2013', 12, 12, 146, 78, { s: 11 })}</svg>` + at('left:12mm;right:12mm;top:101mm;color:#fff0e4', E.map(([d, t]) => `<div style="display:grid;grid-template-columns:44mm 1fr;align-items:baseline;padding:1.95mm 0;border-top:.2mm solid rgba(255,240,228,.35)"><span class="dis" style="font-size:17pt;line-height:1">${d}</span><span class="ui" style="font-size:9pt">${t}</span></div>`).join('')) + at('left:12mm;right:12mm;bottom:8mm;color:#ffe3d2', 'Хроника одного года.<sup class="fnx" data-s="wiki"></sup>', 'uis'), { id: 'year', name: 'Хроника 2013 года', lv: 2, style: '--paper:#b10f07;--ink:#fff0e4;--acc:#ffe3d2;' });
 }
-
-function pageChapter(c, i) {
-  addPage('theme-dark chapter', `${art('chapterArt', i)}<div class="grain"></div>
-    <div class="over mono" style="left:24mm;top:20mm;color:var(--fg)">Глава ${c.n}</div>
-    <div class="over mono" style="right:24mm;top:20mm;color:var(--mute);text-align:right">Yeezus Tour · act ${i + 1}/5</div>
-    <div class="over chword" style="left:0;right:0;top:152.6mm;text-align:center;">${c.en.toUpperCase()}</div>
-    <div class="over" style="left:0;right:0;top:183mm;text-align:center;font:900 44pt/1 var(--cond);letter-spacing:.02em;text-transform:uppercase;color:var(--fg)">${c.ru}</div>
-    <div class="over" style="left:40mm;right:40mm;top:200mm;text-align:center;font:italic 500 13pt/1.3 var(--serif);color:var(--mute)">${c.note}</div>
-    <div class="over mono" style="left:24mm;right:24mm;bottom:16mm;display:flex;justify-content:space-between;color:var(--fg)">${c.tracks.map(n => `<span><span class="acc">${String(n).padStart(2, '0')}</span> ${TRACKS[n - 1].title}</span>`).join('')}</div>
-  `, { anchor: 'ch' + i, notape: true });
+function soundOpener() {
+  const g = G.terrain || {}; const L = (p, x, y, h, t, a = 'start') => `<path d="M${p[0]} ${p[1]}L${x} ${y + 2}" stroke="#ffe3cf" stroke-width=".28"/><circle cx="${p[0]}" cy="${p[1]}" r=".9" fill="#ffe3cf"/>` + X(x, y - (t.length - 1) * 4.2 - 4.4, h, { f: 'n', i: 1, w: 400, s: 7.2, c: '#ffe3cf', a }) + t.map((q, i) => X(x, y - (t.length - 1 - i) * 4.2, q, { s: 3, c: '#ffe3cf', a })).join('');
+  add(img('terrain') + `<svg class="full" viewBox="0 0 170 240">${shade('sg', [[0, '#120202', .55], [.3, '#120202', 0], [.72, '#000', 0], [1, '#000', .6]])}<g style="color:#ffe3cf">${TALL.block('ГРУБОСТЬ', 12, 12, 146, 40, { s: 5 })}</g>` + L(g.pa || [30, 118], 12, 82, 'Давление', ['тембр вместо гармонии,', 'сигнал без разрешения']) + L(g.pg || [82, 104], 78, 72, 'Госпел', ['другое пространство,', 'в котором герой не остаётся']) + L(g.pc || [150, 108], 158, 86, 'Снова давление', ['теперь оно звучит иначе'], 'end') + '</svg>'
+    + at('left:12mm;right:26mm;bottom:12mm;color:#ffe3cf', `<div class="dis" style="font-size:25pt;line-height:1.02">Анатомия обрыва</div><div class="ui" style="margin-top:2.4mm">Условный рельеф звука: шум, внезапная поляна, снова шум. После неё жестокость звучит иначе, потому что мы уже знаем, что существует другое место.</div>`), { id: 'sound', name: 'Звук. Тщательно устроенная грубость', style: '--paper:#120202;' });
 }
-
-function pageTrackOpener(t) {
-  const f = window.TRACK_LAYOUT[t.id] || window.TRACK_LAYOUT.default;
-  addPage(`theme-${t.theme} opener trk`, `${art(t.id)}<div class="grain"></div>${f(t)}`, { anchor: t.id, style: trackVars(t) });
+function packaging() {
+  const g = G.exploded || {}; const lab = [['tape', 'Лента', 'вместо обложки'], ['lid', 'Крышка', 'прозрачная, без вкладыша'], ['disc', 'Диск', 'выставлен напоказ'], ['tray', 'Лоток', 'механизм без корпуса'], ['base', 'Дно', 'сквозь него видно всё'], ['sheet', 'Наклейка', 'семплы, штрихкод']]; let s = '';
+  const ys = [44, 74, 103, 131, 159, 187]; lab.forEach(([k, h, t], i) => { const p = g[k] || [110, ys[i]], x = 131, y = ys[i]; s += `<path d="M${p[0]} ${p[1]}L${x - 2} ${y - 2}" stroke="#1a1613" stroke-width=".28"/><circle cx="${p[0]}" cy="${p[1]}" r="1" fill="#c4120a"/>` + X(x, y, h, { f: 'n', i: 1, w: 400, s: 7.2, c: '#1a1613' }) + t.split(', ').map((q, j, a) => X(x, y + 4.6 + j * 3.9, q + (j < a.length - 1 ? ',' : ''), { s: 2.9, c: '#1a1613' })).join(''); });
+  add(img('exploded') + `<svg class="full" viewBox="0 0 170 240" style="color:#120f0d">${TALL.block('ОТКРЫТЫЙ ГРОБ', 12, 11, 146, 21, { s: 3 })}${s}</svg>` + at('left:12mm;width:120mm;bottom:12mm;color:#1a1613', 'Уэст говорил, что формат компакт-диска показывают публике в последний раз. Даже отказ от украшений становится предметом желания.', 'ui'), { id: 'packaging', name: 'Открытый гроб', lv: 2, style: '--paper:#d8d5ce;' });
 }
-
-function trackRailMeta(t) {
-  return `<div class="meta mono"><div class="big">${String(t.n).padStart(2, '0')}</div>
-    <div><span class="k">Трек</span><br><span class="v">${t.n} / 10 · ${t.dur}</span></div>
-    <div><span class="k">Глава</span><br><span class="v">${CHAPTERS[t.ch].n} · ${CHAPTERS[t.ch].ru}</span></div>
-    <div><span class="k">Приём</span><br><span class="v">${t.dev}</span></div></div>`;
+/* the whole album on one sheet: time runs downwards */
+function score() {
+  const R = rng(88), top = 33, H = 193, bg = '#0e0b0a', ink = '#f2e6d8'; let s = '', y = top; const V = ['', '', '', 'Frank Ocean', 'Justin Vernon, Chief Keef', 'Assassin, Justin Vernon', '', 'Kid Cudi', 'King Louie', 'Charlie Wilson'], S = ['«Sermon»', '', 'Capleton, R. D. Burman', 'Omega', '', '', 'Nina Simone, TNGHT', 'Lords of the, Underground, Pusha T', 'Beenie Man', 'Ponderosa Twins +1, Brenda Lee'];
+  const HL = [[.49, 'хор'], [.5, 'дыхание'], [.5, 'крик'], [.86, 'кода, ≈ 75 с'], [.85, 'соло Mike Dean'], [.5, 'ни одной разрядки'], [.30, 'медь, ≈ 1:00'], [.9, 'голос Кади'], [.93, '«Memories»'], [.5, 'соул целиком']];
+  DUR.forEach((d, i) => { const h = d / TOTAL * H, n = Math.round(h / .62), cx = 83; for (let k = 0; k < n; k++) { const u = (k + .5) / n, [v, t] = profile(i, u, R), w = Math.min(1, v) * 22; s += `<rect x="${r2(cx - w)}" y="${r2(y + (h - 1.3) * k / n)}" width="${r2(2 * w)}" height=".36" fill="${t ? '#e9b04c' : '#d3170c'}"/>`; }
+    const lines = (t, x) => t.split(', ').map((q, j, a) => X(x, y + 3.3 + j * 3.9, q + (j < a.length - 1 && q !== 'Lords of the' ? ',' : ''), { s: 2.8, c: ink })).join('');
+    s += X(12, y + 3.4, pad(i + 1), { s: 2.9, c: ink, op: .6 }) + X(19, y + 3.4, TR[i].title, { s: 3.35, w: 600, c: ink }) + X(19, y + 7.6, TR[i].dur, { s: 2.9, c: ink, op: .7 }) + lines(V[i], 108) + lines(S[i], 129);
+    const [u, t] = HL[i], yy = y + u * (h - 1.3); s += `<path d="M58.5 ${r2(yy)}H61" stroke="${ink}" stroke-width=".25"/>` + X(57.5, yy + 1, t, { s: 2.75, a: 'end', c: '#e9b04c' }); if (i) s += LN(12, y - .75, 158, y - .75, { w: .18, c: ink, op: .28 }); y += h; });
+  s += X(61, top - 4, 'давление', { s: 2.9, c: ink, op: .75 }) + X(108, top - 4, 'голоса', { s: 2.9, c: ink, op: .75 }) + X(129, top - 4, 'семплы', { s: 2.9, c: ink, op: .75 });
+  add(`<svg class="full" viewBox="0 0 170 240" style="color:${ink}"><rect width="170" height="240" fill="${bg}"/>${s}</svg>` + at(`left:12mm;top:9mm;font-size:25pt;line-height:1;color:${ink}`, 'Партитура альбома', 'dis') + at(`left:12mm;right:12mm;bottom:6.5mm;color:${ink};opacity:.75`, 'Время идёт сверху вниз, высота строки равна длительности трека. Красный — давление, золотой — нежность; их рисунок — интерпретация.', 'uis'), { id: 'score', name: 'Партитура альбома', style: '--paper:#0e0b0a;' });
 }
+/* how much older than the album are the voices inside it */
+function ages() {
+  const it = [[1959, 'Brenda Lee', '«Sweet Nothin’s»', 'Bound 2', 'sweet'], [1965, 'Nina Simone', '«Strange Fruit»', 'Blood on the Leaves', 'blood-wiki'], [1969, 'Omega', '«Gyöngyhajú lány»', 'New Slaves', 'ns-wiki'], [1971, 'Ponderosa Twins +1', '«Bound»', 'Bound 2', 'b2-wiki'], [1993, 'Lords of the Underground', '«Chief Rocka»', 'Guilt Trip', 'chief'], [1996, 'Beenie Man', '«Memories»', 'Send It Up', 'mem']];
+  let s = ''; const base = 196, k = 2.62, x0 = 14, st = 24.4, col = ['#f2c98f', '#f2c98f', '#f2c98f', '#f2c98f', '#f2c98f', '#f2c98f'];
+  it.forEach(([y, a, t, to, src], i) => { const age = 2013 - y, h = age * k, x = x0 + i * st; s += `<g style="color:#2b0f06">${TALL.block(String(age), x, base - h, 18.6, h, { s: 4.6 })}</g>`; s += X(x, base - h - 3, age + (age % 10 === 4 || age % 10 === 2 ? ' года' : ' лет'), { s: 3.4, w: 600, c: '#2b0f06' });
+    const nm = a.split(' '); const L = a.length > 13 ? (a.includes('Under') ? ['Lords of the', 'Underground'] : ['Ponderosa', 'Twins +1']) : nm; L.forEach((q, j) => s += X(x, base + 5.6 + j * 3.9, q, { s: 3, w: 600, c: '#2b0f06' })); s += X(x, base + 5.6 + L.length * 3.9 + .4, t.length > 13 ? t.split(' ')[0] : t, { s: 2.75, c: '#2b0f06' }); if (t.length > 13) s += X(x, base + 9.9 + L.length * 3.9, t.split(' ').slice(1).join(' '), { s: 2.75, c: '#2b0f06' }); s += X(x, base + 9.9 + L.length * 3.9 + (t.length > 13 ? 3.9 : 0), y, { s: 2.75, c: '#2b0f06' }); });
+  add(`<svg class="full" viewBox="0 0 170 240"><rect width="170" height="240" fill="#e2a052"/>${s}</svg>` + at('left:14mm;top:11mm;width:140mm;font-size:32pt;line-height:.98;color:#2b0f06', 'Голоса, которые старше альбома', 'dis') + at('left:88mm;width:68mm;top:50mm;color:#2b0f06', `Цифры — возраст записей к выходу «Yeezus» в 2013 году. Альбом, который звучит как поломка из будущего, держится на голосах из прошлого.<sup class="fnx" data-s="sweet"></sup> <sup class="fnx" data-s="chief"></sup> <sup class="fnx" data-s="mem"></sup>`, 'ui') + at('left:14mm;right:14mm;bottom:8mm;color:#2b0f06', 'Шесть семплов, чьи годы записи удалось подтвердить. Год «Bound» указан по альбому группы.', 'uis'), { id: 'ages', name: 'Голоса, которые старше альбома', lv: 2, style: '--paper:#e2a052;--acc:#7c1206;' });
+}
+function crown() {
+  const g = G.map || {}; let s = ''; const off = { 1: [0, -13, 'middle'], 2: [6, -12, 'start'], 3: [7, -8, 'start'], 4: [5, 9, 'end'], 5: [3, 15, 'start'], 6: [-2, 16, 'middle'], 7: [-1, 15, 'start'], 8: [-1, -13, 'start'], 9: [-4, -13, 'middle'], 10: [-5, -14, 'middle'] };
+  Object.entries(off).forEach(([k, [dx, dy, a]]) => { const p = g[k]; if (!p) return; s += X(p[0] + dx, p[1] + dy, TR[k - 1].title, { s: 3.1, w: 600, a, c: '#ffe6cf' }); });
+  add(img('map') + `<svg class="full" viewBox="0 0 170 240">${s}</svg>` + at('left:12mm;top:10mm;width:140mm;font-size:32pt;line-height:.98;color:#ffe6cf', 'Корона, которую он надел сам', 'dis') + at('left:12mm;width:112mm;bottom:12mm;color:#ffe6cf', 'Тот же альбом, свёрнутый в кольцо. Высота зубцов — давление, золото — моменты нежности. Чем ближе к концу, тем больше золота. Рельеф — интерпретация, длина секторов точна.', 'ui'), { id: 'crown', name: 'Корона', lv: 2, style: '--paper:#050303;' });
+}
+function stage() {
+  const g = G.mountain || {}; const c = '#fff'; let s = ''; const P = g.peak || [85, 101], B = g.base || [85, 182], l = g.l || [20, 182], sl = g.sl || [40, 100], sr = g.sr || [130, 100], st = g.st || [85, 60], h0 = g.h0, h1 = g.h1;
+  s += LN(13, P[1], 13, B[1], { c, w: .35 }) + LN(11.5, P[1], 14.5, P[1], { c, w: .35 }) + LN(11.5, B[1], 14.5, B[1], { c, w: .35 }) + LN(16, P[1], P[0] - 3, P[1], { c, w: .2, d: '.6 1.2', op: .8 }) + X(0, 0, 'гора, около 15 м', { s: 3.1, c, tr: `translate(10 ${(P[1] + B[1]) / 2 + 13}) rotate(-90)` });
+  s += LN(sl[0], st[1] - 6, sr[0], st[1] - 6, { c, w: .35 }) + LN(sl[0], st[1] - 7.5, sl[0], st[1] - 4.5, { c, w: .35 }) + LN(sr[0], st[1] - 7.5, sr[0], st[1] - 4.5, { c, w: .35 }) + X((sl[0] + sr[0]) / 2, st[1] - 9, 'круглый экран, около 18 м', { s: 3.1, c, a: 'middle' });
+  s += X(P[0] + 5, P[1] - 8, 'человек, 1,8 м', { s: 2.9, c: '#1a1613' });
+  add(img('mountain') + `<svg class="full" viewBox="0 0 170 240">${shade('mg', [[0, '#000', .55], [.24, '#000', 0], [.74, '#000', 0], [1, '#000', .85]])}${s}</svg>` + at('left:12mm;top:10mm;width:146mm;font-size:32pt;line-height:.98;color:#fff', 'Гора, экран и пять актов', 'dis')
+    + at('left:12mm;right:12mm;bottom:8mm;color:#fff', `<div class="ui" style="width:140mm">Тур Yeezus шёл как мистерия в пяти актах. По ним названы главы этой книги. Сцену строила Es Devlin, хореографию ставила Vanessa Beecroft, маски сшил Maison Margiela, а отправной точкой стала «Святая гора» Ходоровского.<sup class="fnx" data-s="tour"></sup></div><div class="uis" style="display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin-top:4mm">${CH.map((c, i) => `<div><span class="dis" style="font-size:12.5pt">${c.ru}</span><br>${['маска в стразах', 'с заклёпками', 'белая плитка', 'зеркальная', 'без маски'][i]}</div>`).join('')}</div>`), { id: 'stage', name: 'Гора, экран и пять актов', lv: 2, style: '--paper:#000;' });
+}
+function chapter(c, i) {
+  const n = 'm' + (i + 1); add(photo(n, `<g style="color:${c.c}">${TALL.block(c.en, 8, 8, 154, 196, { s: c.s })}</g>`) + `<svg class="full" viewBox="0 0 170 240">${shade('cs' + i, [[.70, i === 4 ? '#3a1a08' : '#000', 0], [1, i === 4 ? '#3a1a08' : '#000', i === 1 ? .6 : .82]])}</svg>`
+    + at(`left:12mm;right:12mm;bottom:12mm;color:${c.ink};display:grid;grid-template-columns:1fr 52mm;align-items:end;gap:8mm`, `<div><div class="dis" style="font-size:42pt;line-height:.9">${c.ru}</div><div class="ui" style="margin-top:3mm;max-width:74mm">${c.note}</div></div><div class="ui" style="font-weight:600">${c.t.map(k => `${pad(k)}&ensp;${TR[k - 1].title}`).join('<br>')}</div>`), { id: 'ch' + i, name: `Глава ${c.n}. ${c.ru}`, style: '--paper:#000;' });
+}
+/* every song gets its own way of letting the title live in the picture */
+const T = TALL.block;
+const OPEN = {
+  t1: { l: () => `<g style="color:#fff0db">${T('ON', 9, 14, 62, 168, { s: 7.4 })}${T('SIGHT', 97, 14, 64, 168, { s: 4.6 })}</g>`, sub: 'left:9mm;width:64mm;bottom:12mm;color:#ffe9cf', no: 'right:9mm;bottom:12mm;color:#ffe9cf' },
+  t2: { l: () => `<g style="color:#e11a0e">${T('BLACK', 9, 9, 152, 70, { s: 9 })}${T('SKINHEAD', 9, 88, 152, 104, { s: 5.8 })}</g>`, sub: 'left:9mm;width:90mm;bottom:12mm;color:#fff', no: 'right:9mm;bottom:12mm;color:#fff', sh: [[.76, '#000', 0], [1, '#000', .85]] },
+  t3: { l: () => `<g style="color:#10161b">${T('I AM', 9, 10, 152, 38, { s: 7.6 })}${T('A GOD', 9, 55, 152, 66, { s: 7.6 })}</g>`, sub: 'left:9mm;width:44mm;bottom:12mm;color:#10161b', no: 'right:9mm;bottom:12mm;color:#10161b' },
+  t4: { l: () => `<g style="color:#17110c">${T('NEW', 9, 10, 152, 58, { s: 9.4 })}${T('SLAVES', 9, 77, 152, 100, { s: 9.4 })}</g>`, sub: 'left:9mm;width:50mm;bottom:12mm;color:#17110c', no: 'right:9mm;bottom:12mm;color:#17110c' },
+  t5: { l: () => `<g style="color:#ffdca6">${T('HOLD MY', 9, 10, 152, 26, { s: 4.6 })}${T('LIQUOR', 9, 42, 152, 25, { s: 4.6 })}</g>`, sub: 'left:9mm;width:84mm;bottom:12mm;color:#ffe6c0', no: 'right:9mm;bottom:12mm;color:#ffe6c0', sh: [[0, '#0b0402', .6], [.3, '#0b0402', 0], [.72, '#0b0402', 0], [1, '#0b0402', .8]] },
+  t6: { l: () => `<g style="color:#fff3ec">${T('I’M IN IT', 9, 148, 152, 60, { s: 6.4 })}</g>`, sub: 'left:9mm;width:90mm;bottom:11mm;color:#fff0e8', no: 'right:9mm;bottom:11mm;color:#fff0e8', sh: [[.8, '#1a0000', 0], [1, '#1a0000', .8]] },
+  t7: { l: () => `<g style="color:#8f0a0f">${T('BLOOD ON', 9, 9, 152, 72, { s: 6.2 })}${T('THE LEAVES', 9, 88, 152, 78, { s: 5.2 })}</g>`, sub: 'left:9mm;width:82mm;bottom:12mm;color:#14100e', no: 'right:9mm;bottom:12mm;color:#14100e', sh: [[.76, '#d9d4ce', 0], [.88, '#d9d4ce', .78], [1, '#d9d4ce', .92]] },
+  t8: { l: () => `<g style="color:#c6dcff">${T('GUILT', 9, 10, 108, 58, { s: 5.6 })}${T('TRIP', 9, 75, 70, 46, { s: 5.6 })}</g>`, sub: 'left:9mm;width:80mm;bottom:12mm;color:#dbe9ff', no: 'right:9mm;bottom:12mm;color:#dbe9ff' },
+  t9: { l: () => `<g style="color:#ffd9cc">${T('SEND', 9, 10, 47, 108, { s: 3.7 })}${T('IT', 114, 10, 15, 108, { s: 3.7 })}${T('UP', 135, 10, 26, 108, { s: 3.7 })}</g>`, sub: 'left:9mm;width:80mm;bottom:12mm;color:#ffe2d8', no: 'right:9mm;bottom:12mm;color:#ffe2d8' },
+  t10: { l: () => `<g style="color:#3a1608">${T('BOUND', 9, 10, 116, 124, { s: 6.6 })}${T('2', 133, 10, 28, 124, { s: 6.6 })}</g>`, sub: 'left:9mm;width:76mm;bottom:12mm;color:#fff0de', no: 'right:9mm;bottom:12mm;color:#fff0de', sh: [[.76, '#2b1206', 0], [1, '#2b1206', .6]] },
+};
+function opener(t) { const o = OPEN[t.id]; add(photo(t.id, o.l(), { under: o.sh ? shade('os' + t.n, o.sh) : '' }) + at(o.sub + ';font-size:19pt;line-height:1.04;text-wrap:balance', t.ru, 'dis') + at(o.no + ';font-size:19pt;line-height:1.04;text-align:right', t.n, 'dis'), { id: t.id, name: `${pad(t.n)} ${t.title}`, lv: 2, style: '--paper:#000;' }); }
+const DET = { t1: ['#ffe9cf', 0], t2: ['#fff', 0], t3: ['#10161b', 0], t4: ['#17110c', 1], t5: ['#ffe2b8', 0], t6: ['#fff3ec', 1], t7: ['#fff4ea', 0], t8: ['#e2edff', 0], t9: ['#ffe2d8', 0], t10: ['#fff0de', 0] };
+function detail(t) { const [c, topp] = DET[t.id]; const dk = !['t3', 't4'].includes(t.id), nar = t.id === 't4'; return add(img(t.id + 'b') + `<svg class="full" viewBox="0 0 170 240">${dk ? shade('ds' + t.n, topp ? [[0, '#0a0201', .7], [.42, '#0a0201', 0]] : [[.52, '#0a0201', 0], [1, '#0a0201', .72]]) : ''}</svg>` + at(nar ? `left:9mm;width:43mm;bottom:13mm;font-size:18pt;line-height:1.06;color:${c}` : `left:12mm;right:20mm;${topp ? 'top:14mm' : 'bottom:13mm'};font-size:27pt;line-height:1.03;color:${c};text-wrap:balance`, t.vibe, 'dis'), { style: '--paper:#000;' }); }
+const facts = t => `<dl class="facts"><div><dt>Время</dt><dd>${t.dur}</dd></div><div><dt>Приём</dt><dd>${t.dev}</dd></div><div><dt>В кадре</dt><dd>${t.who}</dd></div></dl>`;
 
-/* ------------------------------------------------------------------ */
+function wholeOpener() {
+  const w = 34, h = 48; let s = ''; const cells = TR.map((t, i) => { const c = i % 5, r = Math.floor(i / 5); return `<a href="#pg-${t.id}"><div style="position:absolute;left:${c * w}mm;top:${72 + r * 60}mm;width:${w}mm;height:${h}mm;background:url(${IMG(t.id)}) ${['50% 46%', '50% 50%', '50% 46%', '52% 88%', '50% 62%', '50% 50%', '52% 62%', '46% 56%', '50% 60%', '50% 84%'][i]} / ${[60, 60, 82, 78, 60, 34, 52, 66, 60, 62][i]}mm auto"></div><div class="uis" style="position:absolute;left:${c * w + 2.4}mm;top:${72 + r * 60 + h + 2}mm;font-weight:600;font-size:7.4pt">${t.title}</div></a>`; }).join('');
+  add(`<svg class="full" viewBox="0 0 170 240" style="color:var(--ink)">${TALL.block('ЦЕЛОЕ', 12, 12, 146, 50, { s: 8 })}</svg>${cells}` + at('left:12mm;right:26mm;bottom:14mm', `<div class="dis" style="font-size:27pt;line-height:1.02">Десять предметов, один человек</div><div class="ui" style="margin-top:2.6mm;max-width:112mm">Стена, взгляд, алтарь, цепь, стакан, коридор, дерево, дорога, дверь, кольца. Ни одного лица, но это портрет.</div>`), { id: 'whole', name: 'Целое. Человек внутри машины', style: pal('whole') });
+}
+function motifs() {
+  const M = [['Внимание должно принадлежать ему', 'Входит так, будто прежние правила отменены', 'Желание и исполнение слиты в одно'], ['Право на собственное тело и образ', '', 'Уверенность нужно подзаряжать без остановки'], ['Ценность, которую никто не вправе оценивать', 'Показ мод с чужим условием', 'Круассаны нужны быстрее'], ['Одежда, контракты, тюрьма: способы владеть человеком', 'Магазин: подозрение или приветствие', ''], ['Близость как способ вернуть власть', 'Возвращение к бывшей', 'Оправдание возникает раньше правды'], ['Чужое тело как знак статуса', 'Выключенные телефоны, мир остаётся снаружи', 'Всё новая стимуляция'], ['Денежные обязательства вместо любви', '', 'Последствия не ждут и не слушаются'], ['', 'Признание так и не впускают', 'Шутка успевает раньше чувства'], ['Автомобиль как пропуск', 'Клуб: теперь решает он', 'Ещё одна вспышка, чтобы не помнить'], ['Связь вместо присвоения', '', 'Дожить вместе до следующего праздника']];
+  add(at('left:12mm;top:10mm;width:140mm;font-size:32pt;line-height:.98', 'Три мотива, десять песен', 'dis') + at('left:12mm;right:12mm;top:34mm', `<div class="mt"><div class="h"></div><div class="h">Владение</div><div class="h">Доступ</div><div class="h">Без отсрочки</div>${M.map((r, i) => `<div class="t">${TR[i].title}</div>` + r.map(c => c ? `<div>${c}</div>` : '<div class="e"></div>').join('')).join('')}</div>`) + at('left:12mm;right:12mm;bottom:9mm;opacity:.8', 'Точка означает, что мотив в песне не звучит в полную силу. Так видно, где меняется герой: в последней строке присвоение уступает место связи, а немедленность — ожиданию.', 'uis'), { id: 'motifs', name: 'Три мотива, десять песен', lv: 2, style: pal('whole') });
+}
+function voicePage() { add(at('left:12mm;top:10mm;width:140mm;font-size:32pt;line-height:.98', 'Что делает голос', 'dis') + at('left:12mm;top:29mm', D.voice()) + at('left:12mm;right:12mm;bottom:9mm;opacity:.8', 'Каждая линия нарисована по поведению голоса в песне, а не измерена по записи. Последнюю он впервые ведёт не один.', 'uis'), { id: 'voice', name: 'Что делает голос', lv: 2, style: pal('whole') }); }
+function coda() {
+  add(img('open') + `<svg class="full" viewBox="0 0 170 240">${shade('cd', [[0, '#0b0706', .82], [.42, '#0b0706', .1], [.62, '#0b0706', .1], [1, '#0b0706', .88]])}</svg>` + at('left:14mm;right:18mm;top:13mm;color:#f6e8d9;font:400 11.2pt/1.5 Literata', `Когда в «On Sight» вступает хор, слышно пространство, в котором герой пока не способен жить. Когда заканчивается «Hold My Liquor», гитара удерживает чувство, от которого он пытается увернуться. Когда в «Bound 2» раскрывается соул, становится ясно, как долго альбом обходил потребность, которую невозможно утолить демонстрацией силы.`)
+    + at('left:14mm;right:14mm;bottom:13mm;color:#fff2e4;font-size:25pt;line-height:1.05', `К последним минутам человек внутри машины всё ещё тщеславен, груб и противоречив. Но его голос уже допускает простую вещь: другой человек может быть нужен ему сильнее, чем очередное доказательство собственного величия.`, 'dis'), { id: 'coda', name: 'Кода', style: '--paper:#0b0706;' });
+}
+function sources(F) {
+  add(at('left:12mm;top:10mm;font-size:32pt;line-height:1', 'Источники', 'dis') + at('left:12mm;right:12mm;top:28mm', F.order.map(k => `<div class="src"><span class="sn">${F.num[k]}</span><span>${SOURCES[k][0]}<span class="su">${SOURCES[k][1]}</span></span></div>`).join(''), 'srcs')
+    + at('left:12mm;right:40mm;bottom:12mm', 'Текст — литературная редакция авторского разбора. Все изображения построены и отрендерены в 3D специально для этой книги; фотографий и чужих обложек здесь нет. Заголовки набраны собственным шрифтом издания, текст — Literata, цитаты — Noto Serif Display, подписи — Onest.', 'uis'), { id: 'sources', name: 'Источники', style: pal('sources') });
+}
+function back() { add(img('back'), { name: 'Оборот' }); }
+
+/* ---------------------------------------------------------------- */
 async function build() {
-  await document.fonts.ready;
-  const faces = ['500 12pt "Cormorant Garamond"', 'italic 500 12pt "Cormorant Garamond"', '700 12pt "Cormorant Garamond"', 'italic 400 12pt "Cormorant Garamond"', 'italic 300 12pt "Cormorant Garamond"', '400 12pt "Cormorant Garamond"', '600 12pt "Cormorant Garamond"',
-    '400 8pt "IBM Plex Mono"', '600 8pt "IBM Plex Mono"', '500 8pt "IBM Plex Mono"', '900 20pt "Alumni Sans"', '800 20pt "Alumni Sans"', '300 20pt "Alumni Sans"', '900 20pt "Inter Display"'];
-  await Promise.all(faces.map(f => document.fonts.load(f, 'АБВ abc')));
-
-  // footnote numbering by first appearance (contents note first, then flow order)
-  const order = []; const num = {};
-  const assign = (k) => { if (!(k in num)) { order.push(k); num[k] = order.length; } return num[k]; };
-  // flows appear in this order
-  ['prologue', 'context', 'sound', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 'whole', 'limit'].forEach(id => {
-    document.querySelectorAll(`#src section[data-flow="${id}"] sup[data-s]`).forEach(s => { s.textContent = assign(s.dataset.s); });
-  });
-  assign('tour');
-  window.__FN = { order, num };
-
-  pageCover();
-  pageTitle();
-  pageContents();
-
-  const flowConf = (id, extra) => {
-    const s = SECTIONS[id];
-    return Object.assign({ id, seed: id.length * 7, theme: s.theme, vars: s.vars, hdrL: s.label, hdrR: s.hdrR, mini: s.mini, accHex: s.theme === 'dark' ? '#E0201B' : '#D61E17', fgHex: s.theme === 'dark' ? '#E6E0D5' : '#141210' }, extra || {});
-  };
-  pageOpenerSection('prologue');
-  runFlow(flowConf('prologue', { play: '', end: '<span class="sq"></span><span>Дальше → I · После вершины</span>' }));
-  pageOpenerSection('context');
-  runFlow(flowConf('context', { play: '', end: '<span class="sq"></span><span>Дальше → люди внутри машины</span>' }));
-  if (A.personnelArt) { addPage('theme-dark personnel', `${art('personnelArt')}<div class="grain"></div>${window.OPENER_TXT.personnel()}`, { anchor: 'personnel', style: '--bg:#101010' }); }
-  pageOpenerSection('sound');
-  runFlow(flowConf('sound', { play: '', vars: SECTIONS.sound.vars, end: '<span class="sq"></span><span>Дальше → открытый гроб</span>' }));
-  if (A.packagingArt) { addPage('theme-bone packaging', `${art('packagingArt')}<div class="grain"></div>${window.OPENER_TXT.packaging()}`, { anchor: 'packaging', style: '--bg:#F0F0EE' }); }
-  addPage('theme-dark albummap', `${art('albumMap')}<div class="grain"></div>${window.OPENER_TXT.albummap()}`, { anchor: 'albummap', notape: true });
-  addPage('theme-dark stage', `${art('stageArt')}<div class="grain"></div>${window.OPENER_TXT.stage()}`, { anchor: 'stage', notape: true, style: '--bg:#0A0D11' });
-
-  CHAPTERS.forEach((c, ci) => {
-    pageChapter(c, ci);
-    c.tracks.forEach(n => {
-      const t = TRACKS[n - 1];
-      pageTrackOpener(t);
-      runFlow({ id: t.id, seed: n * 13, theme: t.theme, vars: { bg: t.bg, acc: t.acc, fg: t.fg, mute: t.mute }, hdrL: `${String(n).padStart(2, '0')} — ${t.title}`, hdrR: `Глава ${CHAPTERS[t.ch].n} · ${CHAPTERS[t.ch].ru}`, mini: t.id, accHex: t.acc, fgHex: t.fg || (t.theme === 'dark' ? '#E6E0D5' : '#141210'), railMeta: trackRailMeta(t), play: t.dur, anchor: t.id + '-text',
-        end: `<span class="sq"></span><span>Конец трека · ${t.dur}</span><span class="nx">Дальше → ${n < 10 ? String(n + 1).padStart(2, '0') + ' · ' + TRACKS[n].title : 'Целое · Человек внутри машины'}</span>` });
-    });
-  });
-  pageOpenerSection('whole');
-  runFlow(flowConf('whole', { play: '', end: '<span class="sq"></span><span>Дальше → Предел</span>' }));
-  runFlow(flowConf('limit', { play: '', head: { lab: 'Предел', title: 'Выразительность<br>и правота', sub: SECTIONS.limit.sub }, anchor: 'limit', end: '<span class="sq"></span><span>Дальше → Кода</span>' }));
-  if (A.codaArt) addPage('theme-dark coda', `${art('codaArt')}<div class="grain"></div>${window.OPENER_TXT.coda()}`, { anchor: 'coda' });
-  pageSources();
-  addPage('back', `${art('back')}<div class="grain" style="--grain:url(../assets/grain-dark.png);--gop:.35"></div>${window.OPENER_TXT.back()}`, { notape: true });
-
-  document.querySelectorAll('sup.fnx[data-s]').forEach(s => s.textContent = num[s.dataset.s]);
-  // page numbers
-  const pages = [...document.querySelectorAll('.page')];
-  pages.forEach((p, i) => { const pn = p.querySelector('.tape .pn'); if (pn) pn.textContent = String(i + 1).padStart(2, '0'); const fr = p.querySelector('.ftr .fr'); if (fr) fr.textContent = `${String(i + 1).padStart(2, '0')} / ${pages.length}`; });
-  const anchorPage = {}; pages.forEach((p, i) => { if (p.dataset.anchor && !(p.dataset.anchor in anchorPage)) anchorPage[p.dataset.anchor] = i + 1; });
-  document.querySelectorAll('[data-ref]').forEach(r => { const v = anchorPage[r.dataset.ref]; r.textContent = v ? String(v).padStart(2, '0') : '—'; });
-  window.__pages = pages.length;
-  window.__done = true;
+  await document.fonts.ready; await Promise.all(['400 10pt Literata', 'italic 400 10pt Literata', '600 10pt Literata', 'italic 600 10pt Literata', '400 15pt "Literata Lead"', 'italic 400 15pt "Literata Lead"', 'italic 400 20pt "Noto D"', '300 20pt "Noto D"', 'italic 300 20pt "Noto D"', '400 8pt Onest', '500 8pt Onest', '600 8pt Onest', '700 8pt Onest'].map(f => document.fonts.load(f, 'АБВ abc')));
+  const order = [], num = {}, as = k => { if (!(k in num)) { order.push(k); num[k] = order.length; } return num[k]; };
+  ['prologue', 'context', 'sound'].forEach(i => document.querySelectorAll(`#src section[data-flow="${i}"] sup[data-s]`).forEach(s => s.textContent = as(s.dataset.s))); ['sweet', 'chief', 'mem', 'tour'].forEach(as);
+  [...TR.map(t => t.id), 'whole', 'limit'].forEach(i => document.querySelectorAll(`#src section[data-flow="${i}"] sup[data-s]`).forEach(s => s.textContent = as(s.dataset.s)));
+  cover(); epigraph(); contents(); prologueOpener(); flow({ id: 'prologue', head: 'Пролог' });
+  contextOpener(); flow({ id: 'context', head: 'Контекст' }); chronicle(); consolePage(); soundOpener(); flow({ id: 'sound', head: 'Звук' }); packaging(); score(); ages(); crown(); stage();
+  CH.forEach((c, i) => { chapter(c, i); c.t.forEach(n => { const t = TR[n - 1]; opener(t); const ps = flow({ id: t.id, head: t.title, low: 47, top: facts(t) }); const d = detail(t); ps[0].after(d); }); });
+  wholeOpener(); flow({ id: 'whole', head: 'Целое' }); motifs(); voicePage(); flow({ id: 'limit', head: 'Предел', low: 62, anchor: 'limit', name: 'Предел. Выразительность и правота', top: `<svg class="full" viewBox="0 0 170 240" style="color:var(--acc);pointer-events:none">${TALL.block('ПРЕДЕЛ', 12, 20, 146, 34, { s: 5.6 })}</svg>` }); coda(); sources({ order, num }); back();
+  document.querySelectorAll('sup.fnx[data-s]').forEach(s => { s.textContent = num[s.dataset.s]; });
+  const P = [...document.querySelectorAll('.page')], A = {}; P.forEach((p, i) => { const f = $('.folio', p); if (f) f.textContent = i + 1; if (p.dataset.anchor && !(p.dataset.anchor in A)) A[p.dataset.anchor] = i + 1; });
+  document.querySelectorAll('[data-ref]').forEach(r => r.textContent = A[r.dataset.ref] || '');
+  window.__outline = P.map((p, i) => p.dataset.name ? [p.dataset.name, i, +p.dataset.lv] : null).filter(Boolean); window.__pages = P.length;
+  await Promise.all([...document.images].map(i => i.decode().catch(() => {}))); window.__done = true;
 }
-
-function pageSources() {
-  const { order, num } = window.__FN;
-  const items = order.map(k => { const s = SOURCES[k]; return `<div class="src"><span class="sn mono">${num[k]}</span><span class="st">${s[0]}<br><span class="su mono">${s[1]}</span></span></div>`; }).join('');
-  addPage('theme-bone sources', `<div class="grain"></div>${tapeHTML(9)}
-    <div class="over mono acc" style="left:27mm;top:22mm">Источники</div>
-    <div class="over" style="left:27mm;top:30mm;font:900 54pt/.86 var(--cond);text-transform:uppercase;color:var(--fg)">Сноски<br>и следы</div>
-    <div class="over srcs" style="left:27mm;right:18mm;top:64mm;">${items}</div>
-    <div class="over colo" style="left:27mm;right:18mm;bottom:15mm;">
-      <div class="mono acc">Выходные данные</div>
-      <div class="cbody">Текст — литературная редакция авторского разбора альбома Kanye West «Yeezus» (2013). Все иллюстрации — оригинальные генеративные работы, созданные для этого издания по мотивам эстетики альбома и тура: прозрачный футляр, красная лента, маски, гора, свет. Гарнитуры — Cormorant Garamond, Alumni Sans, Inter Display, IBM Plex Mono.</div>
-    </div>`, { anchor: 'sources' });
-}
-
-window.addEventListener('load', () => { build().catch(e => { console.error(e); window.__err = String(e && e.stack || e); window.__done = true; }); });
+window.addEventListener('load', () => build().catch(e => { window.__err = String(e.stack || e); window.__done = true; }));

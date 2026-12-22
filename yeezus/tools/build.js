@@ -17,7 +17,9 @@ function typo(t) {
 let content = fs.readFileSync(path.join(root, 'src/content.html'), 'utf8');
 content = content.replace(/<!--[\s\S]*?-->/g, '');
 content = content.replace(/>([^<]+)</g, (m, t) => '>' + typo(t) + '<');
-const shell = fs.readFileSync(path.join(root, 'src/book.html'), 'utf8').replace('<!--CONTENT-->', content);
+const J = d => Object.fromEntries((fs.existsSync(d) ? fs.readdirSync(d) : []).filter(f => f.endsWith('.json')).map(f => [f.replace(/(\.clip)?\.json$/, ''), JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'))]));
+const data = `window.GEO=${JSON.stringify(J(path.join(root, 'assets/r')))};window.CLIPS=${JSON.stringify(J(path.join(root, 'assets/p')))};`;
+const shell = fs.readFileSync(path.join(root, 'src/book.html'), 'utf8').replace('<!--CONTENT-->', () => content).replace('/*DATA*/', () => data);
 fs.mkdirSync(path.join(root, 'build'), { recursive: true });
 const htmlPath = path.join(root, 'build/book.html');
 fs.writeFileSync(htmlPath, shell);
@@ -34,7 +36,7 @@ fs.writeFileSync(htmlPath, shell);
   if (err) console.log('BUILD ERROR', err);
   const n = await page.evaluate(() => window.__pages);
   console.log('pages:', n);
-  console.log(await page.evaluate(() => [...document.querySelectorAll('.page')].map((p, i) => (i + 1) + ':' + (p.dataset.anchor || (p.dataset.flow ? p.dataset.flow + '.' + p.dataset.fidx : '-'))).join(' ')));
+  console.log(await page.evaluate(() => [...document.querySelectorAll('.page')].map((p, i) => (i + 1) + ':' + (p.dataset.anchor || p.dataset.flow || '-')).join(' ')));
   const pngSpec = argv('--png');
   if (pngSpec) {
     const list = new Set();
@@ -47,7 +49,8 @@ fs.writeFileSync(htmlPath, shell);
   if (want('--pdf')) {
     await page.emulateMedia({ media: 'print' });
     const out = path.join(root, argv('--out') || 'Yeezus.pdf');
-    await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true, timeout: 600000 });
+    await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true, tagged: false, timeout: 600000 });
+    fs.writeFileSync(path.join(root, 'build/outline.json'), JSON.stringify(await page.evaluate(() => window.__outline)));
     console.log('pdf:', out, (fs.statSync(out).size / 1e6).toFixed(1) + 'MB');
   }
   await browser.close();
