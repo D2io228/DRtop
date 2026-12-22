@@ -1,0 +1,128 @@
+import { SPEEDS, type HotkeyAction } from './config';
+import { completeCommand, runCommand } from './console/commands';
+import { copyText } from './Clipboard';
+import type { Game } from './Game';
+import { parseSeed } from './Seed';
+import type { Settings } from './Settings';
+import { t } from './strings';
+
+/** The only way from the interface into the engine. Hotkeys go through the same methods. */
+export class Commands {
+  constructor(private readonly g: Game) {}
+
+  /** Choosing a speed also resumes a paused game. */
+  setSpeed(index: number): void {
+    const { loop } = this.g;
+    loop.setSpeed(SPEEDS[index] ?? SPEEDS[0]);
+    loop.setPaused(false);
+    this.g.publishSoon();
+  }
+
+  togglePause(): void {
+    this.g.loop.setPaused(!this.g.loop.paused);
+    this.g.publishSoon();
+  }
+
+  /** Begins a world between two ticks. Returns false if the text is not a seed. */
+  beginWorld(seedText: string): boolean {
+    const seed = parseSeed(seedText);
+    if (!seed) return false;
+    this.g.enqueue({ type: 'beginWorld', seed });
+    return true;
+  }
+
+  copySeed(): void {
+    const seed = this.g.seed.label;
+    void this.copy(seed, t('toast.seedCopied', { seed }));
+  }
+
+  copyError(id: number): void {
+    const text = this.g.diagnostics.format(id);
+    if (text !== null) void this.copy(text, t('toast.errorCopied'));
+  }
+
+  changeSettings(change: Partial<Settings>): void {
+    this.g.applySettings({ ...this.g.settings, ...change });
+  }
+
+  togglePerf(): void {
+    this.changeSettings({ showPerf: !this.g.settings.showPerf });
+  }
+
+  toggleSettings(): void {
+    const { store } = this.g;
+    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen });
+  }
+
+  toggleConsole(): void {
+    const { store } = this.g;
+    store.patch('shell', { consoleOpen: !store.get().shell.consoleOpen });
+  }
+
+  /** Esc: closes the topmost thing that is open. */
+  close(): void {
+    const { shell } = this.g.store.get();
+    if (shell.consoleOpen) this.toggleConsole();
+    else if (shell.settingsOpen) this.toggleSettings();
+    else this.g.fullscreen.leaveMaximized();
+  }
+
+  toggleFullscreen(): void {
+    void this.g.fullscreen.toggle();
+  }
+
+  runConsole(line: string): void {
+    runCommand(this.g, line);
+  }
+
+  completeConsole(prefix: string): string {
+    return completeCommand(prefix);
+  }
+
+  toastAction(id: number): void {
+    const action = this.g.toasts.action(id);
+    if (action === 'openConsole') this.g.store.patch('shell', { consoleOpen: true });
+    this.g.toasts.dismiss(id);
+  }
+
+  dismissToast(id: number): void {
+    this.g.toasts.dismiss(id);
+  }
+
+  hoverToasts(hovered: boolean): void {
+    this.g.toasts.setHovered(hovered);
+  }
+
+  reloadCrashedPanel(): void {
+    this.g.store.patch('shell', { crashPanel: false });
+  }
+
+  reportPanelError(source: string, error: unknown): void {
+    this.g.diagnostics.report(source, error);
+  }
+
+  hotkey(action: HotkeyAction): void {
+    switch (action.type) {
+      case 'togglePause':
+        return this.togglePause();
+      case 'setSpeed':
+        return this.setSpeed(action.index);
+      case 'togglePerf':
+        return this.togglePerf();
+      case 'toggleConsole':
+        return this.toggleConsole();
+      case 'close':
+        return this.close();
+    }
+  }
+
+  private async copy(text: string, done: string): Promise<void> {
+    const copied = await copyText(text);
+    this.g.toasts.push({
+      key: done,
+      icon: copied ? 'copy' : 'warning',
+      tone: copied ? 'success' : 'warning',
+      text: () => (copied ? done : t('toast.copyFailed')),
+    });
+  }
+}

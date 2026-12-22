@@ -1,0 +1,7 @@
+/** All tunables, grouped by domain. Systems import from here, never hard-code numbers. */
+export * from './config/time';
+export * from './config/loop';
+export * from './config/palette';
+export * from './config/backdrop';
+export * from './config/input';
+export * from './config/ui';

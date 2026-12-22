@@ -1,0 +1,135 @@
+import { HOTKEYS, SECONDS_PER_YEAR, SPEEDS, SPEED_HOTKEYS } from '../engine/config';
+import { t } from '../engine/strings';
+import { Button, IconButton } from './Button';
+import { Digits } from './Digits';
+import { useEngine, useSlice } from './engine';
+import { Icon } from './Icon';
+import { tipProps } from './Tooltip';
+
+export function TopBar() {
+  return (
+    <header className="topbar" aria-label={t('topbar.label')}>
+      <div className="topbar-left">
+        <span className="wordmark">{t('app.name')}</span>
+        <SeedChip />
+      </div>
+      <div className="topbar-center">
+        <DateBlock />
+        <SpeedControls />
+      </div>
+      <div className="topbar-right">
+        <ViewControls />
+      </div>
+    </header>
+  );
+}
+
+function SeedChip() {
+  const { seed } = useSlice('world');
+  const { cmd } = useEngine();
+  return (
+    <Button
+      className="seed-chip"
+      tip={{ title: t('topbar.seed.tip'), desc: t('topbar.seed.desc') }}
+      onClick={() => cmd.copySeed()}
+    >
+      <span className="seed-word">{t('topbar.seed')}</span>
+      <span className="seed-text">{seed}</span>
+      <Icon id="copy" />
+    </Button>
+  );
+}
+
+function DateBlock() {
+  const { year, season, seasonProgress, paused } = useSlice('time');
+  return (
+    <div className="date" data-paused={paused || undefined}>
+      <Icon id={season} />
+      <div className="date-text">
+        <span className="date-label">
+          <Digits>{t('time.date', { year, season: t(`season.${season}`) })}</Digits>
+        </span>
+        {/* A new key per season: the bar starts over instead of running backwards. */}
+        <span className="date-track">
+          <span
+            key={`${year}-${season}`}
+            className="date-fill"
+            style={{ transform: `scaleX(${seasonProgress})` }}
+          />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SpeedControls() {
+  const { paused, speedIndex, effectiveSpeed } = useSlice('time');
+  const { cmd } = useEngine();
+  const pauseTip = paused
+    ? { title: t('topbar.resume.tip'), desc: t('topbar.resume.desc') }
+    : { title: t('topbar.pause.tip'), desc: t('topbar.pause.desc') };
+  return (
+    <div className="speeds" role="group" aria-label={t('topbar.speeds')}>
+      <IconButton
+        icon={paused ? 'play' : 'pause'}
+        selected={paused}
+        tip={{ ...pauseTip, cap: HOTKEYS.pause.cap }}
+        onClick={() => cmd.togglePause()}
+      />
+      {SPEEDS.map((speed, index) => (
+        <Button
+          key={speed}
+          className="speed"
+          selected={!paused && index === speedIndex}
+          tip={{
+            title: t('topbar.speed.tip', { speed }),
+            desc: t('topbar.speed.desc', { seconds: SECONDS_PER_YEAR / speed }),
+            cap: SPEED_HOTKEYS[index].cap,
+          }}
+          onClick={() => cmd.setSpeed(index)}
+        >
+          {t('time.speed', { speed })}
+        </Button>
+      ))}
+      {effectiveSpeed !== null && !paused && (
+        <span
+          className="throttled"
+          {...tipProps({ title: t('topbar.throttled.tip'), desc: t('topbar.throttled.desc') })}
+        >
+          <Digits>
+            {t('time.throttled', {
+              speed: SPEEDS[speedIndex],
+              effective: effectiveSpeed < 10 ? effectiveSpeed.toFixed(1) : effectiveSpeed.toFixed(0),
+            })}
+          </Digits>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ViewControls() {
+  const { settingsOpen, fullscreen } = useSlice('shell');
+  const { cmd } = useEngine();
+  const expanded = fullscreen !== 'off';
+  return (
+    <>
+      <IconButton
+        icon="settings"
+        selected={settingsOpen}
+        tip={{ title: t('topbar.settings.tip'), desc: t('topbar.settings.desc') }}
+        onClick={() => cmd.toggleSettings()}
+      />
+      <IconButton
+        icon={expanded ? 'windowed' : 'fullscreen'}
+        selected={expanded}
+        tip={
+          expanded
+            ? { title: t('topbar.windowed.tip'), desc: t('topbar.windowed.desc'), cap: HOTKEYS.close.cap }
+            : { title: t('topbar.fullscreen.tip'), desc: t('topbar.fullscreen.desc') }
+        }
+        onClick={() => cmd.toggleFullscreen()}
+      />
+    </>
+  );
+}

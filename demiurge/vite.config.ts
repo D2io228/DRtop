@@ -1,0 +1,12 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [react()],
+  // Relative URLs: the build runs from any sub-path or inside a sandboxed preview.
+  base: './',
+  server: { host: true },
+  // The repository root belongs to another app with a Tailwind PostCSS config.
+  // An inline (empty) config stops Vite from walking up and picking it up.
+  css: { postcss: { plugins: [] } },
+});

@@ -1,0 +1,17 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './ui/App';
+import './ui/theme.css';
+import './ui/controls.css';
+import './ui/shell.css';
+import './ui/panels.css';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('Missing #root element');
+
+// Errors caught by a panel's boundary are reported to the Dev Console by the boundary itself.
+createRoot(container, { onCaughtError: () => {} }).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

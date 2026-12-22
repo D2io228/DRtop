@@ -1,0 +1,151 @@
+/* Design tokens (section 4.8) and page base. Nothing outside this file defines a color. */
+:root {
+  --ink: #141220;
+  --panel: rgba(18, 20, 28, 0.88);
+  --panel-solid: rgba(18, 20, 28, 0.96);
+  --panel-raised: rgba(255, 255, 255, 0.05);
+  --panel-raised-hover: rgba(255, 255, 255, 0.11);
+  --panel-sunken: rgba(8, 9, 14, 0.55);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --highlight: rgba(255, 255, 255, 0.05);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  --text: #ece8df;
+  --text-secondary: #a4a8b4;
+  --text-faint: #6c7080;
+  --gold: #f2c14e;
+  --gold-hover: #ffd36b;
+  --gold-pressed: #c99a2e;
+  --gold-glow: rgba(242, 193, 78, 0.35);
+  --gold-tint: rgba(242, 193, 78, 0.12);
+  --danger: #e5534b;
+  --danger-tint: rgba(229, 83, 75, 0.12);
+  --success: #5fc77a;
+  --info: #58a6ff;
+
+  --font-title: 'Pixelify Sans', ui-monospace, Menlo, Consolas, monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --size-11: 11px;
+  --size-12: 12px;
+  --size-13: 13px;
+  --size-15: 15px;
+  --size-18: 18px;
+  --size-24: 24px;
+  --size-36: 36px;
+
+  --radius: 6px;
+  --radius-large: 10px;
+  --topbar: 44px;
+  --gutter: 12px;
+
+  --ease-hover: 120ms ease-out;
+  --ease-panel: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* The pixel font's "fi" ligature reads as another letter. Important, because every `font` */
+/* shorthand would otherwise switch ligatures back on. */
+* {
+  font-variant-ligatures: none !important;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--text);
+  font: 400 var(--size-13) / 1.45 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+}
+
+ul {
+  list-style: none;
+}
+
+.app {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.digits {
+  white-space: pre;
+}
+
+.digit {
+  display: inline-block;
+  width: 0.62em;
+  text-align: center;
+}
+
+.fatal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.fatal-title {
+  font: 600 var(--size-24) / 1.2 var(--font-title);
+  color: var(--gold);
+}
+
+/* Motion off: transitions and animations end at once instead of being removed, */
+/* so panels still reach their final state. */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

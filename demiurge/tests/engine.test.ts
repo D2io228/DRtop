@@ -1,0 +1,203 @@
+import { describe, expect, it, vi } from 'vitest';
+import { seasonOf, seasonProgress, yearOf } from '../src/engine/Calendar';
+import { HOTKEYS, TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from '../src/engine/config';
+import { EventBus } from '../src/engine/EventBus';
+import type { Fault } from '../src/engine/Fault';
+import type { Game } from '../src/engine/Game';
+import { Gesture } from '../src/engine/Gesture';
+import { PerfMonitor } from '../src/engine/PerfMonitor';
+import { Scheduler, type System } from '../src/engine/Scheduler';
+import { Store } from '../src/engine/Store';
+import { t } from '../src/engine/strings';
+import { Toasts, type ToastView } from '../src/engine/Toasts';
+
+describe('Calendar', () => {
+  it('has 600-tick years with four seasons, starting in the spring of year 1', () => {
+    expect([yearOf(0), seasonOf(0)]).toEqual([1, 'spring']);
+    expect(seasonOf(149)).toBe('spring');
+    expect([seasonOf(150), seasonOf(300), seasonOf(599)]).toEqual(['summer', 'autumn', 'winter']);
+    expect([yearOf(599), yearOf(600), seasonOf(600)]).toEqual([1, 2, 'spring']);
+    expect(seasonProgress(225)).toBe(0.5);
+  });
+});
+
+describe('Scheduler', () => {
+  const setup = () => {
+    const reports: Array<[string, boolean]> = [];
+    const scheduler = new Scheduler((fault: Fault) => reports.push([fault.id, fault.suspended]), () => 0);
+    const g = { tick: 0 } as Game;
+    const run = (n: number): void => {
+      for (let i = 0; i < n; i++) {
+        g.tick++;
+        scheduler.tick(g);
+      }
+    };
+    const add = (id: string, every: number, tick: () => void): void => {
+      scheduler.add({ id, every, init: () => {}, tick } satisfies System);
+    };
+    return { scheduler, reports, run, add, g };
+  };
+
+  it('keeps the order and spreads slow systems over different ticks', () => {
+    const { run, add, g } = setup();
+    const log: string[] = [];
+    add('a', 1, () => log.push('a'));
+    add('slow1', 20, () => log.push(`slow1@${g.tick}`));
+    add('slow2', 20, () => log.push(`slow2@${g.tick}`));
+    run(40);
+    expect(log.filter((entry) => entry === 'a')).toHaveLength(40);
+    expect(log.filter((e) => e !== 'a')).toEqual(['slow2@18', 'slow1@19', 'slow2@38', 'slow1@39']);
+  });
+
+  it('suspends a system after three failures in a row and leaves the others alone', () => {
+    const { scheduler, reports, run, add } = setup();
+    let healthy = 0;
+    add('bad', 1, () => {
+      throw new Error('no');
+    });
+    add('good', 1, () => healthy++);
+    run(10);
+    expect(reports).toEqual([['bad', false], ['bad', false], ['bad', true]]);
+    expect(healthy).toBe(10);
+    scheduler.resume('bad');
+    run(10);
+    expect(reports).toHaveLength(6);
+  });
+
+  it('forgives occasional failures', () => {
+    const { reports, run, add, g } = setup();
+    add('flaky', 1, () => {
+      if (g.tick % 3 !== 0) throw new Error('sometimes');
+    });
+    run(30);
+    expect(reports).toHaveLength(20);
+    expect(reports.every(([, suspended]) => !suspended)).toBe(true);
+  });
+});
+
+describe('EventBus', () => {
+  it('delivers on flush, isolates handler errors and supports unsubscribing', () => {
+    const errors: unknown[] = [];
+    const bus = new EventBus(() => 7, (error) => errors.push(error));
+    const seen = vi.fn();
+    bus.on('year.changed', () => {
+      throw new Error('bad handler');
+    });
+    const off = bus.on('year.changed', seen);
+    bus.emit('year.changed', 1, { year: 2 });
+    expect(seen).not.toHaveBeenCalled();
+    bus.flush();
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ tick: 7, data: { year: 2 } }));
+    expect(errors).toHaveLength(1);
+    off();
+    bus.emit('year.changed', 1);
+    bus.flush();
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot be locked up by handlers that keep emitting', () => {
+    const bus = new EventBus(() => 0, () => {});
+    bus.on('season.changed', () => bus.emit('season.changed', 0));
+    bus.emit('season.changed', 0);
+    bus.flush();
+    expect(bus.history.length).toBeLessThanOrEqual(512);
+  });
+});
+
+describe('Store', () => {
+  it('keeps the identity of unchanged slices and stays silent when nothing changed', () => {
+    const store = new Store({ time: { year: 1 }, shell: { open: false }, list: [1, 2] });
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const before = store.get();
+    store.publish({ time: { year: 1 }, list: [1, 2] });
+    expect(store.get()).toBe(before);
+    expect(listener).not.toHaveBeenCalled();
+    store.patch('shell', { open: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.get().time).toBe(before.time);
+    expect(store.get().shell).toEqual({ open: true });
+  });
+});
+
+describe('Toasts', () => {
+  const setup = () => {
+    let views: readonly ToastView[] = [];
+    const toasts = new Toasts((next) => (views = next));
+    const push = (key: string): void =>
+      toasts.push({ key, icon: 'warning', tone: 'info', text: (n) => `${key} ×${n}` });
+    return { toasts, push, views: () => views.map((v) => [v.text, v.leaving]) };
+  };
+
+  it('merges similar events and expires after its life plus the exit animation', () => {
+    const { toasts, push, views } = setup();
+    push('meteor');
+    push('meteor');
+    toasts.update(0);
+    expect(views()).toEqual([['meteor ×2', false]]);
+    toasts.update(TOAST_LIFE_MS);
+    expect(views()).toEqual([['meteor ×2', true]]);
+    toasts.update(TOAST_EXIT_MS);
+    expect(views()).toEqual([]);
+  });
+
+  it('shows at most four and waits while hovered', () => {
+    const { toasts, push, views } = setup();
+    for (let i = 0; i <= TOAST_MAX; i++) push(`e${i}`);
+    toasts.setHovered(true);
+    toasts.update(TOAST_EXIT_MS);
+    toasts.update(TOAST_LIFE_MS * 3);
+    expect(views()).toHaveLength(TOAST_MAX);
+    expect(views()[0]).toEqual(['e1 ×1', false]);
+  });
+});
+
+describe('Gesture', () => {
+  it('pans with one finger, pinches with two and never jumps when one lifts', () => {
+    const g = new Gesture();
+    g.down(1, 100, 100, 1);
+    g.move(1, 110, 105, 1);
+    expect([g.dragX, g.dragY, g.pinch]).toEqual([10, 5, 1]);
+    g.consume();
+    g.down(2, 210, 105, 1);
+    expect([g.dragX, g.dragY]).toEqual([0, 0]);
+    g.move(2, 310, 105, 1);
+    expect(g.pinch).toBeCloseTo(2);
+    expect(g.dragX).toBeCloseTo(50);
+    g.consume();
+    g.up(1, 1);
+    expect([g.dragX, g.touches, g.x]).toEqual([0, 1, 310]);
+    g.move(2, 311, 105, 1);
+    expect(g.dragX).toBeCloseTo(1);
+  });
+
+  it('normalizes wheel units', () => {
+    const g = new Gesture();
+    g.scroll(3, 1);
+    expect(g.wheel).toBe(96);
+  });
+});
+
+describe('PerfMonitor', () => {
+  it('averages recent frames and finds the slowest one percent', () => {
+    const perf = new PerfMonitor();
+    for (let i = 0; i < 600; i++) {
+      perf.record({ intervalMs: i % 100 === 0 ? 50 : 10, simMs: 2, renderMs: 3, ticks: 1 });
+    }
+    expect(perf.fpsLow()).toBeCloseTo(20);
+    expect(perf.simMs()).toBeCloseTo(2);
+    expect(perf.fps()).toBeGreaterThan(90);
+  });
+});
+
+describe('config and strings', () => {
+  it('binds every key once', () => {
+    const codes = Object.values(HOTKEYS).map((key) => key.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('fills placeholders', () => {
+    expect(t('time.date', { year: 12, season: 'Spring' })).toBe('Year 12 · Spring');
+    expect(t('time.speed')).toBe('{speed}×');
+  });
+});

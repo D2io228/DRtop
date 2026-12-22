@@ -1,0 +1,80 @@
+import { EVENT_FLUSH_LIMIT, EVENT_HISTORY } from './config';
+
+/** Grows with the game. High-volume facts (births, deaths) go to counters, not events. */
+export type EventType = 'world.begun' | 'season.changed' | 'year.changed' | 'fault.suspended';
+
+/** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */
+export type Importance = 0 | 1 | 2 | 3;
+export type EventData = Record<string, number | string>;
+
+export interface GameEvent {
+  readonly type: EventType;
+  readonly tick: number;
+  readonly importance: Importance;
+  readonly x?: number;
+  readonly y?: number;
+  readonly data?: EventData;
+}
+
+export type EventHandler = (event: GameEvent) => void;
+
+/**
+ * Events are queued by systems and delivered together at the end of the tick, so a handler
+ * never sees a half-updated world and the order of systems does not matter to listeners.
+ */
+export class EventBus {
+  /** Newest last. */
+  readonly history: GameEvent[] = [];
+
+  private queue: GameEvent[] = [];
+  private readonly handlers = new Map<EventType, Set<EventHandler>>();
+
+  constructor(
+    private readonly now: () => number,
+    private readonly onError: (error: unknown, type: EventType) => void,
+  ) {}
+
+  emit(type: EventType, importance: Importance, data?: EventData, x?: number, y?: number): void {
+    this.queue.push({ type, tick: this.now(), importance, data, x, y });
+  }
+
+  /** Returns the unsubscribe function. */
+  on(type: EventType, handler: EventHandler): () => void {
+    let set = this.handlers.get(type);
+    if (!set) {
+      set = new Set();
+      this.handlers.set(type, set);
+    }
+    set.add(handler);
+    return () => set.delete(handler);
+  }
+
+  /** Delivers everything queued, including events emitted by handlers during the flush. */
+  flush(): void {
+    if (this.queue.length === 0) return;
+    let handled = 0;
+    for (; handled < this.queue.length && handled < EVENT_FLUSH_LIMIT; handled++) {
+      const event = this.queue[handled];
+      this.history.push(event);
+      const set = this.handlers.get(event.type);
+      if (!set) continue;
+      for (const handler of set) {
+        try {
+          handler(event);
+        } catch (error) {
+          this.onError(error, event.type);
+        }
+      }
+    }
+    // A feedback loop between handlers hits the limit; the rest waits for the next flush.
+    this.queue = handled === this.queue.length ? [] : this.queue.slice(handled);
+    const extra = this.history.length - EVENT_HISTORY;
+    if (extra > 0) this.history.splice(0, extra);
+  }
+
+  /** Forgets queued and past events; subscriptions stay. */
+  reset(): void {
+    this.queue = [];
+    this.history.length = 0;
+  }
+}

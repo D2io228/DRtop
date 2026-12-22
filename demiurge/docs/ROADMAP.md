@@ -1,0 +1,53 @@
+# DEMIURGE — Roadmap
+
+Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Phase 1 — Foundation and living nature (in progress)
+
+- [x] **1.1 Engine core & app shell** — loop at 60 FPS, speeds and pause, hotkeys on a Russian layout, error isolation
+- [ ] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
+- [ ] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
+- [ ] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
+- [ ] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
+- [ ] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
+- [ ] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
+- [ ] **1.8 God powers & Inspector** — DoD 4, 6 and 7
+- [ ] **1.9 UI completion** — DoD 8
+- [ ] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
+- [ ] **1.11 Polish, performance, verification** — full Definition of Done, final report
+
+## Later phases (each starts on "Start Phase N")
+
+- [ ] **Phase 2 — Civilizations**: four races, settlements, economy, desire paths, territory, tech eras
+- [ ] **Phase 3 — Kingdoms, diplomacy and war**: rulers, opinions, armies, sieges, treaties, dragon
+- [ ] **Phase 4 — Characters, culture and history**: families, languages, religions, plague, Chronicle, Legends
+- [ ] **Phase 5 — Living planet**: seasons, day and night, weather, climate, disasters, ships, trade routes
+- [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance
+
+## Decisions
+
+| Step | Decision | Why |
+|---|---|---|
+| 1.1 | The game lives in `demiurge/` with its own `package.json`; all paths in DESIGN.md are relative to it. | The repository root holds another app (Haven), and its `docs/` is that app's published site. |
+| 1.1 | Dev tools are Vite, TypeScript and Vitest. React stays the only runtime dependency. | Rule 2 limits runtime dependencies; tests cover what later phases rely on. |
+| 1.1 | OKLCH ramps (listed in 1.3) and the ASCII baker (1.5) were built now. | Icons need both. Terrain and the SpriteAtlas will use the same code. |
+| 1.1 | A permanent `backdrop` layer draws the void around the world. | The camera may show 30% beyond the world's edge; until 1.3 it is also the first thing to see. |
+| 1.1 | The title text over the void is temporary and goes away with the World Creator (1.4). | The app must say what already works. |
+| 1.1 | Pixelify Sans for titles, date and speeds; the system font with tabular digits for the seed, FPS, performance values and keycaps. | The font's 2 and 5 are near mirror images, so values that must be read exactly were ambiguous. Readability is pillar 2. |
+| 1.1 | Interface glyphs have no outline; season and warning icons do. Icon pixels are always 2 CSS pixels. | On dark panels the outline closed the gaps of pause, fullscreen and close. |
+| 1.1 | Choosing a speed resumes a paused game; Space keeps the chosen speed. | Expected in the genre. |
+| 1.1 | "In-page maximized mode" = slim floating top bar without name and seed; Esc or the button leaves it. | The app already fills its iframe, so the mode must free space to be useful. |
+| 1.1 | The keycap for `Backquote` shows `~`. | The backtick is almost invisible at keycap size. |
+| 1.1 | "Reduce motion" follows the operating system until the player changes it. | Accessibility by default. |
+| 1.1 | `crashtest` also takes `layer` and `panel`; suspended units restart with a new world. | Each boundary of rule 14 can be proven, not only systems. |
+| 1.1 | When behind, the loop keeps at most 100 ms of debt. | Absorbs short spikes without a visible catch-up burst. |
+
+## Known limitations
+
+- There is no world yet: time, seasons and seeds run, terrain arrives with 1.2 and 1.3.
+- Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
+- Performance was measured on a CPU-only machine: 60 FPS at rest, but about 45 FPS at 1280×720 with
+  four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.
+- At widths around 760 px a toast covers part of the performance overlay while Settings is open (layout pass: 1.9).
+- The two lightest steps of near-white ramps (snow, wool) almost coincide, because highlights stop at `#fff6e0`.
+  Snow shading needs its own base step in 1.3.

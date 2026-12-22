@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Game } from '../engine/Game';
+import { t } from '../engine/strings';
+import { DevConsole } from './DevConsole';
+import { EngineContext, useEngine, useSlice } from './engine';
+import { ErrorBoundary } from './ErrorBoundary';
+import { Overture } from './Overture';
+import { PerfOverlay } from './PerfOverlay';
+import { SettingsPanel } from './SettingsPanel';
+import { Toasts } from './Toasts';
+import { TooltipLayer } from './Tooltip';
+import { TopBar } from './TopBar';
+
+/** Mounts the canvas, creates the one engine and puts the interface on top of it. */
+export function App() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [game, setGame] = useState<Game | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!canvasRef.current || !rootRef.current) return;
+    let created: Game;
+    try {
+      created = new Game(canvasRef.current, rootRef.current);
+      created.start();
+    } catch (error) {
+      console.error(error);
+      setFailed(true);
+      return;
+    }
+    setGame(created);
+    return () => {
+      created.dispose();
+      setGame(null);
+    };
+  }, []);
+
+  return (
+    <div className="app" ref={rootRef}>
+      <canvas className="stage" ref={canvasRef} />
+      {failed && (
+        <div className="fatal" role="alert">
+          <h1 className="fatal-title">{t('app.fatal.title')}</h1>
+          <p>{t('app.fatal.body')}</p>
+        </div>
+      )}
+      {game && (
+        <EngineContext value={game}>
+          <Hud />
+        </EngineContext>
+      )}
+    </div>
+  );
+}
+
+function Hud() {
+  const { reduceMotion } = useSlice('settings');
+  const { fullscreen, settingsOpen, consoleOpen } = useSlice('shell');
+  return (
+    <div
+      className="hud"
+      data-motion={reduceMotion ? 'reduced' : 'full'}
+      data-view={fullscreen}
+      data-right-panel={settingsOpen || undefined}
+      data-console={consoleOpen || undefined}
+    >
+      <Guarded name="top bar">
+        <TopBar />
+      </Guarded>
+      <Guarded name="overture">
+        <Overture />
+      </Guarded>
+      <Guarded name="performance">
+        <PerfOverlay />
+      </Guarded>
+      <Guarded name="settings">
+        <SettingsPanel />
+      </Guarded>
+      <Guarded name="crashtest">
+        <CrashPanel />
+      </Guarded>
+      <Guarded name="console">
+        <DevConsole />
+      </Guarded>
+      <Guarded name="toasts">
+        <Toasts />
+      </Guarded>
+      <TooltipLayer />
+    </div>
+  );
+}
+
+/** One broken panel never takes the rest of the interface down. */
+function Guarded({ name, children }: { name: string; children: ReactNode }) {
+  const { cmd } = useEngine();
+  return (
+    <ErrorBoundary
+      onError={(error) => cmd.reportPanelError(`panel ${name}`, error)}
+      onRetry={() => cmd.reloadCrashedPanel()}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+/** Target of `crashtest panel`. */
+function CrashPanel() {
+  const { crashPanel } = useSlice('shell');
+  if (crashPanel) throw new Error('Deliberate failure inside an interface panel');
+  return null;
+}
