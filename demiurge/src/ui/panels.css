@@ -111,6 +111,46 @@
   height: 40px;
 }
 
+/* Sprite Gallery */
+.gallery {
+  position: absolute;
+  z-index: 20;
+  inset: calc(var(--topbar) + var(--gutter)) var(--gutter) var(--gutter);
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  max-width: 1200px;
+  margin: 0 auto;
+  background: var(--panel-solid);
+}
+
+.gallery .panel-head {
+  padding: 12px 12px 8px;
+}
+
+.gallery-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0 12px 10px;
+}
+
+.gallery-bar .segment {
+  min-height: 32px;
+  padding: 7px 10px;
+}
+
+.gallery-scroll {
+  margin: 0 12px 12px;
+  overflow: auto;
+  border-radius: 4px;
+}
+
+.gallery-track canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+}
+
 /* Performance overlay */
 .perf {
   position: absolute;

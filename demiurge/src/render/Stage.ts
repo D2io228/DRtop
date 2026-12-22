@@ -7,6 +7,7 @@ import type { World } from '../world/World';
 import { Backdrop } from './Backdrop';
 import { Camera } from './Camera';
 import { CreatorBackdrop } from './CreatorBackdrop';
+import { EntityLayer } from './EntityLayer';
 import { MapModes } from './MapModes';
 import { Minimap } from './Minimap';
 import { Renderer, type RenderLayer } from './Renderer';
@@ -19,6 +20,7 @@ export class Stage {
   readonly camera = new Camera();
   readonly renderer: Renderer;
   readonly terrain = new Terrain();
+  readonly entities = new EntityLayer(this.terrain);
   readonly mapModes = new MapModes();
   readonly minimap = new Minimap(this.terrain.far);
   private sim: Sim | null = null;
@@ -36,6 +38,7 @@ export class Stage {
     this.renderer.add(new CreatorBackdrop(preview));
     this.renderer.add(this.terrain);
     this.renderer.add(new Water(this.terrain));
+    this.renderer.add(this.entities);
     this.renderer.add(this.mapModes);
     this.renderer.add(extra);
   }

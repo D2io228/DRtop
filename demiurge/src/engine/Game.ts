@@ -1,3 +1,4 @@
+import { Gallery } from '../render/Gallery';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
@@ -53,6 +54,7 @@ export class Game implements LoopHost {
   readonly fullscreen: Fullscreen;
   readonly flow: WorldFlow;
   readonly creator: Creator;
+  readonly gallery = new Gallery();
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
@@ -155,6 +157,7 @@ export class Game implements LoopHost {
 
   render(alpha: number, dtMs: number): void {
     this.stage.frame(alpha, dtMs);
+    this.gallery.draw(dtMs);
   }
 
   endFrame(frame: FrameStats): void {

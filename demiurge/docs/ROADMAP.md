@@ -8,7 +8,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
 - [x] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
 - [x] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
-- [ ] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
+- [x] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
 - [ ] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
 - [ ] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
 - [ ] **1.8 God powers & Inspector** — DoD 4, 6 and 7
@@ -57,6 +57,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.4 | Blank worlds stay in full view instead of gliding to a beauty spot. | There is nothing to see up close yet. |
 | 1.4 | Clicking the name in the top bar renames a running world. | Section 7.6 asks for it; the creator introduces names, so it belongs here. |
 | 1.4 | "Archipelago" is called "Islands" on its card. | The full word does not fit under a 64 px picture. |
+| 1.5 | On views of more than 15,000 tiles, trees are drawn as cached pictures, one per tile row of a chunk. | A 4K view of a forest holds over 10,000 trees. Rows still sort correctly with creatures; only the sway stops. |
+| 1.5 | Tree shadows are part of the tree sprite; creatures get separate ones. | Halves the number of draws. Only creatures leave the ground. |
+| 1.5 | Procedural boulders are baked into the ground chunks. | They never move, so they cost nothing per frame. |
+| 1.5 | Animal icons are heads, drawn larger than the creatures on the map. | An 8×7 sprite is unreadable on a 32 px button. |
+| 1.5 | A chunk of the mid tier whose trees alone changed is baked again after 1 s at the earliest. | At 25× every forest changes many times per second. |
 
 ## Known limitations
 

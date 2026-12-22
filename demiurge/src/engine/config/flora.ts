@@ -66,7 +66,7 @@ export const GROVES = {
   spacing: 2,
   frequency: 26,
   /** Where groves close up, a second offset grid fills the gaps. */
-  thicket: 0.25,
+  thicket: 0.08,
   /** Forest biomes keep clearings below this noise value. */
   clearing: -0.42,
 } as const;

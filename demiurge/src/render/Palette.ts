@@ -9,6 +9,8 @@ import {
   RAMP_SHADOW_HUE,
   RAMP_SHADOW_TURN,
   RAMP_STEPS,
+  SHADOW,
+  SHADOW_ALPHA,
   type RampId,
 } from '../engine/config';
 
@@ -147,6 +149,19 @@ export function ramp(id: RampId): Ramp {
 
 export const INK_PIXEL = hexToPixel(INK);
 export const HIGHLIGHT_PIXEL = hexToPixel(HIGHLIGHT);
+export const SHADOW_PIXEL = hexToPixel(SHADOW, Math.round(SHADOW_ALPHA * 255));
+export const SHADOW_EDGE_PIXEL = hexToPixel(SHADOW, Math.round(SHADOW_ALPHA * 127));
+
+/** Puts a pixel over another one; `under` is opaque. */
+export function blendPixel(over: Pixel, under: Pixel): Pixel {
+  const a = over >>> 24;
+  if (a === 255) return over;
+  const mix = (shift: number): number => {
+    const u = (under >>> shift) & 255;
+    return (u + ((((over >>> shift) & 255) - u) * a) / 255) & 255;
+  };
+  return ((255 << 24) | (mix(16) << 16) | (mix(8) << 8) | mix(0)) >>> 0;
+}
 
 /** Mixes two colors in OKLab, where halfway also looks halfway. */
 export function mixHex(from: string, to: string, t: number): string {

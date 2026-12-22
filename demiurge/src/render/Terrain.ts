@@ -1,8 +1,9 @@
 import { NP_MID, NP_NEAR, TIERS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
-import { ChunkTier, type ChunkFinisher } from './ChunkTier';
+import { ChunkTier } from './ChunkTier';
 import { FarTerrain } from './FarTerrain';
+import { paintMidTrees } from './MidTrees';
 import type { FrameView, RenderLayer } from './Renderer';
 
 const { mid, near, fade } = TIERS;
@@ -12,15 +13,11 @@ const ramp = (zoom: number, at: number): number => Math.min(1, Math.max(0, (zoom
 export class Terrain implements RenderLayer {
   readonly id = 'terrain';
   readonly far = new FarTerrain();
-  readonly mid: ChunkTier;
+  readonly mid = new ChunkTier(NP_MID, paintMidTrees);
   readonly near = new ChunkTier(NP_NEAR);
   bakeMs = 0;
   private world: World | null = null;
   private nowMs = 0;
-
-  constructor(finishMid: ChunkFinisher | null = null) {
-    this.mid = new ChunkTier(NP_MID, finishMid);
-  }
 
   begin(sim: Sim | null): void {
     // A prebaked world is already in place.
@@ -63,6 +60,11 @@ export class Terrain implements RenderLayer {
       if (midAlpha > 0) this.mid.draw(ctx, world, view, midAlpha, this.nowMs);
     }
     if (nearAlpha > 0) this.near.draw(ctx, world, view, nearAlpha, this.nowMs);
+  }
+
+  /** How far the near tier has faded in; trees and creatures fade with it. */
+  nearAlpha(zoom: number): number {
+    return ramp(zoom, near);
   }
 
   /** Chunk tier whose foam is on screen, or null when the coast is too far away for it. */

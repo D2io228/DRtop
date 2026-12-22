@@ -40,6 +40,7 @@ export const BASE_COLORS = {
   oakLeaf: '#4f9a3f',
   birchLeaf: '#86b84a',
   birchBark: '#d9d3c4',
+  driftwood: '#8f8275',
   pineLeaf: '#2f6e4f',
   palmLeaf: '#5fa53d',
   jungleLeaf: '#2f8a44',
@@ -49,15 +50,27 @@ export const BASE_COLORS = {
   furDeer: '#b07a4a',
   furWolf: '#6f7686',
   furPale: '#d8dbe2',
+  furDark: '#5b4a4c',
+  furFawn: '#c79a68',
+  furBear: '#7a4f33',
+  woolCream: '#dcc9a3',
+  woolBlack: '#5a5360',
+  scaleBlue: '#6f93b8',
+  scaleRed: '#cf6f52',
   skinDark: '#4b4048',
   scale: '#c98a5a',
   bird: '#4a5268',
+  cloud: '#8b93a7',
 } as const;
 export type RampId = keyof typeof BASE_COLORS;
 
 /** No pure black, no pure white: every ramp stays between these two. */
 export const INK = '#141220';
 export const HIGHLIGHT = '#fff6e0';
+
+/** Everything on the ground casts the same soft shadow. */
+export const SHADOW = '#0b0a14';
+export const SHADOW_ALPHA = 0.28;
 
 export const RAMP_STEPS = 5;
 /** OKLCH ramp construction: per-step lightness, chroma falloff and hue rotation. */

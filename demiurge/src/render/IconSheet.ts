@@ -9,7 +9,7 @@ export interface IconUrls {
   readonly url4x: string;
 }
 
-function toDataUrl(image: PixelImage, scale: number): string {
+export function toDataUrl(image: PixelImage, scale: number): string {
   const source = document.createElement('canvas');
   source.width = image.w;
   source.height = image.h;

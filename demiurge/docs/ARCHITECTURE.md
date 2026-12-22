@@ -63,7 +63,10 @@ src/render/
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures (masks,
                         textures), GroundPalette (inks), RiverPainter, Decals. No DOM, runs in tests
   Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
-  SpriteAtlas           [1.5] bakes through ascii.ts   EntityLayer [1.5]
+  art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
+  SpriteAtlas, Sprites  [built] everything baked once (≈50 ms) onto one 1024 px canvas; Sprites finds the numbers
+  EntityLayer           [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
+  Gallery, Cursors      [built]
   Particles, Effects    [1.6]
 src/audio/              [1.10]
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
@@ -108,7 +111,7 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 
 ### Render order (registration order in `Renderer`)
 
-`backdrop` → `terrain` → `water` [built] → `shadows` → `entities` (trees and creatures by foot row) [1.5]
+`backdrop` → `terrain` → `water` [built] → `shadows` → `entities` (trees and creatures by foot row) [built]
 → `particles` → `glow` (additive) [1.6] → `birds` [1.7], `clouds` [P5] → `mapModes` [built] → `overlays` [1.8]
 → `labels` → `flash` [1.6]. Pebbles, flowers, twigs and ore are baked into the chunks.
 [P2] borders go after decals, buildings into `entities`, city names into `labels`. [P5] color grading precedes `overlays`.

@@ -27,7 +27,7 @@ const SWAP_STEP: Record<string, number> = { k: 1, l: 2, m: 3 };
 /** The color of a character and the outline color its ramp asks for. */
 function resolve(frame: AsciiFrame, char: string): { color: Pixel; outline: Pixel } | null {
   if (char === '.') return null;
-  if (char === 'x') return { color: INK_PIXEL, outline: INK_PIXEL };
+  if (char === 'x') return { color: INK_PIXEL, outline: ramp(frame.primary).pixels[0] };
   if (char === 'w') return { color: HIGHLIGHT_PIXEL, outline: ramp(frame.primary).pixels[0] };
   let id: RampId | undefined = frame.primary;
   let step = '12345'.indexOf(char);

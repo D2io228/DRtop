@@ -13,8 +13,17 @@ export const TIERS = {
   cache: 128,
   cacheFactor: 1.5,
   bakeBudgetMs: 3,
+  /** Chunks whose trees alone have changed wait this long before they are baked again. */
+  treeDelayMs: 1000,
   /** A new or changed chunk fades in over this time. */
   crossfadeMs: 250,
+} as const;
+
+export const TREE_DRAW = {
+  /** Up to this many visible tiles every tree is its own sprite and sways; beyond, rows are cached. */
+  singleTiles: 15000,
+  stripBudgetMs: 2,
+  stripCache: 96,
 } as const;
 
 export const SHADING = {

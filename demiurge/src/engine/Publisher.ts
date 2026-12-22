@@ -42,7 +42,7 @@ export class Publisher {
       creator: g.creator.slice(),
       view: { mapMode: 'terrain' },
       shell: {
-        settingsOpen: false, confirmOpen: false, consoleOpen: false, mapMenuOpen: false, fullscreen: 'off', crashPanel: false,
+        settingsOpen: false, confirmOpen: false, consoleOpen: false, galleryOpen: false, mapMenuOpen: false, fullscreen: 'off', crashPanel: false,
       },
       settings: g.settings,
       perf: null,

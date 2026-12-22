@@ -1,4 +1,8 @@
+import { nature } from './nature';
+
 export const en = {
+  ...nature,
+
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',
   'app.fatal.body': 'This browser refused to provide a 2D canvas. Try updating it, or open the game in another one.',
@@ -218,6 +222,7 @@ export const en = {
   'cmd.crashtest.paused': 'Armed. The game is paused; the system will throw when time resumes.',
   'cmd.crashtest.layer': 'Throwing inside a render layer until it gets suspended…',
   'cmd.crashtest.panel': 'Throwing inside an interface panel…',
+  'cmd.gallery.desc': 'show every sprite, animation and color ramp',
   'cmd.clear.desc': 'clear the console and the error list',
 
   'gen.done': '{name} is ready. Seed {seed}, {size}×{size} tiles',

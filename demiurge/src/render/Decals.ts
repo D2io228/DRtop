@@ -1,16 +1,14 @@
 import { BIOME, CHUNK, RESOURCES, STAGE, WATER, type RampId } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
+import { carveRock, ROCK_VARIANTS } from './art/rocks';
 import { GROUND, ink } from './GroundPalette';
 
 /** Small things on the ground: offsets, ink and ramp step. Drawn inside their tile. */
 type Stamp = ReadonlyArray<readonly [dx: number, dy: number, ramp: RampId, step: number]>;
 
 const PEBBLE: Stamp = [[0, 0, 'peaks', 3], [1, 0, 'peaks', 2], [0, 1, 'rock', 0], [1, 1, 'rock', 0]];
-const STONE: Stamp = [
-  [1, 0, 'peaks', 4], [2, 0, 'peaks', 3], [0, 1, 'peaks', 3], [1, 1, 'peaks', 2], [2, 1, 'peaks', 2], [3, 1, 'peaks', 1],
-  [0, 2, 'rock', 0], [1, 2, 'rock', 0], [2, 2, 'rock', 0], [3, 2, 'rock', 0],
-];
+const ROCKS = Array.from({ length: ROCK_VARIANTS }, (_, v) => carveRock(v, 'peaks'));
 const TWIG: Stamp = [[0, 1, 'bark', 1], [1, 1, 'bark', 2], [2, 0, 'bark', 2], [3, 0, 'bark', 3]];
 const flower = (petal: RampId): Stamp => [
   [1, 0, petal, 3], [0, 1, petal, 3], [1, 1, 'gold', 3], [2, 1, petal, 2], [1, 2, petal, 1],
@@ -21,20 +19,22 @@ const BONES: Stamp = [[0, 0, 'bone', 4], [1, 0, 'bone', 3], [2, 0, 'bone', 4], [
 
 interface Scatter {
   readonly stamps: readonly Stamp[];
+  /** This share of the stamps, in %, is a boulder instead. */
+  readonly rocks?: number;
   /** Out of 1000 tiles. */
   readonly chance: number;
 }
 
 const BY_BIOME: Partial<Record<number, readonly Scatter[]>> = {
   [BIOME.beach]: [{ stamps: [SHELL], chance: 45 }, { stamps: [PEBBLE], chance: 40 }],
-  [BIOME.desert]: [{ stamps: [STONE, PEBBLE], chance: 26 }, { stamps: [BONES], chance: 5 }],
+  [BIOME.desert]: [{ stamps: [PEBBLE], rocks: 50, chance: 26 }, { stamps: [BONES], chance: 5 }],
   [BIOME.savanna]: [{ stamps: [PEBBLE, TWIG], chance: 40 }],
   [BIOME.grassland]: [{ stamps: [PEBBLE], chance: 22 }],
   [BIOME.forest]: [{ stamps: [TWIG, PEBBLE], chance: 85 }],
-  [BIOME.taiga]: [{ stamps: [TWIG, STONE], chance: 70 }],
-  [BIOME.tundra]: [{ stamps: [PEBBLE, STONE], chance: 60 }],
-  [BIOME.hills]: [{ stamps: [STONE, PEBBLE], chance: 110 }],
-  [BIOME.mountains]: [{ stamps: [STONE], chance: 90 }],
+  [BIOME.taiga]: [{ stamps: [TWIG], rocks: 40, chance: 70 }],
+  [BIOME.tundra]: [{ stamps: [PEBBLE], rocks: 45, chance: 60 }],
+  [BIOME.hills]: [{ stamps: [PEBBLE], rocks: 55, chance: 110 }],
+  [BIOME.mountains]: [{ stamps: [PEBBLE], rocks: 85, chance: 120 }],
   [BIOME.soil]: [{ stamps: [PEBBLE], chance: 45 }],
 };
 
@@ -73,7 +73,11 @@ export function paintDecals(world: World, pixels: Uint32Array, side: number, np:
       for (let r = 0; r < rules.length; r++) {
         ticket -= rules[r].chance;
         if (ticket >= 0) continue;
-        const { stamps } = rules[r];
+        const { stamps, rocks } = rules[r];
+        if (rocks && (roll >>> 16) % 100 < rocks) {
+          boulder(pixels, side, px, py, roll);
+          break;
+        }
         stamp(pixels, side, px, py, stamps[(roll >>> 12) % stamps.length], roll);
         break;
       }
@@ -87,6 +91,16 @@ function stamp(pixels: Uint32Array, side: number, px: number, py: number, art: S
   for (let k = 0; k < art.length; k++) {
     const cell = art[k];
     pixels[(oy + cell[1]) * side + ox + cell[0]] = GROUND[ink(cell[2]) * 5 + cell[3]];
+  }
+}
+
+/** Rocks may reach over the edge of their tile but never over the edge of the chunk. */
+function boulder(pixels: Uint32Array, side: number, px: number, py: number, roll: number): void {
+  const { w, h, pixels: art } = ROCKS[(roll >>> 4) % ROCK_VARIANTS];
+  const left = Math.min(side - w, Math.max(0, px + ((roll >>> 7) % 4) - 1));
+  const top = Math.min(side - h, Math.max(0, py + ((roll >>> 9) % 3)));
+  for (let k = 0; k < art.length; k++) {
+    if (art[k] !== 0) pixels[(top + ((k / w) | 0)) * side + left + (k % w)] = art[k];
   }
 }
 

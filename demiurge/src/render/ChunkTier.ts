@@ -61,7 +61,7 @@ export class ChunkTier {
   bake(world: World, x0: number, y0: number, x1: number, y1: number, nowMs: number, deadline: number): boolean {
     this.frame++;
     do {
-      this.job ??= this.choose(world, x0, y0, x1, y1);
+      this.job ??= this.choose(world, x0, y0, x1, y1, nowMs);
       const { job } = this;
       if (!job) return true;
       if (job.work.next().done) {
@@ -72,7 +72,7 @@ export class ChunkTier {
     return false;
   }
 
-  private choose(world: World, x0: number, y0: number, x1: number, y1: number): Job | null {
+  private choose(world: World, x0: number, y0: number, x1: number, y1: number, nowMs: number): Job | null {
     const cx0 = Math.max(0, Math.floor(x0 / CHUNK));
     const cy0 = Math.max(0, Math.floor(y0 / CHUNK));
     const cx1 = Math.min(world.chunksX - 1, Math.floor((x1 - 0.01) / CHUNK));
@@ -86,7 +86,7 @@ export class ChunkTier {
       for (let cx = cx0; cx <= cx1; cx++) {
         const key = cy * world.chunksX + cx;
         const chunk = this.chunks.get(key);
-        if (chunk && this.isFresh(world, chunk)) continue;
+        if (chunk && this.isFresh(world, chunk, nowMs)) continue;
         // Holes first, then outdated ones; the nearest of each.
         const cost = (cx - midX) ** 2 + (cy - midY) ** 2 + (chunk ? 10000 : 0);
         if (cost >= bestCost) continue;
@@ -99,8 +99,9 @@ export class ChunkTier {
     return { key: best, ground: world.groundVersion[best], trees: world.treeVersion[best], work };
   }
 
-  private isFresh(world: World, chunk: Chunk): boolean {
-    return chunk.ground === world.groundVersion[chunk.key] && (!this.finish || chunk.trees === world.treeVersion[chunk.key]);
+  private isFresh(world: World, chunk: Chunk, nowMs: number): boolean {
+    if (chunk.ground !== world.groundVersion[chunk.key]) return false;
+    return !this.finish || chunk.trees === world.treeVersion[chunk.key] || nowMs - chunk.bornMs < TIERS.treeDelayMs;
   }
 
   private store(world: World, job: Job, nowMs: number): void {

@@ -59,6 +59,8 @@ export class World {
   readonly treeSpecies: Uint8Array;
   readonly treeStage: Uint8Array;
   readonly treeAge: Uint16Array;
+  /** 1 = a berry bush with ripe fruit. */
+  readonly berries: Uint8Array;
   readonly resource: Uint8Array;
   readonly resourceAmount: Uint8Array;
   readonly fish: Uint8Array;
@@ -113,6 +115,7 @@ export class World {
     this.treeSpecies = new Uint8Array(n);
     this.treeStage = new Uint8Array(n);
     this.treeAge = new Uint16Array(n);
+    this.berries = new Uint8Array(n);
     this.resource = new Uint8Array(n);
     this.resourceAmount = new Uint8Array(n);
     this.fish = new Uint8Array(n);
@@ -184,7 +187,13 @@ export class World {
     this.version++;
     const x = i % this.w;
     const y = (i / this.w) | 0;
-    this.treeVersion[((y / CHUNK) | 0) * this.chunksX + ((x / CHUNK) | 0)]++;
+    const chunk = ((y / CHUNK) | 0) * this.chunksX + ((x / CHUNK) | 0);
+    this.treeVersion[chunk]++;
+    // Crowns reach into the chunks above and beside.
+    const mx = x % CHUNK;
+    if (y % CHUNK < 3 && y >= CHUNK) this.treeVersion[chunk - this.chunksX]++;
+    if (mx < 2 && x >= CHUNK) this.treeVersion[chunk - 1]++;
+    if (mx > CHUNK - 3 && x + 3 < this.w) this.treeVersion[chunk + 1]++;
   }
 
   touchRect(x0: number, y0: number, x1: number, y1: number): void {

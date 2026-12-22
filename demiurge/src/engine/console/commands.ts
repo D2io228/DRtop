@@ -17,6 +17,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'help', usage: '', descKey: 'cmd.help.desc', run: help },
   { name: 'seed', usage: '[number or word]', descKey: 'cmd.seed.desc', run: seed },
   { name: 'stats', usage: '', descKey: 'cmd.stats.desc', run: stats },
+  { name: 'gallery', usage: '', descKey: 'cmd.gallery.desc', run: gallery },
   { name: 'crashtest', usage: '[system | layer | panel]', descKey: 'cmd.crashtest.desc', run: crash },
   { name: 'clear', usage: '', descKey: 'cmd.clear.desc', run: clear },
 ];
@@ -122,6 +123,11 @@ function crash(g: Game, args: string[]): boolean {
     default:
       return false;
   }
+}
+
+function gallery(g: Game): boolean {
+  g.cmd.toggleGallery();
+  return true;
 }
 
 function clear(g: Game): boolean {

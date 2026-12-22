@@ -1,5 +1,6 @@
 import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
+import type { Gallery } from '../render/Gallery';
 import { copyText } from './Clipboard';
 import type { Creator } from './Creator';
 import type { Game } from './Game';
@@ -17,6 +18,15 @@ export class Commands {
   /** Everything the World Creator can do. */
   get creator(): Creator {
     return this.g.creator;
+  }
+
+  get gallery(): Gallery {
+    return this.g.gallery;
+  }
+
+  toggleGallery(): void {
+    const { store } = this.g;
+    store.patch('shell', { galleryOpen: !store.get().shell.galleryOpen });
   }
 
   /** Choosing a speed also resumes a paused game. */
@@ -120,7 +130,8 @@ export class Commands {
   /** Esc: closes the topmost thing that is open. */
   close(): void {
     const { shell } = this.g.store.get();
-    if (shell.consoleOpen) this.toggleConsole();
+    if (shell.galleryOpen) this.toggleGallery();
+    else if (shell.consoleOpen) this.toggleConsole();
     else if (shell.confirmOpen) this.askNewWorld(false);
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.settingsOpen) this.toggleSettings();
