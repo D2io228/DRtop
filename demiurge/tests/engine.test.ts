@@ -192,7 +192,7 @@ describe('PerfMonitor', () => {
 
 describe('config and strings', () => {
   it('binds every key once', () => {
-    const codes = Object.values(HOTKEYS).map((key) => key.code);
+    const codes = Object.values(HOTKEYS).map((key) => `${key.code} ${'shift' in key}`);
     expect(new Set(codes).size).toBe(codes.length);
   });
 

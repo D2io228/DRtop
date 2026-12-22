@@ -1,4 +1,4 @@
-import type { Season } from './config';
+import type { MapModeId, Season } from './config';
 import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
 import type { ErrorEntry } from './Diagnostics';
@@ -8,6 +8,7 @@ import type { ConsoleLine } from './console/ConsoleLog';
 export interface UiSnapshot {
   time: TimeSlice;
   world: WorldSlice;
+  view: ViewSlice;
   shell: ShellSlice;
   settings: Settings;
   /** null while the performance overlay is closed: nobody pays for numbers nobody sees. */
@@ -32,8 +33,13 @@ export interface WorldSlice {
   seed: string;
 }
 
+export interface ViewSlice {
+  mapMode: MapModeId;
+}
+
 export interface ShellSlice {
   settingsOpen: boolean;
+  mapMenuOpen: boolean;
   consoleOpen: boolean;
   fullscreen: 'off' | 'native' | 'maximized';
   /** Set by the `crashtest panel` command to prove that UI errors stay isolated. */
@@ -53,6 +59,10 @@ export interface PerfSlice {
   frameMs: number;
   simMs: number;
   renderMs: number;
+  bakeMs: number;
+  /** Terrain chunks baked per second, and kept in memory. */
+  chunksBaked: number;
+  chunksCached: number;
   ticksPerFrame: number;
   speed: number;
   effectiveSpeed: number;

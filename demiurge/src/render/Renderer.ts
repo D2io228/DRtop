@@ -1,5 +1,7 @@
 import { MAX_CANVAS_PIXELS } from '../engine/config';
 import { Fault, type FaultReporter } from '../engine/Fault';
+import type { Sim } from '../engine/Sim';
+import type { Camera } from './Camera';
 
 /** Everything a layer needs to draw. One object is reused for all frames. */
 export interface FrameView {
@@ -14,12 +16,23 @@ export interface FrameView {
   /** Interpolation between the previous and the current tick. */
   alpha: number;
   reduceMotion: boolean;
+  /** CSS pixels per tile, and device pixels per tile (including an impact's punch). */
+  zoom: number;
+  ppt: number;
+  /** Device pixel of the world's origin; always whole, so nothing jitters. */
+  ox: number;
+  oy: number;
+  /** Visible tiles, max exclusive, clamped to the world. */
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 export interface RenderLayer {
   readonly id: string;
   /** A new world begins: drop everything derived from the old one. */
-  begin?(): void;
+  begin?(sim: Sim | null): void;
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void;
 }
 
@@ -42,7 +55,16 @@ export class Renderer {
     dtMs: 0,
     alpha: 0,
     reduceMotion: false,
+    zoom: 1,
+    ppt: 1,
+    ox: 0,
+    oy: 0,
+    x0: 0,
+    y0: 0,
+    x1: 0,
+    y1: 0,
   };
+  private sim: Sim | null = null;
   private resizePending = true;
 
   constructor(
@@ -70,11 +92,20 @@ export class Renderer {
     window.addEventListener('resize', markStale, { signal });
   }
 
-  begin(): void {
+  begin(sim: Sim | null): void {
+    this.sim = sim;
     for (const { layer, fault } of this.entries) {
       fault.reset();
-      layer.begin?.();
+      layer.begin?.(sim);
     }
+  }
+
+  /** Call before anything reads the view size in a frame. */
+  prepare(camera: Camera): void {
+    // Resizing clears the canvas, so it happens right before drawing and never flickers.
+    if (this.resizePending) this.resize();
+    const { view } = this;
+    camera.resize(view.width / view.scale, view.height / view.scale, view.scale);
   }
 
   resume(id: string): void {
@@ -85,15 +116,15 @@ export class Renderer {
     return this.entries.map((entry) => entry.fault);
   }
 
-  draw(alpha: number, dtMs: number): void {
+  /** `shakeX`, `shakeY` in CSS pixels. */
+  draw(alpha: number, dtMs: number, camera: Camera, shakeX = 0, shakeY = 0): void {
     const { ctx, view, entries } = this;
-    // Resizing clears the canvas, so it happens right before drawing and never flickers.
-    if (this.resizePending) this.resize();
     if (view.width === 0 || view.height === 0) return;
     view.alpha = alpha;
     view.dtMs = dtMs;
     view.time += dtMs / 1000;
     view.reduceMotion = this.reduceMotion;
+    this.aim(camera, shakeX, shakeY);
     for (let i = 0; i < entries.length; i++) {
       const { layer, fault } = entries[i];
       if (fault.suspended) continue;
@@ -109,6 +140,20 @@ export class Renderer {
         this.report(fault, error);
       }
     }
+  }
+
+  private aim(camera: Camera, shakeX: number, shakeY: number): void {
+    const { view, sim } = this;
+    view.zoom = camera.zoom * (1 + camera.punch);
+    view.ppt = view.zoom * view.scale;
+    view.ox = Math.round(view.width / 2 - camera.x * view.ppt + shakeX * view.scale);
+    view.oy = Math.round(view.height / 2 - camera.y * view.ppt + shakeY * view.scale);
+    const w = sim?.world.w ?? 0;
+    const h = sim?.world.h ?? 0;
+    view.x0 = Math.max(0, Math.floor(-view.ox / view.ppt));
+    view.y0 = Math.max(0, Math.floor(-view.oy / view.ppt));
+    view.x1 = Math.min(w, Math.ceil((view.width - view.ox) / view.ppt));
+    view.y1 = Math.min(h, Math.ceil((view.height - view.oy) / view.ppt));
   }
 
   private resize(): void {

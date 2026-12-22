@@ -163,8 +163,15 @@ export class World {
     return Math.min(1, this.fertility[i] + (this.ash[i] > 0 ? 0.1 : 0));
   }
 
+  /** Grass this tile can carry: biome first, then how rich the ground is. */
   grassLimit(i: number): number {
-    return 255 * BIOMES[this.biome[i]].grass;
+    return 255 * BIOMES[this.biome[i]].grass * (0.5 + 0.5 * Math.min(1, this.fertilityAt(i) * 1.7));
+  }
+
+  /** 0 = grazed bare … 3 = full; the ground shows these four levels. */
+  grassLevel(i: number): number {
+    const limit = this.grassLimit(i);
+    return limit < 1 ? 3 : Math.min(3, Math.floor((this.grass[i] / limit) * 4.2));
   }
 
   /** The ground of this tile looks different now. Neighbor chunks share the border tiles. */

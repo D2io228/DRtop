@@ -4,7 +4,8 @@ import { t } from '../engine/strings';
 import { DevConsole } from './DevConsole';
 import { EngineContext, useEngine, useSlice } from './engine';
 import { ErrorBoundary } from './ErrorBoundary';
-import { Overture } from './Overture';
+import { MapModeMenu, MapLegend } from './MapModePanel';
+import { MinimapPanel } from './MinimapPanel';
 import { PerfOverlay } from './PerfOverlay';
 import { SettingsPanel } from './SettingsPanel';
 import { Toasts } from './Toasts';
@@ -68,8 +69,12 @@ function Hud() {
       <Guarded name="top bar">
         <TopBar />
       </Guarded>
-      <Guarded name="overture">
-        <Overture />
+      <Guarded name="map modes">
+        <MapModeMenu />
+        <MapLegend />
+      </Guarded>
+      <Guarded name="minimap">
+        <MinimapPanel />
       </Guarded>
       <Guarded name="performance">
         <PerfOverlay />

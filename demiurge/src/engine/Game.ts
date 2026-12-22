@@ -1,10 +1,7 @@
-import { Backdrop } from '../render/Backdrop';
-import { Renderer } from '../render/Renderer';
+import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
-import { seasonOf, seasonProgress, yearOf } from './Calendar';
 import { Commands } from './Commands';
-import { SNAPSHOT_INTERVAL_MS, SPEEDS } from './config';
 import { ConsoleLog } from './console/ConsoleLog';
 import { CrashTest } from './CrashTest';
 import { Diagnostics } from './Diagnostics';
@@ -17,7 +14,8 @@ import { RngStreams } from './Rng';
 import { freshSeed, type Seed } from './Seed';
 import { loadSettings, saveSettings, type Settings } from './Settings';
 import { Sim } from './Sim';
-import type { PerfSlice, TimeSlice, UiSnapshot } from './snapshot';
+import { Publisher } from './Publisher';
+import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
 import { Toasts } from './Toasts';
@@ -25,9 +23,6 @@ import { defaultParams, WorldFlow } from './WorldFlow';
 
 /** Changes to the simulation. They are applied between ticks, never in the middle of one. */
 export type SimCommand = { type: 'beginWorld'; params: WorldParams; name: string };
-
-/** Season progress moves in this many steps, so the date block does not re-render needlessly. */
-const PROGRESS_STEPS = 60;
 
 /** Owns every part of the engine. Knows nothing about React. */
 export class Game implements LoopHost {
@@ -46,7 +41,8 @@ export class Game implements LoopHost {
   readonly cmd = new Commands(this);
   readonly store: Store<UiSnapshot>;
   readonly diagnostics: Diagnostics;
-  readonly renderer: Renderer;
+  readonly stage: Stage;
+  readonly publisher = new Publisher(this);
   readonly input: Input;
   readonly toasts: Toasts;
   readonly console: ConsoleLog;
@@ -55,11 +51,9 @@ export class Game implements LoopHost {
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
-  private sinceSnapshotMs = 0;
-  private snapshotDue = true;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement) {
-    this.store = new Store(this.initialSnapshot());
+    this.store = new Store(this.publisher.initial());
     this.toasts = new Toasts((toasts) => this.store.publish({ toasts }));
     this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
     this.diagnostics = new Diagnostics(
@@ -71,16 +65,14 @@ export class Game implements LoopHost {
         this.console.print(t('console.threw', { source, message }), 'error');
       },
     );
-    this.renderer = new Renderer(canvas, this.onFault);
     this.input = new Input(canvas, (action) => this.cmd.hotkey(action));
+    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.crashTest.layer);
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
       this.store.patch('shell', { fullscreen });
       if (refused) this.toastFullscreenRefused();
     });
 
     this.flow = new WorldFlow(this.console, (kit) => this.enter(kit));
-    this.renderer.add(new Backdrop(this.fx, this.input.gesture));
-    this.renderer.add(this.crashTest.layer);
     this.console.print(t('console.welcome'), 'info');
   }
 
@@ -90,10 +82,10 @@ export class Game implements LoopHost {
     this.diagnostics.listen(signal);
     this.input.listen(signal);
     this.fullscreen.listen(signal);
-    this.renderer.observe(signal);
+    this.stage.renderer.observe(signal);
     document.addEventListener('visibilitychange', () => this.loop.resync(), { signal });
-    this.renderer.reduceMotion = this.settings.reduceMotion;
-    this.renderer.begin();
+    this.useSettings();
+    this.stage.begin(null);
     this.flow.begin(defaultParams(this.seed));
     this.loop.start();
   }
@@ -115,7 +107,7 @@ export class Game implements LoopHost {
   }
 
   units(): Fault[] {
-    return [...(this.sim?.scheduler.faults() ?? []), ...this.renderer.faults()];
+    return [...(this.sim?.scheduler.faults() ?? []), ...this.stage.renderer.faults()];
   }
 
   enqueue(command: SimCommand): void {
@@ -124,12 +116,12 @@ export class Game implements LoopHost {
 
   /** Publishes on the next frame instead of waiting for the regular interval. */
   publishSoon(): void {
-    this.snapshotDue = true;
+    this.publisher.soon();
   }
 
   applySettings(settings: Settings): void {
     this.settings = settings;
-    this.renderer.reduceMotion = settings.reduceMotion;
+    this.useSettings();
     saveSettings(settings);
     this.store.publish({ settings });
     this.publishSoon();
@@ -148,7 +140,7 @@ export class Game implements LoopHost {
   }
 
   render(alpha: number, dtMs: number): void {
-    this.renderer.draw(alpha, dtMs);
+    this.stage.frame(alpha, dtMs);
   }
 
   endFrame(frame: FrameStats): void {
@@ -156,14 +148,7 @@ export class Game implements LoopHost {
     // Faults of render layers are emitted outside of ticks, possibly while paused.
     this.sim?.events.flush();
     this.perf.record(frame);
-    this.sinceSnapshotMs += frame.intervalMs;
-    if (!this.snapshotDue && this.sinceSnapshotMs < SNAPSHOT_INTERVAL_MS) return;
-    this.snapshotDue = false;
-    this.sinceSnapshotMs = 0;
-    this.store.publish({
-      time: this.timeSlice(),
-      perf: this.settings.showPerf ? this.perfSlice() : null,
-    });
+    this.publisher.frame(frame.intervalMs);
   }
 
   onLoopError(error: unknown): void {
@@ -190,7 +175,7 @@ export class Game implements LoopHost {
     this.seed = kit.world.params.seed;
     this.loop.resetTime();
     sim.begin();
-    this.renderer.begin();
+    this.stage.begin(sim);
     sim.events.emit('world.begun', 1, { seed: this.seed.label });
     this.store.publish({ world: { seed: this.seed.label } });
     this.publishSoon();
@@ -222,49 +207,8 @@ export class Game implements LoopHost {
     });
   }
 
-  private initialSnapshot(): UiSnapshot {
-    return {
-      time: this.timeSlice(),
-      world: { seed: this.seed.label },
-      shell: { settingsOpen: false, consoleOpen: false, fullscreen: 'off', crashPanel: false },
-      settings: this.settings,
-      perf: null,
-      toasts: [],
-      consoleLines: [],
-      errors: [],
-    };
-  }
-
-  private timeSlice(): TimeSlice {
-    const { loop } = this;
-    const tick = this.tick();
-    return {
-      year: yearOf(tick),
-      season: seasonOf(tick),
-      seasonProgress: Math.floor(seasonProgress(tick) * PROGRESS_STEPS) / PROGRESS_STEPS,
-      paused: loop.paused,
-      speedIndex: SPEEDS.findIndex((speed) => speed === loop.speed),
-      effectiveSpeed: loop.throttled ? loop.effectiveSpeed : null,
-    };
-  }
-
-  private perfSlice(): PerfSlice {
-    const { perf, loop } = this;
-    return {
-      fps: perf.fps(),
-      fpsLow: perf.fpsLow(),
-      frameMs: perf.frameMs(),
-      simMs: perf.simMs(),
-      renderMs: perf.renderMs(),
-      ticksPerFrame: perf.ticksPerFrame(),
-      speed: loop.paused ? 0 : loop.speed,
-      effectiveSpeed: loop.paused ? 0 : loop.effectiveSpeed,
-      units: this.units().map((u) => ({
-        id: u.id,
-        kind: u.kind,
-        ms: u.averageMs,
-        suspended: u.suspended,
-      })),
-    };
+  private useSettings(): void {
+    this.stage.reduceMotion = this.settings.reduceMotion;
+    this.stage.camera.pixelPerfect = this.settings.pixelPerfect;
   }
 }

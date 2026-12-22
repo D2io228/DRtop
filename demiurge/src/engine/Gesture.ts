@@ -1,6 +1,7 @@
-import { WHEEL_LINE_PX, WHEEL_PAGE_PX } from './config';
+import { CAMERA, WHEEL_LINE_PX, WHEEL_PAGE_PX } from './config';
 
 const MAX_TOUCHES = 2;
+const PINCH_RATE = CAMERA.pinchRate;
 
 /**
  * Pointer state in CSS pixels relative to the canvas. Motion is accumulated until the frame
@@ -79,7 +80,12 @@ export class Gesture {
     this.moveCenter();
   }
 
-  scroll(delta: number, mode: number): void {
+  /** Trackpad pinches arrive as ctrl + wheel. */
+  scroll(delta: number, mode: number, pinching = false): void {
+    if (pinching) {
+      this.pinch *= Math.exp(-delta * PINCH_RATE);
+      return;
+    }
     const unit = mode === 1 ? WHEEL_LINE_PX : mode === 2 ? WHEEL_PAGE_PX : 1;
     this.wheel += delta * unit;
   }

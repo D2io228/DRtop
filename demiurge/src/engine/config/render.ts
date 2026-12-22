@@ -1,0 +1,99 @@
+/** Terrain tiers, camera and map view (sections 4.3, 4.4 and 4.7). */
+
+/** Native pixels per tile of the two chunk tiers. */
+export const NP_NEAR = 8;
+export const NP_MID = 4;
+
+export const TIERS = {
+  /** Zoom (CSS pixels per tile) at which the next finer tier takes over, and the crossfade. */
+  mid: 4,
+  near: 8,
+  fade: 0.5,
+  /** Chunk canvases kept, at least; grows with the number of visible ones. */
+  cache: 128,
+  cacheFactor: 1.5,
+  bakeBudgetMs: 3,
+  /** A new or changed chunk fades in over this time. */
+  crossfadeMs: 250,
+} as const;
+
+export const SHADING = {
+  /** Height difference between neighbors that shifts the light by one ramp step. */
+  slope: 0.03,
+  /** Mountains would burn out to pure light and shadow; the shift is squeezed above this. */
+  soft: 1.3,
+  /** How far below the surroundings (5×5 mean) a tile gets one step darker. */
+  hollow: 0.03,
+  /** Width of the dithered band between two steps, 0..1 of a step. */
+  dither: 0.55,
+  /** Height step to the southern neighbor that shows a cliff face. */
+  cliff: 0.045,
+  /** Slope from which snow gives way to rock, and how much stronger light is in the mountains. */
+  bareRock: 0.034,
+  alpine: 1.7,
+  maskNoise: 0.35,
+} as const;
+
+export const WATER_LOOK = {
+  /** Depths (height units) at which the 1st, 3rd, 5th and 7th step of the water ramp is reached. */
+  steps: [0, 0.03, 0.11, 0.24],
+  foamSpeed: 0.8,
+  /** Seconds between two visits of the outer foam line. */
+  outerFoam: 3,
+  /** Average distance between glint candidates in CSS pixels, and their life in seconds. */
+  glintSpacing: 46,
+  glintLife: 2.6,
+  /** Tiles over which the sea darkens into the void at the edge of the map. */
+  edge: 9,
+} as const;
+
+export const RIVER_LOOK = { minWidth: 2, maxWidth: 12, growth: 1.25, jitter: 1.6, samples: 9, dashSpeed: 1.1 } as const;
+
+export const CAMERA = {
+  minZoom: 1,
+  maxZoom: 48,
+  wheelStep: 1.15,
+  /** Wheel travel of one notch in pixels. */
+  notchPx: 100,
+  /** Zoom factor per pixel of a trackpad pinch (ctrl + wheel). */
+  pinchRate: 0.01,
+  zoomEaseMs: 80,
+  keyZoomRate: 2.4,
+  /** Keyboard pan: screen widths per second, and the time to reach full speed. */
+  panSpeed: 0.75,
+  panEaseMs: 150,
+  friction: 6,
+  /** Velocity of a drag is averaged over this time. */
+  dragMemoryMs: 60,
+  /** Share of the viewport the void may take. */
+  overshoot: 0.3,
+  springMs: 110,
+  flyMs: 600,
+  revealMs: 2000,
+  revealZoom: 12,
+  settleDelayMs: 150,
+  settleEaseMs: 60,
+  settleRange: 0.12,
+  followMs: 160,
+  homeMargin: 0.92,
+} as const;
+
+export const MINIMAP = { size: 180, refreshMs: 100 } as const;
+
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources'] as const;
+export type MapModeId = (typeof MAP_MODE_IDS)[number];
+export const MAP_MODES = {
+  fadeMs: 200,
+  /** Rows of the map repainted per frame after a change. */
+  rowsPerFrame: 64,
+  opacity: 0.86,
+} as const;
+
+/** Color scales of the continuous map modes: [value, color], low → high. */
+export const SCALES = {
+  elevation: [[-6000, '#132c4c'], [-600, '#2d6d99'], [-1, '#6fb7d0'], [0, '#5f9a52'], [700, '#a9b75c'], [1700, '#c79a55'], [2900, '#8a6350'], [3900, '#b9b0ae'], [4800, '#f4f1e8']],
+  temperature: [[-30, '#7a6bc4'], [-10, '#5b8fd9'], [2, '#74c0c9'], [14, '#8cc56e'], [24, '#eec458'], [36, '#e0563f']],
+  moisture: [[0, '#c9925a'], [0.3, '#dcc677'], [0.55, '#84bd74'], [0.8, '#3f97a8'], [1, '#30589c']],
+  fertility: [[0, '#8c7466'], [0.25, '#b9a26a'], [0.5, '#a5bb5c'], [0.75, '#5fa24a'], [1, '#2c7a3d']],
+} as const satisfies Record<string, ReadonlyArray<readonly [number, string]>>;
+export type ScaleId = keyof typeof SCALES;

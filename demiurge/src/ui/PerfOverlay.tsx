@@ -32,6 +32,11 @@ function Body({ perf }: { perf: PerfSlice }) {
         <Row label={t('perf.frame')} value={ms(perf.frameMs)} />
         <Row label={t('perf.sim')} value={ms(perf.simMs)} />
         <Row label={t('perf.render')} value={ms(perf.renderMs)} />
+        <Row label={t('perf.bake')} value={ms(perf.bakeMs)} />
+        <Row
+          label={t('perf.chunks')}
+          value={t('perf.chunks.value', { cached: perf.chunksCached, baked: perf.chunksBaked })}
+        />
         <Row label={t('perf.ticks')} value={perf.ticksPerFrame.toFixed(2)} />
         <Row
           label={t('perf.speed')}

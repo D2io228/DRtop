@@ -40,7 +40,7 @@ export class CrashTest {
   }
 
   armLayer(g: Game): void {
-    g.renderer.resume(LAYER_ID);
+    g.stage.renderer.resume(LAYER_ID);
     this.layerArmed = true;
   }
 }

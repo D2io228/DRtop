@@ -1,0 +1,83 @@
+import { NP_MID, NP_NEAR, TIERS } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { World } from '../world/World';
+import { ChunkTier, type ChunkFinisher } from './ChunkTier';
+import { FarTerrain } from './FarTerrain';
+import type { FrameView, RenderLayer } from './Renderer';
+
+const { mid, near, fade } = TIERS;
+const ramp = (zoom: number, at: number): number => Math.min(1, Math.max(0, (zoom - at + fade) / (2 * fade)));
+
+/** The ground in three tiers. A finer tier fades in over the coarser one and never leaves holes. */
+export class Terrain implements RenderLayer {
+  readonly id = 'terrain';
+  readonly far = new FarTerrain();
+  readonly mid: ChunkTier;
+  readonly near = new ChunkTier(NP_NEAR);
+  bakeMs = 0;
+  private world: World | null = null;
+  private nowMs = 0;
+
+  constructor(finishMid: ChunkFinisher | null = null) {
+    this.mid = new ChunkTier(NP_MID, finishMid);
+  }
+
+  begin(sim: Sim | null): void {
+    // A prebaked world is already in place.
+    if (sim && sim.world === this.world) return;
+    this.open(sim?.world ?? null);
+  }
+
+  open(world: World | null): void {
+    this.world = world;
+    this.near.begin();
+    this.mid.begin();
+    if (world) this.far.begin(world);
+  }
+
+  /** Bakes the far map and the near chunks around a view ahead of time, in slices. */
+  prebake(world: World, x0: number, y0: number, x1: number, y1: number, budgetMs: number): boolean {
+    const deadline = performance.now() + budgetMs;
+    if (this.world !== world) this.open(world);
+    if (!this.far.update(world, deadline)) return false;
+    return this.near.bake(world, x0, y0, x1, y1, -TIERS.crossfadeMs, deadline);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { world } = this;
+    if (!world) return;
+    this.nowMs = view.time * 1000;
+    const start = performance.now();
+    const deadline = start + TIERS.bakeBudgetMs;
+    this.far.update(world, deadline);
+    const wantNear = view.zoom >= near - fade;
+    if (wantNear) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    else if (view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    this.bakeMs = performance.now() - start;
+
+    const nearAlpha = ramp(view.zoom, near);
+    const midAlpha = ramp(view.zoom, mid);
+    const nearHides = nearAlpha === 1 && this.near.covers(world, view, this.nowMs);
+    if (!nearHides) {
+      if (midAlpha < 1 || !this.mid.covers(world, view, this.nowMs)) this.drawFar(ctx, view);
+      if (midAlpha > 0) this.mid.draw(ctx, world, view, midAlpha, this.nowMs);
+    }
+    if (nearAlpha > 0) this.near.draw(ctx, world, view, nearAlpha, this.nowMs);
+  }
+
+  /** Chunk tier whose foam is on screen, or null when the coast is too far away for it. */
+  foamTier(zoom: number): ChunkTier | null {
+    return zoom >= near ? this.near : zoom >= mid ? this.mid : null;
+  }
+
+  private drawFar(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const w = view.x1 - view.x0;
+    const h = view.y1 - view.y0;
+    if (w <= 0 || h <= 0) return;
+    const left = Math.round(view.ox + view.x0 * view.ppt);
+    const top = Math.round(view.oy + view.y0 * view.ppt);
+    const right = Math.round(view.ox + view.x1 * view.ppt);
+    const bottom = Math.round(view.oy + view.y1 * view.ppt);
+    ctx.drawImage(this.far.canvas, view.x0, view.y0, w, h, left, top, right - left, bottom - top);
+  }
+}

@@ -6,7 +6,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 
 - [x] **1.1 Engine core & app shell** — loop at 60 FPS, speeds and pause, hotkeys on a Russian layout, error isolation
 - [x] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
-- [ ] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
+- [x] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
 - [ ] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
 - [ ] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
 - [ ] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
@@ -47,6 +47,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.2 | Coasts colder than −10 °C are snow, not beach. | A yellow beach around an ice sheet looked wrong. |
 | 1.2 | On live edits an existing river survives down to 85% of the flow threshold. | Rivers far from an edit would otherwise flicker on and off. |
 | 1.2 | Flat Grassland has its own constant climate and no rivers until a spring is placed. | "Flat temperate land" must not cross every climate band. |
+| 1.3 | Large soft patches of light and shade (value noise over 4–9 tiles) lie over every biome. | Wide plains were one flat tone; tileable textures alone showed their grid. |
+| 1.3 | Snow gives way to bare rock on steep flanks, and light is 1.7× stronger in the mountains. | Snowy ranges looked like white blobs without relief. |
+| 1.3 | Snow uses its own hand-picked ramp with a darker, bluer middle. | The generated ramp has no room above `#eef3f7`. |
+| 1.3 | The left button also pans while no power uses it. | Most natural gesture; the right and middle buttons always pan. |
+| 1.3 | A click on the minimap moves the camera, a double click flies there and closer (zoom 12). | Otherwise the double click would have nothing left to do. |
+| 1.3 | The void title of 1.1 was removed now, not in 1.4. | It covered the world. |
 
 ## Known limitations
 
@@ -54,5 +60,4 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - Performance was measured on a CPU-only machine: 60 FPS at rest, but about 45 FPS at 1280×720 with
   four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.
 - At widths around 760 px a toast covers part of the performance overlay while Settings is open (layout pass: 1.9).
-- The two lightest steps of near-white ramps (snow, wool) almost coincide, because highlights stop at `#fff6e0`.
-  Snow shading needs its own base step in 1.3.
+- The two lightest steps of the wool ramp almost coincide, because highlights stop at `#fff6e0`.

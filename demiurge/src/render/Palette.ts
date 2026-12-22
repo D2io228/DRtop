@@ -147,3 +147,13 @@ export function ramp(id: RampId): Ramp {
 
 export const INK_PIXEL = hexToPixel(INK);
 export const HIGHLIGHT_PIXEL = hexToPixel(HIGHLIGHT);
+
+/** Mixes two colors in OKLab, where halfway also looks halfway. */
+export function mixHex(from: string, to: string, t: number): string {
+  const a = hexToOklch(from);
+  const b = hexToOklch(to);
+  const rad = Math.PI / 180;
+  const x = a.c * Math.cos(a.h * rad) * (1 - t) + b.c * Math.cos(b.h * rad) * t;
+  const y = a.c * Math.sin(a.h * rad) * (1 - t) + b.c * Math.sin(b.h * rad) * t;
+  return oklchToHex({ l: a.l + (b.l - a.l) * t, c: Math.hypot(x, y), h: (Math.atan2(y, x) / rad + 360) % 360 });
+}

@@ -129,8 +129,7 @@ export function* settleGround(world: World, rng: Rng): Generator<number> {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       world.fertility[i] = climateFertility(world, i);
-      const limit = world.grassLimit(i);
-      world.grass[i] = limit * Math.min(1, 0.35 + world.fertility[i] * 1.3);
+      world.grass[i] = world.grassLimit(i) * 0.95;
       if (world.isDeep(i)) world.fish[i] = fishDensity(world, i);
       else placeOre(world, i, x / w, y / h, veins);
     }

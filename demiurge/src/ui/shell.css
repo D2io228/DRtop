@@ -134,73 +134,6 @@
   animation: panel-down var(--ease-panel);
 }
 
-.overture {
-  position: absolute;
-  inset: var(--topbar) 0 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  padding: 24px;
-  text-align: center;
-  text-shadow:
-    0 2px 0 var(--ink),
-    0 0 24px var(--ink);
-  animation: rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.hud > .overture {
-  pointer-events: none;
-  transition: opacity var(--ease-panel);
-}
-
-.hud[data-console] > .overture {
-  opacity: 0;
-}
-
-.overture-title {
-  max-width: 22ch;
-  color: var(--text);
-  font: 500 var(--size-36) / 1.15 var(--font-title);
-  text-wrap: balance;
-}
-
-.overture-body {
-  color: var(--text-secondary);
-  font-size: var(--size-15);
-}
-
-.overture-keys {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 24px;
-  margin-top: 20px;
-  color: var(--text-secondary);
-  text-shadow: none;
-}
-
-.overture-keys li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.overture-keys .keycap {
-  background: var(--panel-solid);
-}
-
-.overture-keys .keycap:last-of-type {
-  margin-right: 4px;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
 /* In-page maximized view: a slim floating bar, everything else goes to the world. */
 .hud[data-view='maximized'] .topbar {
   inset: 8px auto auto 50%;
@@ -272,9 +205,5 @@
     min-width: 32px;
     padding: 0 4px;
     font-size: var(--size-15);
-  }
-
-  .overture-title {
-    font-size: var(--size-24);
   }
 }

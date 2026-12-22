@@ -1,0 +1,124 @@
+import { BIOMES, HOTKEYS, MAP_MODE_IDS, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
+import { t } from '../engine/strings';
+import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
+import { IconButton, Keycap } from './Button';
+import { useEngine, useSlice } from './engine';
+import { tipProps } from './Tooltip';
+import { usePresence } from './usePresence';
+
+export function MapModeMenu() {
+  const { mapMenuOpen } = useSlice('shell');
+  const { mounted, closing } = usePresence(mapMenuOpen);
+  return mounted ? <Menu closing={closing} /> : null;
+}
+
+function Menu({ closing }: { closing: boolean }) {
+  const { mapMode } = useSlice('view');
+  const { cmd } = useEngine();
+  return (
+    <aside className="panel map-menu" aria-label={t('topbar.map.tip')} data-closing={closing || undefined}>
+      <header className="panel-head">
+        <h2 className="panel-title">{t('topbar.map.tip')}</h2>
+        <span className="map-menu-caps">
+          <Keycap>{HOTKEYS.mapNext.cap}</Keycap>
+          <Keycap>{HOTKEYS.mapBack.cap}</Keycap>
+        </span>
+      </header>
+      <div role="radiogroup" aria-label={t('topbar.map.tip')}>
+        {MAP_MODE_IDS.map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            role="radio"
+            aria-checked={mode === mapMode}
+            className="map-menu-item"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => cmd.setMapMode(mode)}
+          >
+            <span className="map-menu-name">{t(`mode.${mode}`)}</span>
+            <span className="map-menu-desc">{t(`mode.${mode}.desc`)}</span>
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+/** Only while a thematic map is on: the terrain explains itself. */
+export function MapLegend() {
+  const { mapMode } = useSlice('view');
+  const { mounted, closing } = usePresence(mapMode !== 'terrain');
+  const { cmd } = useEngine();
+  if (!mounted) return null;
+  return (
+    <aside className="panel legend" aria-label={t('legend.label')} data-closing={closing || undefined}>
+      <header className="legend-head">
+        <h2 className="legend-title">{t(`mode.${mapMode}`)}</h2>
+        <IconButton
+          icon="close"
+          className="legend-close"
+          tip={{ title: t('common.close'), desc: t('mode.terrain.desc') }}
+          onClick={() => cmd.setMapMode('terrain')}
+        />
+      </header>
+      <LegendBody mode={mapMode} />
+    </aside>
+  );
+}
+
+function LegendBody({ mode }: { mode: MapModeId }) {
+  switch (mode) {
+    case 'terrain':
+      return null;
+    case 'biomes':
+      return (
+        <ul className="legend-swatches" data-dense>
+          {BIOMES.map((b, i) => i > 0 && <Swatch key={b.key} color={BIOME_COLORS[i]} label={t(`biome.${b.key}`)} />)}
+        </ul>
+      );
+    case 'resources':
+      return (
+        <ul className="legend-swatches">
+          {RESOURCES.map((r, i) => i > 0 && <Swatch key={r.key} color={RESOURCE_COLORS[i]} label={t(`resource.${r.key}`)} />)}
+          <Swatch color={FISH_COLOR} label={t('resource.fish')} />
+        </ul>
+      );
+    case 'elevation':
+      return <Scale id={mode} marks={[-6000, 0, 4800]} format={(v) => t('legend.meters', { value: v.toLocaleString('en') })} />;
+    case 'temperature':
+      return <Scale id={mode} marks={[-30, 0, 36]} format={(v) => t('legend.celsius', { value: v })} />;
+    default:
+      return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t('legend.percent', { value: v * 100 })} />;
+  }
+}
+
+function Swatch({ color, label }: { color: string; label: string }) {
+  return (
+    <li>
+      <span className="legend-swatch" style={{ background: color }} />
+      {label}
+    </li>
+  );
+}
+
+function Scale({ id, marks, format }: { id: ScaleId; marks: number[]; format: (value: number) => string }) {
+  const stops: ReadonlyArray<readonly [number, string]> = SCALES[id];
+  const from = stops[0][0];
+  const span = stops[stops.length - 1][0] - from;
+  const at = (value: number): string => `${(((value - from) / span) * 100).toFixed(1)}%`;
+  return (
+    <div className="legend-scale" {...tipProps({ title: t(`mode.${id}`), desc: t(`mode.${id}.desc`) })}>
+      <div
+        className="legend-bar"
+        style={{ background: `linear-gradient(to right, ${stops.map(([v, c]) => `${c} ${at(v)}`).join(', ')})` }}
+      />
+      <div className="legend-marks">
+        {marks.map((value) => (
+          <span key={value} style={{ left: at(value) }}>
+            {format(value)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

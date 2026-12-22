@@ -179,10 +179,10 @@ export type ResourceKey = (typeof RESOURCES)[number]['key'];
 
 /** Clustered deposits: noise frequency, threshold, lowest landHeight. */
 export const DEPOSITS = [
-  { resource: 1, frequency: 22, threshold: 0.52, minHeight: 0.33 },
-  { resource: 2, frequency: 20, threshold: 0.55, minHeight: 0.33 },
-  { resource: 3, frequency: 26, threshold: 0.7, minHeight: 0.42 },
-  { resource: 4, frequency: 30, threshold: 0.74, minHeight: 0.62 },
+  { resource: 1, frequency: 22, threshold: 0.6, minHeight: 0.33 },
+  { resource: 2, frequency: 20, threshold: 0.63, minHeight: 0.33 },
+  { resource: 3, frequency: 26, threshold: 0.78, minHeight: 0.42 },
+  { resource: 4, frequency: 30, threshold: 0.82, minHeight: 0.62 },
 ] as const;
 
 /** Time slice for work that spans several frames while no world is running. */

@@ -1,4 +1,4 @@
-import { SPEEDS, type HotkeyAction } from './config';
+import { CAMERA, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
 import { copyText } from './Clipboard';
 import type { Game } from './Game';
@@ -52,7 +52,41 @@ export class Commands {
 
   toggleSettings(): void {
     const { store } = this.g;
-    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen });
+    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen, mapMenuOpen: false });
+  }
+
+  toggleMapMenu(): void {
+    const { store } = this.g;
+    store.patch('shell', { mapMenuOpen: !store.get().shell.mapMenuOpen });
+  }
+
+  setMapMode(mode: MapModeId): void {
+    this.g.stage.mapModes.set(mode);
+    this.g.publishSoon();
+  }
+
+  cycleMapMode(step: number): void {
+    const n = MAP_MODE_IDS.length;
+    this.setMapMode(MAP_MODE_IDS[(MAP_MODE_IDS.indexOf(this.g.stage.mapModes.mode) + step + n) % n]);
+  }
+
+  home(): void {
+    this.g.stage.camera.home();
+  }
+
+  /** The minimap component lends its canvas to the engine. */
+  attachMinimap(canvas: HTMLCanvasElement | null): void {
+    this.g.stage.minimap.attach(canvas);
+  }
+
+  /** Position on the minimap, 0..1. `fly` glides there and moves closer. */
+  minimapTo(u: number, v: number, fly: boolean): void {
+    const { sim, stage } = this.g;
+    if (!sim) return;
+    const x = Math.min(1, Math.max(0, u)) * sim.world.w;
+    const y = Math.min(1, Math.max(0, v)) * sim.world.h;
+    if (fly) stage.camera.flyTo(x, y, Math.max(stage.camera.zoom, CAMERA.revealZoom));
+    else stage.camera.moveTo(x, y);
   }
 
   toggleConsole(): void {
@@ -64,6 +98,7 @@ export class Commands {
   close(): void {
     const { shell } = this.g.store.get();
     if (shell.consoleOpen) this.toggleConsole();
+    else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.settingsOpen) this.toggleSettings();
     else this.g.fullscreen.leaveMaximized();
   }
@@ -112,6 +147,10 @@ export class Commands {
         return this.togglePerf();
       case 'toggleConsole':
         return this.toggleConsole();
+      case 'home':
+        return this.home();
+      case 'cycleMapMode':
+        return this.cycleMapMode(action.step);
       case 'close':
         return this.close();
     }

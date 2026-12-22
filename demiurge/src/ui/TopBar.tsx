@@ -109,11 +109,18 @@ function SpeedControls() {
 }
 
 function ViewControls() {
-  const { settingsOpen, fullscreen } = useSlice('shell');
+  const { settingsOpen, mapMenuOpen, fullscreen } = useSlice('shell');
+  const { mapMode } = useSlice('view');
   const { cmd } = useEngine();
   const expanded = fullscreen !== 'off';
   return (
     <>
+      <IconButton
+        icon="map"
+        selected={mapMenuOpen || mapMode !== 'terrain'}
+        tip={{ title: t('topbar.map.tip'), desc: t('topbar.map.desc'), cap: HOTKEYS.mapNext.cap }}
+        onClick={() => cmd.toggleMapMenu()}
+      />
       <IconButton
         icon="settings"
         selected={settingsOpen}

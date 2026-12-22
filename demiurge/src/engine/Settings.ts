@@ -2,12 +2,14 @@ import { SETTINGS_KEY } from './config';
 
 export interface Settings {
   readonly reduceMotion: boolean;
+  readonly pixelPerfect: boolean;
   readonly showPerf: boolean;
 }
 
 function defaults(): Settings {
   return {
     reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    pixelPerfect: true,
     showPerf: false,
   };
 }

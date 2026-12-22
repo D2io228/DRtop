@@ -30,6 +30,12 @@ function Body({ closing }: { closing: boolean }) {
         checked={settings.reduceMotion}
         onChange={(reduceMotion) => cmd.changeSettings({ reduceMotion })}
       />
+      <SwitchRow
+        label={t('settings.pixelPerfect')}
+        description={t('settings.pixelPerfect.desc')}
+        checked={settings.pixelPerfect}
+        onChange={(pixelPerfect) => cmd.changeSettings({ pixelPerfect })}
+      />
       <h3 className="panel-group">{t('settings.group.tools')}</h3>
       <SwitchRow
         label={t('settings.showPerf')}

@@ -75,6 +75,8 @@ export class Backdrop implements RenderLayer {
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    // Nothing of the void shows: save the work.
+    if (view.x1 > 0 && view.ox <= 0 && view.oy <= 0 && view.ox + view.x1 * view.ppt >= view.width && view.oy + view.y1 * view.ppt >= view.height) return;
     const cell = Math.max(1, Math.round(VOID.cellPx * view.scale));
     const cols = Math.ceil(view.width / cell);
     const rows = Math.ceil(view.height / cell);

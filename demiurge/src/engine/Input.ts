@@ -57,7 +57,7 @@ export class Input {
     // Leave browser shortcuts such as Ctrl+1 alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     for (const hotkey of HOTKEY_LIST) {
-      if (hotkey.code !== event.code) continue;
+      if (hotkey.code !== event.code || (hotkey.shift ?? false) !== event.shiftKey) continue;
       if ((typing && !hotkey.whileTyping) || activates(target, event.code)) return;
       event.preventDefault();
       if (!event.repeat) this.onHotkey(hotkey.action);
@@ -84,6 +84,6 @@ export class Input {
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    this.gesture.scroll(event.deltaY, event.deltaMode);
+    this.gesture.scroll(event.deltaY, event.deltaMode, event.ctrlKey);
   };
 }
