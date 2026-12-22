@@ -29,7 +29,8 @@ export function lightAt(world: World, x: number, y: number): number {
   const y0 = y > 0 ? y - 1 : 0;
   const y1 = y < h - 1 ? y + 1 : y;
   const rise = height[y * w + x1] - height[y * w + x0] + height[y1 * w + x] - height[y0 * w + x];
-  const light = rise / 2 / SHADING.slope;
+  // Previews squeeze the same land into fewer tiles, which makes every slope steeper.
+  const light = (rise / 2 / SHADING.slope) * Math.min(1, w / SHADING.fullRelief);
   return light / (1 + Math.abs(light) / (2 * SHADING.soft));
 }
 
@@ -79,7 +80,8 @@ export function waterStep(world: World, x: number, y: number): number {
   else if (depth < steps[2]) step = 2.4 + (2.6 * (depth - steps[1])) / (steps[2] - steps[1]);
   else step = Math.min(WATER_ABYSS, 5 + (3 * (depth - steps[2])) / (steps[3] - steps[2]));
   const rim = Math.min(x, y, world.w - 1 - x, world.h - 1 - y);
-  if (rim < edge) step += (1 - rim / edge) * (WATER_LAST - step);
+  const band = (edge * world.w) / 512;
+  if (rim < band) step += (1 - rim / band) * (WATER_LAST - step);
   return step;
 }
 

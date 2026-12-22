@@ -2,6 +2,7 @@ import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
 import { Commands } from './Commands';
+import { Creator } from './Creator';
 import { ConsoleLog } from './console/ConsoleLog';
 import { CrashTest } from './CrashTest';
 import { Diagnostics } from './Diagnostics';
@@ -19,10 +20,13 @@ import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
 import { Toasts } from './Toasts';
-import { defaultParams, WorldFlow } from './WorldFlow';
+import { WorldFlow } from './WorldFlow';
 
 /** Changes to the simulation. They are applied between ticks, never in the middle of one. */
-export type SimCommand = { type: 'beginWorld'; params: WorldParams; name: string };
+export type SimCommand =
+  | { type: 'beginWorld'; params: WorldParams; name: string }
+  | { type: 'leaveWorld' }
+  | { type: 'renameWorld'; name: string };
 
 /** Owns every part of the engine. Knows nothing about React. */
 export class Game implements LoopHost {
@@ -48,14 +52,25 @@ export class Game implements LoopHost {
   readonly console: ConsoleLog;
   readonly fullscreen: Fullscreen;
   readonly flow: WorldFlow;
+  readonly creator: Creator;
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement) {
+    this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
+    this.flow = new WorldFlow(
+      this.console,
+      (kit, budgetMs) => this.stage.prebake(kit.world, budgetMs),
+      (kit) => this.enter(kit),
+    );
+    this.creator = new Creator(
+      this.seed,
+      (creator) => this.store.publish({ creator }),
+      (params, name) => this.enqueue({ type: 'beginWorld', params, name }),
+    );
     this.store = new Store(this.publisher.initial());
     this.toasts = new Toasts((toasts) => this.store.publish({ toasts }));
-    this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
     this.diagnostics = new Diagnostics(
       () => this.tick(),
       (errors, latest) => {
@@ -66,13 +81,12 @@ export class Game implements LoopHost {
       },
     );
     this.input = new Input(canvas, (action) => this.cmd.hotkey(action));
-    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.crashTest.layer);
+    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.creator.preview, this.crashTest.layer);
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
       this.store.patch('shell', { fullscreen });
       if (refused) this.toastFullscreenRefused();
     });
 
-    this.flow = new WorldFlow(this.console, (kit) => this.enter(kit));
     this.console.print(t('console.welcome'), 'info');
   }
 
@@ -86,7 +100,6 @@ export class Game implements LoopHost {
     document.addEventListener('visibilitychange', () => this.loop.resync(), { signal });
     this.useSettings();
     this.stage.begin(null);
-    this.flow.begin(defaultParams(this.seed));
     this.loop.start();
   }
 
@@ -132,6 +145,7 @@ export class Game implements LoopHost {
   beginFrame(dtMs: number): void {
     if (this.queue.length > 0) this.runQueue();
     this.flow.update();
+    if (!this.sim && !this.flow.job) this.creator.update(dtMs);
     this.toasts.update(dtMs);
   }
 
@@ -158,7 +172,32 @@ export class Game implements LoopHost {
   private runQueue(): void {
     const commands = this.queue;
     this.queue = [];
-    for (const command of commands) this.flow.begin(command.params, command.name);
+    for (const command of commands) {
+      switch (command.type) {
+        case 'beginWorld':
+          this.leave();
+          this.flow.begin(command.params, command.name);
+          break;
+        case 'leaveWorld':
+          this.leave();
+          break;
+        case 'renameWorld':
+          if (this.sim) this.sim.world.name = command.name;
+          this.publishWorld();
+      }
+    }
+  }
+
+  /** Back to no world at all; the creator takes the stage. */
+  private leave(): void {
+    if (!this.sim) return;
+    this.sim = null;
+    this.stage.begin(null);
+    this.publishSoon();
+  }
+
+  private publishWorld(): void {
+    this.store.publish({ world: { name: this.sim?.world.name ?? '', seed: this.seed.label } });
   }
 
   /** The world is built: life begins. */
@@ -174,10 +213,12 @@ export class Game implements LoopHost {
     this.sim = sim;
     this.seed = kit.world.params.seed;
     this.loop.resetTime();
+    this.loop.setPaused(false);
     sim.begin();
     this.stage.begin(sim);
     sim.events.emit('world.begun', 1, { seed: this.seed.label });
-    this.store.publish({ world: { seed: this.seed.label } });
+    this.stage.reveal(sim.world);
+    this.publishWorld();
     this.publishSoon();
   }
 

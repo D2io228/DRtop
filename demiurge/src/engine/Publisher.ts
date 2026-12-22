@@ -1,7 +1,7 @@
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { SNAPSHOT_INTERVAL_MS, SPEEDS } from './config';
+import { SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
-import type { PerfSlice, TimeSlice, UiSnapshot } from './snapshot';
+import type { FlowSlice, PerfSlice, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
@@ -20,6 +20,8 @@ export class Publisher {
 
   frame(intervalMs: number): void {
     this.sinceMs += intervalMs;
+    // The progress bar moves every frame; everything else has time.
+    this.g.store.publish({ flow: this.flow() });
     if (!this.due && this.sinceMs < SNAPSHOT_INTERVAL_MS) return;
     const { g } = this;
     g.store.publish({
@@ -35,14 +37,29 @@ export class Publisher {
     const { g } = this;
     return {
       time: this.time(),
-      world: { seed: g.seed.label },
+      world: { name: '', seed: g.seed.label },
+      flow: this.flow(),
+      creator: g.creator.slice(),
       view: { mapMode: 'terrain' },
-      shell: { settingsOpen: false, consoleOpen: false, mapMenuOpen: false, fullscreen: 'off', crashPanel: false },
+      shell: {
+        settingsOpen: false, confirmOpen: false, consoleOpen: false, mapMenuOpen: false, fullscreen: 'off', crashPanel: false,
+      },
       settings: g.settings,
       perf: null,
       toasts: [],
       consoleLines: [],
       errors: [],
+    };
+  }
+
+  private flow(): FlowSlice {
+    const { flow, sim } = this.g;
+    const { job } = flow;
+    return {
+      screen: job ? 'generating' : sim ? 'playing' : 'creator',
+      stage: job?.stage ?? STAGES[0].id,
+      progress: job ? Math.round(job.progress * 100) / 100 : 0,
+      name: job ? flow.name : '',
     };
   }
 

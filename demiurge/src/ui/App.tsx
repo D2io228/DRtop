@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Game } from '../engine/Game';
 import { t } from '../engine/strings';
+import { ConfirmDialog } from './ConfirmDialog';
 import { DevConsole } from './DevConsole';
 import { EngineContext, useEngine, useSlice } from './engine';
 import { ErrorBoundary } from './ErrorBoundary';
+import { GenerationOverlay } from './GenerationOverlay';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
 import { PerfOverlay } from './PerfOverlay';
@@ -11,6 +13,7 @@ import { SettingsPanel } from './SettingsPanel';
 import { Toasts } from './Toasts';
 import { TooltipLayer } from './Tooltip';
 import { TopBar } from './TopBar';
+import { WorldCreator } from './WorldCreator';
 
 /** Mounts the canvas, creates the one engine and puts the interface on top of it. */
 export function App() {
@@ -58,29 +61,25 @@ export function App() {
 function Hud() {
   const { reduceMotion } = useSlice('settings');
   const { fullscreen, settingsOpen, consoleOpen } = useSlice('shell');
+  const { screen } = useSlice('flow');
   return (
     <div
       className="hud"
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
-      data-right-panel={settingsOpen || undefined}
+      data-screen={screen}
+      data-right-panel={(settingsOpen && screen === 'playing') || undefined}
       data-console={consoleOpen || undefined}
     >
-      <Guarded name="top bar">
-        <TopBar />
+      <Guarded name="world creator">
+        <WorldCreator />
       </Guarded>
-      <Guarded name="map modes">
-        <MapModeMenu />
-        <MapLegend />
-      </Guarded>
-      <Guarded name="minimap">
-        <MinimapPanel />
+      {screen === 'playing' && <WorldHud />}
+      <Guarded name="generation">
+        <GenerationOverlay />
       </Guarded>
       <Guarded name="performance">
         <PerfOverlay />
-      </Guarded>
-      <Guarded name="settings">
-        <SettingsPanel />
       </Guarded>
       <Guarded name="crashtest">
         <CrashPanel />
@@ -93,6 +92,30 @@ function Hud() {
       </Guarded>
       <TooltipLayer />
     </div>
+  );
+}
+
+/** Everything that needs a world to talk about. */
+function WorldHud() {
+  return (
+    <>
+      <Guarded name="top bar">
+        <TopBar />
+      </Guarded>
+      <Guarded name="map modes">
+        <MapModeMenu />
+        <MapLegend />
+      </Guarded>
+      <Guarded name="minimap">
+        <MinimapPanel />
+      </Guarded>
+      <Guarded name="settings">
+        <SettingsPanel />
+      </Guarded>
+      <Guarded name="new world">
+        <ConfirmDialog />
+      </Guarded>
+    </>
   );
 }
 

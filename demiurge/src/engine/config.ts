@@ -5,6 +5,7 @@ export * from './config/palette';
 export * from './config/world';
 export * from './config/flora';
 export * from './config/render';
+export * from './config/creator';
 export * from './config/fauna';
 export * from './config/backdrop';
 export * from './config/input';

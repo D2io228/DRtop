@@ -6,6 +6,8 @@ const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 *
 /** Share of the remaining distance covered in dt with time constant tau. */
 const approach = (dtMs: number, tauMs: number): number => 1 - Math.exp(-dtMs / tauMs);
 
+const PAN_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
+
 interface Flight {
   fromX: number;
   fromY: number;
@@ -158,6 +160,7 @@ export class Camera {
     const dt = dtMs / 1000;
     if (dt <= 0) return;
     this.readZoom(dt, gesture, held);
+    if (this.flight && this.wantsPan(gesture, held)) this.flight = null;
     if (this.flight) this.fly(dtMs);
     else {
       this.easeZoom(dtMs);
@@ -167,6 +170,13 @@ export class Camera {
     }
     if (this.punch > 0.0005) this.punch *= Math.exp(-dtMs / 80);
     else this.punch = 0;
+  }
+
+  private wantsPan(gesture: Gesture, held: ReadonlySet<string>): boolean {
+    if (gesture.touches >= 2) return true;
+    if ((gesture.buttons & this.panButtons) !== 0) return Math.abs(gesture.dragX) + Math.abs(gesture.dragY) > 0;
+    for (const key of PAN_KEYS) if (held.has(key)) return true;
+    return false;
   }
 
   private readZoom(dt: number, gesture: Gesture, held: ReadonlySet<string>): void {

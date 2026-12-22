@@ -63,7 +63,7 @@ export class FarTerrain {
 }
 
 /** Color of one tile seen from far away. */
-function farPixel(world: World, x: number, y: number): Pixel {
+export function farPixel(world: World, x: number, y: number): Pixel {
   const i = y * world.w + x;
   const water = world.water[i];
   const bayer = (BAYER_4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;

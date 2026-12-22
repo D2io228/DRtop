@@ -1,4 +1,4 @@
-import type { MapModeId, Season } from './config';
+import type { MapModeId, PresetId, Season, SliderId, StageId } from './config';
 import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
 import type { ErrorEntry } from './Diagnostics';
@@ -6,6 +6,8 @@ import type { ConsoleLine } from './console/ConsoleLog';
 
 /** Everything React is allowed to know. Published ~5 times per second, slice by slice. */
 export interface UiSnapshot {
+  flow: FlowSlice;
+  creator: CreatorSlice;
   time: TimeSlice;
   world: WorldSlice;
   view: ViewSlice;
@@ -29,7 +31,28 @@ export interface TimeSlice {
   effectiveSpeed: number | null;
 }
 
+/** Which screen the player is on, and how far a world being built has come. */
+export interface FlowSlice {
+  screen: 'creator' | 'generating' | 'playing';
+  stage: StageId;
+  /** 0..1 in whole percent. */
+  progress: number;
+  name: string;
+}
+
+export interface CreatorSlice {
+  seed: string;
+  seedValid: boolean;
+  name: string;
+  size: number;
+  preset: PresetId;
+  sliders: Readonly<Record<SliderId, number>>;
+  /** Of the preview; null until the first one is ready. */
+  stats: { land: number; mountains: number; rivers: number; lakes: number } | null;
+}
+
 export interface WorldSlice {
+  name: string;
   seed: string;
 }
 
@@ -39,6 +62,8 @@ export interface ViewSlice {
 
 export interface ShellSlice {
   settingsOpen: boolean;
+  /** The "New World" question is on screen. */
+  confirmOpen: boolean;
   mapMenuOpen: boolean;
   consoleOpen: boolean;
   fullscreen: 'off' | 'native' | 'maximized';

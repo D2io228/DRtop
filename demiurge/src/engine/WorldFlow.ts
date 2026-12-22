@@ -1,6 +1,6 @@
 import { GEN_SLICE_MS, PRESET_IDS, SLIDERS, WORLD_SIZES } from './config';
 import type { WorldParams } from '../world/World';
-import { WorldGen, worldStats, type WorldKit } from '../world/WorldGen';
+import { nameFor, WorldGen, worldStats, type WorldKit } from '../world/WorldGen';
 import type { ConsoleLog } from './console/ConsoleLog';
 import type { Seed } from './Seed';
 import { t } from './strings';
@@ -23,28 +23,35 @@ export function defaultParams(seed: Seed): WorldParams {
 export class WorldFlow {
   /** The world being built, or null. */
   job: WorldGen | null = null;
+  name = '';
   private startedMs = 0;
-  private name = '';
 
   constructor(
     private readonly log: ConsoleLog,
+    /** Last preparations before the curtain rises; returns true when done. */
+    private readonly prepare: (kit: WorldKit, budgetMs: number) => boolean,
     private readonly onReady: (kit: WorldKit) => void,
   ) {}
 
   /** `name` replaces the generated one. */
   begin(params: WorldParams, name = ''): void {
     this.job = new WorldGen(params);
-    this.name = name;
+    this.name = name === '' ? nameFor(params.seed.value) : name;
     this.startedMs = performance.now();
   }
 
   /** One slice per frame, so the page keeps answering. */
   update(): void {
     const { job } = this;
-    if (!job || !job.advance(GEN_SLICE_MS) || !job.kit) return;
-    this.job = null;
+    if (!job) return;
+    if (!job.kit) {
+      job.advance(GEN_SLICE_MS);
+      return;
+    }
     const { kit } = job;
-    if (this.name !== '') kit.world.name = this.name;
+    if (!this.prepare(kit, GEN_SLICE_MS)) return;
+    this.job = null;
+    kit.world.name = this.name;
     this.report(job, kit);
     this.onReady(kit);
   }

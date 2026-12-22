@@ -18,6 +18,12 @@
   --gold-hover: #ffd36b;
   --gold-pressed: #c99a2e;
   --gold-glow: rgba(242, 193, 78, 0.35);
+  /* The gold ramp of the pixel art, for the logotype. */
+  --gold-2: #cd9a3a;
+  --gold-3: #f2c14e;
+  --gold-4: #ffd975;
+  --gold-5: #fff0b8;
+  --gold-shine: rgba(255, 246, 224, 0.95);
   --gold-tint: rgba(242, 193, 78, 0.12);
   --danger: #e5534b;
   --danger-tint: rgba(229, 83, 75, 0.12);

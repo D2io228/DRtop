@@ -33,6 +33,7 @@ src/main.tsx            React root (StrictMode)
 src/engine/             no React, no drawing
   Game, Publisher       [built] owns everything, wires callbacks; turns state into the UI snapshot
   Sim                   [built] one living world: tick, systems, events, effects. No DOM, no clock
+  Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
   Loop                  [built] fixed timestep, budget, tick dropping, effective speed
@@ -61,7 +62,7 @@ src/render/
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures (masks,
                         textures), GroundPalette (inks), RiverPainter, Decals. No DOM, runs in tests
-  Water, MapModes, Minimap   [built]
+  Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   SpriteAtlas           [1.5] bakes through ascii.ts   EntityLayer [1.5]
   Particles, Effects    [1.6]
 src/audio/              [1.10]
@@ -189,7 +190,7 @@ Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births a
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by render [1.6] and audio [1.10], muted in `ff`.
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
-toggleConsole, toggleMapMenu, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
+toggleConsole, toggleMapMenu, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
 [1.8] `selectPower, setBrush, inspect, follow`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
@@ -197,9 +198,11 @@ toggleConsole, toggleMapMenu, setMapMode, cycleMapMode, home, minimapTo, attachM
 ```ts
 interface UiSnapshot {
   time:         { year, season, seasonProgress, paused, speedIndex, effectiveSpeed | null }
-  world:        { seed }                       // [1.4] name  [1.7] counts per species
+  flow:         { screen: creator | generating | playing, stage, progress, name }
+  creator:      { seed, seedValid, name, size, preset, sliders, stats }
+  world:        { name, seed }                 // [1.7] counts per species
   view:         { mapMode }
-  shell:        { settingsOpen, consoleOpen, mapMenuOpen, fullscreen, crashPanel }
+  shell:        { settingsOpen, confirmOpen, consoleOpen, mapMenuOpen, fullscreen, crashPanel }
   settings:     { reduceMotion, pixelPerfect, showPerf }   // each option arrives with its feature
   perf:         PerfSlice | null               // null while the overlay is closed
   toasts, consoleLines, errors                 // immutable arrays, replaced on change

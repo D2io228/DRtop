@@ -7,7 +7,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.1 Engine core & app shell** — loop at 60 FPS, speeds and pause, hotkeys on a Russian layout, error isolation
 - [x] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
 - [x] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
-- [ ] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
+- [x] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
 - [ ] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
 - [ ] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
 - [ ] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
@@ -53,6 +53,10 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.3 | The left button also pans while no power uses it. | Most natural gesture; the right and middle buttons always pan. |
 | 1.3 | A click on the minimap moves the camera, a double click flies there and closer (zoom 12). | Otherwise the double click would have nothing left to do. |
 | 1.3 | The void title of 1.1 was removed now, not in 1.4. | It covered the world. |
+| 1.4 | Rivers and lakes under the preview are shown as "≈". | The preview has 1/16 of the tiles; land and mountains match within 2 points, the counts only roughly. |
+| 1.4 | Blank worlds stay in full view instead of gliding to a beauty spot. | There is nothing to see up close yet. |
+| 1.4 | Clicking the name in the top bar renames a running world. | Section 7.6 asks for it; the creator introduces names, so it belongs here. |
+| 1.4 | "Archipelago" is called "Islands" on its card. | The full word does not fit under a 64 px picture. |
 
 ## Known limitations
 

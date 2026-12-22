@@ -1,6 +1,7 @@
 import { HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
-import { IconButton, SwitchRow } from './Button';
+import { Button, IconButton, SwitchRow } from './Button';
+import { Icon } from './Icon';
 import { useEngine, useSlice } from './engine';
 import { usePresence } from './usePresence';
 
@@ -44,6 +45,16 @@ function Body({ closing }: { closing: boolean }) {
         onChange={(showPerf) => cmd.changeSettings({ showPerf })}
         cap={HOTKEYS.perf.cap}
       />
+      <h3 className="panel-group">{t('settings.group.world')}</h3>
+      <div className="settings-action">
+        <Button
+          tip={{ title: t('settings.newWorld'), desc: t('settings.newWorld.desc') }}
+          onClick={() => cmd.askNewWorld(true)}
+        >
+          <Icon id="globe" />
+          {t('settings.newWorld')}
+        </Button>
+      </div>
     </aside>
   );
 }

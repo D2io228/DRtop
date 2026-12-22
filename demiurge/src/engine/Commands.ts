@@ -1,15 +1,23 @@
-import { CAMERA, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
+import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
 import { copyText } from './Clipboard';
+import type { Creator } from './Creator';
 import type { Game } from './Game';
 import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
 
+const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'close']);
+
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
   constructor(private readonly g: Game) {}
+
+  /** Everything the World Creator can do. */
+  get creator(): Creator {
+    return this.g.creator;
+  }
 
   /** Choosing a speed also resumes a paused game. */
   setSpeed(index: number): void {
@@ -30,6 +38,21 @@ export class Commands {
     if (!seed) return false;
     this.g.enqueue({ type: 'beginWorld', params: defaultParams(seed), name: '' });
     return true;
+  }
+
+  /** Asks first: the current world will be gone. */
+  askNewWorld(open: boolean): void {
+    this.g.store.patch('shell', { confirmOpen: open });
+  }
+
+  newWorld(): void {
+    this.g.store.patch('shell', { confirmOpen: false, settingsOpen: false, mapMenuOpen: false });
+    this.g.enqueue({ type: 'leaveWorld' });
+  }
+
+  renameWorld(name: string): void {
+    const clean = name.trim().replace(/\s+/g, ' ').slice(0, CREATOR.nameLength);
+    if (clean !== '') this.g.enqueue({ type: 'renameWorld', name: clean });
   }
 
   copySeed(): void {
@@ -98,6 +121,7 @@ export class Commands {
   close(): void {
     const { shell } = this.g.store.get();
     if (shell.consoleOpen) this.toggleConsole();
+    else if (shell.confirmOpen) this.askNewWorld(false);
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.settingsOpen) this.toggleSettings();
     else this.g.fullscreen.leaveMaximized();
@@ -138,6 +162,8 @@ export class Commands {
   }
 
   hotkey(action: HotkeyAction): void {
+    // Without a world only the tools around it work.
+    if (!this.g.sim && !WORLDLESS.has(action.type)) return;
     switch (action.type) {
       case 'togglePause':
         return this.togglePause();

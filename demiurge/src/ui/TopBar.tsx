@@ -1,4 +1,5 @@
-import { HOTKEYS, SECONDS_PER_YEAR, SPEEDS, SPEED_HOTKEYS } from '../engine/config';
+import { useState } from 'react';
+import { CREATOR, HOTKEYS, SECONDS_PER_YEAR, SPEEDS, SPEED_HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
 import { Button, IconButton } from './Button';
 import { Digits } from './Digits';
@@ -10,7 +11,7 @@ export function TopBar() {
   return (
     <header className="topbar" aria-label={t('topbar.label')}>
       <div className="topbar-left">
-        <span className="wordmark">{t('app.name')}</span>
+        <WorldName />
         <SeedChip />
       </div>
       <div className="topbar-center">
@@ -21,6 +22,49 @@ export function TopBar() {
         <ViewControls />
       </div>
     </header>
+  );
+}
+
+/** A click turns the name into a text field; Enter or leaving it saves, Esc does not. */
+function WorldName() {
+  const { name } = useSlice('world');
+  const { cmd } = useEngine();
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null) {
+    return (
+      <Button
+        className="world-name"
+        tip={{ title: t('topbar.rename.tip'), desc: t('topbar.rename.desc') }}
+        onClick={() => setDraft(name)}
+      >
+        {name}
+      </Button>
+    );
+  }
+  return (
+    <input
+      className="text-input world-name-input"
+      type="text"
+      value={draft}
+      maxLength={CREATOR.nameLength}
+      aria-label={t('topbar.rename.tip')}
+      spellCheck={false}
+      autoFocus
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={() => {
+        cmd.renameWorld(draft);
+        setDraft(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key !== 'Escape') return;
+        // The field alone reacts to this key, not the panels behind it.
+        event.nativeEvent.stopImmediatePropagation();
+        event.stopPropagation();
+        setDraft(null);
+      }}
+    />
   );
 }
 

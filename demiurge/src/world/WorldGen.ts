@@ -1,4 +1,5 @@
 import { BORDER, EROSION, HYDRO, SEA, STAGES, WATER, type StageId } from '../engine/config';
+import { Noise } from '../engine/Noise';
 import { hash2, Rng } from '../engine/Rng';
 import { deriveBiome, settleGround } from './Biomes';
 import { findBeautySpot } from './BeautySpot';
@@ -151,6 +152,7 @@ function layFlat(world: World): void {
   const { w, h, height, params } = world;
   const rng = domainRng(params.seed.value, DOMAIN.height);
   const wave = rng.float() * 100;
+  const noise = new Noise(rng);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const swell = Math.sin(x * 0.05 + wave) * Math.cos(y * 0.043 - wave) * 0.004;
@@ -158,7 +160,7 @@ function layFlat(world: World): void {
       if (params.kind === 'ocean') height[i] = SEA - 0.2 + swell;
       else {
         const edge = Math.min(x, y, w - 1 - x, h - 1 - y) / (w * BORDER);
-        const shore = 1 + Math.sin(x * 0.11 + wave) * 0.18 + Math.cos(y * 0.09 - wave) * 0.18;
+        const shore = 1.15 + noise.fbm((x / w) * 5, (y / h) * 5, 4) * 0.55;
         height[i] = edge < shore ? SEA - 0.16 * (1 - edge / shore) - 0.002 : SEA + 0.03 + Math.min(0.03, (edge - shore) * 0.05) + swell;
       }
     }

@@ -20,6 +20,8 @@ export const TIERS = {
 export const SHADING = {
   /** Height difference between neighbors that shifts the light by one ramp step. */
   slope: 0.03,
+  /** Map width from which slopes are lit at full strength. */
+  fullRelief: 256,
   /** Mountains would burn out to pure light and shadow; the shift is squeezed above this. */
   soft: 1.3,
   /** How far below the surroundings (5×5 mean) a tile gets one step darker. */
