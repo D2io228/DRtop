@@ -32,8 +32,11 @@ if k in ('t1', 't1b'):
     area((-6.5, -3.2, 5.5), (-1, 0, 0), 1.2, 1500, '#ff2010'); area((6.5, -2.8, -4.5), (1, 0, 0), 1.0, 700, '#ff2010'); area((0, -11, 7), (0, 0, 1), 3, 170, '#ff8a70')
     prim('plane', mat('fl', '#060606', .22), (0, -3, -9), size=30)
     if k == 't1': camera((0, -11.2, -.2), (0, 0, -.2), 48)
-    else: camera((-2.55, -2.6, .35), (-.35, .1, -.35), 40, fstop=.12, focus=(-.75, 0, 0))
-    render(k, 200, vol=0, exposure=.1 if k == 't1' else 1.3)
+    else:   # seen at an angle the slit would show only its dark side wall, so the light itself comes forward
+        prim('plane', emission('#ffb35a', 5), (0, .10, 0), (math.pi / 2, 0, 0), size=1, scale=(slit * 2.1, 30, 1))
+        for z in np.linspace(-2.4, 2.4, 7): point((0, -.16, z), 5, '#ffab4a', .05)
+        camera((-2.3, -2.9, .35), (-.22, .1, -.30), 40, fstop=.16, focus=(-.75, 0, 0))
+    render(k, 200, vol=0, exposure=.1 if k == 't1' else .45)
 
 # ============================================================= 02 BLACK SKINHEAD — every lens is on you
 if k == 't2':

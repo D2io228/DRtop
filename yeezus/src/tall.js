@@ -27,6 +27,9 @@ const TALL = (() => {
       case 'B': case 'В': L([a, a], [X, a, k], [X, m, k], [a, m]); L([a, m], [X, m, k], [X, Y, k], [a, Y]); V(a); break;
       case 'C': case 'С': L([X, h * .27], [X, a, k], [a, a, k], [a, Y, k], [X, Y, k], [X, h * .73]); break;
       case 'D': O([a, a], [X, a, k], [X, Y, k], [a, Y]); break;
+      case 'F': L([w, a], [a, a], [a, h]); H(m, a, w * .88); break;
+      case 'J': L([X, 0], [X, Y, k], [a, Y, k], [a, h * .74]); break;
+      case 'Ъ': L([0, a], [a, a], [a, Y], [X, Y, k], [X, h * .45, k], [a, h * .45]); break;
       case 'E': case 'Е': case 'Ё': L([w, a], [a, a], [a, Y], [w, Y]); H(m, a, w * .90); break;
       case 'G': L([X, h * .27], [X, a, k], [a, a, k], [a, Y, k], [X, Y, k], [X, h * .53], [w * .50, h * .53]); break;
       case 'H': case 'Н': V(a); V(X); H(m, a, X); break;

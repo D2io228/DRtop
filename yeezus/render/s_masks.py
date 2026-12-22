@@ -1,7 +1,7 @@
 """Chapter portraits: one head, five states. usage: s_masks.py <1..5> [--final]"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from lib import *; from head import head, surface_points
-i = int(sys.argv[1]); R = np.random.default_rng(40 + i)
+i = int(sys.argv[1][0]); R = np.random.default_rng(40 + i)
 
 def gem():
     v = []; f = []
@@ -122,5 +122,7 @@ if i != 4 and i != 3: fg_end()
 if i == 2: prim('plane', mat('wall', '#cfcfcb', .9), (0, 6, 0), (math.pi / 2, 0, 0), size=40)
 if i == 5: prim('plane', mat('wall', '#efc3a0', .95), (0, 2.6, 0), (math.pi / 2, 0, 0), size=40)
 cams = {1: ((.0, -12.5, -.05), (0, 0, -.62)), 2: ((-6.4, -10.8, .2), (0, 0, -.62)), 3: ((3.2, -12.0, -1.3), (0, 0, -.62)), 4: ((5.6, -11.2, .5), (0, 0, -.62)), 5: ((-4.4, -11.7, .1), (0, 0, -.62))}
-camera(*cams[i], 95, fstop=2.2 if i in (1, 4) else 4, focus=(0, -.8, -.1))
-render(f'm{i}', 160, vol=1 if i == 3 else 0, exposure={1: .1, 2: .2, 3: .3, 4: .1, 5: 0}[i])
+close = sys.argv[1].endswith('b')   # 5b: the tear, from very near
+if close: camera((-2.9, -7.0, .02), (-.12, -.5, .06), 175, fstop=5.6, focus=(-.30, -.86, -.15))
+else: camera(*cams[i], 95, fstop=2.2 if i in (1, 4) else 4, focus=(0, -.8, -.1))
+render(f'm{i}b' if close else f'm{i}', 160, vol=1 if i == 3 else 0, exposure={1: .1, 2: .2, 3: .3, 4: .1, 5: 0}[i])

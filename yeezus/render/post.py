@@ -16,7 +16,7 @@ G = dict(cover=(1.10, 1.06, .05, .012, 1), exploded=(1.10, 1.05, .05, .012, 1), 
          t1=(1.10, 1.05, .22, .020, .4), t2=(1.10, .9, .05, .016, 0), t7=(1.08, 1.12, .06, .018, .6), t3=(1.06, 1.0, .12, .012, 0), t10=(1.05, 1.04, .10, .014, 0), m5=(1.05, 1.02, .08, .014, 0), t6=(1.06, 1.05, .22, .016, .3), t9=(1.06, 1.05, .22, .020, .3))
 def grade(n, a):
     c, s, h, g, red = G.get(n, G.get(n.rstrip('b'), (1.05, 1.03, .13, .017, .3)))
-    a = a.astype(np.float32) * dict(t1=1.18, t10=1.24, m5=1.14, t10b=1.12, t9=1.12, t2b=.92).get(n, 1); W = a.shape[1]
+    a = a.astype(np.float32) * dict(t1=1.18, t10=1.24, m5=1.14, m5b=1.05, t10b=1.12, t9=.98, t2b=.92).get(n, 1); W = a.shape[1]
     hl = np.clip(a - .72, 0, 1); a = a + (blur(hl, W * .006) * np.array([1, .55, .38]) + blur(hl, W * .03) * np.array([.9, .4, .25])) * h * 2.2          # warm halation around highlights
     a = .5 + (a - .5) * c - (c - 1) * .12; l = (a * [.3, .59, .11]).sum(-1, keepdims=True); a = l + (a - l) * s
     if red:                                                                                                                                                 # keep reds deep instead of salmon
