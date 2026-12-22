@@ -79,7 +79,7 @@ export const BURST_PARTS = {
   fur: [part('fur', 6, [0.4, 1.6], [0.8, 2.4], 0.2)],
   steam: [part('steam', 2, [0.1, 0.5], [0.3, 1], 0.4)],
   sparkle: [part('sparkle', 8, [0.4, 1.8], [0.6, 2.6], 0.4)],
-  heart: [part('heart', 2, [0.1, 0.4], [0.8, 1.3], 0.3)],
+  heart: [part('heart', 1, [0.1, 0.4], [0.8, 1.3], 0.3)],
   sparks: [part('spark', 14, [1, 5], [3, 9], 0.15)],
   embers: [part('ember', 4, [0.2, 0.8], [1, 2.4], 0.3)],
   smoke: [part('smoke', 3, [0.1, 0.5], [0.3, 0.9], 0.4)],

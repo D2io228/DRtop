@@ -10,6 +10,7 @@ import { GalleryPanel } from './GalleryPanel';
 import { GenerationOverlay } from './GenerationOverlay';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
+import { PopulationPanel } from './PopulationPanel';
 import { PerfOverlay } from './PerfOverlay';
 import { SettingsPanel } from './SettingsPanel';
 import { Toasts } from './Toasts';
@@ -62,7 +63,7 @@ export function App() {
 
 function Hud() {
   const { reduceMotion } = useSlice('settings');
-  const { fullscreen, settingsOpen, consoleOpen } = useSlice('shell');
+  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, consoleOpen } = useSlice('shell');
   const { screen } = useSlice('flow');
   return (
     <div
@@ -70,7 +71,7 @@ function Hud() {
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
       data-screen={screen}
-      data-right-panel={(settingsOpen && screen === 'playing') || undefined}
+      data-right-panel={((settingsOpen || mapMenuOpen || populationOpen) && screen === 'playing') || undefined}
       data-console={consoleOpen || undefined}
     >
       <Guarded name="world creator">
@@ -113,6 +114,9 @@ function WorldHud() {
       <Guarded name="map modes">
         <MapModeMenu />
         <MapLegend />
+      </Guarded>
+      <Guarded name="population">
+        <PopulationPanel />
       </Guarded>
       <Guarded name="minimap">
         <MinimapPanel />

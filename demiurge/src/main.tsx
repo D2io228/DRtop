@@ -6,6 +6,7 @@ import './ui/controls.css';
 import './ui/shell.css';
 import './ui/panels.css';
 import './ui/map.css';
+import './ui/population.css';
 import './ui/creator.css';
 
 const container = document.getElementById('root');

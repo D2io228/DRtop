@@ -17,7 +17,7 @@ import { PerfMonitor } from './PerfMonitor';
 import { RngStreams } from './Rng';
 import { freshSeed, type Seed } from './Seed';
 import { loadSettings, saveSettings, type Settings } from './Settings';
-import { Sim } from './Sim';
+import { Sim, type SimHooks } from './Sim';
 import { Publisher } from './Publisher';
 import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
@@ -218,10 +218,7 @@ export class Game implements LoopHost {
 
   /** The world is built: life begins. */
   private enter(kit: WorldKit): void {
-    const sim = new Sim(kit, {
-      onFault: this.onFault,
-      onEventError: (error, type) => this.diagnostics.report(`event ${type}`, error),
-    });
+    const sim = new Sim(kit, this.hooks);
     sim.scheduler.add(this.crashTest.system);
     sim.events.on('fault.suspended', (event) => {
       this.toastSuspended(String(event.data?.id), event.data?.kind === 'layer');
@@ -244,6 +241,12 @@ export class Game implements LoopHost {
     if (!fault.suspended) return;
     this.sim?.events.emit('fault.suspended', 1, { id: fault.id, kind: fault.kind });
     this.console.print(t(`fault.${fault.kind}`, { id: fault.id }), 'error');
+  };
+
+  /** What every world reports to: the one on screen and those of `ecotest`. */
+  readonly hooks: SimHooks = {
+    onFault: this.onFault,
+    onEventError: (error, type) => this.diagnostics.report(`event ${type}`, error),
   };
 
   private toastSuspended(id: string, layer: boolean): void {

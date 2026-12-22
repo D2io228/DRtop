@@ -11,6 +11,9 @@ export interface UiSnapshot {
   time: TimeSlice;
   world: WorldSlice;
   view: ViewSlice;
+  life: LifeSlice;
+  /** null while the Population popover is closed. */
+  population: PopulationSlice | null;
   shell: ShellSlice;
   settings: Settings;
   /** null while the performance overlay is closed: nobody pays for numbers nobody sees. */
@@ -68,11 +71,35 @@ export interface ViewSlice {
   mapMode: MapModeId;
 }
 
+/** Counters in the top bar. */
+export interface LifeSlice {
+  animals: number;
+  trees: number;
+}
+
+export interface SpeciesRow {
+  count: number;
+  /** Over the last year. */
+  trend: -1 | 0 | 1;
+  /** One value per season, oldest first. */
+  history: readonly number[];
+  peak: number;
+  births: number;
+  deaths: number;
+}
+
+export interface PopulationSlice {
+  rows: readonly SpeciesRow[];
+  /** Years the curves cover. */
+  years: number;
+}
+
 export interface ShellSlice {
   settingsOpen: boolean;
   /** The "New World" question is on screen. */
   confirmOpen: boolean;
   mapMenuOpen: boolean;
+  populationOpen: boolean;
   consoleOpen: boolean;
   galleryOpen: boolean;
   fullscreen: 'off' | 'native' | 'maximized';
@@ -96,6 +123,8 @@ export interface PerfSlice {
   bakeMs: number;
   /** Terrain chunks baked per second, and kept in memory. */
   particles: number;
+  animalsSeen: number;
+  treesSeen: number;
   chunksBaked: number;
   chunksCached: number;
   ticksPerFrame: number;

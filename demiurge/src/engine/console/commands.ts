@@ -1,10 +1,12 @@
 import { seasonOf, yearOf } from '../Calendar';
-import { TICKS_PER_YEAR, yearsToTicks } from '../config';
+import { ECO_TEST, SPECIES, TICKS_PER_YEAR, yearsToTicks } from '../config';
+import { YearsJob } from '../FastForward';
 import type { Game } from '../Game';
 import { Loop } from '../Loop';
 import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
+import { ecoTest, events, kill, spawn } from './wildlife';
 
 export interface ConsoleCommand {
   name: string;
@@ -20,6 +22,10 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'seed', usage: '[number or word]', descKey: 'cmd.seed.desc', run: seed },
   { name: 'stats', usage: '', descKey: 'cmd.stats.desc', run: stats },
   { name: 'ff', usage: '<years>', descKey: 'cmd.ff.desc', run: fastForward },
+  { name: 'ecotest', usage: `[seeds=${ECO_TEST.seeds}] [years=${ECO_TEST.years}]`, descKey: 'cmd.ecotest.desc', run: ecoTest },
+  { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
+  { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },
+  { name: 'events', usage: '[n]', descKey: 'cmd.events.desc', run: events },
   { name: 'gallery', usage: '', descKey: 'cmd.gallery.desc', run: gallery },
   { name: 'crashtest', usage: '[system | layer | panel]', descKey: 'cmd.crashtest.desc', run: crash },
   { name: 'clear', usage: '', descKey: 'cmd.clear.desc', run: clear },
@@ -74,6 +80,7 @@ function stats(g: Game): boolean {
   if (g.sim) {
     for (const line of describeWorld(g.sim.kit)) log.print(line);
     log.print(nature(g.sim));
+    log.print(wildlife(g.sim));
   }
   log.print(
     t('cmd.stats.loop', {
@@ -116,6 +123,11 @@ function nature({ world, fire, storms }: Sim): string {
   return t('cmd.stats.nature', { trees: world.treeCount, burning: fire.tiles.length, burnt: fire.burnt, strikes: storms.strikes });
 }
 
+function wildlife({ ecology }: Sim): string {
+  const list = SPECIES.map(({ key }, k) => `${ecology.counts[k]} ${t(`species.${key}.many`).toLowerCase()}`).join(' · ');
+  return t('cmd.stats.wildlife', { total: ecology.total, list });
+}
+
 const MAX_YEARS = 5000;
 
 function fastForward(g: Game, args: string[]): boolean {
@@ -123,22 +135,21 @@ function fastForward(g: Game, args: string[]): boolean {
   if (args.length !== 1 || !(years > 0 && years <= MAX_YEARS)) return false;
   const { sim, console: log } = g;
   if (!sim) {
-    log.print(t('cmd.ff.none'), 'error');
+    log.print(t('cmd.noWorld'), 'error');
     return true;
   }
   const ticks = yearsToTicks(years);
   const last = yearOf(sim.tick + ticks);
-  g.forward.run({
-    sim,
-    ticks,
-    note: () => t('cmd.ff.note', { year: yearOf(sim.tick), last }),
-    done: (done, ms, cancelled) => {
+  const note = (): string => t('cmd.ff.note', { year: yearOf(sim.tick), last });
+  g.forward.run(
+    new YearsJob(sim, ticks, note, (done, ms, cancelled) => {
       if (cancelled) log.print(t('cmd.ff.cancelled', { years: (done / TICKS_PER_YEAR).toFixed(1) }), 'info');
       log.print(t('cmd.ff.done', { years: Number((done / TICKS_PER_YEAR).toFixed(1)), seconds: (ms / 1000).toFixed(1), tick: (ms / Math.max(1, done)).toFixed(2) }), 'info');
       log.print(nature(sim));
+      log.print(wildlife(sim));
       g.publishSoon();
-    },
-  });
+    }),
+  );
   return true;
 }
 

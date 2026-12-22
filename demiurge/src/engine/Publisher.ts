@@ -1,7 +1,8 @@
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES } from './config';
+import { ECOLOGY, SEASONS, SNAPSHOT_INTERVAL_MS, SPECIES, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
-import type { FlowSlice, PerfSlice, TimeSlice, UiSnapshot } from './snapshot';
+import type { Sim } from './Sim';
+import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
@@ -10,6 +11,8 @@ const PROGRESS_STEPS = 60;
 export class Publisher {
   private sinceMs = 0;
   private due = true;
+  /** Season for which the population curves were built. */
+  private curvesAt = -1;
 
   constructor(private readonly g: Game) {}
 
@@ -31,6 +34,8 @@ export class Publisher {
     g.store.publish({
       time: this.time(),
       view: { mapMode: g.stage.mapModes.mode },
+      life: this.life(),
+      population: g.store.get().shell.populationOpen && g.sim ? this.population(g.sim) : null,
       perf: g.settings.showPerf ? this.perf(this.sinceMs) : null,
     });
     this.due = false;
@@ -45,8 +50,10 @@ export class Publisher {
       flow: this.flow(),
       creator: g.creator.slice(),
       view: { mapMode: 'terrain' },
+      life: this.life(),
+      population: null,
       shell: {
-        settingsOpen: false, confirmOpen: false, consoleOpen: false, galleryOpen: false, mapMenuOpen: false, fullscreen: 'off', crashPanel: false,
+        settingsOpen: false, confirmOpen: false, consoleOpen: false, galleryOpen: false, mapMenuOpen: false, populationOpen: false, fullscreen: 'off', crashPanel: false,
       },
       settings: g.settings,
       perf: null,
@@ -54,6 +61,30 @@ export class Publisher {
       toasts: [],
       consoleLines: [],
       errors: [],
+    };
+  }
+
+  private life(): LifeSlice {
+    const { sim } = this.g;
+    return { animals: sim?.ecology.total ?? 0, trees: sim?.world.treeCount ?? 0 };
+  }
+
+  private population({ ecology }: Sim): PopulationSlice {
+    const former = this.g.store.get().population;
+    const samples = Math.min(ecology.samples, ECOLOGY.samples);
+    const fresh = ecology.samples !== this.curvesAt;
+    this.curvesAt = ecology.samples;
+    return {
+      rows: SPECIES.map((_, k) => ({
+        count: ecology.counts[k],
+        trend: ecology.trend(k),
+        // The curves only change with the season.
+        history: (!fresh && former?.rows[k].history) || Array.from({ length: samples }, (_, n) => ecology.past(k, samples - 1 - n)),
+        peak: ecology.peak[k],
+        births: ecology.births[k],
+        deaths: ecology.deathsOf(k),
+      })),
+      years: Math.floor((samples - 1) / SEASONS.length),
     };
   }
 
@@ -94,6 +125,8 @@ export class Publisher {
       renderMs: perf.renderMs(),
       bakeMs,
       particles: stage.fx.particles.count,
+      animalsSeen: stage.entities.herds.drawn,
+      treesSeen: stage.entities.trees,
       chunksBaked: Math.round((baked * 1000) / Math.max(1, elapsedMs)),
       chunksCached: near.size + mid.size,
       ticksPerFrame: perf.ticksPerFrame(),

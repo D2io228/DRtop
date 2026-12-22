@@ -6,6 +6,8 @@ export const TOAST_EXIT_MS = 200;
 export const TOOLTIP_DELAY_MS = 350;
 export const TOOLTIP_GAP_PX = 8;
 export const PANEL_MS = 200;
+/** Counters run to a new value in this time. */
+export const COUNTER_MS = 400;
 
 export const CONSOLE_MAX_LINES = 400;
 export const CONSOLE_MAX_HISTORY = 50;

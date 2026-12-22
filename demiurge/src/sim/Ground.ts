@@ -1,0 +1,52 @@
+import { BIOMES, SPECIES_COUNT, WATER } from '../engine/config';
+import type { World } from '../world/World';
+import { DEFS, SWIMS } from './Kinds';
+
+/** Speed factor per species and biome: nobody is slowed down much where it is at home. */
+const PACE = new Float32Array(SPECIES_COUNT * BIOMES.length);
+for (let k = 0; k < SPECIES_COUNT; k++) {
+  const home: readonly string[] = DEFS[k].habitat;
+  for (let b = 0; b < BIOMES.length; b++) {
+    PACE[k * BIOMES.length + b] = Math.max(home.includes(BIOMES[b].key) ? 0.95 : 0.35, BIOMES[b].speed);
+  }
+}
+
+/** Two kinds of legs: land animals wade through rivers, fish never leave standing water. */
+export function passable(world: World, i: number, swims: boolean): boolean {
+  if (i < 0) return false;
+  return swims ? world.landmass[i] <= 0 : world.landmass[i] > 0;
+}
+
+/** Speed factor of the ground. */
+export function paceAt(world: World, i: number, kind: number): number {
+  if (SWIMS[kind] === 1) return 1;
+  return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]];
+}
+
+/** Can one walk the straight line? Checks every tile it crosses, corners included. */
+export function lineIsFree(world: World, x0: number, y0: number, x1: number, y1: number, swims: boolean): boolean {
+  let x = Math.floor(x0);
+  let y = Math.floor(y0);
+  const ex = Math.floor(x1);
+  const ey = Math.floor(y1);
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const stepX = dx > 0 ? 1 : -1;
+  const stepY = dy > 0 ? 1 : -1;
+  const perX = dx === 0 ? Infinity : Math.abs(1 / dx);
+  const perY = dy === 0 ? Infinity : Math.abs(1 / dy);
+  let nextX = dx === 0 ? Infinity : (dx > 0 ? x + 1 - x0 : x0 - x) * perX;
+  let nextY = dy === 0 ? Infinity : (dy > 0 ? y + 1 - y0 : y0 - y) * perY;
+  for (let guard = Math.abs(ex - x) + Math.abs(ey - y) + 2; guard > 0; guard--) {
+    if (!world.inside(x, y) || !passable(world, y * world.w + x, swims)) return false;
+    if (x === ex && y === ey) return true;
+    if (nextX < nextY) {
+      nextX += perX;
+      x += stepX;
+    } else {
+      nextY += perY;
+      y += stepY;
+    }
+  }
+  return true;
+}

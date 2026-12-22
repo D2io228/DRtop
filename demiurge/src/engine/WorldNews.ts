@@ -1,3 +1,4 @@
+import { SPECIES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
@@ -17,6 +18,19 @@ export function reportNews(g: Game, sim: Sim): void {
       action: { x, y },
     });
   });
+
+  sim.events.on('species.extinct', ({ data }) => news('extinct', Number(data?.species)));
+  sim.events.on('species.returned', ({ data }) => news('returned', Number(data?.species)));
+  const news = (what: 'extinct' | 'returned', species: number): void => {
+    if (quiet()) return;
+    const { key } = SPECIES[species];
+    g.toasts.push({
+      key: `${what} ${key}`,
+      icon: key,
+      tone: what === 'extinct' ? 'danger' : 'success',
+      text: () => t(`toast.${what}`, { species: t(`species.${key}.many`).toLowerCase() }),
+    });
+  };
 
   let burnt = 0;
   sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {

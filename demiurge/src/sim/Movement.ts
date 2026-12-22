@@ -1,0 +1,203 @@
+import { BODY, HERD, PATHS, TICKS_PER_SECOND } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { System } from '../engine/Scheduler';
+import { FLAG, STATE } from './Creatures';
+import { paceAt, passable } from './Ground';
+import { chase } from './Hunting';
+import { ACCEL, RUN, SOCIAL, STRIDE, SWIMS, TURN } from './Kinds';
+import { DEAD } from './SpatialHash';
+
+const DT = 1 / TICKS_PER_SECOND;
+/** Arrival: starts to slow down here, and counts as there. */
+const SLOW_AT = 0.9;
+const THERE = 0.22;
+/** A waypoint is passed when this near (lookahead). */
+const CORNER = 0.7;
+
+/** Steering (Reynolds): every walking animal wishes for a velocity; its body follows as fast as it can. */
+export class Movement implements System {
+  readonly id = 'movement';
+  readonly every = 1;
+
+  init(): void {}
+
+  tick(s: Sim): void {
+    const { pool } = s.animals;
+    const { alive, state, flags, vx, vy, count } = pool;
+    for (let i = 0; i < count; i++) {
+      if (alive[i] === 0) continue;
+      const doing = state[i];
+      if (doing >= STATE.airborne) continue;
+      if (doing === STATE.hunt) chase(s, i);
+      const still = (flags[i] & (FLAG.still | FLAG.arrived)) !== 0;
+      if (still && vx[i] === 0 && vy[i] === 0) {
+        // Even standing animals make room for each other, but nobody needs that every tick.
+        if (((s.tick + i) & 7) === 0) this.makeRoom(s, i);
+        continue;
+      }
+      if (still) pool.wishX[i] = pool.wishY[i] = 0;
+      else if (((s.tick + i) & (doing === STATE.flee || doing === STATE.hunt ? 1 : SWIMS[pool.species[i]] === 1 ? 7 : 3)) === 0) this.steer(s, i);
+      this.advance(s, i);
+    }
+  }
+
+  /** Blends path following, arrival, separation and the pull of the herd into one wish. */
+  private steer(s: Sim, i: number): void {
+    const { pool } = s.animals;
+    const { x, y, flags, pathLength, pathAt } = pool;
+    if ((flags[i] & FLAG.searching) !== 0) {
+      pool.wishX[i] = pool.wishY[i] = 0;
+      return;
+    }
+    const base = i * PATHS.waypoints;
+    let toX = pool.goalX[i];
+    let toY = pool.goalY[i];
+    let last = true;
+    while (pathAt[i] < pathLength[i] - 1) {
+      toX = pool.pathX[base + pathAt[i]] + 0.5;
+      toY = pool.pathY[base + pathAt[i]] + 0.5;
+      last = false;
+      if (Math.abs(toX - x[i]) + Math.abs(toY - y[i]) > CORNER) break;
+      pathAt[i]++;
+      toX = pool.goalX[i];
+      toY = pool.goalY[i];
+      last = pathAt[i] >= pathLength[i] - 1;
+    }
+    let dx = toX - x[i];
+    let dy = toY - y[i];
+    const d = Math.max(0.01, Math.sqrt(dx * dx + dy * dy));
+    // A hunter does not slow down in front of its prey.
+    const chasing = pool.state[i] === STATE.hunt && pool.target[i] >= 0;
+    if (last && !chasing && d < THERE) {
+      flags[i] |= FLAG.arrived;
+      pool.wishX[i] = pool.wishY[i] = 0;
+      return;
+    }
+    const kind = pool.species[i];
+    const wet = pool.state[i] === STATE.swim;
+    let speed = pool.pace[i] * (wet ? BODY.swimSpeed : paceAt(s.world, s.world.at(x[i], y[i]), kind));
+    if (last && !chasing && d < SLOW_AT) speed *= Math.max(0.35, d / SLOW_AT);
+    dx = (dx / d) * speed;
+    dy = (dy / d) * speed;
+    const push = this.crowd(s, i, SOCIAL[kind] > 0);
+    pool.wishX[i] = dx + push.x + (SOCIAL[kind] > 0 ? (push.vx - dx) * HERD.align * push.share : 0);
+    pool.wishY[i] = dy + push.y + (SOCIAL[kind] > 0 ? (push.vy - dy) * HERD.align * push.share : 0);
+  }
+
+  private readonly push = { x: 0, y: 0, vx: 0, vy: 0, share: 0 };
+
+  /** Separation from everybody close, and the mean velocity of herd mates who are under way. */
+  private crowd(s: Sim, i: number, herd: boolean): { x: number; y: number; vx: number; vy: number; share: number } {
+    const { pool, hash } = s.animals;
+    const { x, y, vx, vy, group } = pool;
+    const { push } = this;
+    push.x = push.y = push.vx = push.vy = push.share = 0;
+    const px = x[i];
+    const py = y[i];
+    const reach = herd ? 1.8 : HERD.separation;
+    const mine = group[i];
+    let mates = 0;
+    const cx1 = hash.highX(px, reach);
+    const cy1 = hash.highY(py, reach);
+    for (let cy = hash.low(py, reach); cy <= cy1; cy++) {
+      const row = cy * hash.cols;
+      const end = hash.start[row + cx1 + 1];
+      for (let k = hash.start[row + hash.low(px, reach)]; k < end; k++) {
+        const dx = px - hash.x[k];
+        const dy = py - hash.y[k];
+        const d2 = dx * dx + dy * dy;
+        if (d2 > reach * reach || hash.kind[k] >= DEAD) continue;
+        const j = hash.items[k];
+        if (j === i) continue;
+        if (d2 < HERD.separation * HERD.separation) {
+          // Two on the same spot: the numbers decide who goes where.
+          const d = Math.sqrt(d2);
+          const force = (1 - d / HERD.separation) * HERD.push;
+          push.x += d > 0.01 ? (dx / d) * force : i > j ? force : -force;
+          push.y += d > 0.01 ? (dy / d) * force : 0;
+        }
+        if (herd && mine !== 0 && group[j] === mine && vx[j] * vx[j] + vy[j] * vy[j] > 0.1) {
+          push.vx += vx[j];
+          push.vy += vy[j];
+          mates++;
+        }
+      }
+    }
+    if (mates > 0) {
+      push.vx /= mates;
+      push.vy /= mates;
+      push.share = Math.min(1, mates / 3);
+    }
+    return push;
+  }
+
+  private makeRoom(s: Sim, i: number): void {
+    const push = this.crowd(s, i, false);
+    if (push.x === 0 && push.y === 0) return;
+    const { pool } = s.animals;
+    const nx = pool.x[i] + push.x * 0.05;
+    const ny = pool.y[i] + push.y * 0.05;
+    if (!passable(s.world, s.world.at(nx, ny), SWIMS[pool.species[i]] === 1)) return;
+    pool.x[i] = nx;
+    pool.y[i] = ny;
+  }
+
+  /** Limited acceleration and turning, then one step; slides along what it cannot enter. */
+  private advance(s: Sim, i: number): void {
+    const { world, animals } = s;
+    const { pool } = animals;
+    const { x, y, vx, vy, flags } = pool;
+    const kind = pool.species[i];
+    let ax = pool.wishX[i] - vx[i];
+    let ay = pool.wishY[i] - vy[i];
+    const a = Math.sqrt(ax * ax + ay * ay);
+    const most = ACCEL[kind] * DT;
+    if (a > most) {
+      ax *= most / a;
+      ay *= most / a;
+    }
+    const speed = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+    if (speed > 0.3 && a > 0) {
+      // Sideways acceleration is what turns; at speed it is limited by the turn rate.
+      const sx = -vy[i] / speed;
+      const sy = vx[i] / speed;
+      const side = ax * sx + ay * sy;
+      const limit = TURN[kind] * DT * speed;
+      if (side > limit || side < -limit) {
+        const cut = side - (side > 0 ? limit : -limit);
+        ax -= sx * cut;
+        ay -= sy * cut;
+      }
+    }
+    vx[i] += ax;
+    vy[i] += ay;
+    const now = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+    if (now < 0.04 && (flags[i] & (FLAG.still | FLAG.arrived)) !== 0) {
+      vx[i] = vy[i] = 0;
+      return;
+    }
+    const swims = SWIMS[kind] === 1;
+    const wet = pool.state[i] === STATE.swim;
+    const nx = x[i] + vx[i] * DT;
+    const ny = y[i] + vy[i] * DT;
+    if (wet ? world.at(nx, ny) >= 0 : passable(world, world.at(nx, ny), swims)) {
+      x[i] = nx;
+      y[i] = ny;
+    } else if (passable(world, world.at(nx, y[i]), swims)) {
+      x[i] = nx;
+      vy[i] = 0;
+    } else if (passable(world, world.at(x[i], ny), swims)) {
+      y[i] = ny;
+      vx[i] = 0;
+    } else {
+      vx[i] = vy[i] = 0;
+      flags[i] |= FLAG.arrived;
+    }
+    pool.animPhase[i] += (now * DT) / STRIDE[kind];
+    if (pool.animPhase[i] > 1024) pool.animPhase[i] -= 1024;
+    if (vx[i] > 0.15) flags[i] &= ~FLAG.left;
+    else if (vx[i] < -0.15) flags[i] |= FLAG.left;
+    // Running empties the breath, walking refills it.
+    if (now > RUN[kind] * 0.65) pool.stamina[i] -= DT;
+  }
+}

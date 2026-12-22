@@ -6,6 +6,7 @@ import { POSE } from './art/Easel';
 import { drawFlames } from './FireLayer';
 import type { FallingTree, Fx } from './Fx';
 import { ramp } from './Palette';
+import { Herds } from './Herds';
 import type { FrameView, RenderLayer } from './Renderer';
 import { sprites } from './Sprites';
 import type { Terrain } from './Terrain';
@@ -20,11 +21,12 @@ const GLOWING_ASH = 225;
 const EMBER = ramp('ember').hex[2];
 const LAVA = ramp('lava').hex[2];
 
-/** Trees, row by row from north to south, so that everything in front covers what is behind. */
+/** Trees and animals, row by row from north to south: what is in front covers what is behind. */
 export class EntityLayer implements RenderLayer {
   readonly id = 'entities';
   /** Trees drawn one by one in the last frame. */
   trees = 0;
+  readonly herds = new Herds();
   private sim: Sim | null = null;
   private readonly strips = new TreeStrips();
   private crowded = false;
@@ -40,20 +42,33 @@ export class EntityLayer implements RenderLayer {
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    const world = this.sim?.world;
+    const { sim, herds } = this;
+    if (!sim) return;
+    const { world } = sim;
     const alpha = this.terrain.nearAlpha(view.zoom);
-    if (!world || alpha === 0) return;
+    herds.collect(sim, view);
+    if (alpha < 1) {
+      ctx.globalAlpha = 1 - alpha;
+      herds.drawMarkers(ctx, sim, view, this.terrain.midAlpha(view.zoom));
+    }
+    if (alpha === 0) {
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.globalAlpha = alpha;
+    herds.drawGround(ctx, sim, view);
     const tiles = (view.x1 - view.x0) * (view.y1 - view.y0);
     // Two limits, so that the mode does not flicker at the border.
     this.crowded = tiles > (this.crowded ? TREE_DRAW.singleTiles : TREE_DRAW.singleTiles * 1.15);
     if (this.crowded) this.strips.update(world, view);
     this.trees = 0;
-    const burning = (this.sim?.fire.tiles.length ?? 0) > 0;
+    const burning = sim.fire.tiles.length > 0;
     const y1 = Math.min(world.h, view.y1 + REACH_UP);
     for (let y = view.y0; y < y1; y++) {
+      herds.drawRow(ctx, sim, view, y * 2);
       if (this.crowded) this.drawStrips(ctx, world, view, y);
       else this.drawTrees(ctx, world, view, y, view.x0 - REACH_SIDE, view.x1 + REACH_SIDE, true);
+      herds.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);
     }

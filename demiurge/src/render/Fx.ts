@@ -28,8 +28,11 @@ export interface FallingTree {
 const MAX_BOLTS = 12;
 const BOLT_MS = 340;
 const MAX_FALLING = 200;
-/** Bursts are pointless where a tile is smaller than this many CSS pixels. */
+/** Bursts are pointless where a tile is smaller than this many CSS pixels; small ones sooner. */
 const MIN_ZOOM = 2;
+const SMALL_ZOOM = 8;
+const SMALL = new Set<BurstId>(['heart', 'zzz', 'fur', 'droplets', 'dust', 'steam', 'leaves', 'splash']);
+const BURST_ZOOM = BURSTS.map((id) => (SMALL.has(id) ? SMALL_ZOOM : MIN_ZOOM));
 
 /** Carries out the wishes of the simulation: particles, light, shaking, flashes. First layer of a frame. */
 export class Fx implements RenderLayer {
@@ -49,6 +52,8 @@ export class Fx implements RenderLayer {
   pace = 1;
   /** Seconds that passed for the effects in this frame. */
   dt = 0;
+  /** Something frightened all birds within a radius. */
+  onScare: (x: number, y: number, radius: number) => void = () => {};
   private sim: Sim | null = null;
   private trauma = 0;
   private flashHoldMs = 0;
@@ -113,7 +118,7 @@ export class Fx implements RenderLayer {
       const amount = fx.amount[i];
       switch (fx.kind[i]) {
         case EFFECT.burst:
-          if (this.sees(view, x, y)) this.burst(BURSTS[fx.id[i]], x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
+          if (this.sees(view, x, y) && view.zoom >= BURST_ZOOM[fx.id[i]]) this.burst(BURSTS[fx.id[i]], x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
           break;
         case EFFECT.shake:
           this.trauma = Math.min(1, this.trauma + amount * this.nearness(view, x, y));
@@ -130,6 +135,9 @@ export class Fx implements RenderLayer {
           break;
         case EFFECT.sway:
           this.gusts.shock(x, y, amount);
+          break;
+        case EFFECT.birds:
+          this.onScare(x, y, amount);
           break;
         case EFFECT.fell:
           this.fell(view, x, y, fx.id[i], amount);
@@ -191,4 +199,5 @@ export class Fx implements RenderLayer {
       list[k].ageMs += dtMs;
       if (list[k].ageMs >= limitMs) list.splice(k, 1);
     }
-  }}
+  }
+}

@@ -56,4 +56,9 @@ export const LIGHTNING = {
   samples: 24,
   minDryness: 0.38,
   scorch: 200,
+  /** A bolt hurts everybody this close: share of health right under it, down to the edge. */
+  radius: 1.6,
+  hurt: [1.3, 0.55],
+  /** Survivors are thrown this fast (tiles/s) and animals this near run away. */
+  toss: 5,
 } as const;

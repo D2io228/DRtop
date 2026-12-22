@@ -67,6 +67,11 @@ export class Terrain implements RenderLayer {
     return ramp(zoom, near);
   }
 
+  /** The same for the middle tier. */
+  midAlpha(zoom: number): number {
+    return ramp(zoom, mid);
+  }
+
   /** Chunk tier whose foam is on screen, or null when the coast is too far away for it. */
   foamTier(zoom: number): ChunkTier | null {
     return zoom >= near ? this.near : zoom >= mid ? this.mid : null;

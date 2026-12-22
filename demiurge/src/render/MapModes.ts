@@ -1,9 +1,10 @@
 import {
-  BIOME, BIOMES, MAP_MODES, RESOURCES, SCALES, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, WATER, type MapModeId, type ScaleId,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { toMeters, type World } from '../world/World';
 import { hexToPixel, mixHex, ramp, type Pixel } from './Palette';
+import { LifeMap } from './LifeMap';
 import type { FrameView, RenderLayer } from './Renderer';
 
 const LUT_SIZE = 256;
@@ -49,7 +50,7 @@ const FISH = hexToPixel(FISH_COLOR);
 const DIM = alpha(ramp('voidMist').pixels[0], 0.62);
 
 /** Color of one tile per mode; 0 = transparent. */
-const PAINT: Record<Exclude<MapModeId, 'terrain'>, (world: World, i: number) => Pixel> = {
+const PAINT: Record<Exclude<MapModeId, 'terrain' | 'life'>, (world: World, i: number) => Pixel> = {
   biomes: (world, i) => BIOME_PIXELS[world.water[i] === WATER.lake ? BIOME.lake : world.biome[i]],
   elevation: (world, i) => shade(LUTS.elevation, toMeters(world.height[i])),
   temperature: (world, i) => shade(LUTS.temperature, world.temperature[i]),
@@ -63,7 +64,7 @@ const PAINT: Record<Exclude<MapModeId, 'terrain'>, (world: World, i: number) => 
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true,
 };
 
 /** One pixel per tile, painted a few rows per frame. */
@@ -87,14 +88,14 @@ class ModeMap {
       this.pixels = new Uint32Array(this.image.data.buffer);
     }
     this.mode = mode;
-    this.ready = mode === 'terrain';
+    this.ready = mode === 'terrain' || mode === 'life';
     this.strength = 0;
     this.row = 0;
     this.seen = -1;
   }
 
   paint(world: World): void {
-    if (this.mode === 'terrain') return;
+    if (this.mode === 'terrain' || this.mode === 'life') return;
     if (this.row === 0) {
       if (this.seen === world.version) return;
       this.target = world.version;
@@ -119,6 +120,9 @@ export class MapModes implements RenderLayer {
   private world: World | null = null;
   private current = new ModeMap();
   private former = new ModeMap();
+  private sim: Sim | null = null;
+  /** Empty land stays visible under a thin veil; the more life, the more solid. */
+  private readonly life = new LifeMap((v) => alpha(shade(LUTS.life, v), 0.5 + 0.45 * Math.min(1, v * 1.8)));
 
   get mode(): MapModeId {
     return this.current.mode;
@@ -126,7 +130,9 @@ export class MapModes implements RenderLayer {
 
   begin(sim: Sim | null): void {
     const { mode } = this.current;
+    this.sim = sim;
     this.world = sim?.world ?? null;
+    this.life.begin(sim);
     if (!this.world) return;
     this.current.open(this.world, mode);
     this.former.open(this.world, 'terrain');
@@ -138,12 +144,14 @@ export class MapModes implements RenderLayer {
     this.former = this.current;
     this.current = next;
     next.open(this.world, mode);
+    if (mode === 'life') this.life.open();
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    const { world, current, former } = this;
-    if (!world) return;
-    current.paint(world);
+    const { sim, world, current, former } = this;
+    if (!sim || !world) return;
+    if (current.mode === 'life') this.life.update(sim, view.dtMs);
+    else current.paint(world);
     const step = view.reduceMotion ? 1 : view.dtMs / MAP_MODES.fadeMs;
     if (current.ready) {
       current.strength = Math.min(1, current.strength + step);
@@ -160,12 +168,17 @@ export class MapModes implements RenderLayer {
     const w = view.x1 - view.x0;
     const h = view.y1 - view.y0;
     if (w <= 0 || h <= 0) return;
-    ctx.globalAlpha = map.strength * (map.mode === 'resources' ? 1 : MAP_MODES.opacity);
+    ctx.globalAlpha = map.strength * (map.mode === 'resources' || map.mode === 'life' ? 1 : MAP_MODES.opacity);
     ctx.imageSmoothingEnabled = SMOOTH[map.mode];
     const left = Math.round(view.ox + view.x0 * view.ppt);
     const top = Math.round(view.oy + view.y0 * view.ppt);
     const right = Math.round(view.ox + view.x1 * view.ppt);
     const bottom = Math.round(view.oy + view.y1 * view.ppt);
+    if (map.mode === 'life') {
+      const k = 1 / LIFE_MAP.cell;
+      ctx.drawImage(this.life.canvas, view.x0 * k, view.y0 * k, w * k, h * k, left, top, right - left, bottom - top);
+      return;
+    }
     ctx.drawImage(map.canvas, view.x0, view.y0, w, h, left, top, right - left, bottom - top);
   }
 }

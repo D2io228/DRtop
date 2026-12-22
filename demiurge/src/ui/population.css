@@ -1,0 +1,125 @@
+/* Counters in the top bar and the Population popover behind them. */
+.counters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px 0 2px;
+  font: 600 var(--size-13) / 1 var(--font-body);
+}
+
+.counter-value {
+  min-width: 3.2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.population {
+  position: absolute;
+  z-index: 9;
+  top: calc(var(--topbar) + var(--gutter));
+  right: var(--gutter);
+  width: 340px;
+  max-width: calc(100% - 2 * var(--gutter));
+  padding: 12px;
+  animation: panel-down var(--ease-panel);
+}
+
+.population[data-closing] {
+  animation: panel-down-out var(--ease-panel) forwards;
+}
+
+.population-rows {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.population-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 128px 5ch 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px 0 4px;
+  text-align: left;
+}
+
+.population-row:not(:hover) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.population-name {
+  font: 500 var(--size-15) / 1 var(--font-title);
+}
+
+.population-count {
+  font: 600 var(--size-13) / 1 var(--font-body);
+  text-align: right;
+}
+
+.population-count[data-none] {
+  color: var(--danger);
+}
+
+.population-foot {
+  margin-top: 8px;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--size-12);
+}
+
+.sparkline {
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.sparkline-line {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.sparkline-area {
+  fill: var(--gold-tint);
+}
+
+.trend {
+  shape-rendering: crispEdges;
+}
+
+.trend path {
+  fill: var(--text-faint);
+}
+
+.trend[data-trend='up'] path {
+  fill: var(--success);
+}
+
+.trend[data-trend='down'] path {
+  fill: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .counters {
+    gap: 0;
+    margin-right: 0;
+  }
+
+  .counter {
+    gap: 2px;
+    padding-right: 6px;
+  }
+}

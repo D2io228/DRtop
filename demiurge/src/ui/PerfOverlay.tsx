@@ -18,6 +18,7 @@ export function PerfOverlay() {
 }
 
 function Body({ perf }: { perf: PerfSlice }) {
+  const life = useSlice('life');
   const ms = (value: number): string => t('perf.ms', { ms: value.toFixed(value < 10 ? 2 : 1) });
   const speed = (value: number): string => t('time.speed', { speed: Number(value.toFixed(1)) });
   return (
@@ -37,6 +38,8 @@ function Body({ perf }: { perf: PerfSlice }) {
           label={t('perf.chunks')}
           value={t('perf.chunks.value', { cached: perf.chunksCached, baked: perf.chunksBaked })}
         />
+        <Row label={t('perf.animals')} value={t('perf.inView', { seen: perf.animalsSeen, all: life.animals })} />
+        <Row label={t('perf.trees')} value={t('perf.inView', { seen: perf.treesSeen, all: life.trees })} />
         <Row label={t('perf.particles')} value={String(perf.particles)} />
         <Row label={t('perf.ticks')} value={perf.ticksPerFrame.toFixed(2)} />
         <Row

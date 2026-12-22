@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CREATOR, HOTKEYS, SECONDS_PER_YEAR, SPEEDS, SPEED_HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
 import { Button, IconButton } from './Button';
+import { Counter } from './Counter';
 import { Digits } from './Digits';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
@@ -19,6 +20,7 @@ export function TopBar() {
         <SpeedControls />
       </div>
       <div className="topbar-right">
+        <Counters />
         <ViewControls />
       </div>
     </header>
@@ -148,6 +150,29 @@ function SpeedControls() {
           </Digits>
         </span>
       )}
+    </div>
+  );
+}
+
+function Counters() {
+  const { animals, trees } = useSlice('life');
+  const { populationOpen } = useSlice('shell');
+  const { cmd } = useEngine();
+  return (
+    <div className="counters">
+      <Button
+        className="counter"
+        selected={populationOpen}
+        tip={{ title: t('topbar.animals.tip'), desc: t('topbar.animals.desc') }}
+        onClick={() => cmd.togglePopulation()}
+      >
+        <Icon id="paw" />
+        <Counter value={animals} />
+      </Button>
+      <span className="counter" {...tipProps({ title: t('topbar.trees.tip'), desc: t('topbar.trees.desc') })}>
+        <Icon id="tree" />
+        <Counter value={trees} />
+      </span>
     </div>
   );
 }

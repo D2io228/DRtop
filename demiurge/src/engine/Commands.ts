@@ -13,6 +13,9 @@ const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
+  /** Slot of the last animal visited from the Population popover. */
+  private visited = -1;
+
   constructor(private readonly g: Game) {}
 
   /** Everything the World Creator can do. */
@@ -56,7 +59,7 @@ export class Commands {
   }
 
   newWorld(): void {
-    this.g.store.patch('shell', { confirmOpen: false, settingsOpen: false, mapMenuOpen: false });
+    this.g.store.patch('shell', { confirmOpen: false, settingsOpen: false, mapMenuOpen: false, populationOpen: false });
     this.g.enqueue({ type: 'leaveWorld' });
   }
 
@@ -85,12 +88,27 @@ export class Commands {
 
   toggleSettings(): void {
     const { store } = this.g;
-    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen, mapMenuOpen: false });
+    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen, mapMenuOpen: false, populationOpen: false });
   }
 
   toggleMapMenu(): void {
     const { store } = this.g;
-    store.patch('shell', { mapMenuOpen: !store.get().shell.mapMenuOpen });
+    store.patch('shell', { mapMenuOpen: !store.get().shell.mapMenuOpen, populationOpen: false });
+  }
+
+  togglePopulation(): void {
+    const { store } = this.g;
+    store.patch('shell', { populationOpen: !store.get().shell.populationOpen, mapMenuOpen: false, settingsOpen: false });
+    this.g.publishSoon();
+  }
+
+  /** Flies to one herd or loner of a species after the other. */
+  visitSpecies(species: number): void {
+    const { sim } = this.g;
+    const i = sim?.animals.nextOf(species, this.visited) ?? -1;
+    if (!sim || i < 0) return;
+    this.visited = i;
+    this.flyTo(sim.animals.pool.x[i], sim.animals.pool.y[i]);
   }
 
   setMapMode(mode: MapModeId): void {
@@ -141,6 +159,7 @@ export class Commands {
     else if (shell.consoleOpen) this.toggleConsole();
     else if (shell.confirmOpen) this.askNewWorld(false);
     else if (shell.mapMenuOpen) this.toggleMapMenu();
+    else if (shell.populationOpen) this.togglePopulation();
     else if (shell.settingsOpen) this.toggleSettings();
     else this.g.fullscreen.leaveMaximized();
   }

@@ -90,6 +90,17 @@ export class SpriteAtlas {
     ctx.drawImage(this.canvas, this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
   }
 
+  /** The same, but standing in water: the lowest `depth` native pixels are not visible. */
+  drawSunk(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number, depth: number): void {
+    const s = view.ppt / 8;
+    const w = this.w[id];
+    const h = this.h[id] - depth;
+    if (h <= 0) return;
+    const left = Math.round(view.ox + x * view.ppt - this.ax[id] * s);
+    const top = Math.round(view.oy + y * view.ppt - (this.ay[id] - depth) * s);
+    ctx.drawImage(this.canvas, this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
+  }
+
   /** Draws a sprite at whole native pixels of another canvas (row strips, gallery). */
   stamp(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, scale = 1): void {
     const w = this.w[id];

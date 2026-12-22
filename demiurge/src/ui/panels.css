@@ -290,7 +290,7 @@
 
 @media (min-width: 720px) {
   .hud[data-right-panel] .toasts {
-    right: calc(320px + 2 * var(--gutter));
+    right: calc(340px + 2 * var(--gutter));
   }
 }
 

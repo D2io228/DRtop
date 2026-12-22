@@ -4,6 +4,7 @@ import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { CAMERA, PREBAKE_MARGIN } from '../engine/config';
 import type { World } from '../world/World';
+import { Ambient } from './Ambient';
 import { Backdrop } from './Backdrop';
 import { Breeze } from './Breeze';
 import { Camera } from './Camera';
@@ -49,6 +50,7 @@ export class Stage {
     this.renderer.add(new Water(this.terrain));
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(this.entities);
+    this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
     this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
     this.renderer.add(new ParticleLayer(this.fx));
     this.renderer.add(new LightningLayer(this.fx));

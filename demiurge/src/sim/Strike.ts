@@ -24,4 +24,22 @@ export function strike(s: Sim, x: number, y: number): void {
   } else {
     effects.burst('splash', x, y);
   }
+  shock(s, x, y);
+}
+
+/** Kills or badly hurts whoever stood there. */
+function shock(s: Sim, x: number, y: number): void {
+  const { animals, bodies, world } = s;
+  const { pool } = animals;
+  const { radius, hurt, toss } = LIGHTNING;
+  for (let i = 0; i < pool.count; i++) {
+    if (pool.alive[i] === 0) continue;
+    const dx = pool.x[i] - x;
+    const dy = pool.y[i] - y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d > radius) continue;
+    animals.hurt(s, i, hurt[0] + (hurt[1] - hurt[0]) * (d / radius), 'lightning');
+    if (world.isDeep(world.at(pool.x[i], pool.y[i]))) continue;
+    bodies.launch(s, i, (dx / Math.max(0.2, d)) * toss, (dy / Math.max(0.2, d)) * toss, toss);
+  }
 }

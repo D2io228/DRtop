@@ -10,7 +10,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
 - [x] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
 - [x] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
-- [ ] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
+- [x] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
 - [ ] **1.8 God powers & Inspector** — DoD 4, 6 and 7
 - [ ] **1.9 UI completion** — DoD 8
 - [ ] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
@@ -67,6 +67,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.6 | Empty tiles of forest biomes get a rare seed from far away. | Large burnt areas would otherwise stay bare for centuries. |
 | 1.6 | Ash counts for three years (fertility, no burning) and is repainted in eight steps as it fades. | Both periods of 5.10 come from one layer. |
 | 1.6 | `ff` was built here instead of in 1.7. | The done criterion of 1.6 needs it. |
+| 1.7 | Path search, thinking and field scans are limited by counts per tick, not by milliseconds. | A limit by clock would give slow devices another history for the same seed. |
+| 1.7 | Land animals wade through rivers (slowly); fish live in lakes and the sea. Lakes and the sea stop land animals. | A river would otherwise cut every herd's range in pieces. |
+| 1.7 | Long ways are searched in stages: a path may end at the best point found so far and continue from there. | Keeps every search small on 512² maps. |
+| 1.7 | Rabbits boom and bust because crowding acts with a delay; hunters prefer common prey, and rare species breed better. | Real cycles without extinctions: 6 of 6 tested seeds pass 100 years. |
+| 1.7 | Some start values of 7.4 were tuned (bear cooldown, hunger, rest of fathers, animals are not slowed in home biomes). | The design asks for tuning until ecotest passes. |
+| 1.7 | Burning animals do not ignite the ground. | One burning deer would otherwise burn down whole forests. |
+| 1.7 | Birds, butterflies and leaping fish are drawn only and follow the view. | They have no effect on the world, so ff and ecotest need not pay for them. |
+| 1.7 | Hearts, sleep marks, dust and the like appear only from zoom 8. | From far away they cluttered the map. |
+| 1.7 | Counters and toasts use the system font for numbers. | Same reason as in 1.1. |
 
 ## Known limitations
 

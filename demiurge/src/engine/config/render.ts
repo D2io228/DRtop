@@ -91,7 +91,7 @@ export const CAMERA = {
 
 export const MINIMAP = { size: 180, refreshMs: 100 } as const;
 
-export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources'] as const;
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life'] as const;
 export type MapModeId = (typeof MAP_MODE_IDS)[number];
 export const MAP_MODES = {
   fadeMs: 200,
@@ -105,6 +105,7 @@ export const SCALES = {
   elevation: [[-6000, '#132c4c'], [-600, '#2d6d99'], [-1, '#6fb7d0'], [0, '#5f9a52'], [700, '#a9b75c'], [1700, '#c79a55'], [2900, '#8a6350'], [3900, '#b9b0ae'], [4800, '#f4f1e8']],
   temperature: [[-30, '#7a6bc4'], [-10, '#5b8fd9'], [2, '#74c0c9'], [14, '#8cc56e'], [24, '#eec458'], [36, '#e0563f']],
   moisture: [[0, '#c9925a'], [0.3, '#dcc677'], [0.55, '#84bd74'], [0.8, '#3f97a8'], [1, '#30589c']],
+  life: [[0, '#1d2238'], [0.25, '#4a4a94'], [0.5, '#a8458c'], [0.75, '#ef7d4f'], [1, '#ffe596']],
   fertility: [[0, '#8c7466'], [0.25, '#b9a26a'], [0.5, '#a5bb5c'], [0.75, '#5fa24a'], [1, '#2c7a3d']],
 } as const satisfies Record<string, ReadonlyArray<readonly [number, string]>>;
 export type ScaleId = keyof typeof SCALES;

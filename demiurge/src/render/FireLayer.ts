@@ -110,6 +110,12 @@ export class FireLayer implements RenderLayer {
   }
 }
 
+/** Flames on the back of a burning animal. */
+export function drawFlameAt(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, seed: number): void {
+  const store = sprites();
+  store.atlas.draw(ctx, view, store.flame(1, Math.floor(view.time * 11) + seed), x, y - 0.35);
+}
+
 /** Flames of one burning tile, drawn with the row they stand in. */
 export function drawFlames(ctx: CanvasRenderingContext2D, view: FrameView, world: World, i: number, x: number, y: number): void {
   const store = sprites();

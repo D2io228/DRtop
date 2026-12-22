@@ -82,15 +82,15 @@ export const SPECIES = [
     habitat: ['forest', 'taiga', 'tundra', 'grassland', 'hills'], aquatic: false,
     walk: 1.3, run: 4.6, accel: 10, turn: 7, vision: 10,
     litter: [2, 4], cooldown: 1.5, maturity: 1.5, life: [9, 13], mating: WARM,
-    hungerYears: 1.6, stamina: 5, health: 60, bite: 16, meat: 1,
+    hungerYears: 2.4, stamina: 5, health: 60, bite: 16, meat: 1,
     diet: { carrion: true, prey: ['rabbit', 'sheep', 'deer'] }, stride: 1.1, mass: 1,
   },
   {
     key: 'bear', ramp: 'furBrown', count: 25, group: [1, 1], social: 0,
     habitat: ['forest', 'taiga', 'hills'], aquatic: false,
     walk: 1, run: 3.8, accel: 7, turn: 5, vision: 8,
-    litter: [1, 2], cooldown: 2.5, maturity: 3, life: [20, 30], mating: WARM,
-    hungerYears: 1.8, stamina: 5, health: 140, bite: 26, meat: 3,
+    litter: [1, 2], cooldown: 2, maturity: 3, life: [20, 30], mating: WARM,
+    hungerYears: 3.6, stamina: 5, health: 140, bite: 26, meat: 3,
     diet: { berries: true, fish: true, carrion: true, prey: ['sheep', 'deer'] }, stride: 1.3, mass: 3,
   },
   {

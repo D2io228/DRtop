@@ -87,6 +87,8 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Scale id={mode} marks={[-6000, 0, 4800]} format={(v) => t('legend.meters', { value: v.toLocaleString('en') })} />;
     case 'temperature':
       return <Scale id={mode} marks={[-30, 0, 36]} format={(v) => t('legend.celsius', { value: v })} />;
+    case 'life':
+      return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t('legend.percent', { value: v * 100 })} />;
   }

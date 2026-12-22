@@ -1,27 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
-import { parseSeed } from '../src/engine/Seed';
-import { Sim } from '../src/engine/Sim';
-import { defaultParams } from '../src/engine/WorldFlow';
+import type { Sim } from '../src/engine/Sim';
 import { setTree } from '../src/sim/Trees';
-import type { WorldParams } from '../src/world/World';
-import { WorldGen } from '../src/world/WorldGen';
+import { live, run } from './worlds';
 
-function live(seed: string, change: Partial<WorldParams> = {}): Sim {
-  const parsed = parseSeed(seed);
-  if (!parsed) throw new Error('bad seed');
-  const kit = new WorldGen({ ...defaultParams(parsed), size: 256, ...change }).finish();
-  const fail = (_: unknown, error: unknown): never => {
-    throw error;
-  };
-  const sim = new Sim(kit, { onFault: fail, onEventError: fail });
-  sim.effects.muted = true;
-  sim.begin();
-  return sim;
-}
-const run = (sim: Sim, ticks: number): void => {
-  for (let k = 0; k < ticks; k++) sim.step();
-};
 const countTrees = ({ world }: Sim): number =>
   world.treeStage.reduce((n, stage) => n + (stage >= STAGE.sapling && stage <= STAGE.old ? 1 : 0), 0);
 
@@ -35,10 +17,8 @@ describe('wild nature', () => {
     expect(sim.world.treeCount).toBe(countTrees(sim));
     expect(sim.world.treeCount).toBeGreaterThan(before);
     expect(sim.storms.strikes).toBeGreaterThan(0);
-    for (let i = 0; i < sim.world.size; i++) {
-      if (sim.world.water[i] !== WATER.none) expect(sim.world.treeStage[i]).toBe(STAGE.none);
-    }
-  });
+    expect(sim.world.treeStage.filter((stage, i) => stage !== STAGE.none && sim.world.water[i] !== WATER.none)).toHaveLength(0);
+  }, 30_000);
 
   it('repeats exactly with the same seed', () => {
     const [a, b] = [live('twin'), live('twin')];
@@ -46,8 +26,10 @@ describe('wild nature', () => {
     run(b, TICKS_PER_YEAR * 3);
     expect(a.world.treeStage).toEqual(b.world.treeStage);
     expect(a.world.grass).toEqual(b.world.grass);
+    expect(a.animals.pool.x).toEqual(b.animals.pool.x);
+    expect(a.ecology.counts).toEqual(b.ecology.counts);
     expect(a.rng.getState()).toEqual(b.rng.getState());
-  });
+  }, 30_000);
 });
 
 describe('fire', () => {
