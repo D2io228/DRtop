@@ -76,6 +76,39 @@ export function SwitchRow({ label, description, checked, onChange, cap }: Switch
   );
 }
 
+interface SegmentProps<T extends string> {
+  label: string;
+  description: string;
+  options: ReadonlyArray<{ id: T; name: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}
+
+/** A settings row with a few named choices. */
+export function SegmentRow<T extends string>({ label, description, options, value, onChange }: SegmentProps<T>) {
+  return (
+    <div className="segment-row" role="radiogroup" aria-label={label}>
+      <span className="switch-label">{label}</span>
+      <span className="switch-desc">{description}</span>
+      <div className="segments">
+        {options.map(({ id, name }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            className="segment"
+            aria-checked={id === value}
+            onMouseDown={keepFocus}
+            onClick={() => onChange(id)}
+          >
+            <span className="segment-name">{name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Keycap({ children }: { children: ReactNode }) {
   return <kbd className="keycap">{children}</kbd>;
 }

@@ -84,7 +84,8 @@ export const VEGETATION = {
   ashOther: 0.12,
   /** Deaths of saplings in a climate that does not suit them, per year. */
   misfit: 0.6,
-  berryRegrow: 1,
+  /** Chance per visit that an empty tile of a forest gets a seed from far away. */
+  stray: 0.0012,
 } as const;
 
 export const GRASS = {

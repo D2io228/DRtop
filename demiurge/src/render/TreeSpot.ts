@@ -11,5 +11,5 @@ export const variantAt = (x: number, y: number): number => (hash2(x, y, 173) >>>
 /** Picture slot of the tree on tile i: its life stage, or a bush with ripe fruit. */
 export function slotOf(world: World, i: number): number {
   const stage = world.treeStage[i];
-  return world.berries[i] !== 0 && world.treeSpecies[i] === TREE.berry && (stage === STAGE.mature || stage === STAGE.old) ? RIPE : stage;
+  return world.berries[i] === 1 && world.treeSpecies[i] === TREE.berry && (stage === STAGE.mature || stage === STAGE.old) ? RIPE : stage;
 }

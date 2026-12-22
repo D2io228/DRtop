@@ -1,6 +1,7 @@
 import { SPECIES, STAGE, TREE, TREES } from '../engine/config';
 import { bakeAscii } from './ascii';
 import { PUFF_SIZES, PUFF_VARIANTS, shapePuff } from './art/clouds';
+import { FLAME_FRAMES, FLAME_SIZES, shapeFlame } from './art/flames';
 import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
 import { bakeCreature, FRAMES, framesOf, haloed, mirrored, whitened } from './art/poses';
 import { castShadow, POSE, TREE_POSES } from './art/Easel';
@@ -26,6 +27,7 @@ class Sprites {
   private readonly birds: number;
   private readonly butterflies: number;
   private readonly puffs: number;
+  private readonly flames: number;
   private readonly shadows: number;
 
   constructor() {
@@ -48,6 +50,13 @@ class Sprites {
       for (let v = 0; v < PUFF_VARIANTS; v++) {
         const image = shapePuff(size, v);
         this.atlas.add(image, image.w >> 1, image.h >> 1);
+      }
+    }
+    this.flames = this.atlas.count;
+    for (let size = 0; size < FLAME_SIZES.length; size++) {
+      for (let frame = 0; frame < FLAME_FRAMES; frame++) {
+        const image = shapeFlame(size, frame);
+        this.atlas.add(image, image.w >> 1, image.h - 1);
       }
     }
     this.shadows = this.atlas.count;
@@ -126,6 +135,11 @@ class Sprites {
 
   puff(size: number, variant: number): number {
     return this.puffs + size * PUFF_VARIANTS + (variant % PUFF_VARIANTS);
+  }
+
+  /** 0 = burning grass, 1 = bush, 2 = tree. */
+  flame(size: number, frame: number): number {
+    return this.flames + size * FLAME_FRAMES + (frame % FLAME_FRAMES);
   }
 
   /** 0 = small … 2 = large. */

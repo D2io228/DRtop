@@ -2,7 +2,8 @@ import { TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from './config';
 import type { IconId } from '../render/icons';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'danger';
-export type ToastAction = 'openConsole';
+/** What the button of a toast does: open the console, or fly to a place. */
+export type ToastAction = 'openConsole' | { readonly x: number; readonly y: number };
 
 export interface ToastSpec {
   /** Toasts with the same key merge into one and count up. */
@@ -54,6 +55,11 @@ export class Toasts {
     this.live.push({ id: this.nextId++, spec, count: 1, lifeMs: TOAST_LIFE_MS, leaving: false });
     const staying = this.live.filter((t) => !t.leaving);
     if (staying.length > TOAST_MAX) this.leave(staying[0]);
+  }
+
+  /** Is a toast with this key on screen? */
+  shows(key: string): boolean {
+    return this.live.some((t) => t.spec.key === key && !t.leaving);
   }
 
   dismiss(id: number): void {

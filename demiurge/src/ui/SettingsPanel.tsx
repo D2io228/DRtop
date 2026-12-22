@@ -1,9 +1,11 @@
-import { HOTKEYS } from '../engine/config';
+import { DENSITY, HOTKEYS, type DensityId } from '../engine/config';
 import { t } from '../engine/strings';
-import { Button, IconButton, SwitchRow } from './Button';
+import { Button, IconButton, SegmentRow, SwitchRow } from './Button';
 import { Icon } from './Icon';
 import { useEngine, useSlice } from './engine';
 import { usePresence } from './usePresence';
+
+const DENSITIES = Object.keys(DENSITY) as DensityId[];
 
 export function SettingsPanel() {
   const { settingsOpen } = useSlice('shell');
@@ -36,6 +38,13 @@ function Body({ closing }: { closing: boolean }) {
         description={t('settings.pixelPerfect.desc')}
         checked={settings.pixelPerfect}
         onChange={(pixelPerfect) => cmd.changeSettings({ pixelPerfect })}
+      />
+      <SegmentRow
+        label={t('settings.particles')}
+        description={t('settings.particles.desc')}
+        options={DENSITIES.map((id) => ({ id, name: t(`settings.particles.${id}`) }))}
+        value={settings.particles}
+        onChange={(particles) => cmd.changeSettings({ particles })}
       />
       <h3 className="panel-group">{t('settings.group.tools')}</h3>
       <SwitchRow

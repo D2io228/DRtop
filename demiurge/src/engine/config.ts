@@ -4,6 +4,8 @@ export * from './config/loop';
 export * from './config/palette';
 export * from './config/world';
 export * from './config/flora';
+export * from './config/elements';
+export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';
 export * from './config/fauna';

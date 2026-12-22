@@ -107,6 +107,12 @@ export class Commands {
     this.g.stage.camera.home();
   }
 
+  /** Glides to a place and close enough to see what happens there. */
+  flyTo(x: number, y: number): void {
+    const { camera } = this.g.stage;
+    camera.flyTo(x, y, Math.max(camera.zoom, CAMERA.revealZoom));
+  }
+
   /** The minimap component lends its canvas to the engine. */
   attachMinimap(canvas: HTMLCanvasElement | null): void {
     this.g.stage.minimap.attach(canvas);
@@ -118,7 +124,7 @@ export class Commands {
     if (!sim) return;
     const x = Math.min(1, Math.max(0, u)) * sim.world.w;
     const y = Math.min(1, Math.max(0, v)) * sim.world.h;
-    if (fly) stage.camera.flyTo(x, y, Math.max(stage.camera.zoom, CAMERA.revealZoom));
+    if (fly) this.flyTo(x, y);
     else stage.camera.moveTo(x, y);
   }
 
@@ -130,7 +136,8 @@ export class Commands {
   /** Esc: closes the topmost thing that is open. */
   close(): void {
     const { shell } = this.g.store.get();
-    if (shell.galleryOpen) this.toggleGallery();
+    if (this.g.forward.active) this.g.forward.cancel();
+    else if (shell.galleryOpen) this.toggleGallery();
     else if (shell.consoleOpen) this.toggleConsole();
     else if (shell.confirmOpen) this.askNewWorld(false);
     else if (shell.mapMenuOpen) this.toggleMapMenu();
@@ -153,6 +160,7 @@ export class Commands {
   toastAction(id: number): void {
     const action = this.g.toasts.action(id);
     if (action === 'openConsole') this.g.store.patch('shell', { consoleOpen: true });
+    else if (action) this.flyTo(action.x, action.y);
     this.g.toasts.dismiss(id);
   }
 

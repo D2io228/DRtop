@@ -88,6 +88,15 @@ describe('Loop', () => {
     expect(rig.alphas.length).toBe(frames + 180);
   });
 
+  it('holds the world for the length of a hit-stop', () => {
+    const { loop } = start();
+    loop.freezeMs = 100;
+    rig.run(0.09);
+    expect(rig.ticks).toBe(0);
+    rig.run(1);
+    expect(rig.ticks).toBeGreaterThan(17);
+  });
+
   it('clamps a long absence to 250 ms', () => {
     start().frame(60_000);
     expect(rig.ticks).toBeLessThanOrEqual(5);

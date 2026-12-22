@@ -1,19 +1,17 @@
-import { EFFECT_QUEUE } from './config';
+import { BURST_PARTS, EFFECT_QUEUE, type BurstId } from './config';
 
-/** Bursts of particles the simulation can ask for. The renderer decides how they look. */
-export const BURSTS = [
-  'dust', 'debris', 'splash', 'droplets', 'leaves', 'fur', 'steam', 'sparkle', 'heart', 'dizzy', 'sparks',
-  'embers', 'smoke', 'sand', 'clods', 'snow', 'poof', 'zzz', 'ring', 'dustRing', 'fireball', 'warmth',
-] as const;
-export type BurstId = (typeof BURSTS)[number];
+/** Bursts of particles the simulation can ask for; `BURST_PARTS` decides how they look. */
+export const BURSTS = Object.keys(BURST_PARTS) as readonly BurstId[];
+const BURST_INDEX = Object.fromEntries(BURSTS.map((id, i) => [id, i])) as Record<BurstId, number>;
 
 export const SOUNDS = [
   'ignite', 'crackle', 'thunder', 'whistle', 'boom', 'splash', 'thud', 'whoosh', 'spawn', 'poof',
   'sheep', 'deer', 'rabbit', 'wolf', 'howl', 'bear', 'fish', 'hurt', 'hiss', 'chime', 'treefall', 'rumble',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
+const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;
 
-export const EFFECT = { burst: 0, sound: 1, shake: 2, flash: 3, stop: 4, bolt: 5, sway: 6, birds: 7 } as const;
+export const EFFECT = { burst: 0, sound: 1, shake: 2, flash: 3, stop: 4, bolt: 5, sway: 6, birds: 7, fell: 8 } as const;
 
 /**
  * Wishes of the simulation that mean nothing to the simulation itself: particles, sounds, shakes.
@@ -34,12 +32,12 @@ export class Effects {
   readonly vy = new Float32Array(EFFECT_QUEUE);
 
   burst(id: BurstId, x: number, y: number, amount = 1, z = 0, vx = 0, vy = 0): void {
-    this.push(EFFECT.burst, BURSTS.indexOf(id), x, y, z, amount, vx, vy);
+    this.push(EFFECT.burst, BURST_INDEX[id], x, y, z, amount, vx, vy);
   }
 
   /** `gain` 1 is the normal loudness; `pitch` 1 the normal voice. */
   sound(id: SoundId, x: number, y: number, gain = 1, pitch = 1): void {
-    this.push(EFFECT.sound, SOUNDS.indexOf(id), x, y, 0, gain, pitch, 0);
+    this.push(EFFECT.sound, SOUND_INDEX[id], x, y, 0, gain, pitch, 0);
   }
 
   shake(trauma: number, x: number, y: number): void {
@@ -61,6 +59,11 @@ export class Effects {
   /** Trees within `radius` sway hard for a moment. */
   sway(x: number, y: number, radius: number): void {
     this.push(EFFECT.sway, 0, x, y, 0, radius, 0, 0);
+  }
+
+  /** A trunk falls: `species` and `stage` as they were, `side` -1 = to the west, 1 = to the east. */
+  fell(x: number, y: number, species: number, stage: number, side: number): void {
+    this.push(EFFECT.fell, species * 8 + stage, x, y, 0, side, 0, 0);
   }
 
   /** Birds within `radius` take off. */

@@ -217,3 +217,26 @@
     font-size: var(--size-15);
   }
 }
+
+.forward {
+  position: absolute;
+  z-index: 25;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  translate: -50% -50%;
+}
+
+.forward-note {
+  font: 600 var(--size-18) / 1 var(--font-title);
+}
+
+.forward-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}

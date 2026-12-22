@@ -1,0 +1,135 @@
+import type { RampId } from './palette';
+
+/** Color on a ramp: step 0 (dark) … 4 (light). */
+type Shade = readonly [RampId, 0 | 1 | 2 | 3 | 4];
+type Range = readonly [min: number, max: number];
+
+export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star';
+
+/** Speeds in tiles/s, sizes in native pixels, times in seconds. */
+export interface ParticleDef {
+  shape: ParticleShape;
+  /** Colors from birth to death; several tracks give single particles their own color. */
+  tracks: ReadonlyArray<readonly Shade[]>;
+  alpha: Range;
+  size: Range;
+  life: Range;
+  /** Pull toward the ground; negative values rise. */
+  gravity: number;
+  /** How fast the particle takes on the speed of the air, and how much of the wind it feels. */
+  drag: number;
+  wind: number;
+  /** Speed kept when it hits the ground; 0 = stays where it lands. */
+  bounce: number;
+  /** Strength of the swirling side motion. */
+  wobble: number;
+  /** Drawn as light. */
+  glow: boolean;
+  flicker: boolean;
+}
+
+const base = {
+  shape: 'pixel', alpha: [1, 1], gravity: 0, drag: 1, wind: 0, bounce: 0, wobble: 0, glow: false, flicker: false,
+} as const;
+
+export const PARTICLES = {
+  fire: { ...base, tracks: [[['ember', 4], ['ember', 3], ['ember', 2], ['lava', 2], ['lava', 1]]], alpha: [0.95, 0.1], size: [2.4, 1], life: [0.35, 0.75], gravity: -2.2, drag: 1.6, wind: 0.35, wobble: 0.8, glow: true, flicker: true },
+  smoke: { ...base, shape: 'puff', tracks: [[['ash', 2], ['ash', 3], ['ash', 4], ['rock', 1]], [['ash', 3], ['rock', 1], ['rock', 2], ['rock', 3]]], alpha: [0.6, 0.04], size: [3, 9], life: [1.8, 3.4], gravity: -0.5, drag: 1.1, wind: 1, wobble: 0.6 },
+  ember: { ...base, tracks: [[['ember', 4], ['ember', 3], ['ember', 2], ['lava', 2], ['lava', 0]]], size: [1, 1], life: [1, 2.4], gravity: -0.6, drag: 0.8, wind: 1.5, wobble: 1.6, glow: true, flicker: true },
+  spark: { ...base, tracks: [[['ember', 4], ['ember', 4], ['ember', 2], ['lava', 1]]], size: [1.4, 1], life: [0.35, 0.8], gravity: 22, drag: 0.6, bounce: 0.4, glow: true },
+  debris: { ...base, tracks: [[['rock', 1]], [['rock', 2]], [['soil', 1]]], size: [2, 1], life: [1, 2], gravity: 30, drag: 0.4, bounce: 0.4 },
+  dust: { ...base, shape: 'puff', tracks: [[['soil', 4], ['beach', 3]], [['beach', 2], ['beach', 3]]], alpha: [0.6, 0], size: [2, 4.5], life: [0.45, 0.9], gravity: -0.4, drag: 4, wind: 0.5 },
+  poof: { ...base, shape: 'puff', tracks: [[['wool', 4], ['wool', 3]], [['wool', 3], ['cloud', 4]]], alpha: [0.95, 0.1], size: [3.4, 1.5], life: [0.35, 0.6], gravity: -1, drag: 5 },
+  droplet: { ...base, tracks: [[['foam', 3], ['foam', 2]], [['shallow', 3], ['foam', 1]]], alpha: [1, 0.7], size: [1.6, 1], life: [0.35, 0.8], gravity: 24, drag: 0.4 },
+  ring: { ...base, shape: 'ring', tracks: [[['foam', 3], ['foam', 2], ['shallow', 3]]], alpha: [0.9, 0], size: [2, 11], life: [0.6, 0.7] },
+  rain: { ...base, shape: 'streak', tracks: [[['foam', 2]], [['shallow', 4]]], alpha: [0.6, 0.6], size: [1, 1], life: [0.5, 0.5], gravity: 0, drag: 0 },
+  drip: { ...base, tracks: [[['foam', 3], ['foam', 2]]], alpha: [0.8, 0.2], size: [1, 1], life: [0.12, 0.25] },
+  leaf: { ...base, tracks: [[['oakLeaf', 3], ['oakLeaf', 2]], [['birchLeaf', 3], ['birchLeaf', 2]], [['pineLeaf', 3], ['pineLeaf', 2]], [['gold', 2], ['gold', 1]]], alpha: [1, 0.4], size: [1.2, 1], life: [1.1, 2.2], gravity: 2.2, drag: 2.4, wind: 1.3, wobble: 1.5 },
+  fur: { ...base, tracks: [[['bone', 3], ['bone', 2]], [['furFawn', 3], ['furFawn', 2]]], alpha: [1, 0.2], size: [1, 1], life: [0.5, 1], gravity: 2, drag: 3, wind: 0.6, wobble: 0.6 },
+  steam: { ...base, shape: 'puff', tracks: [[['foam', 4], ['foam', 3], ['cloud', 4]]], alpha: [0.55, 0], size: [2, 5], life: [0.7, 1.3], gravity: -1.6, drag: 1.5, wind: 0.8, wobble: 0.6 },
+  sparkle: { ...base, shape: 'star', tracks: [[['gold', 4], ['gold', 3], ['gold', 2]], [['success', 4], ['success', 3]], [['wool', 4], ['gold', 4]]], alpha: [1, 0.1], size: [1, 1], life: [0.4, 0.9], gravity: -0.8, drag: 2, glow: true, flicker: true },
+  heart: { ...base, shape: 'heart', tracks: [[['blossom', 3], ['blossom', 2]]], alpha: [1, 0.2], size: [1, 1], life: [1.1, 1.4], gravity: -0.7, drag: 2, wobble: 0.3 },
+  zzz: { ...base, shape: 'zzz', tracks: [[['foam', 3], ['foam', 2]]], alpha: [0.9, 0], size: [1, 1], life: [1.6, 2], gravity: -0.45, drag: 2, wind: 0.2, wobble: 0.3 },
+  sand: { ...base, tracks: [[['beach', 3]], [['beach', 1]], [['desert', 2]]], alpha: [1, 0.4], size: [1.3, 1], life: [0.4, 0.9], gravity: 16, drag: 1 },
+  clod: { ...base, tracks: [[['soil', 1]], [['soil', 3]], [['grassland', 1]]], alpha: [1, 0.5], size: [1.6, 1], life: [0.4, 0.9], gravity: 18, drag: 0.8, bounce: 0.2 },
+  snow: { ...base, tracks: [[['snow', 4]], [['snow', 2]]], alpha: [1, 0.3], size: [1.4, 1], life: [0.5, 1.1], gravity: 7, drag: 1.6, wind: 0.5 },
+} as const satisfies Record<string, ParticleDef>;
+export type ParticleId = keyof typeof PARTICLES;
+
+export const PARTICLE_POOL = 6000;
+
+/** What one burst throws out. `even` spreads the directions evenly, as in a ring. */
+export interface BurstPart {
+  type: ParticleId;
+  count: number;
+  speed: Range;
+  up: Range;
+  spread: number;
+  even?: true;
+}
+const part = (type: ParticleId, count: number, speed: Range, up: Range, spread = 0.3): BurstPart => ({ type, count, speed, up, spread });
+const evenly = (type: ParticleId, count: number, speed: number, up = 0): BurstPart => ({ type, count, speed: [speed * 0.9, speed * 1.1], up: [up, up * 1.4], spread: 0.1, even: true });
+
+export const BURST_PARTS = {
+  dust: [part('dust', 5, [0.3, 1.4], [0.2, 0.8])],
+  debris: [part('debris', 9, [1, 5], [4, 10]), part('dust', 4, [0.4, 1.6], [0.2, 1])],
+  splash: [part('droplet', 14, [0.6, 2.6], [3.5, 7.5], 0.2), part('ring', 1, [0, 0], [0, 0], 0)],
+  droplets: [part('droplet', 4, [0.3, 1.2], [2, 4.5], 0.4)],
+  leaves: [part('leaf', 6, [0.3, 1.6], [0.6, 2.6], 0.6)],
+  fur: [part('fur', 6, [0.4, 1.6], [0.8, 2.4], 0.2)],
+  steam: [part('steam', 2, [0.1, 0.5], [0.3, 1], 0.4)],
+  sparkle: [part('sparkle', 8, [0.4, 1.8], [0.6, 2.6], 0.4)],
+  heart: [part('heart', 2, [0.1, 0.4], [0.8, 1.3], 0.3)],
+  sparks: [part('spark', 14, [1, 5], [3, 9], 0.15)],
+  embers: [part('ember', 4, [0.2, 0.8], [1, 2.4], 0.3)],
+  smoke: [part('smoke', 3, [0.1, 0.5], [0.3, 0.9], 0.4)],
+  sand: [part('sand', 7, [0.4, 2], [1.4, 4.2], 0.6)],
+  clods: [part('clod', 7, [0.5, 2.2], [2, 5], 0.6)],
+  snow: [part('snow', 7, [0.4, 1.8], [1, 3], 0.6)],
+  poof: [part('poof', 10, [0.6, 2.2], [0.1, 1.6], 0.25)],
+  zzz: [part('zzz', 1, [0.05, 0.15], [0.3, 0.5], 0.1)],
+  ring: [part('ring', 1, [0, 0], [0, 0], 0)],
+  dustRing: [evenly('dust', 18, 4.5, 0.2)],
+  fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
+} as const satisfies Record<string, readonly BurstPart[]>;
+export type BurstId = keyof typeof BURST_PARTS;
+
+/** Particles per second on one burning tile at full intensity, before the shared limit. */
+export const FIRE_LOOK = {
+  flames: 4.5,
+  smoke: 2.6,
+  embers: 0.5,
+  /** Burning tiles on screen that still get the full rate. */
+  fullTiles: 160,
+  /** Lights drawn at most, and how far one shines (tiles). */
+  lights: 130,
+  lightRadius: 3.2,
+  lightAlpha: 0.2,
+} as const;
+
+/** Particle density setting: factor on spawn counts. */
+export const DENSITY = { low: 0.4, medium: 1, high: 1.8 } as const;
+export type DensityId = keyof typeof DENSITY;
+
+export const SHAKE = { pixels: 10, decay: 1.6, frequency: 17 } as const;
+export const FLASH = { alpha: 0.25, holdMs: 33, fadeMs: 120, calm: 0.3 } as const;
+export const PUNCH = 0.03;
+export const LABELS = { max: 12, rise: 12, lifeMs: 1500, size: 15 } as const;
+
+/** Trees and grass in the wind. */
+export const SWAY = {
+  /** Length of a gust wave in tiles, and its speed in tiles per second in a full storm. */
+  gustLength: 44,
+  gustSpeed: 11,
+  /** Gust strength from which a crown leans, and how often it swings back (per second). */
+  lean: 0.3,
+  swing: 0.9,
+  /** After a blast nearby. */
+  shockMs: 1000,
+  shockRate: 9,
+  /** Frames of a falling trunk. */
+  fallMs: 130,
+  /** Share of grass tiles that show blades in a gust, and the gust they need. */
+  blades: 0.42,
+  bladesFrom: 0.42,
+} as const;

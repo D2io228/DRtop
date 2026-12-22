@@ -21,7 +21,11 @@ export class Publisher {
   frame(intervalMs: number): void {
     this.sinceMs += intervalMs;
     // The progress bar moves every frame; everything else has time.
-    this.g.store.publish({ flow: this.flow() });
+    const { forward } = this.g;
+    this.g.store.publish({
+      flow: this.flow(),
+      forward: forward.active ? { progress: forward.progress, note: forward.note } : null,
+    });
     if (!this.due && this.sinceMs < SNAPSHOT_INTERVAL_MS) return;
     const { g } = this;
     g.store.publish({
@@ -46,6 +50,7 @@ export class Publisher {
       },
       settings: g.settings,
       perf: null,
+      forward: null,
       toasts: [],
       consoleLines: [],
       errors: [],
@@ -88,6 +93,7 @@ export class Publisher {
       simMs: perf.simMs(),
       renderMs: perf.renderMs(),
       bakeMs,
+      particles: stage.fx.particles.count,
       chunksBaked: Math.round((baked * 1000) / Math.max(1, elapsedMs)),
       chunksCached: near.size + mid.size,
       ticksPerFrame: perf.ticksPerFrame(),

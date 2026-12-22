@@ -36,6 +36,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
+  FastForward, WorldNews [built] undrawn life ahead in slices (`ff`); events → toasts and map labels
   Loop                  [built] fixed timestep, budget, tick dropping, effective speed
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -49,25 +50,26 @@ src/engine/             no React, no drawing
   config/, strings/     [built] tunables and texts by domain, re-exported by config.ts, strings.ts
 src/world/              [built] World (layers), WorldGen (stages), Heightmap, Erosion, Climate, Hydrology, Heap,
                         Biomes, Landmass, Names, Woods, Founders, BeautySpot
-src/sim/                [1.6] Wind, Vegetation, Grass, Fire, Rain
+src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry lightning), Strike, Trees (`setTree`)
                         [1.7] SpatialHash, Pathfinding, Steering, Bodies, Animals, Ecology
 src/powers/             [1.8] PowerRegistry, Brush, definitions by category
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither       [built] OKLCH ramps, packed pixels, Bayer matrix
   ascii, icons, IconSheet [built] character maps → pixels with auto-outline → data URLs
-  Backdrop              [built] the void around the world
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures (masks,
                         textures), GroundPalette (inks), RiverPainter, Decals. No DOM, runs in tests
-  Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
+  Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms) onto one 1024 px canvas; Sprites finds the numbers
   EntityLayer           [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
+  Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
+  Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
+  FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
   Gallery, Cursors      [built]
-  Particles, Effects    [1.6]
 src/audio/              [1.10]
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
                         Toasts, Tooltip, ErrorBoundary, Button, Icon; theme.css holds every token
@@ -94,13 +96,14 @@ or the effects queue (section 6).
 - Effective speed is measured over 500 ms and shown only below 95% of the requested speed.
 - `SimCommand`s are the only way to change the simulation from outside. They run between ticks, also while paused,
   so "same seed + same inputs = same world" holds and editing a paused world works.
-- Terrain baking gets 3 ms per frame: first the far map, then the nearest missing chunk, then outdated ones. [1.6] Hit-stop pauses step 2 without
-  touching `paused`. [1.7] `ff` calls `Sim.step` in slices with step 3 skipped.
+- Terrain baking gets 3 ms per frame: first the far map, then the nearest missing chunk, then
+  outdated ones. Hit-stop (`Loop.freezeMs`) pauses step 2 without touching `paused`. During `ff`, `FastForward.update`
+  runs 45 ms of ticks in step 1 and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
 
-`powers` [1.8] → `bodies` → `animals.think` → `animals.move` [1.7] → `vegetation` → `grass` → `fire` → `rain` [1.6]
-→ `ecology` (slow) [1.7] → `calendar` [built] → flush. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+`powers` [1.8] → `wind` [built] → `bodies` → `animals.think` → `animals.move` [1.7] → `vegetation` → `grass` → `fire`
+→ `rain` → `storms` [built] → `ecology` (slow) [1.7] → `calendar` [built] → flush. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Phase 2+ inserts: `units.think`, `units.move` after animals; `construction`, `economy`, `cities`, `traffic` after rain;
 [P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
@@ -111,9 +114,9 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 
 ### Render order (registration order in `Renderer`)
 
-`backdrop` → `terrain` → `water` [built] → `shadows` → `entities` (trees and creatures by foot row) [built]
-→ `particles` → `glow` (additive) [1.6] → `birds` [1.7], `clouds` [P5] → `mapModes` [built] → `overlays` [1.8]
-→ `labels` → `flash` [1.6]. Pebbles, flowers, twigs and ore are baked into the chunks.
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `breeze` → `entities` (trees, flames and
+creatures by foot row) → `fire` (light) → `particles` [built] → `birds` [1.7] → `lightning` [built] → `clouds` [P5]
+→ `mapModes` [built] → `overlays` [1.8] → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
 [P2] borders go after decals, buildings into `entities`, city names into `labels`. [P5] color grading precedes `overlays`.
 A layer that throws gets the context reset, so it cannot corrupt the layers after it.
 
@@ -130,9 +133,7 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
 | landmass (> 0 land, 0 sea, < 0 lake) | Int32 | [P2] owner Int16 · traffic Uint16 · building Int32 | — |
 
-≈ 50 bytes per tile: 13 MB at 512². Phase 2 layers are allocated when their phase arrives.
-
-- **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
+≈ 50 bytes per tile: 13 MB at 512². Phase 2 layers are allocated when their phase arrives. - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
   all water at once, so a running edit never shows half a river. [1.8] An edit marks a `Rect`; biomes follow at once,
   hydrology and landmasses 400 ms after the stroke in slices of 3 ms.
 - **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, and `World.version` for whole-map readers.
@@ -150,7 +151,7 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 
 - Creatures: x, y, z, prevX, prevY, prevZ, vx, vy, vz, hunger, energy, health, age, animPhase (Float32);
   species, state, flags, variant (Uint8); target, group, mate, cooldown (Int32).
-- Particles: own pool, 6,000 fixed, oldest dies first, `fx` stream only.
+- Particles [built]: own pool, 6,000 fixed, full = new wishes are ignored, `fx` stream only.
 - [P2] Units extend the creature base with job, city, carried goods, equipment. [P4] Persons are records keyed by unit
   handle (name, traits, family) and outlive the unit, because history refers to them.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool.
@@ -171,8 +172,8 @@ and rain needs the coast. `WorldKit` (world, climate, hydrology, landmass) stays
 | `sim` | everything inside a tick |
 | `fx` | backdrop, particles, glints, sound variation; never read by the simulation |
 
-Per-tile variation is `hash2(x, y, salt)` and consumes no stream. New domains [P4: names, history] get their own salted
-stream, so adding one never shifts the others. `Rng.getState` / `setState` are for saves [P6].
+Per-tile variation is `hash2(x, y, salt)` and consumes no stream. New domains get their own salted stream, so adding
+one never shifts the others. `Rng.getState` / `setState` are for saves [P6].
 
 ## 6. Events, effects, commands
 
@@ -181,8 +182,8 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` |
-| 1 | `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `lake.formed` · `power.impact` |
+| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` |
+| 1 | `species.extinct` · `species.returned` · `lake.formed` · `power.impact` |
 | 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` · `building.finished` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
@@ -190,7 +191,7 @@ systems of the tick; the last 512 are kept.
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
 
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
-`sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by render [1.6] and audio [1.10], muted in `ff`.
+`sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx` [built] and audio [1.10], muted in `ff`.
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
 toggleConsole, toggleMapMenu, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
@@ -206,7 +207,8 @@ interface UiSnapshot {
   world:        { name, seed }                 // [1.7] counts per species
   view:         { mapMode }
   shell:        { settingsOpen, confirmOpen, consoleOpen, mapMenuOpen, fullscreen, crashPanel }
-  settings:     { reduceMotion, pixelPerfect, showPerf }   // each option arrives with its feature
+  settings:     { reduceMotion, pixelPerfect, particles, showPerf }   // each option arrives with its feature
+  forward:      { progress, note } | null      // `ff` and `ecotest`
   perf:         PerfSlice | null               // null while the overlay is closed
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
 }                                              // [1.8] power, inspector  [P2+] cities, kingdoms
@@ -220,8 +222,7 @@ Values are rounded before publishing (season progress has 60 steps), so an uncha
 
 - `System`: `id`, `every`, `init(sim)` when a world begins, `tick(sim)`, `onRegionEdited?(rect)`.
 - `RenderLayer`: `id`, `begin?(sim)` when a world begins, `draw(ctx, view)`. `view` is one reused object.
-- `PowerDef`, `InspectorModel`: exactly as in DESIGN.md 3.2. The power bar, tooltips, keycaps and brush panel are
-  generated from `PowerRegistry`; the Inspector renders any model.
+- `PowerDef`, `InspectorModel`: as in DESIGN.md 3.2. Power bar, tooltips and brush panel come from `PowerRegistry`.
 - `ConsoleCommand`: one row in `console/commands.ts` with name, usage, description key, `run`.
 - Hotkey: one entry in `config/input.ts`, one case in `Commands.hotkey`. Keycaps in tooltips read the same entry.
 - Icon: one ASCII map in `render/icons/`; its export name becomes an `IconId`.
@@ -237,14 +238,13 @@ Values are rounded before publishing (season progress has 60 steps), so an uncha
 | fullscreen, clipboard, storage blocked | their modules | in-page view, textarea copy, session-only settings |
 | StrictMode, hot reload | one `AbortController` per engine | `dispose` removes every listener; `stats` shows 1 engine, 1 loop |
 
-Identical errors are merged and counted. `crashtest [system | layer | panel]` exercises the real paths.
+`crashtest [system | layer | panel]` exercises the real paths.
 
 ## 10. Performance rules for hot code
 
 - No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame.
 - Copy fields and typed arrays to locals before a loop; keep integer loops free of floats (the backdrop's inner loop got 1.4× faster).
 - Pixels are packed `Uint32` values from ramps; color strings exist only in config and baked sprites.
-- Every system and layer is timed by its `Fault` record and listed in F3. A new entry must justify its number there.
 
 ## 11. Running it
 

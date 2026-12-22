@@ -37,6 +37,7 @@ function Body({ perf }: { perf: PerfSlice }) {
           label={t('perf.chunks')}
           value={t('perf.chunks.value', { cached: perf.chunksCached, baked: perf.chunksBaked })}
         />
+        <Row label={t('perf.particles')} value={String(perf.particles)} />
         <Row label={t('perf.ticks')} value={perf.ticksPerFrame.toFixed(2)} />
         <Row
           label={t('perf.speed')}

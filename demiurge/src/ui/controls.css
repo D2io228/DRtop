@@ -201,3 +201,13 @@
     opacity: 0;
   }
 }
+
+.segment-row {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+}
+
+.segment-row .segments {
+  margin-top: 6px;
+}

@@ -55,6 +55,8 @@ export class Loop {
   effectiveSpeed = 1;
   throttled = false;
   alpha = 0;
+  /** Real time for which no tick runs: the hit-stop of an impact. */
+  freezeMs = 0;
 
   private accumulatorMs = 0;
   private lastMs = -1;
@@ -103,6 +105,7 @@ export class Loop {
 
   /** Drops the unfinished tick; used when a new world begins. */
   resetTime(): void {
+    this.freezeMs = 0;
     this.accumulatorMs = 0;
     this.alpha = 0;
   }
@@ -125,7 +128,9 @@ export class Loop {
     this.host.beginFrame(dt);
 
     const simStart = this.clock.now();
-    const ticks = this.paused ? 0 : this.advance(dt, simStart);
+    const frozen = this.freezeMs > 0;
+    if (frozen) this.freezeMs -= dt;
+    const ticks = this.paused || frozen ? 0 : this.advance(dt, simStart);
     const simEnd = this.clock.now();
     if (!this.paused) this.measure(interval, ticks);
 

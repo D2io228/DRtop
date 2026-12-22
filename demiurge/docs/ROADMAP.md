@@ -9,7 +9,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.3 Palette, terrain rendering, camera, minimap, map modes** — zoom 1 → 48 without seams, holes or shimmer
 - [x] **1.4 World Creator & world flow** — live preview, generation overlay, reveal; DoD 1
 - [x] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
-- [ ] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
+- [x] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
 - [ ] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
 - [ ] **1.8 God powers & Inspector** — DoD 4, 6 and 7
 - [ ] **1.9 UI completion** — DoD 8
@@ -62,6 +62,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.5 | Procedural boulders are baked into the ground chunks. | They never move, so they cost nothing per frame. |
 | 1.5 | Animal icons are heads, drawn larger than the creatures on the map. | An 8×7 sprite is unreadable on a 32 px button. |
 | 1.5 | A chunk of the mid tier whose trees alone changed is baked again after 1 s at the earliest. | At 25× every forest changes many times per second. |
+| 1.6 | Gusts are drawn only (`render/Gusts`); the simulation knows one direction and strength. | A wave tied to ticks would race over the map at 25×. |
+| 1.6 | Fire is drawn as animated flame sprites in the row of their tile, plus light, smoke and embers as particles. | Flames stand between the trees, and hundreds of burning tiles stay affordable. |
+| 1.6 | Empty tiles of forest biomes get a rare seed from far away. | Large burnt areas would otherwise stay bare for centuries. |
+| 1.6 | Ash counts for three years (fertility, no burning) and is repainted in eight steps as it fades. | Both periods of 5.10 come from one layer. |
+| 1.6 | `ff` was built here instead of in 1.7. | The done criterion of 1.6 needs it. |
 
 ## Known limitations
 

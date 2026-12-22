@@ -5,12 +5,16 @@ import type { Sim } from '../engine/Sim';
 import { CAMERA, PREBAKE_MARGIN } from '../engine/config';
 import type { World } from '../world/World';
 import { Backdrop } from './Backdrop';
+import { Breeze } from './Breeze';
 import { Camera } from './Camera';
 import { CreatorBackdrop } from './CreatorBackdrop';
 import { EntityLayer } from './EntityLayer';
+import { FireLayer } from './FireLayer';
+import { Fx } from './Fx';
 import { MapModes } from './MapModes';
 import { Minimap } from './Minimap';
 import { Renderer, type RenderLayer } from './Renderer';
+import { LabelLayer, LightningLayer, ParticleLayer } from './SkyLayers';
 import { Terrain } from './Terrain';
 import { Water } from './Water';
 import type { WorldPreview } from './WorldPreview';
@@ -20,7 +24,8 @@ export class Stage {
   readonly camera = new Camera();
   readonly renderer: Renderer;
   readonly terrain = new Terrain();
-  readonly entities = new EntityLayer(this.terrain);
+  readonly fx: Fx;
+  readonly entities: EntityLayer;
   readonly mapModes = new MapModes();
   readonly minimap = new Minimap(this.terrain.far);
   private sim: Sim | null = null;
@@ -32,14 +37,23 @@ export class Stage {
     onFault: FaultReporter,
     preview: WorldPreview,
     extra: RenderLayer,
+    freeze: (ms: number) => void,
   ) {
     this.renderer = new Renderer(canvas, onFault);
+    this.fx = new Fx(this.camera, fx, freeze);
+    this.entities = new EntityLayer(this.terrain, this.fx);
+    this.renderer.add(this.fx);
     this.renderer.add(new Backdrop(fx, input.gesture));
     this.renderer.add(new CreatorBackdrop(preview));
     this.renderer.add(this.terrain);
     this.renderer.add(new Water(this.terrain));
+    this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(this.entities);
+    this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
+    this.renderer.add(new ParticleLayer(this.fx));
+    this.renderer.add(new LightningLayer(this.fx));
     this.renderer.add(this.mapModes);
+    this.renderer.add(new LabelLayer(this.fx));
     this.renderer.add(extra);
   }
 
@@ -78,7 +92,7 @@ export class Stage {
     const { camera, renderer, sim } = this;
     renderer.prepare(camera);
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
-    renderer.draw(alpha, dtMs, camera);
+    renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);
     this.minimap.draw(sim?.world ?? null, camera, dtMs);
   }
 }

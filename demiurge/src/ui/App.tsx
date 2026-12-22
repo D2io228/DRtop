@@ -5,6 +5,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { DevConsole } from './DevConsole';
 import { EngineContext, useEngine, useSlice } from './engine';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ForwardOverlay } from './ForwardOverlay';
 import { GalleryPanel } from './GalleryPanel';
 import { GenerationOverlay } from './GenerationOverlay';
 import { MapModeMenu, MapLegend } from './MapModePanel';
@@ -78,6 +79,9 @@ function Hud() {
       {screen === 'playing' && <WorldHud />}
       <Guarded name="generation">
         <GenerationOverlay />
+      </Guarded>
+      <Guarded name="fast-forward">
+        <ForwardOverlay />
       </Guarded>
       <Guarded name="gallery">
         <GalleryPanel />

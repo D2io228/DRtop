@@ -1,9 +1,10 @@
-import { SETTINGS_KEY } from './config';
+import { DENSITY, SETTINGS_KEY, type DensityId } from './config';
 
 export interface Settings {
   readonly reduceMotion: boolean;
   readonly pixelPerfect: boolean;
   readonly showPerf: boolean;
+  readonly particles: DensityId;
 }
 
 function defaults(): Settings {
@@ -11,12 +12,13 @@ function defaults(): Settings {
     reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     pixelPerfect: true,
     showPerf: false,
+    particles: 'medium',
   };
 }
 
 /** localStorage may be blocked in a sandboxed iframe; the game then simply forgets settings. */
 export function loadSettings(): Settings {
-  const settings: Record<string, boolean> = { ...defaults() };
+  const settings: Record<string, unknown> = { ...defaults() };
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
     if (typeof stored === 'object' && stored !== null) {
@@ -27,6 +29,7 @@ export function loadSettings(): Settings {
   } catch {
     // Blocked or corrupted storage: keep the defaults.
   }
+  if (!Object.keys(DENSITY).includes(String(settings.particles))) settings.particles = defaults().particles;
   return settings as unknown as Settings;
 }
 

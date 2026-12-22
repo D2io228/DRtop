@@ -15,6 +15,8 @@ export interface UiSnapshot {
   settings: Settings;
   /** null while the performance overlay is closed: nobody pays for numbers nobody sees. */
   perf: PerfSlice | null;
+  /** Set while a world lives ahead without being drawn. */
+  forward: ForwardSlice | null;
   toasts: readonly ToastView[];
   consoleLines: readonly ConsoleLine[];
   errors: readonly ErrorEntry[];
@@ -38,6 +40,12 @@ export interface FlowSlice {
   /** 0..1 in whole percent. */
   progress: number;
   name: string;
+}
+
+export interface ForwardSlice {
+  /** 0..1 */
+  progress: number;
+  note: string;
 }
 
 export interface CreatorSlice {
@@ -87,6 +95,7 @@ export interface PerfSlice {
   renderMs: number;
   bakeMs: number;
   /** Terrain chunks baked per second, and kept in memory. */
+  particles: number;
   chunksBaked: number;
   chunksCached: number;
   ticksPerFrame: number;

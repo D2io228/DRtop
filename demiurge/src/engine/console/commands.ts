@@ -1,6 +1,8 @@
 import { seasonOf, yearOf } from '../Calendar';
+import { TICKS_PER_YEAR, yearsToTicks } from '../config';
 import type { Game } from '../Game';
 import { Loop } from '../Loop';
+import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
 
@@ -17,6 +19,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'help', usage: '', descKey: 'cmd.help.desc', run: help },
   { name: 'seed', usage: '[number or word]', descKey: 'cmd.seed.desc', run: seed },
   { name: 'stats', usage: '', descKey: 'cmd.stats.desc', run: stats },
+  { name: 'ff', usage: '<years>', descKey: 'cmd.ff.desc', run: fastForward },
   { name: 'gallery', usage: '', descKey: 'cmd.gallery.desc', run: gallery },
   { name: 'crashtest', usage: '[system | layer | panel]', descKey: 'cmd.crashtest.desc', run: crash },
   { name: 'clear', usage: '', descKey: 'cmd.clear.desc', run: clear },
@@ -68,7 +71,10 @@ function stats(g: Game): boolean {
       tick: g.tick(),
     }),
   );
-  if (g.sim) for (const line of describeWorld(g.sim.kit)) log.print(line);
+  if (g.sim) {
+    for (const line of describeWorld(g.sim.kit)) log.print(line);
+    log.print(nature(g.sim));
+  }
   log.print(
     t('cmd.stats.loop', {
       fps: perf.fps().toFixed(0),
@@ -103,6 +109,36 @@ function stats(g: Game): boolean {
       unit.suspended ? 'error' : 'output',
     );
   }
+  return true;
+}
+
+function nature({ world, fire, storms }: Sim): string {
+  return t('cmd.stats.nature', { trees: world.treeCount, burning: fire.tiles.length, burnt: fire.burnt, strikes: storms.strikes });
+}
+
+const MAX_YEARS = 5000;
+
+function fastForward(g: Game, args: string[]): boolean {
+  const years = Number(args[0]);
+  if (args.length !== 1 || !(years > 0 && years <= MAX_YEARS)) return false;
+  const { sim, console: log } = g;
+  if (!sim) {
+    log.print(t('cmd.ff.none'), 'error');
+    return true;
+  }
+  const ticks = yearsToTicks(years);
+  const last = yearOf(sim.tick + ticks);
+  g.forward.run({
+    sim,
+    ticks,
+    note: () => t('cmd.ff.note', { year: yearOf(sim.tick), last }),
+    done: (done, ms, cancelled) => {
+      if (cancelled) log.print(t('cmd.ff.cancelled', { years: (done / TICKS_PER_YEAR).toFixed(1) }), 'info');
+      log.print(t('cmd.ff.done', { years: Number((done / TICKS_PER_YEAR).toFixed(1)), seconds: (ms / 1000).toFixed(1), tick: (ms / Math.max(1, done)).toFixed(2) }), 'info');
+      log.print(nature(sim));
+      g.publishSoon();
+    },
+  });
   return true;
 }
 

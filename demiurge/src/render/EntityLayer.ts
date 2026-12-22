@@ -1,6 +1,11 @@
-import { CHUNK, NP_NEAR, STAGE, TREE_DRAW } from '../engine/config';
+import { CHUNK, NP_NEAR, STAGE, SWAY, TREE_DRAW } from '../engine/config';
+import { hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
+import { POSE } from './art/Easel';
+import { drawFlames } from './FireLayer';
+import type { FallingTree, Fx } from './Fx';
+import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
 import { sprites } from './Sprites';
 import type { Terrain } from './Terrain';
@@ -10,6 +15,10 @@ import { TreeStrips } from './TreeStrips';
 /** Trees reach this many tiles above and beside their foot. */
 const REACH_UP = 3;
 const REACH_SIDE = 2;
+/** Charred trunks glow while their ash is fresher than this. */
+const GLOWING_ASH = 225;
+const EMBER = ramp('ember').hex[2];
+const LAVA = ramp('lava').hex[2];
 
 /** Trees, row by row from north to south, so that everything in front covers what is behind. */
 export class EntityLayer implements RenderLayer {
@@ -20,7 +29,10 @@ export class EntityLayer implements RenderLayer {
   private readonly strips = new TreeStrips();
   private crowded = false;
 
-  constructor(private readonly terrain: Terrain) {}
+  constructor(
+    private readonly terrain: Terrain,
+    private readonly fx: Fx,
+  ) {}
 
   begin(sim: Sim | null): void {
     this.sim = sim;
@@ -37,10 +49,13 @@ export class EntityLayer implements RenderLayer {
     this.crowded = tiles > (this.crowded ? TREE_DRAW.singleTiles : TREE_DRAW.singleTiles * 1.15);
     if (this.crowded) this.strips.update(world, view);
     this.trees = 0;
+    const burning = (this.sim?.fire.tiles.length ?? 0) > 0;
     const y1 = Math.min(world.h, view.y1 + REACH_UP);
     for (let y = view.y0; y < y1; y++) {
       if (this.crowded) this.drawStrips(ctx, world, view, y);
-      else this.drawTrees(ctx, world, view, y, view.x0 - REACH_SIDE, view.x1 + REACH_SIDE);
+      else this.drawTrees(ctx, world, view, y, view.x0 - REACH_SIDE, view.x1 + REACH_SIDE, true);
+      if (burning) this.drawFire(ctx, world, view, y);
+      for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);
     }
     ctx.globalAlpha = 1;
   }
@@ -49,22 +64,53 @@ export class EntityLayer implements RenderLayer {
     const cx1 = Math.min(world.chunksX - 1, Math.floor((view.x1 + REACH_SIDE) / CHUNK));
     for (let cx = Math.max(0, Math.floor((view.x0 - REACH_SIDE) / CHUNK)); cx <= cx1; cx++) {
       if (!this.strips.drawRow(ctx, world, view, cx, y)) {
-        this.drawTrees(ctx, world, view, y, cx * CHUNK, (cx + 1) * CHUNK);
+        this.drawTrees(ctx, world, view, y, cx * CHUNK, (cx + 1) * CHUNK, false);
       }
     }
   }
 
-  private drawTrees(ctx: CanvasRenderingContext2D, world: World, view: FrameView, y: number, from: number, to: number): void {
-    const { treeStage, treeSpecies, w } = world;
+  private drawTrees(ctx: CanvasRenderingContext2D, world: World, view: FrameView, y: number, from: number, to: number, sway: boolean): void {
+    const { treeStage, treeSpecies, w, ash } = world;
+    const { gusts } = this.fx;
     const store = sprites();
     const { atlas } = store;
     const end = Math.min(w, to);
     for (let x = Math.max(0, from); x < end; x++) {
       const i = y * w + x;
       if (treeStage[i] === STAGE.none) continue;
-      const id = store.tree(treeSpecies[i], slotOf(world, i), variantAt(x, y), 0);
+      const stage = treeStage[i];
+      const pose = sway && stage <= STAGE.old ? gusts.pose(x, y) : POSE.rest;
+      const id = store.tree(treeSpecies[i], slotOf(world, i), variantAt(x, y), pose);
       atlas.draw(ctx, view, id, x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
       this.trees++;
+      if (stage === STAGE.charred && ash[i] >= GLOWING_ASH) this.drawEmbers(ctx, view, x, y);
     }
+  }
+
+  private drawFire(ctx: CanvasRenderingContext2D, world: World, view: FrameView, y: number): void {
+    const { fire, w } = world;
+    for (let x = view.x0, i = y * w + x; x < view.x1; x++, i++) if (fire[i] !== 0) drawFlames(ctx, view, world, i, x, y);
+  }
+
+  /** Two sparks that come and go on a burnt trunk. */
+  private drawEmbers(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number): void {
+    const p = Math.max(1, Math.round(view.ppt / NP_NEAR));
+    const beat = Math.floor(view.time * 3);
+    for (let k = 0; k < 2; k++) {
+      const roll = hash2(x * 2 + k, y, 467 + beat);
+      if ((roll & 3) === 0) continue;
+      ctx.fillStyle = (roll & 4) === 0 ? EMBER : LAVA;
+      const px = x + (spotX(x, y) + ((roll >> 4) & 1)) / NP_NEAR;
+      const py = y + (spotY(x, y) - 1 - ((roll >> 6) & 7)) / NP_NEAR;
+      ctx.fillRect(Math.round(view.ox + px * view.ppt), Math.round(view.oy + py * view.ppt), p, p);
+    }
+  }
+
+  private drawFalling(ctx: CanvasRenderingContext2D, view: FrameView, tree: FallingTree): void {
+    const x = Math.floor(tree.x);
+    const y = Math.floor(tree.y);
+    const pose = (tree.side < 0 ? POSE.fallWest : POSE.fallEast) + (tree.ageMs >= SWAY.fallMs ? 1 : 0);
+    const id = sprites().tree(tree.species, tree.slot, variantAt(x, y), pose);
+    sprites().atlas.draw(ctx, view, id, x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
   }
 }

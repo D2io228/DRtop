@@ -1,3 +1,4 @@
+import { DENSITY } from './config';
 import { Gallery } from '../render/Gallery';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
@@ -8,6 +9,7 @@ import { ConsoleLog } from './console/ConsoleLog';
 import { CrashTest } from './CrashTest';
 import { Diagnostics } from './Diagnostics';
 import type { Fault } from './Fault';
+import { FastForward } from './FastForward';
 import { Fullscreen } from './Fullscreen';
 import { Input } from './Input';
 import { Loop, type FrameStats, type LoopHost } from './Loop';
@@ -22,6 +24,7 @@ import { Store } from './Store';
 import { t } from './strings';
 import { Toasts } from './Toasts';
 import { WorldFlow } from './WorldFlow';
+import { reportNews } from './WorldNews';
 
 /** Changes to the simulation. They are applied between ticks, never in the middle of one. */
 export type SimCommand =
@@ -55,6 +58,7 @@ export class Game implements LoopHost {
   readonly flow: WorldFlow;
   readonly creator: Creator;
   readonly gallery = new Gallery();
+  readonly forward = new FastForward();
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
@@ -83,7 +87,9 @@ export class Game implements LoopHost {
       },
     );
     this.input = new Input(canvas, (action) => this.cmd.hotkey(action));
-    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.creator.preview, this.crashTest.layer);
+    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.creator.preview, this.crashTest.layer, (ms) => {
+      this.loop.freezeMs = ms;
+    });
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
       this.store.patch('shell', { fullscreen });
       if (refused) this.toastFullscreenRefused();
@@ -147,16 +153,22 @@ export class Game implements LoopHost {
   beginFrame(dtMs: number): void {
     if (this.queue.length > 0) this.runQueue();
     this.flow.update();
+    this.forward.update();
     if (!this.sim && !this.flow.job) this.creator.update(dtMs);
     this.toasts.update(dtMs);
   }
 
   tickOnce(): void {
-    this.sim?.step();
+    // While it lives ahead, the world does not also live in real time.
+    if (!this.forward.active) this.sim?.step();
   }
 
   render(alpha: number, dtMs: number): void {
-    this.stage.frame(alpha, dtMs);
+    const { loop, stage } = this;
+    if (this.forward.active) return;
+    // Smoke and leaves hurry a little at high speeds, but never turn into a blur.
+    stage.fx.pace = loop.paused ? 0 : Math.min(2, loop.speed ** 0.35);
+    stage.frame(alpha, dtMs);
     this.gallery.draw(dtMs);
   }
 
@@ -194,6 +206,7 @@ export class Game implements LoopHost {
   /** Back to no world at all; the creator takes the stage. */
   private leave(): void {
     if (!this.sim) return;
+    this.forward.cancel();
     this.sim = null;
     this.stage.begin(null);
     this.publishSoon();
@@ -213,6 +226,7 @@ export class Game implements LoopHost {
     sim.events.on('fault.suspended', (event) => {
       this.toastSuspended(String(event.data?.id), event.data?.kind === 'layer');
     });
+    reportNews(this, sim);
     this.sim = sim;
     this.seed = kit.world.params.seed;
     this.loop.resetTime();
@@ -254,5 +268,6 @@ export class Game implements LoopHost {
   private useSettings(): void {
     this.stage.reduceMotion = this.settings.reduceMotion;
     this.stage.camera.pixelPerfect = this.settings.pixelPerfect;
+    this.stage.fx.particles.density = DENSITY[this.settings.particles];
   }
 }
