@@ -4,9 +4,12 @@ import { Bodies } from '../sim/Bodies';
 import { Ecology } from '../sim/Ecology';
 import { Fire } from '../sim/Fire';
 import { Grass } from '../sim/Grass';
+import { Meteors } from '../sim/Meteors';
 import { Movement } from '../sim/Movement';
+import { Planting } from '../sim/Planting';
 import { Rain } from '../sim/Rain';
 import { Storms } from '../sim/Storms';
+import { Terraform } from '../sim/Terraform';
 import { Vegetation } from '../sim/Vegetation';
 import { Wind } from '../sim/Wind';
 import type { World } from '../world/World';
@@ -42,6 +45,10 @@ export class Sim {
   readonly fire = new Fire();
   readonly rain = new Rain();
   readonly storms = new Storms();
+  readonly planting = new Planting();
+  readonly meteors = new Meteors();
+  /** The only way to change heights, waters and painted biomes. */
+  readonly land: Terraform;
   readonly ecology = new Ecology();
 
   constructor(
@@ -53,9 +60,10 @@ export class Sim {
     this.events = new EventBus(() => this.tick, hooks.onEventError);
     this.scheduler = new Scheduler(hooks.onFault);
     this.animals = new Animals(kit.world);
+    this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.ecology, new Calendar(),
+      this.planting, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }
@@ -64,6 +72,12 @@ export class Sim {
   /** Call once, after the last system was added. */
   begin(): void {
     this.scheduler.init(this);
+  }
+
+  /** What goes on at the pace of the player's hand, whether or not time runs in the world. */
+  frame(dtMs: number): void {
+    this.rain.drift(dtMs);
+    this.land.update(this, dtMs);
   }
 
   step(): void {

@@ -1,4 +1,4 @@
-import { CAMERA, FLASH, PUNCH, SHAKE, SWAY, type BurstId } from '../engine/config';
+import { CAMERA, FLASH, PUNCH, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
 import { BURSTS, EFFECT } from '../engine/Effects';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
@@ -25,6 +25,19 @@ export interface FallingTree {
   side: number;
   ageMs: number;
 }
+/** A shockwave running outward. */
+export interface Blast {
+  x: number;
+  y: number;
+  radius: number;
+  ageMs: number;
+}
+/** A creature that has just appeared. */
+export interface Newborn {
+  slot: number;
+  ageMs: number;
+}
+const MAX_BLASTS = 16;
 const MAX_BOLTS = 12;
 const BOLT_MS = 340;
 const MAX_FALLING = 200;
@@ -43,11 +56,15 @@ export class Fx implements RenderLayer {
   readonly labels = new Labels();
   readonly bolts: Bolt[] = [];
   readonly falling: FallingTree[] = [];
+  readonly blasts: Blast[] = [];
+  readonly newborn: Newborn[] = [];
   /** Offset of the shaking screen in CSS pixels. */
   shakeX = 0;
   shakeY = 0;
   /** Opacity of the white flash. */
   flash = 0;
+  /** Milliseconds the sky stays dark before lightning. */
+  darkMs = 0;
   /** Pace of visual time: 0 while paused, a little faster at high game speeds. */
   pace = 1;
   /** Seconds that passed for the effects in this frame. */
@@ -74,8 +91,8 @@ export class Fx implements RenderLayer {
     this.labels.clear();
     this.gusts.begin(sim?.wind ?? null);
     this.bolts.length = 0;
-    this.falling.length = 0;
-    this.trauma = this.flash = this.flashHoldMs = this.stopMs = 0;
+    this.falling.length = this.blasts.length = this.newborn.length = 0;
+    this.trauma = this.flash = this.darkMs = this.flashHoldMs = this.stopMs = 0;
     this.shakeX = this.shakeY = 0;
   }
 
@@ -91,8 +108,16 @@ export class Fx implements RenderLayer {
     this.labels.update(view.dtMs);
     this.age(this.bolts, view.dtMs, BOLT_MS);
     this.age(this.falling, this.dt * 1000, SWAY.fallMs * 2);
+    this.age(this.blasts, view.dtMs, SHOW.blastMs);
+    this.age(this.newborn, view.dtMs, SPAWN.flashMs);
+    this.darkMs = Math.max(0, this.darkMs - view.dtMs);
     this.shake(view);
     this.fadeFlash(view);
+  }
+
+  /** Chance for things that only the eye sees. */
+  random(): number {
+    return this.rng.float();
   }
 
   /** A burst if it can be seen. */
@@ -138,6 +163,15 @@ export class Fx implements RenderLayer {
           break;
         case EFFECT.birds:
           this.onScare(x, y, amount);
+          break;
+        case EFFECT.blast:
+          if (this.blasts.length < MAX_BLASTS) this.blasts.push({ x, y, radius: amount, ageMs: 0 });
+          break;
+        case EFFECT.born:
+          this.newborn.push({ slot: amount, ageMs: 0 });
+          break;
+        case EFFECT.dark:
+          if (!view.reduceMotion) this.darkMs = amount;
           break;
         case EFFECT.fell:
           this.fell(view, x, y, fx.id[i], amount);

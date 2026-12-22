@@ -1,0 +1,89 @@
+import { METEOR, STRIKE } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { t } from '../engine/strings';
+import { STATE } from '../sim/Creatures';
+import { spotOf, strike } from '../sim/Strike';
+import { isTall } from '../sim/Trees';
+import { ANY_BRUSH, anyTile, area, eachTile } from './common';
+import type { PowerDef } from './types';
+
+const meteorRadius = (size: number): number => Math.min(METEOR.max, METEOR.base + METEOR.perSize * size);
+
+/** Lightning takes the highest way down: a tree, else a creature, else the bare ground. */
+function highest(s: Sim, x: number, y: number): [x: number, y: number] {
+  const { world, animals } = s;
+  const { reach } = STRIKE;
+  let best = Infinity;
+  let spot: [number, number] = [x, y];
+  for (let ty = Math.floor(y - reach); ty <= y + reach; ty++) {
+    for (let tx = Math.floor(x - reach); tx <= x + reach; tx++) {
+      if (!world.inside(tx, ty) || !isTall(world, ty * world.w + tx)) continue;
+      const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y);
+      if (d >= best || d > reach) continue;
+      best = d;
+      spot = spotOf(world, ty * world.w + tx);
+    }
+  }
+  if (best < Infinity) return spot;
+  const { pool } = animals;
+  for (let i = 0; i < pool.count; i++) {
+    if (pool.alive[i] === 0 || pool.state[i] === STATE.dead) continue;
+    const d = Math.hypot(pool.x[i] - x, pool.y[i] - y);
+    if (d >= best || d > reach) continue;
+    best = d;
+    spot = [pool.x[i], pool.y[i]];
+  }
+  return spot;
+}
+
+const inWorld = ({ s }: { s: Sim }, x: number, y: number): boolean => s.world.at(x, y) >= 0;
+
+export const DISASTERS: readonly PowerDef[] = [
+  {
+    id: 'fire', category: 'disasters', icon: 'fire', nameKey: 'power.fire', descKey: 'power.fire.desc',
+    input: 'paint', brush: ANY_BRUSH, cursor: 'paint',
+    canApply: (ctx) => anyTile(ctx, (i) => ctx.s.fire.flammability(ctx.s.world, i) > 0),
+    preview: (ctx) => area(ctx, 'ember', (i) => ctx.s.fire.flammability(ctx.s.world, i) > 0),
+    apply(ctx, sample) {
+      const { s, stroke } = ctx;
+      const { fire, effects, world } = s;
+      let lit = 0;
+      eachTile(ctx, (i) => {
+        if (!stroke.fresh(i) || fire.flammability(world, i) <= 0) return;
+        stroke.blaze ??= fire.open();
+        if (!fire.ignite(s, i, stroke.blaze)) return;
+        if (lit++ % 3 === 0) effects.burst('sparks', (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5, 0.5);
+      });
+      if (lit > 0 && stroke.pace(sample.dt, 0.12)) effects.sound('ignite', sample.x, sample.y, 0.9);
+    },
+  },
+  {
+    id: 'lightning', category: 'disasters', icon: 'lightning', nameKey: 'power.lightning', descKey: 'power.lightning.desc',
+    input: 'click', cursor: 'paint',
+    canApply: inWorld,
+    preview({ s, x, y, out }) {
+      [out.x, out.y] = highest(s, x, y);
+      out.shape = 'pick';
+      out.tint = 'info';
+    },
+    apply({ s, later }, { x, y }) {
+      const [tx, ty] = highest(s, x, y);
+      s.effects.darken(STRIKE.darkenMs, tx, ty);
+      later(STRIKE.darkenMs, () => strike(s, tx, ty));
+    },
+  },
+  {
+    id: 'meteor', category: 'disasters', icon: 'meteor', nameKey: 'power.meteor', descKey: 'power.meteor.desc',
+    input: 'click', brush: { min: 1, max: 20, shapes: ['circle'] }, cursor: 'paint',
+    canApply: inWorld,
+    preview({ brush, out }) {
+      out.shape = 'target';
+      out.radius = meteorRadius(brush.size);
+      out.tint = 'danger';
+    },
+    apply({ s, brush, pace, paused, say }, { x, y }) {
+      s.meteors.call(s, x, y, meteorRadius(brush.size), pace);
+      if (paused) say(t('label.paused'), x, y, 'gold');
+    },
+  },
+];

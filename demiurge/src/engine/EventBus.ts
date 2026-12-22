@@ -3,7 +3,7 @@ import { EVENT_FLUSH_LIMIT, EVENT_HISTORY } from './config';
 /** Grows with the game. High-volume facts (births, deaths) go to counters, not events. */
 export type EventType =
   | 'world.begun' | 'season.changed' | 'year.changed' | 'fault.suspended'
-  | 'fire.started' | 'fire.ended' | 'species.extinct' | 'species.returned';
+  | 'fire.started' | 'fire.ended' | 'species.extinct' | 'species.returned' | 'lake.formed' | 'meteor.impact';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */
 export type Importance = 0 | 1 | 2 | 3;

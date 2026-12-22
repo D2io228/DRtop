@@ -23,6 +23,8 @@ export class YearsJob implements ForwardJob {
     private readonly say: () => string,
     private readonly done: (ticks: number, ms: number, cancelled: boolean) => void,
   ) {
+    // Rivers still being worked out would come too late for the years ahead.
+    sim.land.finish(sim);
     // Nobody is watching: no particles, no sounds.
     sim.effects.muted = true;
   }

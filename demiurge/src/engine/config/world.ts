@@ -97,11 +97,14 @@ export const HYDRO = {
   epsilon: 1e-5,
   /** Flow (tiles of catchment) that makes a river, on the reference area. */
   riverFlow: 210,
-  /** Catchment no map can reach: only springs placed by the player make rivers. */
-  noRivers: 1e9,
+  /** What a spring of the River power gives, in rivers. */
+  springFlow: 1.3,
   lakeMinDepth: 0.004,
   lakePeakDepth: 0.009,
   minTiles: 3,
+  /** Catchment per tile of surface that keeps a new lake from drying up; reach of ground water. */
+  lakeFeed: 3,
+  seepage: 4,
   riverCarve: 0.006,
   /** Share of the threshold at which an existing river still runs after an edit. */
   riverKeep: 0.85,
@@ -161,6 +164,7 @@ export const BIOMES = [
   { key: 'mountains', ramp: 'rock', material: 'rock', grass: 0.06, flammable: 0, speed: 0.5 },
   { key: 'peaks', ramp: 'snow', material: 'snow', grass: 0, flammable: 0, speed: 0.4 },
   { key: 'soil', ramp: 'soil', material: 'soil', grass: 1, flammable: 0.7, speed: 1 },
+  { key: 'crater', ramp: 'rock', material: 'rock', grass: 0.2, flammable: 0, speed: 0.75 },
 ] as const satisfies readonly BiomeDef[];
 
 export type BiomeKey = (typeof BIOMES)[number]['key'];

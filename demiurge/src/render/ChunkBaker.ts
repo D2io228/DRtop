@@ -15,6 +15,8 @@ import { paintRivers, RIVER } from './RiverPainter';
 
 const SOIL = ink('soil');
 const ROCK = ink('rock');
+/** Share of the patch pattern that still glows in ash. */
+const GLOWING = 249;
 const ASH = ink('ash');
 const EMBER = ink('ember');
 const SOIL_TEX = textureIndex('soil');
@@ -267,8 +269,8 @@ export class ChunkBaker {
         else if (mat >= MAT.rock && material[p - wide] < mat) step = Math.min(4, step + 1);
         if (mat === MAT.sand && step > 0 && this.byWater(p)) step--;
         let color = GROUND[inks[p] * 5 + step];
-        // Fresh ash still glows in places.
-        if (inks[p] === ASH && step === 4) color = GROUND[EMBER * 5 + 1];
+        // Fresh ash still glows in small spots, whatever way the ground slopes.
+        if (inks[p] === ASH && PATCHES[patchRow | ((worldX + x) & PATCH_MASK)] > GLOWING) color = GROUND[EMBER * 5 + 1];
         pixels[out] = color;
       }
     }

@@ -1,7 +1,11 @@
+import { inspect } from './inspect';
 import { nature } from './nature';
+import { powers } from './powers';
 
 export const en = {
   ...nature,
+  ...powers,
+  ...inspect,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',
@@ -169,6 +173,7 @@ export const en = {
   'biome.mountains': 'Mountains',
   'biome.peaks': 'Snowy peaks',
   'biome.soil': 'Bare soil',
+  'biome.crater': 'Crater',
   'resource.none': 'None',
   'resource.iron': 'Iron',
   'resource.copper': 'Copper',

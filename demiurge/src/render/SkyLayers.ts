@@ -1,4 +1,4 @@
-import { HIGHLIGHT } from '../engine/config';
+import { HIGHLIGHT, INK, SHOW } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Bolt, Fx } from './Fx';
 import { ramp } from './Palette';
@@ -89,6 +89,12 @@ export class LabelLayer implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     this.fx.labels.draw(ctx, view);
+    if (this.fx.darkMs > 0) {
+      ctx.globalAlpha = SHOW.dark;
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, view.width, view.height);
+      ctx.globalAlpha = 1;
+    }
     if (this.fx.flash <= 0) return;
     ctx.globalAlpha = this.fx.flash;
     ctx.fillStyle = HIGHLIGHT;

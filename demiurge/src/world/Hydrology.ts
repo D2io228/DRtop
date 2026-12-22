@@ -2,6 +2,9 @@ import { HYDRO, REFERENCE_AREA, SEA, WATER } from '../engine/config';
 import { Heap } from './Heap';
 import { DX, DY, NO_FLOW, type World } from './World';
 
+/** Mask: tiles worked on between two chances to pause. */
+const SLICE = 32767;
+
 /**
  * Drainage of the whole map: which water is sea, where lakes stand and how rivers run.
  * Priority-flood depression filling with epsilon (Barnes, Lehman and Mulla, 2014). The tile that
@@ -34,8 +37,12 @@ export class Hydrology {
     this.flow = new Float32Array(n);
   }
 
-  /** `reshape` lets world generation level puddles and carve beds; live edits keep the heights. */
-  *run(reshape: boolean): Generator<number> {
+  /**
+   * `shape` levels puddles and carves beds, `check` runs again over the finished terrain, `live`
+   * follows an edit: heights stay, only new streams dig themselves in.
+   */
+  *run(mode: 'shape' | 'check' | 'live'): Generator<number> {
+    const reshape = mode === 'shape';
     const { world, fill, heap, order, pit, closed, flow, water, level, flowDir } = this;
     const { w, h, height } = world;
     const n = world.size;
@@ -103,18 +110,20 @@ export class Hydrology {
     // Children come after their parents in `order`, so walking it backwards adds up catchments.
     const { moisture, spring } = world;
     const riverFlow = this.riverThreshold();
+    // Without natural rivers rain seeps away, and only springs feed streams.
+    const rain = this.hasRivers() ? 1 : 0;
     for (let i = 0; i < n; i++) {
-      flow[i] = (0.35 + moisture[i] * 1.3) * (height[i] < SEA ? 0.4 : 1) + (spring[i] ? riverFlow * 1.3 : 0);
+      flow[i] = rain * (0.35 + moisture[i] * 1.3) * (height[i] < SEA ? 0.4 : 1) + (spring[i] ? riverFlow * HYDRO.springFlow : 0);
+      if ((i & SLICE) === SLICE) yield 0.7;
     }
     for (let k = n - 1; k >= 0; k--) {
       const i = order[k];
       const d = flowDir[i];
       if (d !== NO_FLOW) flow[i + DY[d] * w + DX[d]] += flow[i];
+      if ((k & SLICE) === 0) yield 0.75;
     }
-    yield 0.8;
 
-    this.findLakes(reshape);
-    yield 0.9;
+    yield* this.findLakes(reshape, riverFlow);
 
     // From the springs down: whatever is downstream of a river is water too, so none can break off.
     // On live edits an existing river survives a slightly smaller flow and does not flicker.
@@ -138,16 +147,21 @@ export class Hydrology {
       if (d === NO_FLOW) continue;
       const next = i + DY[d] * w + DX[d];
       if (water[next] === WATER.none) water[next] = WATER.river;
+      if ((k & SLICE) === 0) yield 0.95;
     }
-    this.commit();
+    this.commit(mode === 'live');
     world.riverTiles = rivers;
   }
 
   /** Hands the result over and marks the tiles that look different now. */
-  private commit(): void {
+  private commit(live: boolean): void {
     const { world, water, level, flowDir, flow } = this;
     for (let i = 0; i < world.size; i++) {
       if (world.water[i] !== water[i]) {
+        // A new stream digs its bed into the land it now crosses.
+        if (live && water[i] === WATER.river) {
+          world.height[i] = level[i] = Math.max(SEA + 0.0005, world.height[i] - HYDRO.riverCarve);
+        }
         world.water[i] = water[i];
         world.touch(i);
       } else if (water[i] === WATER.river && world.flowDir[i] !== flowDir[i]) world.touch(i);
@@ -157,10 +171,16 @@ export class Hydrology {
     world.flow.set(flow);
   }
 
+  /** Worlds made without rivers have only those the player lets spring up. */
+  private hasRivers(): boolean {
+    const { rivers, kind } = this.world.params;
+    return rivers > 0 && kind === 'generated';
+  }
+
+  /** Flow that makes a river. */
   riverThreshold(): number {
-    const { rivers: slider, kind } = this.world.params;
-    if (slider <= 0 || kind !== 'generated') return HYDRO.noRivers;
-    return ((HYDRO.riverFlow * this.world.size) / REFERENCE_AREA) * Math.pow(slider, -1.4);
+    const base = (HYDRO.riverFlow * this.world.size) / REFERENCE_AREA;
+    return this.hasRivers() ? base * Math.pow(this.world.params.rivers, -1.4) : base;
   }
 
   /** Sea = below sea level and connected to the edge of the map, or else the largest basin. */
@@ -193,6 +213,24 @@ export class Hydrology {
     }
   }
 
+  /** Is there water within reach of the first `n` tiles in the queue? Ground water fills deep holes. */
+  private nearWater(n: number): boolean {
+    const { world, pit: queue } = this;
+    const { w, h } = world;
+    const r = HYDRO.seepage;
+    for (let k = 0; k < n; k++) {
+      const x = queue[k] % w;
+      const y = (queue[k] / w) | 0;
+      for (let d = 0; d < 8; d++) {
+        const nx = x + DX[d] * r;
+        const ny = y + DY[d] * r;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        if (this.water[ny * w + nx] === WATER.ocean || world.water[ny * w + nx] !== WATER.none) return true;
+      }
+    }
+    return false;
+  }
+
   private touchesOpen(x: number, y: number): boolean {
     const { w, h } = this.world;
     for (let d = 0; d < 8; d++) {
@@ -204,22 +242,29 @@ export class Hydrology {
   }
 
   /** Filled depressions that are large and deep enough stay as lakes. */
-  private findLakes(reshape: boolean): void {
+  private *findLakes(reshape: boolean, riverFlow: number): Generator<number> {
     const { world, fill, pit: queue, closed: seen, water, level } = this;
     const { w, h, height } = world;
     seen.fill(0);
     for (let start = 0; start < world.size; start++) {
+      if ((start & SLICE) === SLICE) yield 0.85;
       if (seen[start] !== 0 || water[start] !== WATER.none) continue;
       if (fill[start] - height[start] < HYDRO.lakeMinDepth) continue;
       let tail = 0;
       let deepest = 0;
       let surface = Infinity;
+      let inflow = 0;
+      let bottom = 1;
+      let fed = reshape;
       queue[tail++] = start;
       seen[start] = 1;
       for (let head = 0; head < tail; head++) {
         const i = queue[head];
         deepest = Math.max(deepest, fill[i] - height[i]);
         surface = Math.min(surface, fill[i]);
+        inflow = Math.max(inflow, this.flow[i]);
+        bottom = Math.min(bottom, height[i]);
+        fed ||= world.water[i] === WATER.lake;
         const x = i % w;
         for (let d = 0; d < 8; d += 2) {
           const nx = x + DX[d];
@@ -230,7 +275,9 @@ export class Hydrology {
           queue[tail++] = j;
         }
       }
-      const isLake = tail >= HYDRO.minTiles && deepest >= HYDRO.lakePeakDepth;
+      // In a living world a new hollow needs water: a stream, a large valley, or a shore nearby.
+      fed ||= inflow > Math.min(riverFlow * HYDRO.riverKeep, tail * HYDRO.lakeFeed) || (bottom < SEA && this.nearWater(tail));
+      const isLake = fed && tail >= HYDRO.minTiles && deepest >= HYDRO.lakePeakDepth;
       for (let k = 0; k < tail; k++) {
         const i = queue[k];
         if (isLake) {

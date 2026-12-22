@@ -3,17 +3,22 @@ import type { Input } from '../engine/Input';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { CAMERA, PREBAKE_MARGIN } from '../engine/config';
+import type { Selection } from '../inspect/Selection';
+import type { PowerControl } from '../powers/PowerControl';
 import type { World } from '../world/World';
 import { Ambient } from './Ambient';
 import { Backdrop } from './Backdrop';
 import { Breeze } from './Breeze';
 import { Camera } from './Camera';
+import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
 import { EntityLayer } from './EntityLayer';
 import { FireLayer } from './FireLayer';
 import { Fx } from './Fx';
 import { MapModes } from './MapModes';
+import { MeteorLayer } from './MeteorLayer';
 import { Minimap } from './Minimap';
+import { Overlays } from './Overlays';
 import { Renderer, type RenderLayer } from './Renderer';
 import { LabelLayer, LightningLayer, ParticleLayer } from './SkyLayers';
 import { Terrain } from './Terrain';
@@ -39,6 +44,8 @@ export class Stage {
     preview: WorldPreview,
     extra: RenderLayer,
     freeze: (ms: number) => void,
+    private readonly powers: PowerControl,
+    selection: Selection,
   ) {
     this.renderer = new Renderer(canvas, onFault);
     this.fx = new Fx(this.camera, fx, freeze);
@@ -52,9 +59,12 @@ export class Stage {
     this.renderer.add(this.entities);
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
     this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
+    this.renderer.add(new MeteorLayer(this.fx));
+    this.renderer.add(new CloudLayer(this.fx));
     this.renderer.add(new ParticleLayer(this.fx));
     this.renderer.add(new LightningLayer(this.fx));
     this.renderer.add(this.mapModes);
+    this.renderer.add(new Overlays(powers, selection, this.entities.herds));
     this.renderer.add(new LabelLayer(this.fx));
     this.renderer.add(extra);
   }
@@ -94,6 +104,8 @@ export class Stage {
     const { camera, renderer, sim } = this;
     renderer.prepare(camera);
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
+    this.entities.herds.halo = this.powers.preview.halo;
+    this.entities.herds.held = this.powers.preview.held;
     renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);
     this.minimap.draw(sim?.world ?? null, camera, dtMs);
   }

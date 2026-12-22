@@ -1,0 +1,316 @@
+/* The power bar with its brush panel, and the Inspector. */
+.powers {
+  position: absolute;
+  z-index: 6;
+  bottom: var(--gutter);
+  /* The minimap lies in the right corner; the same room stays free on the left. */
+  left: calc(var(--minimap) + 2 * var(--gutter));
+  right: calc(var(--minimap) + 2 * var(--gutter));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.powers > * {
+  pointer-events: auto;
+  max-width: 100%;
+}
+
+.powers-bar {
+  display: grid;
+  min-width: 0;
+  padding: 4px 8px 8px;
+  user-select: none;
+}
+
+.powers-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.powers-tab {
+  height: 36px;
+  padding: 0 10px 0 4px;
+  gap: 4px;
+  border-color: transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font: 500 var(--size-15) / 1 var(--font-title);
+}
+
+.powers-tab[aria-selected='true'] {
+  color: var(--gold-hover);
+}
+
+.powers-line {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold-glow);
+  transition:
+    transform var(--ease-panel),
+    width var(--ease-panel);
+}
+
+.powers-row {
+  --fade-left: 0px;
+  --fade-right: 0px;
+  display: flex;
+  gap: 4px;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, var(--ink) var(--fade-left), var(--ink) calc(100% - var(--fade-right)), transparent);
+  animation: fade-in 160ms ease-out;
+}
+
+.powers-row::before,
+.powers-row::after {
+  content: '';
+  margin: auto;
+}
+
+.powers-row[data-more-left] {
+  --fade-left: 32px;
+}
+
+.powers-row[data-more-right] {
+  --fade-right: 32px;
+}
+
+.power {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.power:hover {
+  transform: translateY(-1px);
+}
+
+.power:active {
+  transform: scale(0.96);
+}
+
+.power:focus-visible {
+  outline-offset: 0;
+}
+
+.power .keycap {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  min-width: 13px;
+  padding: 0 2px 1px;
+  border-width: 1px;
+  border-radius: 3px;
+  background: var(--panel-solid);
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.brush {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 4px 4px 4px 14px;
+  animation: panel-up var(--ease-panel);
+}
+
+.brush[data-closing] {
+  pointer-events: none;
+  animation: panel-up-out var(--ease-panel) forwards;
+}
+
+.brush-name {
+  color: var(--gold);
+  font: 600 var(--size-15) / 1 var(--font-title);
+  white-space: nowrap;
+}
+
+.brush .slider {
+  width: 208px;
+  padding: 0;
+}
+
+.brush-shapes {
+  display: flex;
+  gap: 4px;
+}
+
+/* Inspector */
+.inspector {
+  position: absolute;
+  z-index: 7;
+  top: calc(var(--topbar) + var(--gutter));
+  right: var(--gutter);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(320px, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - var(--topbar) - var(--minimap) - 3 * var(--gutter));
+  padding: 12px;
+  animation: panel-down var(--ease-panel);
+}
+
+.inspector[data-closing] {
+  pointer-events: none;
+  animation: panel-down-out var(--ease-panel) forwards;
+}
+
+.inspector-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 0 0 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inspector-icon {
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-sunken);
+}
+
+.inspector-names {
+  align-self: center;
+  min-width: 0;
+}
+
+.inspector-subtitle {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: var(--size-12);
+}
+
+.inspector-body {
+  min-height: 0;
+  margin-right: -8px;
+  padding: 0 8px 4px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  animation: fade-in 160ms ease-out;
+}
+
+.inspector-body .panel-group {
+  margin: 10px 0 2px;
+  color: var(--gold);
+}
+
+.inspector-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 3px 0;
+}
+
+.inspector-row dt {
+  color: var(--text-secondary);
+}
+
+.inspector-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.inspector-bar {
+  --tone: var(--info);
+  grid-column: 1 / -1;
+  height: 4px;
+  margin: 2px 0 1px;
+  border-radius: 1px;
+  background: var(--panel-sunken);
+  overflow: hidden;
+}
+
+.inspector-bar[data-tone='good'] {
+  --tone: var(--success);
+}
+
+.inspector-bar[data-tone='fair'] {
+  --tone: var(--gold);
+}
+
+.inspector-bar[data-tone='bad'] {
+  --tone: var(--danger);
+}
+
+.inspector-bar span {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  transform-origin: left;
+  transition:
+    transform 200ms linear,
+    background-color 200ms linear;
+}
+
+.inspector-why {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: var(--size-12);
+}
+
+.inspector-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.inspector-actions .button {
+  flex: 1;
+  height: 40px;
+  padding: 0 8px 0 4px;
+}
+
+/* Too narrow for equal margins: the bar takes everything left of the minimap. */
+@media (max-width: 1180px) {
+  .powers {
+    left: var(--gutter);
+    right: calc(var(--minimap) + 2 * var(--gutter));
+  }
+
+  .hud .legend {
+    bottom: calc(110px + 2 * var(--gutter));
+  }
+}
+
+@media (max-width: 1000px) {
+  .powers-tab-name {
+    display: none;
+  }
+
+  .powers-tab {
+    padding: 0 8px;
+  }
+
+  .brush {
+    gap: 8px;
+  }
+
+  .brush .slider {
+    width: 150px;
+  }
+
+  .brush .slider .keycap {
+    display: none;
+  }
+}

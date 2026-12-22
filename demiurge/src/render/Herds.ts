@@ -1,8 +1,9 @@
-import { CREATURE_LOOK, ECOLOGY, INK, MARKER_COLORS, NP_NEAR, SPECIES_COUNT, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, ECOLOGY, HAND, INK, MARKER_COLORS, NP_NEAR, SHOW, SPECIES_COUNT, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
+import type { Newborn } from './Fx';
 import { FRAME } from './art/poses';
 import { ramp } from './Palette';
 import type { FrameView } from './Renderer';
@@ -24,6 +25,11 @@ export class Herds {
   drawn = 0;
   /** Slots drawn elsewhere: fish in the middle of a leap. */
   readonly hidden: number[] = [];
+  /** Slots of the one with a bright outline, and of the one in the hand, drawn above all others. */
+  halo = -1;
+  held = -1;
+  /** Those who have just appeared flash white. */
+  newborn: readonly Newborn[] = [];
   /** Slot and interpolated position of everybody in view; `order` lists them by half rows. */
   private slots = new Int32Array(0);
   private px = new Float32Array(0);
@@ -105,9 +111,35 @@ export class Herds {
     for (let n = heads[row]; n < heads[row + 1]; n++) {
       const k = order[n];
       const i = slots[k];
-      if (SWIMS[sim.animals.pool.species[i]] === 1 && sim.animals.pool.state[i] !== STATE.airborne) continue;
+      if (i === this.held || (SWIMS[sim.animals.pool.species[i]] === 1 && sim.animals.pool.state[i] !== STATE.airborne)) continue;
       this.drawOne(ctx, sim, view, i, this.px[k], this.py[k]);
     }
+  }
+
+  private isNew(i: number): boolean {
+    for (const { slot } of this.newborn) if (slot === i) return true;
+    return false;
+  }
+
+  /** What the Divine Hand carries is in front of everything. */
+  drawHeld(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
+    const { held } = this;
+    const { pool } = sim.animals;
+    if (held < 0 || pool.alive[held] === 0) return;
+    sprites().atlas.draw(ctx, view, this.look(sim, view, held), pool.x[held], pool.y[held] - pool.z[held] + 0.3);
+  }
+
+  /** Pale copies behind something that flies fast. */
+  private drawStreaks(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, i: number, x: number, y: number, id: number): void {
+    const { vx, vy, vz } = sim.animals.pool;
+    if (vx[i] * vx[i] + vy[i] * vy[i] < HAND.streak * HAND.streak) return;
+    const solid = ctx.globalAlpha;
+    for (let k = SHOW.streaks; k > 0; k--) {
+      const back = k * SHOW.streakGap;
+      ctx.globalAlpha = solid * (0.34 - k * 0.08);
+      sprites().atlas.draw(ctx, view, id, x - vx[i] * back, y - (vy[i] - vz[i]) * back);
+    }
+    ctx.globalAlpha = solid;
   }
 
   private drawOne(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, i: number, x: number, y: number): void {
@@ -125,6 +157,7 @@ export class Herds {
       return;
     }
     if (z > 0) {
+      this.drawStreaks(ctx, sim, view, i, x, y - z + 0.3, id);
       atlas.draw(ctx, view, id, x, y - z + 0.3);
       return;
     }
@@ -144,7 +177,8 @@ export class Herds {
     const young = pool.age[i] < MATURITY[kind] ? 1 : 0;
     const left = (pool.flags[i] & FLAG.left) !== 0 ? 1 : 0;
     const hit = pool.hurtAt[i] > 0 && sim.tick - pool.hurtAt[i] < CREATURE_LOOK.flash;
-    return sprites().creature(kind, young, pool.variant[i], this.frame(sim, view, i), left, hit ? LOOK.flash : LOOK.plain);
+    const look = hit || (this.newborn.length > 0 && this.isNew(i)) ? LOOK.flash : i === this.halo ? LOOK.halo : LOOK.plain;
+    return sprites().creature(kind, young, pool.variant[i], this.frame(sim, view, i), left, look);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {

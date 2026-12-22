@@ -1,4 +1,6 @@
-import { DENSITY } from './config';
+import { DENSITY, PAUSED_FX_MS } from './config';
+import { Selection } from '../inspect/Selection';
+import { PowerControl } from '../powers/PowerControl';
 import { Gallery } from '../render/Gallery';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
@@ -59,11 +61,14 @@ export class Game implements LoopHost {
   readonly creator: Creator;
   readonly gallery = new Gallery();
   readonly forward = new FastForward();
+  readonly powers: PowerControl;
+  readonly selection = new Selection(this);
 
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement) {
+    this.powers = new PowerControl(this, canvas);
     this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
     this.flow = new WorldFlow(
       this.console,
@@ -87,9 +92,11 @@ export class Game implements LoopHost {
       },
     );
     this.input = new Input(canvas, (action) => this.cmd.hotkey(action));
-    this.stage = new Stage(canvas, this.input, this.fx, this.onFault, this.creator.preview, this.crashTest.layer, (ms) => {
-      this.loop.freezeMs = ms;
-    });
+    this.stage = new Stage(
+      canvas, this.input, this.fx, this.onFault, this.creator.preview, this.crashTest.layer,
+      (ms) => (this.loop.freezeMs = ms),
+      this.powers, this.selection,
+    );
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
       this.store.patch('shell', { fullscreen });
       if (refused) this.toastFullscreenRefused();
@@ -155,6 +162,8 @@ export class Game implements LoopHost {
     this.flow.update();
     this.forward.update();
     if (!this.sim && !this.flow.job) this.creator.update(dtMs);
+    this.powers.update(dtMs);
+    if (!this.forward.active) this.sim?.frame(dtMs);
     this.toasts.update(dtMs);
   }
 
@@ -167,13 +176,14 @@ export class Game implements LoopHost {
     const { loop, stage } = this;
     if (this.forward.active) return;
     // Smoke and leaves hurry a little at high speeds, but never turn into a blur.
-    stage.fx.pace = loop.paused ? 0 : Math.min(2, loop.speed ** 0.35);
+    // In a paused world they still answer to the hand of the player.
+    stage.fx.pace = !loop.paused ? Math.min(2, loop.speed ** 0.35) : this.powers.idleMs < PAUSED_FX_MS ? 1 : 0;
     stage.frame(alpha, dtMs);
     this.gallery.draw(dtMs);
   }
 
   endFrame(frame: FrameStats): void {
-    this.input.gesture.consume();
+    this.input.gesture.consume(frame.intervalMs);
     // Faults of render layers are emitted outside of ticks, possibly while paused.
     this.sim?.events.flush();
     this.perf.record(frame);
@@ -208,6 +218,8 @@ export class Game implements LoopHost {
     if (!this.sim) return;
     this.forward.cancel();
     this.sim = null;
+    this.selection.clear();
+    this.powers.begin(null);
     this.stage.begin(null);
     this.publishSoon();
   }
@@ -229,6 +241,8 @@ export class Game implements LoopHost {
     this.loop.resetTime();
     this.loop.setPaused(false);
     sim.begin();
+    this.selection.clear();
+    this.powers.begin(sim);
     this.stage.begin(sim);
     sim.events.emit('world.begun', 1, { seed: this.seed.label });
     this.stage.reveal(sim.world);

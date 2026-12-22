@@ -17,15 +17,19 @@ interface ButtonProps {
   className?: string;
   /** For toggles and radio-like groups; draws the gold selected state. */
   selected?: boolean;
+  /** For the tabs of a panel, which say `selected` instead of `pressed`. */
+  tab?: boolean;
 }
 
-export function Button({ tip, onClick, children, className = '', selected }: ButtonProps) {
+export function Button({ tip, onClick, children, className = '', selected, tab }: ButtonProps) {
   return (
     <button
       type="button"
       className={`button ${className}`}
       aria-label={tip.title}
-      aria-pressed={selected}
+      role={tab ? 'tab' : undefined}
+      aria-selected={tab ? selected : undefined}
+      aria-pressed={tab ? undefined : selected}
       onMouseDown={keepFocus}
       onClick={onClick}
       {...tipProps(tip)}

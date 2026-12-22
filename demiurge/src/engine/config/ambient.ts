@@ -22,6 +22,8 @@ export const CREATURE_LOOK = {
   shadowFade: 6,
   /** Last share of its time in which a carcass fades away. */
   carcassFade: 0.6,
+  /** Creatures under the cursor get their outline from this zoom on. */
+  haloZoom: 5,
 } as const;
 
 /** Colors on the map from far away: easy to tell apart on green, sand and snow. */
@@ -87,4 +89,35 @@ export const LIFE_MAP = {
   blend: 0.45,
   /** Animals per cell (after blurring) that count as very lively. */
   full: 2,
+} as const;
+
+/** Brush preview, target rings and the brackets of a selection (section 7.5). */
+export const OVERLAY = {
+  /** Dashes of the outline in CSS pixels, and how fast they walk (pixels per second). */
+  dash: 6,
+  gap: 4,
+  walk: 14,
+  /** Opacity of the tint over tiles that will change, and where nothing can happen. */
+  tint: 0.26,
+  refused: 0.3,
+  ghost: 0.62,
+  /** Arms of the brackets as a share of their side, and how far they breathe (CSS pixels). */
+  arm: 0.3,
+  breathe: 1.5,
+  /** Smallest side of the brackets around something tiny (CSS pixels). */
+  smallest: 14,
+} as const;
+
+/** Pictures of the disasters. */
+export const SHOW = {
+  /** Shockwave: life and thickness. */
+  blastMs: 520,
+  /** Ink over the scene before lightning. */
+  dark: 0.42,
+  /** Trail of a meteor: glowing pieces and the time they lag behind (share of the flight). */
+  trail: 14,
+  trailLag: 0.02,
+  /** Streaks behind something thrown: copies and the seconds between them. */
+  streaks: 3,
+  streakGap: 0.03,
 } as const;

@@ -34,10 +34,13 @@ export class EntityLayer implements RenderLayer {
   constructor(
     private readonly terrain: Terrain,
     private readonly fx: Fx,
-  ) {}
+  ) {
+    this.herds.newborn = fx.newborn;
+  }
 
   begin(sim: Sim | null): void {
     this.sim = sim;
+    this.herds.halo = this.herds.held = -1;
     this.strips.begin();
   }
 
@@ -72,6 +75,7 @@ export class EntityLayer implements RenderLayer {
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);
     }
+    herds.drawHeld(ctx, sim, view);
     ctx.globalAlpha = 1;
   }
 

@@ -113,13 +113,17 @@ export class WorldGen {
     yield this.enter('rivers');
     if (params.kind === 'generated') landmass.tidyCoast();
     yield* scaled(climate.derive(), 0, 0.2);
-    yield* scaled(hydrology.run(true), 0.2, 0.55);
+    yield* scaled(hydrology.run('shape'), 0.2, 0.55);
     landmass.drownIslets();
     yield* scaled(climate.derive(), 0.55, 0.7);
     if (!preview) {
-      // Once more on the finished terrain, so the first live edit does not move any river.
-      yield* scaled(hydrology.run(false), 0.7, 0.95);
+      // Until rivers and rain agree, so the first live edit changes nothing far away from it.
+      yield* scaled(hydrology.run('check'), 0.7, 0.8);
       landmass.drownIslets();
+      yield* scaled(climate.derive(), 0.8, 0.85);
+      yield* scaled(hydrology.run('check'), 0.85, 0.92);
+      landmass.drownIslets();
+      yield* scaled(climate.derive(), 0.92, 0.95);
     }
     yield* scaled(landmass.run(), 0.95, 1);
     const names = domainRng(seed, DOMAIN.names + 100);

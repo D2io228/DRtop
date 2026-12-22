@@ -1,5 +1,8 @@
 import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
+import type { InspectorActionId } from '../inspect/model';
+import type { BrushShape } from '../powers/Brush';
+import type { PowerCategory } from '../powers/types';
 import type { Gallery } from '../render/Gallery';
 import { copyText } from './Clipboard';
 import type { Creator } from './Creator';
@@ -146,6 +149,38 @@ export class Commands {
     else stage.camera.moveTo(x, y);
   }
 
+  selectPower(id: string): void {
+    this.g.powers.select(id);
+  }
+
+  selectCategory(category: PowerCategory): void {
+    this.g.powers.selectCategory(category);
+  }
+
+  setBrush(change: { size?: number; shape?: BrushShape; strength?: number }): void {
+    const { powers } = this.g;
+    if (change.size !== undefined) powers.setSize(change.size);
+    if (change.shape !== undefined) powers.setShape(change.shape);
+    if (change.strength !== undefined) powers.setStrength(change.strength);
+  }
+
+  inspectorAction(id: InspectorActionId): void {
+    this.g.selection.act(id);
+  }
+
+  closeInspector(): void {
+    this.g.selection.clear();
+  }
+
+  /** F: goes along with the chosen animal, or with the one under the cursor. */
+  follow(): void {
+    const { sim, selection, powers } = this.g;
+    if (!sim) return;
+    const { halo } = powers.preview;
+    if (selection.slot(sim) < 0 && halo >= 0) selection.choose(sim, halo);
+    selection.toggleFollow();
+  }
+
   toggleConsole(): void {
     const { store } = this.g;
     store.patch('shell', { consoleOpen: !store.get().shell.consoleOpen });
@@ -161,6 +196,8 @@ export class Commands {
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.populationOpen) this.togglePopulation();
     else if (shell.settingsOpen) this.toggleSettings();
+    else if (this.g.powers.power.id !== 'inspect') this.selectPower('inspect');
+    else if (!this.g.selection.empty) this.closeInspector();
     else this.g.fullscreen.leaveMaximized();
   }
 
@@ -215,6 +252,20 @@ export class Commands {
         return this.home();
       case 'cycleMapMode':
         return this.cycleMapMode(action.step);
+      case 'selectCategory':
+        return this.g.powers.stepCategory(action.step);
+      case 'selectSlot':
+        return this.g.powers.selectSlot(action.slot);
+      case 'selectPower':
+        return this.selectPower(action.power);
+      case 'brushSize':
+        return this.setBrush({ size: this.g.powers.brush.size + action.step });
+      case 'brushStrength':
+        return this.setBrush({ strength: this.g.powers.brush.strength + action.step });
+      case 'brushShape':
+        return this.setBrush({ shape: this.g.powers.brush.shape === 'circle' ? 'square' : 'circle' });
+      case 'follow':
+        return this.follow();
       case 'close':
         return this.close();
     }

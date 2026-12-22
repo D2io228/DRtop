@@ -36,6 +36,7 @@ const BY_BIOME: Partial<Record<number, readonly Scatter[]>> = {
   [BIOME.hills]: [{ stamps: [PEBBLE], rocks: 55, chance: 110 }],
   [BIOME.mountains]: [{ stamps: [PEBBLE], rocks: 85, chance: 120 }],
   [BIOME.soil]: [{ stamps: [PEBBLE], chance: 45 }],
+  [BIOME.crater]: [{ stamps: [PEBBLE], rocks: 60, chance: 130 }],
 };
 
 /** Fertility from which meadows flower, and how quickly they fill up. */

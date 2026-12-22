@@ -1,17 +1,15 @@
 import { BREEDING, FEEDING, HERD, HUNT, MIND, secondsToTicks, THINK_EVERY } from '../engine/config';
-import type { SoundId } from '../engine/Effects';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
 import { court } from './Courtship';
 import { bite, biteCarcass, chooseFood } from './Forage';
 import { groupRadius } from './Herding';
 import { hunt } from './Hunting';
-import { DEFS, MATURITY, RUN, SOCIAL, SWIMS, WALK } from './Kinds';
+import { DEFS, MATURITY, RUN, SOCIAL, SWIMS, VOICE, WALK } from './Kinds';
 import { face, go, goToward, idle, stay } from './Travel';
 
-const VOICES: ReadonlyArray<SoundId | null> = ['rabbit', 'sheep', 'deer', 'wolf', 'bear', null];
 /** Chance per thought that somebody makes a sound. */
-const VOICE = 0.004;
+const TALKATIVE = 0.004;
 const SLEEP_BREATH = 5;
 
 /** Carries out a decision, half a second at a time. */
@@ -51,8 +49,7 @@ function wander(s: Sim, i: number): void {
   const { pool, groups } = animals;
   pool.state[i] = STATE.wander;
   const kind = pool.species[i];
-  const voice = VOICES[kind];
-  if (voice && rng.float() < VOICE) effects.sound(voice, pool.x[i], pool.y[i], 0.6, rng.range(0.9, 1.15));
+  if (SWIMS[kind] === 0 && rng.float() < TALKATIVE) effects.sound(VOICE[kind], pool.x[i], pool.y[i], 0.6, rng.range(0.9, 1.15));
   if (!idle(s, i)) return;
   const standing = (pool.flags[i] & FLAG.still) !== 0;
   if (standing && s.tick < pool.until[i]) return;

@@ -1,8 +1,11 @@
-import { RAIN } from '../engine/config';
+import { CLOUD, RAIN } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 
-/** Falling rain: wets the ground, puts out fire, and through moisture makes grass grow faster. */
+/**
+ * The rain cloud. It gathers and drifts on real time, at the pace of the hand that holds it; the
+ * rain itself falls in ticks: it wets the ground, puts out fire, and so makes grass grow faster.
+ */
 export class Rain implements System {
   readonly id = 'rain';
   readonly every = 1;
@@ -11,9 +14,48 @@ export class Rain implements System {
   y = 0;
   radius = 0;
   falling = 0;
+  /** 0..1: how much of the cloud has gathered. */
+  cover = 0;
+  private wishX = 0;
+  private wishY = 0;
+  private held = false;
+  private heldMs = 0;
 
   init(): void {
-    this.falling = 0;
+    this.falling = this.cover = 0;
+    this.held = false;
+  }
+
+  /** The hand is here and wants rain. */
+  hold(x: number, y: number, radius: number): void {
+    if (!this.held) this.heldMs = 0;
+    if (this.cover === 0) {
+      this.x = x;
+      this.y = y;
+      this.radius = radius;
+    }
+    this.held = true;
+    this.wishX = x;
+    this.wishY = y;
+    this.radius += (radius - this.radius) * 0.2;
+  }
+
+  release(): void {
+    this.held = false;
+  }
+
+  /** Once per frame, also while time stands still. */
+  drift(dtMs: number): void {
+    if (this.cover === 0 && !this.held) return;
+    if (this.held) {
+      this.heldMs += dtMs;
+      const k = 1 - Math.exp(-dtMs / CLOUD.lagMs);
+      this.x += (this.wishX - this.x) * k;
+      this.y += (this.wishY - this.y) * k;
+      this.cover = Math.min(1, this.cover + dtMs / CLOUD.gatherMs);
+    } else this.cover = Math.max(0, this.cover - dtMs / CLOUD.fadeMs);
+    const wanted = this.held && this.heldMs > CLOUD.rainAfterMs ? 1 : 0;
+    this.falling = wanted > this.falling ? Math.min(1, this.falling + dtMs / 250) : Math.max(wanted, this.falling - dtMs / 350);
   }
 
   tick(s: Sim): void {

@@ -1,8 +1,7 @@
 # DEMIURGE — Architecture
 
 How sections 2–3 of [DESIGN.md](DESIGN.md) are realized. DESIGN.md says *what*; this file says *where and how*.
-Status marks: **[built]** exists now, **[1.x]** arrives with that Phase 1 step, **[P2]**… with that phase.
-Running, checking and building it: see the [README](../README.md).
+Marks: **[built]** exists now, **[1.x]**, **[P2]**… arrive with that step or phase. Running it: [README](../README.md).
 
 ## 1. Big picture
 
@@ -40,13 +39,10 @@ src/engine/             no React, no drawing
   Loop                  [built] fixed timestep, budget, tick dropping, effective speed
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
-  EventBus              [built] typed events, delivered at the end of the tick
-  Store, snapshot       [built] external store with slice identity; snapshot types
+  EventBus, Store, snapshot [built] typed events after each tick; external store with slice identity
   Commands              [built] the typed command API (`game.cmd`)
-  Input, Gesture        [built] hotkeys by code; pointer, wheel and pinch accumulators
-  Calendar              [built] tick → year and season
-  Toasts, Settings, Fullscreen, Clipboard, Diagnostics, PerfMonitor, CrashTest   [built]
-  console/              [built] ConsoleLog, command table
+  Input, Gesture, Calendar [built] hotkeys by code; pointer, wheel and pinch accumulators; tick → season
+  Toasts, Settings, Fullscreen, Clipboard, Diagnostics, PerfMonitor, CrashTest, console/   [built]
   config/, strings/     [built] tunables and texts by domain, re-exported by config.ts, strings.ts
 src/world/              [built] World (layers), WorldGen (stages), Heightmap, Erosion, Climate, Hydrology, Heap,
                         Biomes, Landmass, Names, Woods, Founders, BeautySpot
@@ -54,11 +50,13 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology   [built] steering; flight and falls; A*; counts and history
-src/powers/             [1.8] PowerRegistry, Brush, definitions by category
+  Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
+src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
+                        Brush, Stroke (memory of one stroke), Hand (spring and throw)
+src/inspect/            [built] Selection; builders of `InspectorModel` for tiles and creatures
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
-  Palette, dither       [built] OKLCH ramps, packed pixels, Bayer matrix
-  ascii, icons, IconSheet [built] character maps → pixels with auto-outline → data URLs
+  Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
@@ -67,15 +65,15 @@ src/render/
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms) onto one 1024 px canvas; Sprites finds the numbers
-  EntityLayer           [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
+  Gallery, Cursors, EntityLayer [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
   Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
+  MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
   Herds, Ambient, LifeMap [built] creatures in their rows, markers far out; birds, butterflies, leaps; heat map
-  Gallery, Cursors      [built]
 src/audio/              [1.10]
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
-                        Toasts, Tooltip, ErrorBoundary, Button, Icon; theme.css holds every token
+                        Toasts, Tooltip, PowerBar, InspectorPanel, Button, Icon; theme.css holds every token
 tests/                  Vitest, runs without a browser      scripts/audit.mjs   static quality gates
 ```
 
@@ -89,7 +87,7 @@ or the effects queue (section 6).
 
 | # | Call | Work |
 |---|------|------|
-| 1 | `Game.beginFrame(dt)` | drain queued `SimCommand`s, one 12 ms slice of world generation, toast lifetimes |
+| 1 | `Game.beginFrame(dt)` | queued `SimCommand`s, a slice of world generation, toasts; `powers.update`, then `Sim.frame` (land, cloud) |
 | 2 | `Game.tickOnce()` × n | `Sim.step`: `tick++`, `Scheduler.tick`, `EventBus.flush` |
 | 3 | `Game.render(alpha, dt)` | `Stage.frame`: resize, camera, all layers interpolated by `alpha`, minimap |
 | 4 | `Game.endFrame(stats)` | consume gestures, flush late events, record performance, publish if due |
@@ -97,16 +95,16 @@ or the effects queue (section 6).
 - Accumulator: real `dt` is clamped to 250 ms and multiplied by the speed. Ticks run until the accumulator is empty
   or 7 ms are spent. At most 100 ms of real time stays as debt; the rest is dropped.
 - Effective speed is measured over 500 ms and shown only below 95% of the requested speed.
-- `SimCommand`s are the only way to change the simulation from outside. They run between ticks, also while paused,
-  so "same seed + same inputs = same world" holds and editing a paused world works.
+- `SimCommand`s and powers change the simulation from outside, always between ticks and also while paused: they
+  run on real time, so editing a paused world works.
 - Terrain baking gets 3 ms per frame: first the far map, then the nearest missing chunk, then
   outdated ones. Hit-stop (`Loop.freezeMs`) pauses step 2 without touching `paused`. During `ff`, `FastForward.update`
   runs 45 ms of ticks in step 1 and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
 
-`powers` [1.8] → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+`wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
+→ `storms` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Phase 2+ inserts: `units.think`, `units.move` after animals; `construction`, `economy`, `cities`, `traffic` after rain;
 [P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
@@ -118,8 +116,8 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 ### Render order (registration order in `Renderer`)
 
 `effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `breeze` → `entities` (trees, flames and
-creatures by foot row) → `fire` (light) → `ambient` → `particles` → `lightning` [built] → `clouds` [P5]
-→ `mapModes` [built] → `overlays` [1.8] → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
+creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `clouds` [P5]
+→ `mapModes` → `overlays` → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
 [P2] borders go after decals, buildings into `entities`, city names into `labels`. [P5] color grading precedes `overlays`.
 A layer that throws gets the context reset, so it cannot corrupt the layers after it.
 
@@ -139,8 +137,9 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 ≈ 50 bytes per tile: 13 MB at 512². Phase 2 layers are allocated when their phase arrives.
 
 - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
-  all water at once, so a running edit never shows half a river. [1.8] An edit marks a `Rect`; biomes follow at once,
-  hydrology and landmasses 400 ms after the stroke in slices of 3 ms.
+  all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
+  shores follow in the same frame, loose earth slides, and 400 ms after the last change rivers, lakes, climate and
+  landmasses are worked out in slices of 3 ms (`finish` does it at once).
 - **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, and `World.version` for whole-map readers.
   Whoever changes a tile calls `touch`, `touchTree` or `touchRect`; renderers compare, nobody subscribes.
   **Active lists** hold burning tiles and airborne bodies.
@@ -187,8 +186,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` |
-| 1.8 | `lake.formed` · `power.impact` |
+| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `lake.formed` · `meteor.impact` |
 | 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` · `building.finished` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
@@ -200,7 +198,7 @@ Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births a
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
 toggleConsole, toggleMapMenu, togglePopulation, visitSpecies, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
-[1.8] `selectPower, setBrush, inspect, follow`. Hotkeys call the same methods.
+`selectPower, selectCategory, setBrush, inspectorAction, closeInspector, follow`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
 
@@ -213,12 +211,14 @@ interface UiSnapshot {
   life:         { animals, trees }
   population:   { rows, years } | null         // null while the popover is closed
   view:         { mapMode }
+  power:        { category, power, size, shape, strength }
+  inspector:    InspectorModel | null
   shell:        { settingsOpen, confirmOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
   settings:     { reduceMotion, pixelPerfect, particles, showPerf }   // each option arrives with its feature
   forward:      { progress, note } | null      // `ff` and `ecotest`
   perf:         PerfSlice | null               // null while the overlay is closed
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
-}                                              // [1.8] power, inspector  [P2+] cities, kingdoms
+}                                              // [P2+] cities, kingdoms
 ```
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
@@ -229,7 +229,8 @@ Values are rounded before publishing, so an unchanged display never causes a ren
 
 - `System`: `id`, `every`, `init(sim)` when a world begins, `tick(sim)`, `onRegionEdited?(rect)`.
 - `RenderLayer`: `id`, `begin?(sim)` when a world begins, `draw(ctx, view)`. `view` is one reused object.
-- `PowerDef`, `InspectorModel`: as in DESIGN.md 3.2. Power bar, tooltips and brush panel come from `PowerRegistry`.
+- `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel,
+  preview and stroke. Icon and words are the only other files. `InspectorModel`: any object of that shape is shown.
 - `ConsoleCommand`: one row in `console/commands.ts`. Icon: one ASCII map in `render/icons/`; its export name is the `IconId`.
 - Hotkey: one entry in `config/input.ts`, one case in `Commands.hotkey`. Keycaps in tooltips read the same entry.
 
@@ -247,4 +248,3 @@ Values are rounded before publishing, so an unchanged display never causes a ren
 ## 10. Performance rules for hot code
 - No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame.
 - Copy fields and typed arrays to locals before a loop; keep integer loops free of floats (the backdrop's inner loop got 1.4× faster).
-- Pixels are packed `Uint32` values from ramps; color strings exist only in config and baked sprites.

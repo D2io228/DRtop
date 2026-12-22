@@ -46,4 +46,24 @@ export function reportNews(g: Game, sim: Sim): void {
       action: { x, y },
     });
   });
+  let killed = 0;
+  sim.events.on('meteor.impact', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    killed = Number(data?.killed ?? 0) + (g.toasts.shows('meteor') ? killed : 0);
+    const victims = t(killed === 0 ? 'toast.meteor.nobody' : killed === 1 ? 'toast.meteor.one' : 'toast.meteor.many', { n: killed });
+    g.toasts.push({
+      key: 'meteor',
+      icon: 'meteor',
+      tone: killed > 0 ? 'danger' : 'warning',
+      text: (n) => (n === 1 ? t('toast.meteor', { victims }) : t('toast.meteors', { n, victims })),
+      action: { x, y },
+    });
+  });
+
+  sim.events.on('lake.formed', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const name = String(data?.name);
+    g.stage.fx.labels.add(t('label.lake', { name }), x, y, 'shallow');
+    g.toasts.push({ key: `lake ${name}`, icon: 'shallowWater', tone: 'info', text: () => t('toast.lake', { name }), action: { x, y } });
+  });
 }

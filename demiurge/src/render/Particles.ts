@@ -142,6 +142,14 @@ export class Particles {
       x[i] += (vx[i] + sideways) * dt;
       y[i] += vy[i] * dt;
       z[i] += vz[i] * dt;
+      if (z[i] < 0 && def.shape === 'streak') {
+        // A raindrop bursts where it lands.
+        const lx = x[i];
+        const ly = y[i];
+        this.remove(i);
+        this.spawn(TYPE.drip, lx, ly, 0.05, 0, 0, 1.5);
+        continue;
+      }
       if (z[i] >= 0 || def.gravity <= 0) continue;
       z[i] = 0;
       if (def.bounce === 0) {

@@ -187,7 +187,8 @@ export class Fire implements System {
     }
   }
 
-  private open(): Blaze {
+  /** A new fire, for everything one cause sets alight. */
+  open(): Blaze {
     const blaze: Blaze = { id: this.nextId++, tiles: 0, burning: 0, sumX: 0, sumY: 0, announced: false, into: null };
     this.blazes.set(blaze.id, blaze);
     return blaze;

@@ -9,6 +9,13 @@ export type HotkeyAction =
   | { type: 'toggleConsole' }
   | { type: 'home' }
   | { type: 'cycleMapMode'; step: 1 | -1 }
+  | { type: 'selectCategory'; step: 1 | -1 }
+  | { type: 'selectSlot'; slot: number }
+  | { type: 'selectPower'; power: string }
+  | { type: 'brushSize'; step: 1 | -1 }
+  | { type: 'brushStrength'; step: 1 | -1 }
+  | { type: 'brushShape' }
+  | { type: 'follow' }
   | { type: 'close' };
 
 export interface Hotkey {
@@ -19,6 +26,8 @@ export interface Hotkey {
   cap: string;
   action: HotkeyAction;
   whileTyping?: boolean;
+  /** Goes on while the key is held. */
+  repeats?: boolean;
 }
 
 export const HOTKEYS = {
@@ -31,10 +40,31 @@ export const HOTKEYS = {
   home: { code: 'Home', cap: 'Home', action: { type: 'home' } },
   mapNext: { code: 'KeyM', cap: 'M', action: { type: 'cycleMapMode', step: 1 } },
   mapBack: { code: 'KeyM', shift: true, cap: 'Shift M', action: { type: 'cycleMapMode', step: -1 } },
+  categoryBack: { code: 'KeyQ', cap: 'Q', action: { type: 'selectCategory', step: -1 } },
+  categoryNext: { code: 'KeyE', cap: 'E', action: { type: 'selectCategory', step: 1 } },
+  smaller: { code: 'BracketLeft', cap: '[', action: { type: 'brushSize', step: -1 }, repeats: true },
+  larger: { code: 'BracketRight', cap: ']', action: { type: 'brushSize', step: 1 }, repeats: true },
+  weaker: { code: 'BracketLeft', shift: true, cap: 'Shift [', action: { type: 'brushStrength', step: -1 } },
+  stronger: { code: 'BracketRight', shift: true, cap: 'Shift ]', action: { type: 'brushStrength', step: 1 } },
+  shape: { code: 'Backslash', cap: '\\', action: { type: 'brushShape' } },
+  inspect: { code: 'KeyI', cap: 'I', action: { type: 'selectPower', power: 'inspect' } },
+  hand: { code: 'KeyG', cap: 'G', action: { type: 'selectPower', power: 'hand' } },
+  eraser: { code: 'Delete', cap: 'Del', action: { type: 'selectPower', power: 'eraser' } },
+  eraserToo: { code: 'Backspace', cap: 'Backspace', action: { type: 'selectPower', power: 'eraser' } },
+  follow: { code: 'KeyF', cap: 'F', action: { type: 'follow' } },
   perf: { code: 'F3', cap: 'F3', action: { type: 'togglePerf' }, whileTyping: true },
   console: { code: 'Backquote', cap: '~', action: { type: 'toggleConsole' }, whileTyping: true },
   close: { code: 'Escape', cap: 'Esc', action: { type: 'close' }, whileTyping: true },
 } as const satisfies Record<string, Hotkey>;
+
+/** The n-th key selects the n-th power of the open category. */
+export const POWER_SLOTS = ['Z', 'X', 'C', 'V', 'B', 'N', 'R', 'T', 'Y', 'U', 'H', 'J', 'K'] as const;
+
+/** Every key the game listens to. */
+export const ALL_HOTKEYS: readonly Hotkey[] = [
+  ...Object.values(HOTKEYS),
+  ...POWER_SLOTS.map((cap, slot): Hotkey => ({ code: `Key${cap}`, cap, action: { type: 'selectSlot', slot } })),
+];
 
 export const SPEED_HOTKEYS = [
   HOTKEYS.speed1,

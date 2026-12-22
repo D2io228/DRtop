@@ -1,0 +1,19 @@
+import { DISASTERS } from './disasters';
+import { LIFE } from './life';
+import { NATURE } from './nature';
+import { TERRAIN } from './terrain';
+import { TOOLS } from './tools';
+import type { PowerCategory, PowerDef } from './types';
+
+/** Every power there is, in the order of their keys. Interface and hotkeys are made from this list. */
+export const POWERS: readonly PowerDef[] = [...TERRAIN, ...NATURE, ...LIFE, ...DISASTERS, ...TOOLS];
+
+const BY_ID = new Map(POWERS.map((power) => [power.id, power]));
+
+export const powersOf = (category: PowerCategory): readonly PowerDef[] => POWERS.filter((p) => p.category === category);
+
+export function powerById(id: string): PowerDef {
+  const power = BY_ID.get(id);
+  if (!power) throw new Error(`Unknown power ${id}`);
+  return power;
+}

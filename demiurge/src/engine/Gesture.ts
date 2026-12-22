@@ -21,33 +21,49 @@ export class Gesture {
   /** Two-finger scale factor since the last frame; 1 = unchanged. */
   pinch = 1;
   touches = 0;
+  /** Buttons that went down or up since the last frame; a quick click sets both. */
+  pressed = 0;
+  released = 0;
+  /** Where the last press began, how far it has strayed from there, and for how long it lasts. */
+  pressX = 0;
+  pressY = 0;
+  travel = 0;
+  heldMs = 0;
+  /** A finger instead of a mouse or pen. */
+  touch = false;
+  /** A second finger has joined this touch: it moves the map and nothing else. */
+  shared = false;
 
   private readonly ids = new Int32Array(MAX_TOUCHES);
   private readonly tx = new Float32Array(MAX_TOUCHES);
   private readonly ty = new Float32Array(MAX_TOUCHES);
 
   /** Call at the end of a frame. */
-  consume(): void {
+  consume(dtMs = 0): void {
+    this.heldMs += dtMs;
+    this.pressed = this.released = 0;
     this.dragX = 0;
     this.dragY = 0;
     this.wheel = 0;
     this.pinch = 1;
   }
 
-  down(id: number, x: number, y: number, buttons: number): void {
+  down(id: number, x: number, y: number, buttons: number, touch = false): void {
+    if (this.touches === 0) this.shared = false;
+    this.touch = touch;
     if (this.touches < MAX_TOUCHES && this.slot(id) < 0) {
       this.ids[this.touches] = id;
       this.tx[this.touches] = x;
       this.ty[this.touches] = y;
       this.touches++;
     }
-    this.buttons = buttons;
+    if (this.touches > 1) this.shared = true;
     this.moveCenter();
     if (this.touches <= 1) this.place(x, y);
+    this.press(buttons);
   }
 
   move(id: number, x: number, y: number, buttons: number): void {
-    this.buttons = buttons;
     const slot = this.slot(id);
     if (slot < 0) {
       // Hovering mouse, or a third finger, which is ignored.
@@ -64,10 +80,12 @@ export class Gesture {
     this.dragY += this.y - beforeY;
     const span = this.span();
     if (beforeSpan > 0 && span > 0) this.pinch *= span / beforeSpan;
+    this.travel = Math.max(this.travel, Math.hypot(this.x - this.pressX, this.y - this.pressY));
+    this.press(buttons);
   }
 
   up(id: number, buttons: number): void {
-    this.buttons = buttons;
+    this.press(buttons);
     const slot = this.slot(id);
     if (slot < 0) return;
     this.touches--;
@@ -92,9 +110,22 @@ export class Gesture {
 
   reset(): void {
     this.touches = 0;
-    this.buttons = 0;
+    this.press(0);
     this.inside = false;
-    this.consume();
+    this.dragX = this.dragY = this.wheel = 0;
+    this.pinch = 1;
+  }
+
+  /** Further mouse buttons arrive as moves, so changes are read from the mask itself. */
+  private press(buttons: number): void {
+    const down = buttons & ~this.buttons;
+    this.released |= this.buttons & ~buttons;
+    this.buttons = buttons;
+    if (down === 0) return;
+    this.pressed |= down;
+    this.pressX = this.x;
+    this.pressY = this.y;
+    this.travel = this.heldMs = 0;
   }
 
   private slot(id: number): number {

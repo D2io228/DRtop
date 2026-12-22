@@ -45,6 +45,8 @@
   --radius-large: 10px;
   --topbar: 44px;
   --gutter: 12px;
+  /* Side of the minimap with its frame. */
+  --minimap: 190px;
 
   --ease-hover: 120ms ease-out;
   --ease-panel: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -75,8 +75,7 @@ export class World {
   /** Springs placed by the River power: rivers start here whatever the catchment. */
   readonly spring: Uint8Array;
 
-  /** `used` belongs to the relabeling after an edit. */
-  readonly lakes: Array<{ name: string; tiles: number; x: number; y: number; used: boolean }> = [];
+  readonly lakes: Array<{ name: string; tiles: number; x: number; y: number }> = [];
   landmassTiles: number[] = [];
   riverTiles = 0;
   treeCount = 0;

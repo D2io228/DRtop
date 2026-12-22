@@ -122,10 +122,12 @@ export class Camera {
     };
   }
 
-  startFollow(target: FollowTarget): void {
+  startFollow(target: FollowTarget, zoom = this.target): void {
     this.flight = null;
     this.stopDrift();
     this.follow = target;
+    this.target = clamp(zoom, CAMERA.minZoom, CAMERA.maxZoom);
+    this.sinceZoomMs = 0;
   }
 
   stopFollow(): void {

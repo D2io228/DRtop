@@ -6,8 +6,9 @@ import { landHeight, type World } from './World';
 const DIAGONAL = Math.SQRT2;
 
 /** Two-pass chamfer distance (Rosenfeld and Pfaltz) from every tile where `near[i] === 0`. */
-export function spreadDistance(near: Float32Array, w: number, h: number): void {
+export function* spreadDistance(near: Float32Array, w: number, h: number): Generator<number> {
   for (let y = 0; y < h; y++) {
+    if ((y & 127) === 127) yield (0.5 * y) / h;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       let d = near[i];
@@ -21,6 +22,7 @@ export function spreadDistance(near: Float32Array, w: number, h: number): void {
     }
   }
   for (let y = h - 1; y >= 0; y--) {
+    if ((y & 127) === 0) yield 1 - (0.5 * y) / h;
     for (let x = w - 1; x >= 0; x--) {
       const i = y * w + x;
       let d = near[i];
@@ -41,6 +43,8 @@ export class Climate {
   readonly warmth: Float32Array;
   readonly humidity: Float32Array;
   private readonly fromSea: Float32Array;
+  /** Rain of every row by itself, and blended with its neighbors. */
+  private readonly rows: Float32Array;
   private readonly rain: Float32Array;
 
   constructor(
@@ -52,6 +56,7 @@ export class Climate {
     this.warmth = new Float32Array(size);
     this.humidity = new Float32Array(size);
     this.fromSea = new Float32Array(size);
+    this.rows = new Float32Array(size);
     this.rain = new Float32Array(size);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -69,14 +74,11 @@ export class Climate {
     const { world, fromSea } = this;
     const { w, h, height, temperature, moisture, water, params, riverDistance: fromRiver } = world;
     const flat = params.kind === 'grassland';
-    const { equator, poles, lapsePerKm } = CLIMATE;
     for (let y = 0; y < h; y++) {
-      const latitude = Math.abs((y + 0.5) / h - 0.5) * 2;
-      const base = (flat ? CLIMATE.flatTemperature : equator + (poles - equator) * latitude) + params.temperature;
+      const base = this.base(Math.abs((y + 0.5) / h - 0.5) * 2);
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
-        const km = (Math.max(0, landHeight(height[i])) * METERS_TOP) / 1000;
-        temperature[i] = base - km * lapsePerKm + this.warmth[i];
+        temperature[i] = base - this.lapse(height[i]) + this.warmth[i];
       }
       if ((y & 63) === 63) yield (0.3 * y) / h;
     }
@@ -87,13 +89,12 @@ export class Climate {
       fromSea[i] = kind === WATER.ocean || kind === WATER.lake || (kind === 0 && height[i] < SEA) ? 0 : far;
       fromRiver[i] = kind === WATER.river || kind === WATER.lake ? 0 : far;
     }
-    spreadDistance(fromSea, w, h);
-    yield 0.45;
-    spreadDistance(fromRiver, w, h);
-    yield 0.6;
+    yield 0.3;
+    for (const p of spreadDistance(fromSea, w, h)) yield 0.3 + p * 0.15;
+    for (const p of spreadDistance(fromRiver, w, h)) yield 0.45 + p * 0.15;
 
-    const rain = this.rainShadow();
-    yield 0.8;
+    const { rain } = this;
+    for (const p of this.rainShadow(rain)) yield 0.6 + p * 0.2;
     const reach = w * CLIMATE.waterReach;
     for (let i = 0; i < world.size; i++) {
       const value = flat
@@ -105,7 +106,7 @@ export class Climate {
         CLIMATE.riverMoisture * Math.exp(-fromRiver[i] / CLIMATE.riverReach) +
         params.moisture * 0.4;
       moisture[i] = Math.min(1, Math.max(0, value));
-      if ((i & 65535) === 65535) yield 0.8 + (0.2 * i) / world.size;
+      if ((i & 32767) === 32767) yield 0.8 + (0.2 * i) / world.size;
     }
   }
 
@@ -113,9 +114,9 @@ export class Climate {
    * Wind-driven rain: every row is swept west to east by a parcel of air that fills over water and
    * rains out where the ground rises, so the lee of a mountain range stays dry.
    */
-  private rainShadow(): Float32Array {
+  private *rainShadow(out: Float32Array): Generator<number> {
     const { w, h, height } = this.world;
-    const rain = new Float32Array(w * h);
+    const rain = this.rows;
     // The preview is coarser: the same slope spans fewer, taller steps.
     const step = 512 / w;
     for (let y = 0; y < h; y++) {
@@ -133,10 +134,11 @@ export class Climate {
         previous = here;
       }
     }
+    yield 0.4;
     // Rows are independent, so blend them vertically.
-    const out = this.rain;
     const reach = Math.max(1, Math.round(w / 128));
     for (let y = 0; y < h; y++) {
+      if ((y & 127) === 127) yield 0.4 + (0.6 * y) / h;
       for (let x = 0; x < w; x++) {
         let sum = 0;
         for (let k = -2; k <= 2; k++) {
@@ -146,6 +148,22 @@ export class Climate {
         out[y * w + x] = sum / 5;
       }
     }
-    return out;
+  }
+
+  /** Temperature of one tile whose height has just changed. */
+  temperatureAt(i: number): number {
+    const { world } = this;
+    const latitude = Math.abs((((i / world.w) | 0) + 0.5) / world.h - 0.5) * 2;
+    return this.base(latitude) - this.lapse(world.height[i]) + this.warmth[i];
+  }
+
+  private base(latitude: number): number {
+    const { params } = this.world;
+    const { equator, poles, flatTemperature } = CLIMATE;
+    return (params.kind === 'grassland' ? flatTemperature : equator + (poles - equator) * latitude) + params.temperature;
+  }
+
+  private lapse(height: number): number {
+    return ((Math.max(0, landHeight(height)) * METERS_TOP) / 1000) * CLIMATE.lapsePerKm;
   }
 }

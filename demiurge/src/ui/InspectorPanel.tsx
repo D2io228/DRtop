@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { HOTKEYS } from '../engine/config';
+import { t } from '../engine/strings';
+import type { InspectorModel, InspectorRow } from '../inspect/model';
+import { Button, IconButton, Keycap } from './Button';
+import { useEngine, useSlice } from './engine';
+import { Icon } from './Icon';
+import { usePresence } from './usePresence';
+
+/** Shows any InspectorModel: it knows nothing about tiles, animals or whatever comes later. */
+export function InspectorPanel() {
+  const model = useSlice('inspector');
+  const { settingsOpen, mapMenuOpen, populationOpen } = useSlice('shell');
+  const { mounted, closing } = usePresence(model !== null && !settingsOpen && !mapMenuOpen && !populationOpen);
+  // Its last contents stay while it slides out.
+  const [last, setLast] = useState<InspectorModel | null>(null);
+  if (model && model !== last) setLast(model);
+  const shown = model ?? last;
+  return mounted && shown ? <Inspector model={shown} closing={closing} /> : null;
+}
+
+function Inspector({ model, closing }: { model: InspectorModel; closing: boolean }) {
+  const { cmd } = useEngine();
+  return (
+    <aside className="panel panel-major inspector" aria-label={t('inspect.label')} data-closing={closing || undefined}>
+      <header className="inspector-head">
+        {model.icon && (
+          <span className="inspector-icon">
+            <Icon id={model.icon} />
+          </span>
+        )}
+        <div className="inspector-names">
+          <h2 className="panel-title">{model.title}</h2>
+          {model.subtitle && <p className="inspector-subtitle">{model.subtitle}</p>}
+        </div>
+        <IconButton
+          icon="close"
+          tip={{ title: t('common.close'), desc: t('inspect.close.desc'), cap: HOTKEYS.close.cap }}
+          onClick={() => cmd.closeInspector()}
+        />
+      </header>
+      <div className="inspector-body" key={model.key}>
+        {model.sections.map((section) => (
+          <section key={section.label}>
+            <h3 className="panel-group">{section.label}</h3>
+            <dl>
+              {section.rows.map((row, k) => (
+                <Row key={k} row={row} />
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+      <footer className="inspector-actions">
+        {model.actions.map(({ id, labelKey, descKey, active }) => {
+          const cap = id === 'follow' ? HOTKEYS.follow.cap : undefined;
+          return (
+            <Button key={id} selected={active} tip={{ title: t(labelKey), desc: t(descKey), cap }} onClick={() => cmd.inspectorAction(id)}>
+              <Icon id={id === 'follow' ? 'follow' : 'goTo'} />
+              {t(labelKey)}
+              {cap && <Keycap>{cap}</Keycap>}
+            </Button>
+          );
+        })}
+      </footer>
+    </aside>
+  );
+}
+
+function Row({ row: { label, value, bar, tone, why } }: { row: InspectorRow }) {
+  return (
+    <div className="inspector-row">
+      <dt>{label}</dt>
+      <dd className="inspector-value">{value}</dd>
+      {bar !== undefined && (
+        <dd className="inspector-bar" data-tone={tone ?? 'plain'} aria-hidden="true">
+          <span style={{ transform: `scaleX(${bar.toFixed(3)})` }} />
+        </dd>
+      )}
+      {why && <dd className="inspector-why">{why}</dd>}
+    </div>
+  );
+}

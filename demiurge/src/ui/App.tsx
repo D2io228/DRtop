@@ -8,10 +8,12 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { ForwardOverlay } from './ForwardOverlay';
 import { GalleryPanel } from './GalleryPanel';
 import { GenerationOverlay } from './GenerationOverlay';
+import { InspectorPanel } from './InspectorPanel';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
 import { PopulationPanel } from './PopulationPanel';
 import { PerfOverlay } from './PerfOverlay';
+import { PowerBar } from './PowerBar';
 import { SettingsPanel } from './SettingsPanel';
 import { Toasts } from './Toasts';
 import { TooltipLayer } from './Tooltip';
@@ -65,13 +67,14 @@ function Hud() {
   const { reduceMotion } = useSlice('settings');
   const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, consoleOpen } = useSlice('shell');
   const { screen } = useSlice('flow');
+  const inspecting = useSlice('inspector') !== null;
   return (
     <div
       className="hud"
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
       data-screen={screen}
-      data-right-panel={((settingsOpen || mapMenuOpen || populationOpen) && screen === 'playing') || undefined}
+      data-right-panel={((settingsOpen || mapMenuOpen || populationOpen || inspecting) && screen === 'playing') || undefined}
       data-console={consoleOpen || undefined}
     >
       <Guarded name="world creator">
@@ -114,6 +117,12 @@ function WorldHud() {
       <Guarded name="map modes">
         <MapModeMenu />
         <MapLegend />
+      </Guarded>
+      <Guarded name="powers">
+        <PowerBar />
+      </Guarded>
+      <Guarded name="inspector">
+        <InspectorPanel />
       </Guarded>
       <Guarded name="population">
         <PopulationPanel />

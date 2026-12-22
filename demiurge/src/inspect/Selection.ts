@@ -1,0 +1,102 @@
+import { CAMERA } from '../engine/config';
+import type { Game } from '../engine/Game';
+import type { Sim } from '../engine/Sim';
+import { creatureAt } from '../powers/Hand';
+import { NONE } from '../sim/Creatures';
+import { describeCreature } from './creature';
+import type { InspectorActionId, InspectorModel } from './model';
+import { describeTile } from './tile';
+
+/** What the player is looking at: one tile, one animal, or nothing. */
+export class Selection {
+  tile = -1;
+  /** Handle: when the animal is gone, so is the selection. */
+  private creature: number = NONE;
+  private readonly spot = { x: 0, y: 0 };
+
+  constructor(private readonly g: Game) {}
+
+  get empty(): boolean {
+    return this.tile < 0 && this.creature === NONE;
+  }
+
+  /** Slot of the chosen animal, or -1. */
+  slot(s: Sim): number {
+    return this.creature === NONE ? -1 : s.animals.pool.resolve(this.creature);
+  }
+
+  clear(): void {
+    if (this.empty) return;
+    if (this.creature !== NONE) this.g.stage.camera.stopFollow();
+    this.tile = -1;
+    this.creature = NONE;
+    this.g.publishSoon();
+  }
+
+  /** The animal at a place, or else the ground there. */
+  pick(s: Sim, x: number, y: number, zoom: number): void {
+    const slot = creatureAt(s, x, y, zoom);
+    if (slot >= 0) return this.choose(s, slot);
+    const tile = s.world.at(x, y);
+    this.clear();
+    if (tile < 0) return;
+    this.tile = tile;
+    this.shown();
+  }
+
+  choose(s: Sim, slot: number): void {
+    const handle = s.animals.pool.handle(slot);
+    if (handle !== this.creature) this.clear();
+    this.creature = handle;
+    this.tile = -1;
+    this.shown();
+  }
+
+  /** The panels on the right share one place. */
+  private shown(): void {
+    this.g.store.patch('shell', { settingsOpen: false, mapMenuOpen: false, populationOpen: false });
+    this.g.publishSoon();
+  }
+
+  /** The camera walks along with the chosen animal, or stops doing so. */
+  toggleFollow(): void {
+    const { camera } = this.g.stage;
+    if (camera.following) camera.stopFollow();
+    else if (this.creature !== NONE) camera.startFollow(this.track, Math.max(camera.zoom, CAMERA.revealZoom));
+    this.g.publishSoon();
+  }
+
+  act(id: InspectorActionId): void {
+    const { sim } = this.g;
+    if (!sim) return;
+    if (id === 'follow') return this.toggleFollow();
+    if (this.locate(sim, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
+  }
+
+  /** For the Inspector; null when nothing is chosen or it no longer exists. */
+  model(s: Sim): InspectorModel | null {
+    if (this.tile >= 0) return describeTile(s, this.tile);
+    const slot = this.slot(s);
+    if (slot >= 0) return describeCreature(s, slot, this.g.stage.camera.following);
+    this.clear();
+    return null;
+  }
+
+  /** Middle of the chosen thing at this moment, between two ticks. */
+  locate(s: Sim, out: { x: number; y: number }): boolean {
+    if (this.tile >= 0) {
+      out.x = (this.tile % s.world.w) + 0.5;
+      out.y = ((this.tile / s.world.w) | 0) + 0.5;
+      return true;
+    }
+    const i = this.slot(s);
+    if (i < 0) return false;
+    const { x, y, prevX, prevY } = s.animals.pool;
+    const { alpha } = this.g.loop;
+    out.x = prevX[i] + (x[i] - prevX[i]) * alpha;
+    out.y = prevY[i] + (y[i] - prevY[i]) * alpha - 0.4;
+    return true;
+  }
+
+  private readonly track = (out: { x: number; y: number }): boolean => this.g.sim !== null && this.locate(this.g.sim, out);
+}

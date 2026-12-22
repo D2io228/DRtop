@@ -11,7 +11,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.5 Sprites, atlas, trees on the map, gallery** — species readable by silhouette; lush forests at every zoom
 - [x] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
 - [x] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
-- [ ] **1.8 God powers & Inspector** — DoD 4, 6 and 7
+- [x] **1.8 God powers & Inspector** — DoD 4, 6 and 7
 - [ ] **1.9 UI completion** — DoD 8
 - [ ] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
 - [ ] **1.11 Polish, performance, verification** — full Definition of Done, final report
@@ -76,6 +76,18 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.7 | Birds, butterflies and leaping fish are drawn only and follow the view. | They have no effect on the world, so ff and ecotest need not pay for them. |
 | 1.7 | Hearts, sleep marks, dust and the like appear only from zoom 8. | From far away they cluttered the map. |
 | 1.7 | Counters and toasts use the system font for numbers. | Same reason as in 1.1. |
+| 1.8 | Category tabs only show their powers; the chosen power stays in hand, and I, G and Delete do not change the tab. | Looking for a power must not drop the current one. The panel above the bar always names it. |
+| 1.8 | Powers work on real time between ticks, also in a paused world; meteors wait there and say so. | Shaping a paused world is the calmest way to play, but a disaster needs time to pass. |
+| 1.8 | After an edit water, shores and biomes follow in the same frame; earth slides for up to 1.6 s; rivers, lakes and climate follow in slices once the hand rests. | At once where the player looks, correct a moment later, and never a long frame. |
+| 1.8 | Live water keeps the course of untouched rivers: beds are dug only along new ones. | Any edit would otherwise move rivers on the far side of the world. |
+| 1.8 | Painted hills, mountains and craters stand steeper than natural slopes (0.052 and 0.095 instead of 0.02 and 0.045). | With the natural talus a small mountain slumped into a flat mound within a second. |
+| 1.8 | A pit below sea level inland stays dry unless water can reach it; Deep Ocean and Shallow Water always pour. | Section 5.8: basins are lakes only where something feeds them. |
+| 1.8 | A lake keeps its name as long as it overlaps the old one; new ones are named when they reach 8 tiles. | Names must not jump while the shore moves. |
+| 1.8 | Touch: a tap is one dab, a drag paints, a resting finger works for steady powers and inspects otherwise, two fingers move the map. | All powers stay reachable without a keyboard, and a pinch never paints. |
+| 1.8 | The Divine Hand drags the map when there is nothing to grab. | An empty hand on empty ground has no better use. |
+| 1.8 | A world takes at most 4,000 animals from the player. | Twice the tested load; beyond that the simulation would drop ticks. |
+| 1.8 | The meteor sets fire to its ring before the blast clears the ground. | Afterwards nothing is left there that could burn. |
+| 1.8 | Inspector, Settings, map modes and Population share the right side; opening one hides the others, and the selection stays. | One place for details keeps the map visible. |
 
 ## Known limitations
 

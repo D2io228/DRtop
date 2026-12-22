@@ -2,7 +2,7 @@ import { seasonOf, seasonProgress, yearOf } from './Calendar';
 import { ECOLOGY, SEASONS, SNAPSHOT_INTERVAL_MS, SPECIES, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
-import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, TimeSlice, UiSnapshot } from './snapshot';
+import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
@@ -35,6 +35,8 @@ export class Publisher {
       time: this.time(),
       view: { mapMode: g.stage.mapModes.mode },
       life: this.life(),
+      power: this.power(),
+      inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
       population: g.store.get().shell.populationOpen && g.sim ? this.population(g.sim) : null,
       perf: g.settings.showPerf ? this.perf(this.sinceMs) : null,
     });
@@ -51,6 +53,8 @@ export class Publisher {
       creator: g.creator.slice(),
       view: { mapMode: 'terrain' },
       life: this.life(),
+      power: this.power(),
+      inspector: null,
       population: null,
       shell: {
         settingsOpen: false, confirmOpen: false, consoleOpen: false, galleryOpen: false, mapMenuOpen: false, populationOpen: false, fullscreen: 'off', crashPanel: false,
@@ -62,6 +66,11 @@ export class Publisher {
       consoleLines: [],
       errors: [],
     };
+  }
+
+  private power(): PowerSlice {
+    const { category, power, brush } = this.g.powers;
+    return { category, power: power.id, size: brush.size, shape: brush.shape, strength: brush.strength };
   }
 
   private life(): LifeSlice {

@@ -1,7 +1,5 @@
-import { HOTKEYS, type Hotkey, type HotkeyAction } from './config';
+import { ALL_HOTKEYS, type HotkeyAction } from './config';
 import { Gesture } from './Gesture';
-
-const HOTKEY_LIST: readonly Hotkey[] = Object.values(HOTKEYS);
 
 const TYPING_INPUTS = new Set(['text', 'search', 'number', 'email', 'url', 'tel', 'password']);
 
@@ -56,11 +54,11 @@ export class Input {
     if (!typing) this.held.add(event.code);
     // Leave browser shortcuts such as Ctrl+1 alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    for (const hotkey of HOTKEY_LIST) {
+    for (const hotkey of ALL_HOTKEYS) {
       if (hotkey.code !== event.code || (hotkey.shift ?? false) !== event.shiftKey) continue;
       if ((typing && !hotkey.whileTyping) || activates(target, event.code)) return;
       event.preventDefault();
-      if (!event.repeat) this.onHotkey(hotkey.action);
+      if (!event.repeat || hotkey.repeats) this.onHotkey(hotkey.action);
       return;
     }
   };
@@ -70,7 +68,7 @@ export class Input {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     this.canvas.setPointerCapture(event.pointerId);
     this.gesture.inside = true;
-    this.gesture.down(event.pointerId, event.offsetX, event.offsetY, event.buttons);
+    this.gesture.down(event.pointerId, event.offsetX, event.offsetY, event.buttons, event.pointerType === 'touch');
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {

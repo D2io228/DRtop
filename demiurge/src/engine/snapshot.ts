@@ -1,6 +1,9 @@
 import type { MapModeId, PresetId, Season, SliderId, StageId } from './config';
 import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
+import type { InspectorModel } from '../inspect/model';
+import type { BrushShape } from '../powers/Brush';
+import type { PowerCategory } from '../powers/types';
 import type { ErrorEntry } from './Diagnostics';
 import type { ConsoleLine } from './console/ConsoleLog';
 
@@ -14,6 +17,9 @@ export interface UiSnapshot {
   life: LifeSlice;
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
+  power: PowerSlice;
+  /** null while nothing is selected. */
+  inspector: InspectorModel | null;
   shell: ShellSlice;
   settings: Settings;
   /** null while the performance overlay is closed: nobody pays for numbers nobody sees. */
@@ -69,6 +75,15 @@ export interface WorldSlice {
 
 export interface ViewSlice {
   mapMode: MapModeId;
+}
+
+/** The power in hand and the brush it uses. */
+export interface PowerSlice {
+  category: PowerCategory;
+  power: string;
+  size: number;
+  shape: BrushShape;
+  strength: number;
 }
 
 /** Counters in the top bar. */

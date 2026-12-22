@@ -7,6 +7,7 @@ import './ui/shell.css';
 import './ui/panels.css';
 import './ui/map.css';
 import './ui/population.css';
+import './ui/powers.css';
 import './ui/creator.css';
 
 const container = document.getElementById('root');
