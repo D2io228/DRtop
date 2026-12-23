@@ -51,10 +51,11 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology   [built] steering; flight and falls; A*; counts and history
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
-src/civ/                [built] People (deeds) with Mind and Lookout (utility scores, side effect free), Nomads, Combat, Naming
+src/civ/                [built] People (deeds) with Mind and Lookout (utility scores, side effect free), Nomads, Combat, Naming;
+                        Buildings (plots, work, damage, ruins)
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
-src/inspect/            [built] Selection; builders of `InspectorModel` for tiles and creatures
+src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, creatures
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
@@ -66,6 +67,8 @@ src/render/
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
+  Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works
+                        (stages, ruins); rows, flags and smoke in Structures, half size in MidTrees, roofs in FarTerrain
   Gallery*, Cursors, EntityLayer [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
   Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
@@ -101,16 +104,15 @@ or the effects queue (section 6).
 - `SimCommand`s and powers change the simulation from outside, always between ticks and also while paused: they
   run on real time, so editing a paused world works.
 - Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map (one chunk per frame
-  while only the minimap shows it, all of them for 3 s after an edit). Hit-stop (`Loop.freezeMs`) pauses step 2 without touching `paused`. During `ff`, `FastForward.update`
-  runs 45 ms of ticks in step 1 and step 3 draws nothing.
+  while only the minimap shows it, all of them for 3 s after an edit). Hit-stop (`Loop.freezeMs`) pauses step 2, not `paused`.
+  During `ff`, `FastForward.update` runs 45 ms of ticks in step 1 and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `meteors` → `buildings` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
-Phase 2+ inserts: `construction`, `economy`, `cities`, `traffic` after rain;
-[P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
+Phase 2+ inserts: `cities`, `traffic` after `buildings`; [P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
 [P5] `climate`, `weather`, `lava`, `ships`.
 
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
@@ -118,10 +120,10 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 
 ### Render order (registration order in `Renderer`)
 
-`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `breeze` → `entities` (trees, flames and
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `breeze` → `entities` (trees, buildings, flames and
 creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `clouds` [P5]
 → `mapModes` → `overlays` → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
-[P2] borders go after decals, buildings into `entities`, city names into `labels`. [P5] color grading precedes `overlays`.
+[P2] borders go after decals, city names into `labels`. [P5] color grading precedes `overlays`.
 A layer that throws gets the context reset, so it cannot corrupt the layers after it.
 
 ## 4. World data [built]
@@ -135,9 +137,10 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 | biome, biomeOverride (0 = by climate) | Uint8 | fire, fuel, ash, scorch | Uint8 |
 | water (none, ocean, lake, river), flowDir (D8) | Uint8 | treeAge | Uint16 |
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
-| landmass (> 0 land, 0 sea, < 0 lake) | Int32 | [P2] owner Int16 · traffic Uint16 · building Int32 | — |
+| landmass (> 0 land, 0 sea, < 0 lake) | Int32 | building (number in `World.buildings`) | Int32 |
+| solid (no walking), timber (how well it burns) | Uint8 | [P2] owner Int16 · traffic Uint16 | — |
 
-≈ 50 bytes per tile: 13 MB at 512². Phase 2 layers are allocated when their phase arrives.
+≈ 56 bytes per tile: 15 MB at 512².
 
 - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
   all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
@@ -189,8 +192,8 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `species.arrived` · `lake.formed` · `meteor.impact` |
-| 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` · `building.finished` |
+| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `species.arrived` · `lake.formed` · `meteor.impact` · `building.finished` · `building.lost` |
+| 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
@@ -224,7 +227,6 @@ interface UiSnapshot {
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
 the render. `time` and `perf` are published every 200 ms or on the next frame after a command, the others on change.
-Values are rounded before publishing, so an unchanged display never causes a render.
 
 ## 8. Contracts for later steps
 

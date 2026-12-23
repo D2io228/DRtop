@@ -1,3 +1,4 @@
+import { buildings } from './buildings';
 import { controls } from './controls';
 import { inspect } from './inspect';
 import { nature } from './nature';
@@ -8,6 +9,7 @@ export const en = {
   ...powers,
   ...inspect,
   ...controls,
+  ...buildings,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',

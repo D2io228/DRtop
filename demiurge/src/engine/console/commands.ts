@@ -6,6 +6,7 @@ import { Loop } from '../Loop';
 import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
+import { build } from './settle';
 import { ecoTest, events, kill, spawn } from './wildlife';
 
 export interface ConsoleCommand {
@@ -25,6 +26,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'ecotest', usage: `[seeds=${ECO_TEST.seeds}] [years=${ECO_TEST.years}]`, descKey: 'cmd.ecotest.desc', run: ecoTest },
   { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
   { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },
+  { name: 'build', usage: '<race> <building> [look 1-3]', descKey: 'cmd.build.desc', run: build },
   { name: 'events', usage: '[n]', descKey: 'cmd.events.desc', run: events },
   { name: 'gallery', usage: '', descKey: 'cmd.gallery.desc', run: gallery },
   { name: 'crashtest', usage: '[system | layer | panel]', descKey: 'cmd.crashtest.desc', run: crash },

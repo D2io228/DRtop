@@ -78,6 +78,23 @@ export const BASE_COLORS = {
   hairMoss: '#7f9455',
   linen: '#b59e78',
   leather: '#7d5a3e',
+  // What they build with.
+  plaster: '#dccaa2',
+  timber: '#875a38',
+  plank: '#aa7c4c',
+  thatch: '#cda650',
+  roofRed: '#c2503a',
+  slate: '#5c6a84',
+  masonry: '#9a948c',
+  marble: '#d6d3cb',
+  livingWood: '#8d6f4c',
+  leafRoof: '#5c9a4a',
+  silverLeaf: '#6fb0a6',
+  hide: '#b58a5e',
+  hideRed: '#a14a38',
+  iron: '#77828f',
+  night: '#2a2a40',
+  glow: '#ffb648',
   cloud: '#8b93a7',
 } as const;
 export type RampId = keyof typeof BASE_COLORS;

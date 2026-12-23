@@ -16,6 +16,8 @@ export const FIRE = {
   /** Runs a tile burns: grass alone, and added by a grown tree with fuel 1. */
   grassFuel: 24,
   treeFuel: 60,
+  /** A wooden house against a grown tree. */
+  houseFuel: 1.6,
   /** Grass (0..255) needed to carry a flame. */
   minGrass: 60,
   /** Dryness by season: spring, summer, autumn, winter. */

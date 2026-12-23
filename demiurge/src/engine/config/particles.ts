@@ -35,6 +35,7 @@ const base = {
 export const PARTICLES = {
   fire: { ...base, tracks: [[['ember', 4], ['ember', 3], ['ember', 2], ['lava', 2], ['lava', 1]]], alpha: [0.95, 0.1], size: [2.4, 1], life: [0.35, 0.75], gravity: -2.2, drag: 1.6, wind: 0.35, wobble: 0.8, glow: true, flicker: true },
   smoke: { ...base, shape: 'puff', tracks: [[['ash', 2], ['ash', 3], ['ash', 4], ['rock', 1]], [['ash', 3], ['rock', 1], ['rock', 2], ['rock', 3]]], alpha: [0.6, 0.04], size: [3, 9], life: [1.8, 3.4], gravity: -0.5, drag: 1.1, wind: 1, wobble: 0.6 },
+  hearthSmoke: { ...base, shape: 'puff', tracks: [[['cloud', 3], ['cloud', 2], ['ash', 4]], [['ash', 4], ['cloud', 2]]], alpha: [0.55, 0.02], size: [1.6, 5], life: [1.6, 2.8], gravity: -0.35, drag: 1.1, wind: 0.9, wobble: 0.5 },
   ember: { ...base, tracks: [[['ember', 4], ['ember', 3], ['ember', 2], ['lava', 2], ['lava', 0]]], size: [1, 1], life: [1, 2.4], gravity: -0.6, drag: 0.8, wind: 1.5, wobble: 1.6, glow: true, flicker: true },
   spark: { ...base, tracks: [[['ember', 4], ['ember', 4], ['ember', 2], ['lava', 1]]], size: [1.4, 1], life: [0.35, 0.8], gravity: 22, drag: 0.6, bounce: 0.4, glow: true },
   debris: { ...base, tracks: [[['rock', 1]], [['rock', 2]], [['soil', 1]]], size: [2, 1], life: [1, 2], gravity: 30, drag: 0.4, bounce: 0.4 },
@@ -89,6 +90,8 @@ export const BURST_PARTS = {
   poof: [part('poof', 10, [0.6, 2.2], [0.1, 1.6], 0.25)],
   zzz: [part('zzz', 1, [0.05, 0.15], [0.3, 0.5], 0.1)],
   ring: [part('ring', 1, [0, 0], [0, 0], 0)],
+  raise: [evenly('dust', 14, 2.6, 0.3), part('dust', 8, [0.3, 1.6], [0.3, 1.2], 1), part('sparkle', 5, [0.4, 1.4], [1.4, 3], 0.9)],
+  collapse: [part('debris', 12, [0.8, 3.2], [2, 7], 0.8), part('dust', 16, [0.5, 2.6], [0.2, 1.6], 1), part('smoke', 6, [0.2, 0.8], [0.4, 1.4], 0.8)],
   dustRing: [evenly('dust', 18, 4.5, 0.2)],
   fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
 } as const satisfies Record<string, readonly BurstPart[]>;

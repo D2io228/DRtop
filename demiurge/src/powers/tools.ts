@@ -63,6 +63,7 @@ export const TOOLS: readonly PowerDef[] = [
         else animals.kill(s, i, 'erased');
       }
       eachTile(ctx, (i) => {
+        if (world.building[i] !== 0) s.buildings.erase(s, world.building[i]);
         if (world.treeStage[i] === STAGE.none) return;
         clearTree(world, i);
         if (puffs-- > 0) effects.burst('poof', (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5, 1, 0.8);

@@ -190,6 +190,7 @@ export class Bodies implements System {
     const kind = pool.species[i];
     if (world.fire[tile] !== 0) pool.flags[i] |= FLAG.burning;
     const deep = world.landmass[tile] <= 0;
+    if (world.solid[tile] !== 0) this.stepOut(s, i);
     if (SWIMS[kind] === 1) {
       // Stranded fish have little time.
       if (!deep) animals.hurt(s, i, 0.12, 'drowned');
@@ -213,6 +214,16 @@ export class Bodies implements System {
     if (pool.food[i] > BODY.swimSeconds) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
     if (rng.chance(0.1)) effects.burst('droplets', pool.x[i], pool.y[i], 0.5);
     if ((pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0) this.swimHome(s, i);
+  }
+
+  /** Fell on a roof, or a house was finished around them: down to the nearest free ground. */
+  private stepOut(s: Sim, i: number): void {
+    const { pool } = s.animals;
+    const tile = s.buildings.beside(s.world, s.world.at(pool.x[i], pool.y[i]));
+    if (tile < 0) return;
+    pool.x[i] = (tile % s.world.w) + 0.5;
+    pool.y[i] = Math.floor(tile / s.world.w) + 0.4;
+    stay(s, i);
   }
 
   /** Nearest shore, searched in growing rings. */

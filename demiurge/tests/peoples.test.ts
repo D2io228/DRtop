@@ -3,26 +3,12 @@ import { personName } from '../src/civ/Naming';
 import { FIRST_RACE, isPerson, KIND_COUNT, RACES, SPECIE, TICKS_PER_YEAR } from '../src/engine/config';
 import { describePerson } from '../src/inspect/person';
 import { ACTION, FLAG, STATE } from '../src/sim/Creatures';
-import { passable } from '../src/sim/Ground';
 import { DEFS } from '../src/sim/Kinds';
 import { HUNTS } from '../src/sim/Senses';
 import type { Sim } from '../src/engine/Sim';
-import { live, run } from './worlds';
+import { live, meadow, run } from './worlds';
 
 const HUMAN = FIRST_RACE;
-
-/** A meadow with room around it, as x and y. */
-function meadow(s: Sim): { x: number; y: number } {
-  const { world } = s;
-  const { w } = world;
-  for (let i = w * 20; i < world.size - w * 20; i++) {
-    if (i % w < 20 || i % w > w - 20) continue;
-    let open = true;
-    for (let d = -6; d <= 6 && open; d += 3) open = passable(world, i + d, false) && passable(world, i + d * w, false) && world.grass[i + d] > 90;
-    if (open) return { x: (i % w) + 0.5, y: Math.floor(i / w) + 0.5 };
-  }
-  throw new Error('no meadow');
-}
 
 function band(s: Sim, kind: number, n: number, x: number, y: number): number[] {
   return Array.from({ length: n }, (_, k) => {

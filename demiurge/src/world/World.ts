@@ -1,3 +1,4 @@
+import type { Building } from './Building';
 import { BIOMES, BORDER, CHUNK, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
 import type { Seed } from '../engine/Seed';
 
@@ -75,6 +76,15 @@ export class World {
   /** Springs placed by the River power: rivers start here whatever the catchment. */
   readonly spring: Uint8Array;
 
+  /** Number of the building that stands on a tile, 0 = none. */
+  readonly building: Int32Array;
+  /** 1 = nobody can walk here although it is land: walls and houses. */
+  readonly solid: Uint8Array;
+  /** How well what people built here burns, 0..255. */
+  readonly timber: Uint8Array;
+  /** By number; torn down buildings leave a gap that is used again. */
+  readonly buildings: Array<Building | null> = [null];
+
   readonly lakes: Array<{ name: string; tiles: number; x: number; y: number }> = [];
   landmassTiles: number[] = [];
   riverTiles = 0;
@@ -127,6 +137,9 @@ export class World {
     this.landmass = new Int32Array(n);
     this.riverDistance = new Float32Array(n);
     this.spring = new Uint8Array(n);
+    this.building = new Int32Array(n);
+    this.solid = new Uint8Array(n);
+    this.timber = new Uint8Array(n);
     this.chunksX = Math.ceil(side / CHUNK);
     this.chunksY = Math.ceil(side / CHUNK);
     this.groundVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);

@@ -4,6 +4,7 @@ import type { World } from '../world/World';
 import { hollowAt, lightAt, surfaceInk, waterStep } from './ChunkWindow';
 import { BAYER_4 } from './dither';
 import { GROUND, ink, RIVER_PIXELS, WATER_LAST, WATER_STEPS } from './GroundPalette';
+import { roofPixel } from './Masonry';
 import { ramp, type Pixel } from './Palette';
 
 const ASH = ink('ash');
@@ -76,6 +77,8 @@ export function farPixel(world: World, x: number, y: number): Pixel {
     return WATER_STEPS[step < 0 ? 0 : step > WATER_LAST ? WATER_LAST : step];
   }
   if (water === WATER.river) return RIVER_PIXELS[1];
+  const b = world.building[i] === 0 ? null : world.buildings[world.building[i]];
+  if (b) return roofPixel(b, x, y);
   const roll = hash2(x, y, 131);
   // A rare one-step variation keeps plains alive.
   const grain = (roll & 15) === 0 ? 1 : (roll & 15) === 1 ? -1 : 0;

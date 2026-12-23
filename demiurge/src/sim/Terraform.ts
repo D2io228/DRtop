@@ -159,6 +159,7 @@ export class Terraform {
         if (BARREN[world.biome[i]] === 1 && isTall(world, i)) uproot(s, i, x, y, s.rng.chance(0.5) ? 1 : -1);
       }
     }
+    s.buildings.shaken(s, x0, y0, x1, y1);
     world.touchRect(x0, y0, x1, y1);
   }
 

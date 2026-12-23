@@ -2,6 +2,8 @@ import { CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
+import type { Building } from '../world/Building';
+import { describeBuilding } from './building';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
@@ -9,17 +11,18 @@ import { describePerson } from './person';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 
-/** What the player is looking at: one tile, one animal, or nothing. */
+/** What the player is looking at: one tile, one building, one creature, or nothing. */
 export class Selection {
   tile = -1;
   /** Handle: when the animal is gone, so is the selection. */
   private creature: number = NONE;
+  building: Building | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE;
+    return this.tile < 0 && this.creature === NONE && this.building === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -32,17 +35,20 @@ export class Selection {
     if (this.creature !== NONE) this.g.stage.camera.stopFollow();
     this.tile = -1;
     this.creature = NONE;
+    this.building = null;
     this.g.publishSoon();
   }
 
-  /** The animal at a place, or else the ground there. */
+  /** The creature at a place, or else the building, or else the ground there. */
   pick(s: Sim, x: number, y: number, zoom: number): void {
     const slot = creatureAt(s, x, y, zoom);
     if (slot >= 0) return this.choose(s, slot);
     const tile = s.world.at(x, y);
     this.clear();
     if (tile < 0) return;
-    this.tile = tile;
+    // Roofs stand higher than the plot.
+    this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
+    if (!this.building) this.tile = tile;
     this.shown();
   }
 
@@ -81,6 +87,7 @@ export class Selection {
   /** For the Inspector; null when nothing is chosen or it no longer exists. */
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
+    if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     const slot = this.slot(s);
     if (slot >= 0) {
       const describe = isPerson(s.animals.pool.species[slot]) ? describePerson : describeCreature;
@@ -95,6 +102,11 @@ export class Selection {
     if (this.tile >= 0) {
       out.x = (this.tile % s.world.w) + 0.5;
       out.y = ((this.tile / s.world.w) | 0) + 0.5;
+      return true;
+    }
+    if (this.building) {
+      out.x = this.building.x + this.building.w / 2;
+      out.y = this.building.y + this.building.h / 2;
       return true;
     }
     const i = this.slot(s);

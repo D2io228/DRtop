@@ -164,6 +164,7 @@ export class Overlays implements RenderLayer {
     if (!selection.locate(sim, at)) return;
     const slot = selection.slot(sim);
     const breath = view.reduceMotion ? 0 : Math.sin(view.time * 4) * OVERLAY.breathe * view.scale;
+    if (selection.building) return brackets(ctx, view, at.x, at.y - 0.3, Math.max(selection.building.w, selection.building.h) + 0.6, GOLD, breath);
     if (slot < 0) return brackets(ctx, view, at.x, at.y, 1, GOLD, breath);
     const { atlas } = sprites();
     const id = this.herds.look(sim, view, slot);

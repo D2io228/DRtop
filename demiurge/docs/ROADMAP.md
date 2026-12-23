@@ -19,7 +19,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 ## Phase 2 — Civilizations (in progress)
 
 - [x] **2.1 The four races** — people are bodies in the creature pool: sprites in kingdom colors, needs, a utility mind, spawn powers, Inspector. *Done when* the races are told apart by silhouette, a band lives 20 years off the land alone, and hand, fire, wolves and meteors treat people like every other body
-- [ ] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
+- [x] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
 - [ ] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
 - [ ] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
 - [ ] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
@@ -127,6 +127,10 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.1 | Wolves and bears attack people only when nearly starving | two settlers must have a chance, and hunger still makes wolves dangerous |
 | 2.1 | Two people set down in a row are a woman and a man | "two humans" are enough to begin a people |
 | 2.1 | Peoples get a category of their own in the power bar | four races and four divine gifts do not fit into Life |
+| 2.2 | Buildings are drawn by code from the front, slightly from above, when they are first seen | four races × three looks × thirteen kinds × five stages would be thousands of hand-made sprites |
+| 2.2 | Finished houses are solid; camp fires and markets are walked through | people have to go around walls, and a market lives from the crowd in it |
+| 2.2 | Buildings burn as a layer of the same fire that eats forests | one fire automaton; thatch and hide burn best, dwarven stone hardly |
+| 2.2 | A lost building stays as a ruin for two years | the player should see what a fire has taken |
 
 ## Known limitations
 

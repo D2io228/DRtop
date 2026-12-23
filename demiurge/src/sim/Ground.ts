@@ -14,7 +14,7 @@ for (let k = 0; k < KIND_COUNT; k++) {
 /** Two kinds of legs: land animals wade through rivers, fish never leave standing water. */
 export function passable(world: World, i: number, swims: boolean): boolean {
   if (i < 0) return false;
-  return swims ? world.landmass[i] <= 0 : world.landmass[i] > 0;
+  return swims ? world.landmass[i] <= 0 : world.landmass[i] > 0 && world.solid[i] === 0;
 }
 
 /** Speed factor of the ground. */

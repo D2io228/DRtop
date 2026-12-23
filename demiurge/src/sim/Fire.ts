@@ -54,10 +54,11 @@ export class Fire implements System {
     const stage = world.treeStage[i];
     const wood = stage === STAGE.none || stage === STAGE.charred ? 0 : TREES[world.treeSpecies[i]].fuel * (stage === STAGE.sapling ? 0.5 : 1);
     const grass = world.grass[i];
-    const cover = Math.max(wood, grass >= FIRE.minGrass ? 0.35 + (0.4 * grass) / 255 : 0);
+    const built = world.timber[i] / 255;
+    const cover = Math.max(wood, built, grass >= FIRE.minGrass && world.solid[i] === 0 ? 0.35 + (0.4 * grass) / 255 : 0);
     if (cover === 0) return 0;
     const ground = BIOMES[world.biome[i]].flammable;
-    return cover * Math.max(ground, wood * 0.25) * (1 - FIRE.moisture * world.moistureAt(i));
+    return cover * Math.max(ground, wood * 0.25, built * 0.6) * (1 - FIRE.moisture * world.moistureAt(i));
   }
 
   /** Sets a tile on fire if anything there can burn. Returns true on success. */
@@ -67,7 +68,7 @@ export class Fire implements System {
     const stage = world.treeStage[i];
     const wood = stage === STAGE.none ? 0 : TREES[world.treeSpecies[i]].fuel * (stage === STAGE.sapling ? 0.35 : 1);
     world.fire[i] = 40;
-    world.fuel[i] = Math.min(255, Math.round((FIRE.grassFuel + FIRE.treeFuel * wood) * s.rng.range(0.85, 1.2)));
+    world.fuel[i] = Math.min(255, Math.round((FIRE.grassFuel + FIRE.treeFuel * Math.max(wood, (world.timber[i] / 255) * FIRE.houseFuel)) * s.rng.range(0.85, 1.2)));
     const owner = blaze ?? this.open();
     const x = i % world.w;
     const y = (i / world.w) | 0;
@@ -105,6 +106,7 @@ export class Fire implements System {
       world.fuel[i] = fuel - 1;
       // Flames rise quickly and sink with the last of the fuel.
       world.fire[i] = fuel < 12 ? 40 + fuel * 14 : Math.min(255, world.fire[i] + 20);
+      if (world.building[i] !== 0) s.buildings.scorch(s, world.building[i]);
       this.spread(s, i, this.root(this.owners[k]), season);
     }
   }
@@ -148,6 +150,7 @@ export class Fire implements System {
     world.fuel[i] = 0;
     world.grass[i] = 0;
     world.ash[i] = 255;
+    world.timber[i] >>= 1;
     const stage = world.treeStage[i];
     if (stage !== STAGE.none) {
       const species = world.treeSpecies[i];

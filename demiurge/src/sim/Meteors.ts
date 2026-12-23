@@ -91,6 +91,7 @@ export class Meteors implements System {
     // First the fire, while there is still something to burn; the ground gives way after that.
     this.kindle(s, meteor);
     this.fell(s, meteor);
+    s.buildings.blast(s, x, y, radius, radius * METEOR.blast);
     const killed = this.strikeAnimals(s, meteor);
     this.craters.push(this.dig(s, meteor, meteor.warning + meteor.flight));
     s.events.emit('meteor.impact', 3, { killed, radius: Math.round(radius) }, x, y);

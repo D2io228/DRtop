@@ -9,24 +9,28 @@ import { ramp } from './Palette';
 import { Herds } from './Herds';
 import type { FrameView, RenderLayer } from './Renderer';
 import { sprites } from './Sprites';
+import { Structures } from './Structures';
 import type { Terrain } from './Terrain';
 import { slotOf, spotX, spotY, variantAt } from './TreeSpot';
 import { TreeStrips } from './TreeStrips';
 
 /** Trees reach this many tiles above and beside their foot. */
 const REACH_UP = 3;
+/** Buildings are taller. */
+const REACH_ROOF = 8;
 const REACH_SIDE = 2;
 /** Charred trunks glow while their ash is fresher than this. */
 const GLOWING_ASH = 225;
 const EMBER = ramp('ember').hex[2];
 const LAVA = ramp('lava').hex[2];
 
-/** Trees and animals, row by row from north to south: what is in front covers what is behind. */
+/** Trees, buildings, animals and people, row by row from north to south: what is in front covers what is behind. */
 export class EntityLayer implements RenderLayer {
   readonly id = 'entities';
   /** Trees drawn one by one in the last frame. */
   trees = 0;
   readonly herds = new Herds();
+  readonly structures: Structures;
   private sim: Sim | null = null;
   private readonly strips = new TreeStrips();
   private crowded = false;
@@ -36,16 +40,18 @@ export class EntityLayer implements RenderLayer {
     private readonly fx: Fx,
   ) {
     this.herds.newborn = fx.newborn;
+    this.structures = new Structures(fx);
   }
 
   begin(sim: Sim | null): void {
     this.sim = sim;
     this.herds.halo = this.herds.held = -1;
+    this.structures.halo = 0;
     this.strips.begin();
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    const { sim, herds } = this;
+    const { sim, herds, structures } = this;
     if (!sim) return;
     const { world } = sim;
     const alpha = this.terrain.nearAlpha(view.zoom);
@@ -60,6 +66,7 @@ export class EntityLayer implements RenderLayer {
     }
     ctx.globalAlpha = alpha;
     herds.drawGround(ctx, sim, view);
+    structures.collect(sim, view);
     const tiles = (view.x1 - view.x0) * (view.y1 - view.y0);
     // Two limits, so that the mode does not flicker at the border.
     this.crowded = tiles > (this.crowded ? TREE_DRAW.singleTiles : TREE_DRAW.singleTiles * 1.15);
@@ -71,10 +78,13 @@ export class EntityLayer implements RenderLayer {
       herds.drawRow(ctx, sim, view, y * 2);
       if (this.crowded) this.drawStrips(ctx, world, view, y);
       else this.drawTrees(ctx, world, view, y, view.x0 - REACH_SIDE, view.x1 + REACH_SIDE, true);
+      structures.drawRow(ctx, sim, view, y);
       herds.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);
     }
+    // Only roofs reach up into the view from here.
+    for (let y = y1; y < view.y1 + REACH_ROOF; y++) structures.drawRow(ctx, sim, view, y);
     herds.drawHeld(ctx, sim, view);
     ctx.globalAlpha = 1;
   }
@@ -107,8 +117,8 @@ export class EntityLayer implements RenderLayer {
   }
 
   private drawFire(ctx: CanvasRenderingContext2D, world: World, view: FrameView, y: number): void {
-    const { fire, w } = world;
-    for (let x = view.x0, i = y * w + x; x < view.x1; x++, i++) if (fire[i] !== 0) drawFlames(ctx, view, world, i, x, y);
+    const { fire, building, w } = world;
+    for (let x = view.x0, i = y * w + x; x < view.x1; x++, i++) if (fire[i] !== 0 && building[i] === 0) drawFlames(ctx, view, world, i, x, y);
   }
 
   /** Two sparks that come and go on a burnt trunk. */

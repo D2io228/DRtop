@@ -6,6 +6,7 @@ import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
 import { bakeCreature, FRAMES, framesOf, haloed, mirrored, whitened } from './art/poses';
 import { castShadow, POSE, TREE_POSES } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS, TreeArt } from './art/trees';
+import { Masonry } from './Masonry';
 import { SpriteAtlas } from './SpriteAtlas';
 import { Wardrobe } from './Wardrobe';
 
@@ -23,6 +24,7 @@ const BUTTERFLY_FRAMES = BUTTERFLY_ROWS.length;
 class Sprites {
   readonly atlas = new SpriteAtlas();
   readonly wardrobe = new Wardrobe(this.atlas);
+  readonly masonry = new Masonry(this.atlas);
   readonly bakeMs: number;
   private readonly creatures: number;
   private readonly trees = new Int32Array(TREES.length * TREE_SLOTS * TREE_VARIANTS * TREE_POSES).fill(-1);

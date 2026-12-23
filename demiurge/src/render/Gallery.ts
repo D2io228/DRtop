@@ -6,13 +6,14 @@ import { FRAME } from './art/poses';
 import { POSE } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
 import { MOTIONS, sprite, type Cell } from './GalleryCells';
+import { buildingCells } from './GalleryBuildings';
 import { peopleCells } from './GalleryPeoples';
 import { PATCHES } from './GroundTextures';
 import { ICONS } from './icons';
 import { ramp } from './Palette';
 import { COATS, LOOK, sprites } from './Sprites';
 
-export const GALLERY_TABS = ['creatures', 'peoples', 'trees', 'small', 'icons', 'ramps'] as const;
+export const GALLERY_TABS = ['creatures', 'peoples', 'buildings', 'trees', 'small', 'icons', 'ramps'] as const;
 export type GalleryTab = (typeof GALLERY_TABS)[number];
 export const GALLERY_GROUNDS = ['grassland', 'beach', 'snow', 'shallow'] as const satisfies readonly RampId[];
 export type GalleryGround = (typeof GALLERY_GROUNDS)[number];
@@ -132,6 +133,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
     return cells;
   },
   peoples: peopleCells,
+  buildings: buildingCells,
   trees: () => {
     const store = sprites();
     const cells: Cell[] = [];

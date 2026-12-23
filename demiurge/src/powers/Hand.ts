@@ -18,7 +18,7 @@ export function creatureAt(s: Sim, x: number, y: number, zoom: number): number {
   let best = -1;
   let bestD = reach * reach;
   for (let i = 0; i < pool.count; i++) {
-    if (pool.alive[i] === 0) continue;
+    if (pool.alive[i] === 0 || pool.state[i] === STATE.indoors) continue;
     const dx = pool.x[i] - x;
     // Bodies stand above their feet; fish lie flat under the surface.
     const dy = pool.y[i] - pool.z[i] - (SWIMS[pool.species[i]] === 1 ? 0 : 0.45) - y;

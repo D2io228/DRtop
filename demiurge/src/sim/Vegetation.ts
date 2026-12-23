@@ -131,7 +131,7 @@ export class Vegetation implements System {
   /** A seed lands. Pioneers love fresh ash, slow species wait until it is gone. */
   private root(world: World, i: number, x: number, y: number, species: number): void {
     const { s } = this;
-    if (!s || world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0) return;
+    if (!s || world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0 || world.building[i] !== 0) return;
     let chance = this.suits(world, i, species);
     if (chance === 0) return;
     if (world.ash[i] > 0) chance *= TREES[species].pioneer ? VEGETATION.ashPioneer : VEGETATION.ashOther;

@@ -1,3 +1,4 @@
+import { Buildings } from '../civ/Buildings';
 import { People } from '../civ/People';
 import type { WorldKit } from '../world/WorldGen';
 import { Animals } from '../sim/Animals';
@@ -42,6 +43,7 @@ export class Sim {
   readonly animals: Animals;
   /** Minds and deeds of the peoples; their bodies are in the pool of `animals`. */
   readonly people = new People();
+  readonly buildings = new Buildings();
   readonly movement = new Movement();
   readonly vegetation = new Vegetation();
   readonly grass = new Grass();
@@ -66,7 +68,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.planting, this.meteors, this.ecology, new Calendar(),
+      this.planting, this.buildings, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }
