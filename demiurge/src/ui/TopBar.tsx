@@ -156,11 +156,20 @@ function SpeedControls() {
 }
 
 function Counters() {
-  const { animals, trees } = useSlice('life');
+  const { animals, people, trees } = useSlice('life');
   const { populationOpen } = useSlice('shell');
   const { cmd } = useEngine();
   return (
     <div className="counters">
+      <Button
+        className="counter"
+        selected={populationOpen}
+        tip={{ title: t('topbar.people.tip'), desc: t('topbar.people.desc') }}
+        onClick={() => cmd.togglePopulation()}
+      >
+        <Icon id="human" />
+        <Counter value={people} />
+      </Button>
       <Button
         className="counter"
         selected={populationOpen}

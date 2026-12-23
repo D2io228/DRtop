@@ -5,12 +5,16 @@ const WIDTH = 1024;
 /** Empty border, so that scaling never picks up a neighbor. */
 const GAP = 1;
 
+/** Height of the pages for sprites that are baked while the game runs. */
+const PAGE = 1024;
+
 /**
- * All pixel art on one canvas. Images are cropped, sorted by height and packed into shelves
- * once at startup; drawing needs only the sprite's number.
+ * All pixel art on a few canvases. Images are cropped and packed into shelves: everything known
+ * at startup at once, sorted by height; what is baked later goes on pages of its own.
  */
 export class SpriteAtlas {
-  readonly canvas = document.createElement('canvas');
+  readonly pages: HTMLCanvasElement[] = [];
+  page = new Uint8Array(0);
   sx = new Uint16Array(0);
   sy = new Uint16Array(0);
   w = new Uint8Array(0);
@@ -19,6 +23,12 @@ export class SpriteAtlas {
   ax = new Int16Array(0);
   ay = new Int16Array(0);
   private images: Array<{ image: PixelImage; ax: number; ay: number }> = [];
+  private packed = 0;
+  /** Next free place on the last page. */
+  private x = GAP;
+  private y = GAP;
+  private shelf = 0;
+  private sheet: ImageData | null = null;
 
   get count(): number {
     return this.images.length;
@@ -35,49 +45,96 @@ export class SpriteAtlas {
     return this.images[id].image;
   }
 
+  /** Places everything added since the last call. */
   pack(): void {
-    const { images } = this;
-    const n = images.length;
-    this.sx = new Uint16Array(n);
-    this.sy = new Uint16Array(n);
-    this.w = new Uint8Array(n);
-    this.h = new Uint8Array(n);
-    this.ax = new Int16Array(n);
-    this.ay = new Int16Array(n);
-    const order = images.map((_, id) => id).sort((a, b) => images[b].image.h - images[a].image.h || a - b);
-    let x = GAP;
-    let y = GAP;
-    let shelf = 0;
-    for (const id of order) {
-      const { image, ax, ay } = images[id];
-      if (x + image.w + GAP > WIDTH) {
-        x = GAP;
-        y += shelf + GAP;
-        shelf = 0;
-      }
-      this.sx[id] = x;
-      this.sy[id] = y;
-      this.w[id] = image.w;
-      this.h[id] = image.h;
-      this.ax[id] = ax;
-      this.ay[id] = ay;
-      shelf = Math.max(shelf, image.h);
-      x += image.w + GAP;
+    const { images, packed } = this;
+    this.reserve(images.length);
+    const order: number[] = [];
+    for (let id = packed; id < images.length; id++) order.push(id);
+    order.sort((a, b) => images[b].image.h - images[a].image.h || a - b);
+    this.packed = images.length;
+    if (packed === 0) {
+      for (const id of order) this.place(id, 0, Infinity);
+      this.open(this.y + this.shelf + GAP, order);
+      // Later sprites start on a page of their own.
+      this.y = PAGE;
+      return;
     }
-    this.upload(y + shelf + GAP);
+    let from = 0;
+    for (let k = 0; k < order.length; k++) {
+      if (this.place(order[k], this.pages.length - 1, PAGE)) continue;
+      this.upload(this.pages.length - 1, order.slice(from, k));
+      from = k;
+      this.open(PAGE, []);
+      this.x = this.y = GAP;
+      this.shelf = 0;
+      this.place(order[k], this.pages.length - 1, PAGE);
+    }
+    this.upload(this.pages.length - 1, order.slice(from));
   }
 
-  private upload(height: number): void {
-    const { canvas, images } = this;
+  private reserve(n: number): void {
+    if (this.sx.length >= n) return;
+    const size = this.sx.length === 0 ? n : Math.max(n, this.sx.length * 2);
+    const longer = <A extends Uint8Array | Uint16Array | Int16Array>(next: A, old: A): A => {
+      next.set(old);
+      return next;
+    };
+    this.page = longer(new Uint8Array(size), this.page);
+    this.sx = longer(new Uint16Array(size), this.sx);
+    this.sy = longer(new Uint16Array(size), this.sy);
+    this.w = longer(new Uint8Array(size), this.w);
+    this.h = longer(new Uint8Array(size), this.h);
+    this.ax = longer(new Int16Array(size), this.ax);
+    this.ay = longer(new Int16Array(size), this.ay);
+  }
+
+  /** Finds a place for one sprite; false when the page is full. */
+  private place(id: number, page: number, height: number): boolean {
+    const { image, ax, ay } = this.images[id];
+    if (this.x + image.w + GAP > WIDTH) {
+      this.x = GAP;
+      this.y += this.shelf + GAP;
+      this.shelf = 0;
+    }
+    if (this.y + image.h + GAP > height) return false;
+    this.page[id] = page;
+    this.sx[id] = this.x;
+    this.sy[id] = this.y;
+    this.w[id] = image.w;
+    this.h[id] = image.h;
+    this.ax[id] = ax;
+    this.ay[id] = ay;
+    this.shelf = Math.max(this.shelf, image.h);
+    this.x += image.w + GAP;
+    return true;
+  }
+
+  private open(height: number, ids: readonly number[]): void {
+    const canvas = document.createElement('canvas');
     canvas.width = WIDTH;
     canvas.height = height;
-    const data = new ImageData(WIDTH, height);
-    const target = new Uint32Array(data.data.buffer);
-    for (let id = 0; id < images.length; id++) {
-      const { w, h, pixels } = images[id].image;
-      for (let y = 0; y < h; y++) target.set(pixels.subarray(y * w, (y + 1) * w), (this.sy[id] + y) * WIDTH + this.sx[id]);
+    this.pages.push(canvas);
+    // Pixels are never read back from a canvas: the open page keeps its own copy of them.
+    this.sheet = new ImageData(WIDTH, height);
+    this.upload(this.pages.length - 1, ids);
+  }
+
+  /** Copies sprites onto the open page: only the band of rows they lie in. */
+  private upload(page: number, ids: readonly number[]): void {
+    const { sheet } = this;
+    if (ids.length === 0 || !sheet) return;
+    let top = Infinity;
+    let bottom = 0;
+    const target = new Uint32Array(sheet.data.buffer);
+    for (const id of ids) {
+      const { w, h, pixels } = this.images[id].image;
+      top = Math.min(top, this.sy[id]);
+      bottom = Math.max(bottom, this.sy[id] + h);
+      const at = this.sy[id] * WIDTH + this.sx[id];
+      for (let y = 0; y < h; y++) target.set(pixels.subarray(y * w, (y + 1) * w), at + y * WIDTH);
     }
-    canvas.getContext('2d')?.putImageData(data, 0, 0);
+    this.pages[page].getContext('2d')?.putImageData(sheet, 0, 0, 0, top, WIDTH, bottom - top);
   }
 
   /** Draws a sprite standing on tile position (x, y), at the scale of the world. */
@@ -87,7 +144,7 @@ export class SpriteAtlas {
     const h = this.h[id];
     const left = Math.round(view.ox + x * view.ppt - this.ax[id] * s);
     const top = Math.round(view.oy + y * view.ppt - this.ay[id] * s);
-    ctx.drawImage(this.canvas, this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
+    ctx.drawImage(this.pages[this.page[id]], this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
   }
 
   /** The same, but standing in water: the lowest `depth` native pixels are not visible. */
@@ -98,7 +155,7 @@ export class SpriteAtlas {
     if (h <= 0) return;
     const left = Math.round(view.ox + x * view.ppt - this.ax[id] * s);
     const top = Math.round(view.oy + y * view.ppt - (this.ay[id] - depth) * s);
-    ctx.drawImage(this.canvas, this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
+    ctx.drawImage(this.pages[this.page[id]], this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
   }
 
   /** Draws a sprite at whole native pixels of another canvas (row strips, gallery). */
@@ -106,7 +163,7 @@ export class SpriteAtlas {
     const w = this.w[id];
     const h = this.h[id];
     ctx.drawImage(
-      this.canvas, this.sx[id], this.sy[id], w, h,
+      this.pages[this.page[id]], this.sx[id], this.sy[id], w, h,
       (x - this.ax[id]) * scale, (y - this.ay[id]) * scale, w * scale, h * scale,
     );
   }

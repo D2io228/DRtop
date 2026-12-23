@@ -1,6 +1,7 @@
-import { HERD, SPECIES, SPECIES_COUNT } from '../engine/config';
+import { HERD } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import { NONE, STATE, type Creatures } from './Creatures';
+import { DEFS } from './Kinds';
 
 /** Herds, packs and shoals. Rebuilt a few times per second from the members themselves. */
 export class Groups {
@@ -92,4 +93,4 @@ export class Groups {
   }
 }
 
-export const MAX_SIZE = Int32Array.from({ length: SPECIES_COUNT }, (_, s) => SPECIES[s].group[1]);
+export const MAX_SIZE = Int32Array.from(DEFS, (d) => d.group[1]);

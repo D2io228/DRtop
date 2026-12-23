@@ -56,7 +56,7 @@ export class CloudLayer implements RenderLayer {
       const w = Math.round(atlas.w[id] * s);
       const h = Math.round(atlas.h[id] * s);
       ctx.globalAlpha = 0.9;
-      ctx.drawImage(atlas.canvas, atlas.sx[id], atlas.sy[id], atlas.w[id], atlas.h[id], Math.round(px - w / 2), Math.round(py - h / 2), w, h);
+      ctx.drawImage(atlas.pages[atlas.page[id]], atlas.sx[id], atlas.sy[id], atlas.w[id], atlas.h[id], Math.round(px - w / 2), Math.round(py - h / 2), w, h);
     }
     ctx.globalAlpha = 1;
   }

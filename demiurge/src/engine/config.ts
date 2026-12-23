@@ -10,6 +10,7 @@ export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';
 export * from './config/fauna';
+export * from './config/races';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

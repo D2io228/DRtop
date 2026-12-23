@@ -1,0 +1,79 @@
+import { KIND_COUNT, MIND } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { ACTION, NONE, STATE } from '../sim/Creatures';
+import { feelHeat, type Heat } from '../sim/Heat';
+import { DEFS } from '../sim/Kinds';
+import { HUNTS } from '../sim/Senses';
+import { DEAD } from '../sim/SpatialHash';
+
+const VISION = Float32Array.from(DEFS, (d) => d.vision);
+/** Others within this distance stand by each other. */
+const RALLY = 5;
+/** Square of the speed at which a hunter gives itself away. */
+const SPRINT = 4;
+
+/** What one person notices. One object is refilled for every thought. */
+export class Lookout implements Heat {
+  /** Slot of the nearest danger, or -1, and its distance in tiles. */
+  threat = NONE;
+  threatAt = Infinity;
+  /** Armed or willing people within reach of a shout. */
+  friends = 0;
+  /** The nearest person of the same race, for those who live without a settlement. */
+  companion = NONE;
+  companionAt = Infinity;
+  fireAt = Infinity;
+  fireX = 0;
+  fireY = 0;
+
+  look(s: Sim, i: number, lonely: boolean): void {
+    const { pool, hash } = s.animals;
+    const { x, y, species, state, action, vx, vy } = pool;
+    const own = species[i];
+    const px = x[i];
+    const py = y[i];
+    const vision = VISION[own];
+    this.threat = this.companion = NONE;
+    this.threatAt = this.companionAt = this.fireAt = Infinity;
+    this.friends = 0;
+    const cx0 = hash.low(px, vision);
+    const cx1 = hash.highX(px, vision);
+    const cy1 = hash.highY(py, vision);
+    for (let cy = hash.low(py, vision); cy <= cy1; cy++) {
+      const row = cy * hash.cols;
+      const end = hash.start[row + cx1 + 1];
+      for (let k = hash.start[row + cx0]; k < end; k++) {
+        const kind = hash.kind[k];
+        if (kind >= DEAD) continue;
+        const kin = kind === own;
+        if (!kin && HUNTS[kind * KIND_COUNT + own] === 0) continue;
+        const dx = hash.x[k] - px;
+        const dy = hash.y[k] - py;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > vision * vision) continue;
+        const j = hash.items[k];
+        if (j === i) continue;
+        if (kin) {
+          if (d2 < RALLY * RALLY) this.friends++;
+          if (lonely && d2 < this.companionAt) {
+            this.companion = j;
+            this.companionAt = d2;
+          }
+          continue;
+        }
+        // An animal that is busy with something else is only watched.
+        const hunting = action[j] === ACTION.hunt;
+        const running = vx[j] * vx[j] + vy[j] * vy[j] > SPRINT;
+        const limit = vision * (!hunting ? MIND.tolerance * 0.6 : running ? 1 : MIND.tolerance);
+        if (d2 < limit * limit && d2 < this.threatAt && state[j] !== STATE.sleep && state[j] !== STATE.hibernate) {
+          this.threat = j;
+          this.threatAt = d2;
+        }
+      }
+    }
+    this.threatAt = Math.sqrt(this.threatAt);
+    this.companionAt = Math.sqrt(this.companionAt);
+    if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
+  }
+}
+

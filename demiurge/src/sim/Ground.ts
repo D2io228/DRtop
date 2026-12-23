@@ -1,10 +1,10 @@
-import { BIOMES, SPECIES_COUNT, WATER } from '../engine/config';
+import { BIOMES, KIND_COUNT, WATER } from '../engine/config';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
 
 /** Speed factor per species and biome: nobody is slowed down much where it is at home. */
-const PACE = new Float32Array(SPECIES_COUNT * BIOMES.length);
-for (let k = 0; k < SPECIES_COUNT; k++) {
+const PACE = new Float32Array(KIND_COUNT * BIOMES.length);
+for (let k = 0; k < KIND_COUNT; k++) {
   const home: readonly string[] = DEFS[k].habitat;
   for (let b = 0; b < BIOMES.length; b++) {
     PACE[k * BIOMES.length + b] = Math.max(home.includes(BIOMES[b].key) ? 0.95 : 0.35, BIOMES[b].speed);

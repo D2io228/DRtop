@@ -1,4 +1,4 @@
-import { COATS, ECOLOGY, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { COATS, ECOLOGY, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -7,7 +7,7 @@ import { Brain, winterSleeper } from './Brain';
 import { ACTION, FLAG, Creatures, STATE, type Cause } from './Creatures';
 import { passable } from './Ground';
 import { Groups } from './Groups';
-import { DEFS, MATURITY, SOCIAL, SWIMS } from './Kinds';
+import { DEFS, MATURITY, raceOf, SOCIAL, SWIMS } from './Kinds';
 import { Pathfinder } from './Pathfinding';
 import { SpatialHash } from './SpatialHash';
 import { stay } from './Travel';
@@ -69,6 +69,7 @@ export class Animals implements System {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return this.decay(s, i);
     if (!this.live(s, i) || pool.state[i] >= STATE.swim) return;
+    if (pool.species[i] >= FIRST_RACE) return s.people.think(s, i);
     if (this.dozes(s, i)) return perform(s, i, pool.action[i]);
     const action = this.brain.consider(s, i);
     if (action !== ACTION.flee) socialize(s, i);
@@ -117,7 +118,7 @@ export class Animals implements System {
   /** A carcass feeds others for half a year, then the soil. */
   private decay(s: Sim, i: number): void {
     const { pool } = this;
-    if (s.tick < pool.until[i] && pool.food[i] > 0) return;
+    if (s.tick < pool.until[i] && (pool.food[i] > 0 || isPerson(pool.species[i]))) return;
     const tile = s.world.at(pool.x[i], pool.y[i]);
     if (tile >= 0 && !s.world.isDeep(tile)) {
       s.world.fertility[tile] = Math.min(1, s.world.fertility[tile] + ECOLOGY.carcassFertility);
@@ -154,6 +155,7 @@ export class Animals implements System {
   /** Arctic coats in the cold, a black sheep now and then. */
   private coat(s: Sim, species: number, tile: number): number {
     const { rng, world } = s;
+    if (isPerson(species)) return rng.int(0, raceOf(species).skins.length * raceOf(species).hairs.length - 1);
     const key = DEFS[species].key;
     if (key === 'wolf' || key === 'bear') return world.temperature[tile] < COATS.arcticBelow ? 2 : rng.chance(0.3) ? 1 : 0;
     if (key === 'sheep') return rng.chance(COATS.blackSheep) ? 2 : rng.chance(0.35) ? 1 : 0;
@@ -282,9 +284,10 @@ export class Animals implements System {
     stay(s, i);
     pool.state[i] = STATE.dead;
     pool.health[i] = 0;
-    const prime = cause === 'age' || cause === 'hunger' ? ECOLOGY.leanMeat : 1;
+    // Nobody feeds on people; they lie in peace for a moment and fade away.
+    const prime = isPerson(species) ? 0 : cause === 'age' || cause === 'hunger' ? ECOLOGY.leanMeat : 1;
     pool.food[i] = DEFS[species].meat * prime * (pool.age[i] < MATURITY[species] ? 0.5 : 1);
-    pool.until[i] = s.tick + yearsToTicks(ECOLOGY.carcassYears);
+    pool.until[i] = s.tick + yearsToTicks(isPerson(species) ? ECOLOGY.graveYears : ECOLOGY.carcassYears);
     pool.hurtAt[i] = s.tick;
     pool.flags[i] &= ~FLAG.burning;
     s.effects.burst('dust', pool.x[i], pool.y[i], 0.4);

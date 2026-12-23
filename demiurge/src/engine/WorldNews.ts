@@ -1,4 +1,4 @@
-import { SPECIES } from './config';
+import { DEFS } from '../sim/Kinds';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
@@ -21,9 +21,10 @@ export function reportNews(g: Game, sim: Sim): void {
 
   sim.events.on('species.extinct', ({ data }) => news('extinct', Number(data?.species)));
   sim.events.on('species.returned', ({ data }) => news('returned', Number(data?.species)));
-  const news = (what: 'extinct' | 'returned', species: number): void => {
+  sim.events.on('species.arrived', ({ data }) => news('arrived', Number(data?.species)));
+  const news = (what: 'extinct' | 'returned' | 'arrived', species: number): void => {
     if (quiet()) return;
-    const { key } = SPECIES[species];
+    const { key } = DEFS[species];
     g.toasts.push({
       key: `${what} ${key}`,
       icon: key,

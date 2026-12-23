@@ -16,9 +16,22 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
 - [x] **1.11 Polish, performance, verification** — full Definition of Done, final report
 
+## Phase 2 — Civilizations (in progress)
+
+- [x] **2.1 The four races** — people are bodies in the creature pool: sprites in kingdom colors, needs, a utility mind, spawn powers, Inspector. *Done when* the races are told apart by silhouette, a band lives 20 years off the land alone, and hand, fire, wolves and meteors treat people like every other body
+- [ ] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
+- [ ] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
+- [ ] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
+- [ ] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
+- [ ] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
+- [ ] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
+- [ ] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
+- [ ] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
+- [ ] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
+- [ ] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
+
 ## Later phases (each starts on "Start Phase N")
 
-- [ ] **Phase 2 — Civilizations**: four races, settlements, economy, desire paths, territory, tech eras
 - [ ] **Phase 3 — Kingdoms, diplomacy and war**: rulers, opinions, armies, sieges, treaties, dragon
 - [ ] **Phase 4 — Characters, culture and history**: families, languages, religions, plague, Chronicle, Legends
 - [ ] **Phase 5 — Living planet**: seasons, day and night, weather, climate, disasters, ships, trade routes
@@ -109,6 +122,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.11 | Text in the world breaks the pixel font's "fi" ligature. | "Wildfire!" read as "WildAre!". |
 | 1.11 | The World Creator and the Dev Console are not HTML forms; the audit forbids `form`. | Sandboxed preview frames block form submission, and "Generate & Play" did nothing there. |
 | 1.11 | While a world is made, frames may last 33 ms and generation fills what drawing leaves free. | Half of the waiting time was idle; a large world is ready about 200 ms sooner. |
+| 2.1 | People live in the creature pool as kinds after the animals | one body model: hand, fire, falls, drowning, hunger and wolves need no second implementation |
+| 2.1 | Outfits are baked when somebody first wears them | race × age × sex × skin × hair × kingdom would be tens of thousands of sprites at startup |
+| 2.1 | Wolves and bears attack people only when nearly starving | two settlers must have a chance, and hunger still makes wolves dangerous |
+| 2.1 | Two people set down in a row are a woman and a man | "two humans" are enough to begin a people |
+| 2.1 | Peoples get a category of their own in the power bar | four races and four divine gifts do not fit into Life |
 
 ## Known limitations
 

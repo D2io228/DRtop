@@ -129,7 +129,32 @@ export const VOICES: Record<SoundId, Voice> = {
     s.tone(out, at, { from: 196 * p, to: 175 * p, gain: 0.8, rise: 0.006, fall: 0.09 });
     return s.tone(out, at + 0.09, { from: 147 * p, to: 131 * p, gain: 0.8, rise: 0.006, fall: 0.14 });
   },
+  // Peoples murmur in syllables without words: a buzzing throat through one vowel after the other.
+  human: (s, out, at, p) => murmur(s, out, at, 150 * p, [[620, 1], [440, 1.12], [700, 0.92]], 0.1),
+  elf: (s, out, at, p) => murmur(s, out, at, 235 * p, [[520, 1], [900, 1.26], [640, 1.12], [480, 1.5]], 0.13),
+  dwarf: (s, out, at, p) => murmur(s, out, at, 104 * p, [[420, 1], [560, 0.94], [380, 0.84]], 0.11),
+  orc(s, out, at, p) {
+    s.hiss(out, at, { color: 'brown', filter: { type: 'bandpass', f: 520 * p, q: 1 }, gain: 0.5, rise: 0.02, fall: 0.22 });
+    return murmur(s, out, at, 88 * p, [[480, 1], [360, 0.8]], 0.15);
+  },
+  hit(s, out, at, p) {
+    s.tone(out, at, { from: 190 * p, to: 70 * p, gain: 1, rise: 0.002, fall: 0.1 });
+    return s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 1700 * p, q: 0.9 }, gain: 0.8, rise: 0.001, fall: 0.055 });
+  },
 };
+
+/** Short syllables, each a vowel (the filter) and a step of the melody. Returns the end. */
+function murmur(s: Synth, out: AudioNode, at: number, pitch: number, syllables: readonly (readonly [number, number])[], length: number): number {
+  let end = at;
+  for (const [k, [vowel, step]] of syllables.entries()) {
+    const f = pitch * step;
+    end = s.tone(out, at + k * length * 1.15, {
+      wave: 'sawtooth', from: f * 1.04, to: f * 0.96, gain: 1, rise: 0.018, hold: length * 0.45, fall: length * 0.5,
+      filter: { type: 'bandpass', f: vowel, q: 2.4 },
+    });
+  }
+  return end;
+}
 
 export const UI_VOICES: Record<UiSoundId, Voice> = {
   hover: (s, out, at, p) => s.tone(out, at, { from: 1900 * p, to: 1500 * p, gain: 0.7, rise: 0.002, fall: 0.022 }),

@@ -89,8 +89,8 @@ export const CLOUD = {
 } as const;
 
 export const SPAWN = {
-  /** Animals per newly covered tile: rabbit, sheep, deer, wolf, bear, fish. */
-  perTile: [0.14, 0.1, 0.08, 0.05, 0.02, 0.09],
+  /** Creatures per newly covered tile: rabbit, sheep, deer, wolf, bear, fish; human, elf, dwarf, orc. */
+  perTile: [0.14, 0.1, 0.08, 0.05, 0.02, 0.09, 0.05, 0.05, 0.05, 0.05],
   /** Living animals a world takes from the player. */
   cap: 4000,
   /** Duration of the white flash of a new creature. */

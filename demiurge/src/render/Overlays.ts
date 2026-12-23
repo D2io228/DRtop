@@ -9,7 +9,7 @@ import { FRAME } from './art/poses';
 import type { Herds } from './Herds';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
-import { LOOK, sprites } from './Sprites';
+import { sprites } from './Sprites';
 import { spotX, spotY, variantAt } from './TreeSpot';
 
 const LIGHT = ramp('wool').hex[4];
@@ -93,7 +93,7 @@ export class Overlays implements RenderLayer {
     ctx.globalAlpha = OVERLAY.ghost;
     if (ghost.kind === 'creature') {
       const breath = Math.floor(view.time * 2) & 1 ? FRAME.breathe : FRAME.idle;
-      store.atlas.draw(ctx, view, store.creature(ghost.species, 0, 0, breath, 0, LOOK.plain), preview.x, preview.y + 0.3);
+      store.atlas.draw(ctx, view, store.anyone(ghost.species, breath), preview.x, preview.y + 0.3);
     } else {
       for (let k = 0; k < brush.count; k++) {
         const i = brush.tiles[k];

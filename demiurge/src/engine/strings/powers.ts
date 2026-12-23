@@ -6,6 +6,8 @@ export const powers = {
   'category.nature.desc': 'Forests, flowers and rain.',
   'category.life': 'Life',
   'category.life.desc': 'Bring animals into the world.',
+  'category.peoples': 'Peoples',
+  'category.peoples.desc': 'Humans, elves, dwarves and orcs.',
   'category.disasters': 'Disasters',
   'category.disasters.desc': 'Fire, lightning and falling stars.',
   'category.tools': 'Tools',
@@ -52,6 +54,11 @@ export const powers = {
   'power.bear.desc': 'Eats berries and fish, sometimes more. Sleeps through cold winters.',
   'power.fish.desc': 'Lives in lakes and the sea.',
 
+  'power.human.desc': 'Curious farmers and traders. At home on meadows and in light woods.',
+  'power.elf.desc': 'Long-lived archers of the forest. They have few children.',
+  'power.dwarf.desc': 'Miners and smiths of the hills. Hard to move, harder to beat.',
+  'power.orc.desc': 'Strong and restless people of the steppe. They have many children.',
+
   'power.fire': 'Fire',
   'power.fire.desc': 'Ignites grass and trees. Wind and drought decide how far it spreads.',
   'power.lightning': 'Lightning',
@@ -60,11 +67,11 @@ export const powers = {
   'power.meteor.desc': 'Leaves a crater, a ring of fire and flying animals. Brush size sets its power.',
 
   'power.inspect': 'Inspect',
-  'power.inspect.desc': 'Click a tile or an animal to learn everything about it. Drag to move the map.',
+  'power.inspect.desc': 'Click a tile, an animal or a person to learn everything about it. Drag to move the map.',
   'power.hand': 'Divine Hand',
-  'power.hand.desc': 'Grab an animal, carry it, throw it.',
+  'power.hand.desc': 'Grab an animal or a person, carry them, throw them.',
   'power.eraser': 'Eraser',
-  'power.eraser.desc': 'Removes animals and trees under the brush.',
+  'power.eraser.desc': 'Removes everyone and every tree under the brush.',
 
   'powers.label': 'God powers',
   'powers.categories': 'Categories of powers',

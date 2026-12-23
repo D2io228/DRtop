@@ -1,14 +1,22 @@
 import { PATHS } from '../engine/config';
 
-/** What a creature is doing. Order is part of the save format: only append. */
+/**
+ * What a creature is doing. Up to `indoors` it is master of itself and thinks; from `airborne` on
+ * its body belongs to somebody or something else.
+ */
 export const STATE_KEYS = [
-  'wander', 'graze', 'hunt', 'eat', 'flee', 'sleep', 'hibernate', 'mate', 'follow', 'swim', 'airborne', 'dizzy', 'held', 'dead',
+  'wander', 'graze', 'hunt', 'eat', 'flee', 'sleep', 'hibernate', 'mate', 'follow', 'work', 'fight', 'indoors',
+  'swim', 'airborne', 'dizzy', 'held', 'dead',
 ] as const;
 export type StateKey = (typeof STATE_KEYS)[number];
 export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Record<StateKey, number>;
 
 /** What it has decided to do; one action can pass through several states. */
-export const ACTION_KEYS = ['wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow'] as const;
+export const ACTION_KEYS = [
+  'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
+  // Only people do these.
+  'eat', 'fight',
+] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;
 
@@ -25,7 +33,7 @@ export const FLAG = {
   searching: 32,
 } as const;
 
-export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased'] as const;
+export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain'] as const;
 export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [

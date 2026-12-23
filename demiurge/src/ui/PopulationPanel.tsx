@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { HOTKEYS, SPECIES } from '../engine/config';
+import { FIRST_RACE, HOTKEYS } from '../engine/config';
 import type { SpeciesRow } from '../engine/snapshot';
 import { t } from '../engine/strings';
+import { DEFS } from '../sim/Kinds';
 import { Button, IconButton } from './Button';
 import { Counter } from './Counter';
 import { useEngine, useSlice } from './engine';
@@ -10,6 +11,8 @@ import { usePresence } from './usePresence';
 
 const LINE_W = 128;
 const LINE_H = 28;
+/** Peoples first, then the animals. */
+const ORDER = DEFS.map((_, k) => (k + FIRST_RACE) % DEFS.length);
 
 /** Who lives in this world, and how they fared over the last hundred years. */
 export function PopulationPanel() {
@@ -29,8 +32,8 @@ export function PopulationPanel() {
         />
       </header>
       <ul className="population-rows">
-        {population.rows.map((row, k) => (
-          <Row key={SPECIES[k].key} species={k} row={row} />
+        {ORDER.map((k) => (
+          <Row key={DEFS[k].key} species={k} row={population.rows[k]} />
         ))}
       </ul>
       <p className="population-foot">{t(population.years > 1 ? 'population.span' : 'population.young', { years: population.years })}</p>
@@ -39,7 +42,7 @@ export function PopulationPanel() {
 }
 
 function Row({ species, row }: { species: number; row: SpeciesRow }) {
-  const { key } = SPECIES[species];
+  const { key } = DEFS[species];
   const { cmd } = useEngine();
   const name = t(`species.${key}.many`);
   const { count, trend, history, peak, births, deaths } = row;
@@ -48,13 +51,13 @@ function Row({ species, row }: { species: number; row: SpeciesRow }) {
     <li>
       <Button
         className="population-row"
-        tip={{ title: t(count > 0 ? 'population.visit' : 'population.gone', { species: name }), desc: facts }}
+        tip={{ title: t(count > 0 ? 'population.visit' : peak > 0 ? 'population.gone' : 'population.never', { species: name }), desc: facts }}
         onClick={() => cmd.visitSpecies(species)}
       >
         <Icon id={key} />
         <span className="population-name">{name}</span>
         <Sparkline history={history} />
-        <span className="population-count" data-none={count === 0 || undefined}>
+        <span className="population-count" data-none={(count === 0 && peak > 0) || undefined}>
           <Counter value={count} />
         </span>
         <Trend trend={trend} />

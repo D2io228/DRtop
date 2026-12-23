@@ -2,6 +2,7 @@ import {
   BASE_COLORS,
   HIGHLIGHT,
   INK,
+  KINGDOM_COLORS,
   RAMP_CHROMA_FALLOFF,
   RAMP_LIGHTNESS_STEP,
   RAMP_LIGHT_HUE,
@@ -145,6 +146,23 @@ export function ramp(id: RampId): Ramp {
     cache.set(id, found);
   }
   return found;
+}
+
+const GOLDEN_ANGLE = 137.508;
+const banners: Ramp[] = [];
+
+/** Color `n` of the kingdoms: hues a golden angle apart, so any two are easy to tell from each other. */
+export function kingdomRamp(n: number): Ramp {
+  const { firstHue, chroma, lightness } = KINGDOM_COLORS;
+  for (let k = banners.length; k <= n; k++) {
+    const sway = (k * 0.618) % 1;
+    banners.push(buildRamp(oklchToHex({
+      l: lightness[0] + (lightness[1] - lightness[0]) * sway,
+      c: chroma[0] + (chroma[1] - chroma[0]) * ((k * 0.381) % 1),
+      h: (firstHue + k * GOLDEN_ANGLE) % 360,
+    })));
+  }
+  return banners[n];
 }
 
 export const INK_PIXEL = hexToPixel(INK);

@@ -1,5 +1,6 @@
+import { DEFS } from '../sim/Kinds';
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPECIES, SPEEDS, STAGES } from './config';
+import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, TimeSlice, UiSnapshot } from './snapshot';
@@ -76,7 +77,7 @@ export class Publisher {
 
   private life(): LifeSlice {
     const { sim } = this.g;
-    return { animals: sim?.ecology.total ?? 0, trees: sim?.world.treeCount ?? 0 };
+    return { animals: sim?.ecology.total ?? 0, people: sim?.ecology.people ?? 0, trees: sim?.world.treeCount ?? 0 };
   }
 
   private population({ ecology }: Sim): PopulationSlice {
@@ -85,7 +86,7 @@ export class Publisher {
     const fresh = ecology.samples !== this.curvesAt;
     this.curvesAt = ecology.samples;
     return {
-      rows: SPECIES.map((_, k) => ({
+      rows: DEFS.map((_, k) => ({
         count: ecology.counts[k],
         trend: ecology.trend(k),
         // The curves only change with the season.

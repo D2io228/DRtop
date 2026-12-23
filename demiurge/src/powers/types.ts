@@ -11,6 +11,7 @@ export const CATEGORIES = [
   { id: 'terrain', icon: 'mountain' },
   { id: 'nature', icon: 'tree' },
   { id: 'life', icon: 'paw' },
+  { id: 'peoples', icon: 'human' },
   { id: 'disasters', icon: 'fire' },
   { id: 'tools', icon: 'hand' },
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconId }>;

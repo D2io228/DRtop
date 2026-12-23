@@ -1,10 +1,11 @@
-import { CAMERA } from '../engine/config';
+import { CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
+import { describePerson } from './person';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 
@@ -81,7 +82,10 @@ export class Selection {
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
     const slot = this.slot(s);
-    if (slot >= 0) return describeCreature(s, slot, this.g.stage.camera.following);
+    if (slot >= 0) {
+      const describe = isPerson(s.animals.pool.species[slot]) ? describePerson : describeCreature;
+      return describe(s, slot, this.g.stage.camera.following);
+    }
     this.clear();
     return null;
   }

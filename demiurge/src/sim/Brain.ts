@@ -1,10 +1,10 @@
-import { BREEDING, FIRE, HUNT, MIND, SPECIE, SPECIES, TICKS_PER_SEASON, TICKS_PER_YEAR, type SpeciesDef } from '../engine/config';
+import { BREEDING, FIRE, HUNT, MIND, SPECIE, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from './Creatures';
 import { groupRadius } from './Herding';
+import { DEFS } from './Kinds';
 import { IS_PREDATOR, Senses } from './Senses';
 
-const DEFS: readonly SpeciesDef[] = SPECIES;
 const ramp = (v: number, from: number, span: number): number => (v <= from ? 0 : v >= from + span ? 1 : (v - from) / span);
 
 export const seasonOfTick = (tick: number): number => Math.floor((tick % TICKS_PER_YEAR) / TICKS_PER_SEASON);

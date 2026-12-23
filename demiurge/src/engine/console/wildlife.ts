@@ -1,5 +1,6 @@
 import { yearOf } from '../Calendar';
-import { ECO_TEST, SPECIES, WORLD_SIZES } from '../config';
+import { DEFS } from '../../sim/Kinds';
+import { ECO_TEST, WORLD_SIZES } from '../config';
 import { describeResult, EcoTest } from '../EcoTest';
 import type { Game } from '../Game';
 import { t, type StrKey } from '../strings';
@@ -10,7 +11,7 @@ const MAX_EVENTS = 200;
 /** Accepts the key, the name and the plural. */
 function speciesOf(word: string | undefined): number {
   const wanted = word?.toLowerCase();
-  return SPECIES.findIndex(({ key }) =>
+  return DEFS.findIndex(({ key }) =>
     [key, t(`species.${key}`).toLowerCase(), t(`species.${key}.many`).toLowerCase()].includes(wanted ?? ''),
   );
 }
@@ -25,7 +26,7 @@ export function spawn(g: Game, args: string[]): boolean {
     log.print(t('cmd.noWorld'), 'error');
     return true;
   }
-  const { group } = SPECIES[species];
+  const { group } = DEFS[species];
   const reach = Math.max(3, Math.sqrt(wanted) * 1.5);
   let placed = 0;
   let pack = 0;
@@ -41,7 +42,7 @@ export function spawn(g: Game, args: string[]): boolean {
     size--;
   }
   const key: StrKey = placed === 0 ? 'cmd.spawn.nowhere' : 'cmd.spawn.done';
-  log.print(t(key, { n: placed, species: t(`species.${SPECIES[species].key}.many`) }), placed === 0 ? 'error' : 'info');
+  log.print(t(key, { n: placed, species: t(`species.${DEFS[species].key}.many`) }), placed === 0 ? 'error' : 'info');
   g.publishSoon();
   return true;
 }
@@ -55,7 +56,7 @@ export function kill(g: Game, args: string[]): boolean {
     return true;
   }
   const n = sim.animals.eraseAll(sim, species);
-  log.print(t('cmd.kill.done', { n, species: t(`species.${SPECIES[species].key}.many`) }), 'info');
+  log.print(t('cmd.kill.done', { n, species: t(`species.${DEFS[species].key}.many`) }), 'info');
   g.publishSoon();
   return true;
 }

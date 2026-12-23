@@ -1,10 +1,11 @@
-import { SPAWN, SPECIES, STAGE } from '../engine/config';
+import { isPerson, SPAWN, SPECIES, STAGE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { passable } from '../sim/Ground';
-import { MATURITY, SOCIAL, SWIMS, VOICE } from '../sim/Kinds';
+import { FLAG } from '../sim/Creatures';
+import { DEFS, MATURITY, SOCIAL, SWIMS, VOICE } from '../sim/Kinds';
 import { ANY_BRUSH, anyTile, area, eachTile } from './common';
-import type { PowerCtx, PowerDef, StrokeSample } from './types';
+import type { PowerCategory, PowerCtx, PowerDef, StrokeSample } from './types';
 
 /** Tiles covered for the first time by one sample that suit the species. */
 const free: number[] = [];
@@ -37,7 +38,7 @@ function populate(ctx: PowerCtx, sample: StrokeSample, species: number): void {
     free.length--;
     if (stroke.groupLeft <= 0 && SOCIAL[species] > 0) {
       stroke.group = animals.groups.create();
-      stroke.groupLeft = rng.int(SPECIES[species].group[0], SPECIES[species].group[1]);
+      stroke.groupLeft = rng.int(DEFS[species].group[0], DEFS[species].group[1]);
     }
     const x = (tile % world.w) + rng.range(0.25, 0.75);
     const y = ((tile / world.w) | 0) + rng.range(0.25, 0.75);
@@ -46,6 +47,7 @@ function populate(ctx: PowerCtx, sample: StrokeSample, species: number): void {
     stroke.groupLeft--;
     stroke.made++;
     animals.pool.age[i] = rng.range(MATURITY[species], MATURITY[species] + animals.pool.life[i] * 0.25);
+    if (isPerson(species)) couple(s, species, i);
     effects.born(i, x, y);
     effects.burst(SWIMS[species] === 1 ? 'splash' : 'dust', x, y, 0.8);
     effects.burst('sparkle', x, y, 0.8, 0.5);
@@ -55,24 +57,36 @@ function populate(ctx: PowerCtx, sample: StrokeSample, species: number): void {
   }
 }
 
-export const LIFE: readonly PowerDef[] = SPECIES.map(({ key, ramp }, species) => ({
-  id: key,
-  category: 'life',
-  icon: key,
-  nameKey: `species.${key}` as const,
-  descKey: `power.${key}.desc` as const,
-  input: 'paint',
-  brush: ANY_BRUSH,
-  cursor: 'paint',
-  canApply: (ctx) => anyTile(ctx, suits(ctx.s, species)),
-  preview(ctx) {
-    area(ctx, SWIMS[species] === 1 ? 'shallow' : ramp, suits(ctx.s, species));
-    ctx.out.ghost = { kind: 'creature', species };
-  },
-  apply: (ctx, sample) => populate(ctx, sample, species),
-  end({ stroke, brush, say }) {
-    if (stroke.made === 0) return;
-    const name = t(`species.${key}${stroke.made === 1 ? '' : '.many'}`);
-    say(t('label.spawned', { n: stroke.made, species: name }), brush.x, brush.y - brush.size / 2);
-  },
-}));
+/** Two people set down one after the other are a woman and a man: a people can begin with them. */
+function couple({ animals: { pool }, ecology }: Sim, kind: number, i: number): void {
+  const odd = (ecology.settled[kind] = (ecology.settled[kind] + 1) & 1);
+  pool.flags[i] = odd === 1 ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
+}
+
+/** The power that puts creatures of one kind into the world. */
+export function creaturePower(species: number, category: PowerCategory): PowerDef {
+  const { key, ramp } = DEFS[species];
+  return {
+    id: key,
+    category,
+    icon: key,
+    nameKey: isPerson(species) ? `species.${key}.many` : `species.${key}`,
+    descKey: `power.${key}.desc`,
+    input: 'paint',
+    brush: ANY_BRUSH,
+    cursor: 'paint',
+    canApply: (ctx) => anyTile(ctx, suits(ctx.s, species)),
+    preview(ctx) {
+      area(ctx, SWIMS[species] === 1 ? 'shallow' : ramp, suits(ctx.s, species));
+      ctx.out.ghost = { kind: 'creature', species };
+    },
+    apply: (ctx, sample) => populate(ctx, sample, species),
+    end({ stroke, brush, say }) {
+      if (stroke.made === 0) return;
+      const name = t(`species.${key}${stroke.made === 1 ? '' : '.many'}`);
+      say(t('label.spawned', { n: stroke.made, species: name }), brush.x, brush.y - brush.size / 2);
+    },
+  };
+}
+
+export const LIFE: readonly PowerDef[] = SPECIES.map((_, species) => creaturePower(species, 'life'));

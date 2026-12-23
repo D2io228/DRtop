@@ -19,7 +19,7 @@ const SANDY = new Set<number>([BIOME.beach, BIOME.desert]);
 
 describe('registry', () => {
   it('holds every power of the book, each with a key, an icon and words', () => {
-    expect(CATEGORIES.map(({ id }) => powersOf(id).length)).toEqual([13, 3, 6, 3, 3]);
+    expect(CATEGORIES.map(({ id }) => powersOf(id).length)).toEqual([13, 3, 6, 4, 3, 3]);
     expect(new Set(POWERS.map(({ id }) => id)).size).toBe(POWERS.length);
     for (const { icon, nameKey, descKey } of POWERS) {
       expect(ICONS[icon]).toBeDefined();

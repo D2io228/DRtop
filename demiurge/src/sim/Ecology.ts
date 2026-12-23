@@ -1,4 +1,4 @@
-import { BIOMES, BREEDING, CHUNK, ECOLOGY, FEEDING, HUNT, SLOW_TICK, SPECIES_COUNT, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../engine/config';
+import { BIOMES, BREEDING, CHUNK, ECOLOGY, FEEDING, FIRST_RACE, HUNT, KIND_COUNT, SLOW_TICK, SPECIES_COUNT, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { fishDensity } from '../world/Biomes';
@@ -27,14 +27,16 @@ export type Trend = -1 | 0 | 1;
 export class Ecology implements System {
   readonly id = 'ecology';
   readonly every = 1;
-  /** Living animals per species. */
-  readonly counts = new Int32Array(SPECIES_COUNT);
-  readonly births = new Int32Array(SPECIES_COUNT);
-  readonly peak = new Int32Array(SPECIES_COUNT);
+  /** Living animals per species, and people per race. */
+  readonly counts = new Int32Array(KIND_COUNT);
+  /** Parity of the people set down by hand, so that couples come about. */
+  readonly settled = new Uint8Array(KIND_COUNT);
+  readonly births = new Int32Array(KIND_COUNT);
+  readonly peak = new Int32Array(KIND_COUNT);
   /** One column per species and cause. */
-  readonly deaths = new Int32Array(SPECIES_COUNT * CAUSES.length);
+  readonly deaths = new Int32Array(KIND_COUNT * CAUSES.length);
   /** Ring of samples, one per season. */
-  readonly history = new Uint16Array(SPECIES_COUNT * ECOLOGY.samples);
+  readonly history = new Uint16Array(KIND_COUNT * ECOLOGY.samples);
   samples = 0;
   /** Per chunk: what it can feed, what lives there, and how it smells to a hunter. */
   capacity = new Float32Array(0);
@@ -51,7 +53,7 @@ export class Ecology implements System {
   private land = new Int32Array(0);
   private cols = 0;
   private rows = 0;
-  private readonly known = new Int32Array(SPECIES_COUNT);
+  private readonly known = new Int32Array(KIND_COUNT);
   private readonly caps = new Float32Array(SPECIES_COUNT);
   private readonly way: Way = { x: 0, y: 0, far: 0 };
 
@@ -131,6 +133,7 @@ export class Ecology implements System {
       if (alive[i] === 0 || state[i] === STATE.dead) continue;
       const c = this.chunkAt(x[i], y[i]);
       const kind = species[i];
+      if (kind >= FIRST_RACE) continue;
       crowd[c * SPECIES_COUNT + kind] += ECOLOGY.weight[kind];
       if (IS_PREDATOR[kind] === 1) hunters[c] += ECOLOGY.weight[kind];
       else {
@@ -152,24 +155,24 @@ export class Ecology implements System {
         scent[c] = home === 0 ? 0 : best;
       }
     }
-    for (let k = 0; k < SPECIES_COUNT; k++) {
+    for (let k = 0; k < KIND_COUNT; k++) {
       if (counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k });
-      else if (counts[k] > 0 && known[k] === 0) s.events.emit('species.returned', 2, { species: k });
+      else if (counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k });
       known[k] = counts[k];
       if (counts[k] > this.peak[k]) this.peak[k] = counts[k];
     }
   }
 
   private sample(): void {
-    const at = (this.samples % ECOLOGY.samples) * SPECIES_COUNT;
-    for (let k = 0; k < SPECIES_COUNT; k++) this.history[at + k] = this.counts[k];
+    const at = (this.samples % ECOLOGY.samples) * KIND_COUNT;
+    for (let k = 0; k < KIND_COUNT; k++) this.history[at + k] = this.counts[k];
     this.samples++;
   }
 
   /** Population `ago` seasons back (0 = last sample). */
   past(species: number, ago: number): number {
     const n = this.samples - 1 - ago;
-    return n < 0 || ago >= ECOLOGY.samples ? 0 : this.history[(n % ECOLOGY.samples) * SPECIES_COUNT + species];
+    return n < 0 || ago >= ECOLOGY.samples ? 0 : this.history[(n % ECOLOGY.samples) * KIND_COUNT + species];
   }
 
   /** Direction over the last year; changes below 5 % count as steady. */
@@ -179,9 +182,17 @@ export class Ecology implements System {
     return Math.abs(change) <= Math.max(1, before * 0.05) ? 0 : change > 0 ? 1 : -1;
   }
 
+  /** Living animals. */
   get total(): number {
     let sum = 0;
     for (let k = 0; k < SPECIES_COUNT; k++) sum += this.counts[k];
+    return sum;
+  }
+
+  /** Living people of all races. */
+  get people(): number {
+    let sum = 0;
+    for (let k = FIRST_RACE; k < KIND_COUNT; k++) sum += this.counts[k];
     return sum;
   }
 

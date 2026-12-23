@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, SPECIE, SPECIES, SPECIES_COUNT, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../src/engine/config';
+import { BODY, KIND_COUNT, SPECIE, SPECIES, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../src/engine/config';
 import { EcoTest, judge } from '../src/engine/EcoTest';
 import type { Sim } from '../src/engine/Sim';
 import { ACTION, Creatures, FLAG, NONE, STATE } from '../src/sim/Creatures';
@@ -187,7 +187,7 @@ describe('ecology', () => {
     const sim = live('counting');
     run(sim, TICKS_PER_YEAR * 3);
     const { pool } = sim.animals;
-    const counted = new Int32Array(SPECIES_COUNT);
+    const counted = new Int32Array(KIND_COUNT);
     let misplaced = 0;
     for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0 || pool.state[i] === STATE.dead) continue;

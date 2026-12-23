@@ -3,7 +3,7 @@ import { STATE, type Creatures } from './Creatures';
 
 export const DEAD = 0x80;
 
-/** Who is near? 8×8-tile cells, rebuilt every tick by counting sort. Includes carcasses. */
+/** Who is near? 8×8-tile cells, rebuilt every tick by counting sort. Includes carcasses, but nobody who is indoors. */
 export class SpatialHash {
   readonly cols: number;
   readonly rows: number;
@@ -34,12 +34,12 @@ export class SpatialHash {
     const { items } = this;
     start.fill(0);
     for (let i = 0; i < count; i++) {
-      if (alive[i] === 1) start[((y[i] / CELL) | 0) * cols + ((x[i] / CELL) | 0) + 1]++;
+      if (alive[i] === 1 && state[i] !== STATE.indoors) start[((y[i] / CELL) | 0) * cols + ((x[i] / CELL) | 0) + 1]++;
     }
     for (let c = 1; c < start.length; c++) start[c] += start[c - 1];
     // Filling moves every start to the start of the next cell; shifting back restores them.
     for (let i = 0; i < count; i++) {
-      if (alive[i] === 0) continue;
+      if (alive[i] === 0 || state[i] === STATE.indoors) continue;
       const k = start[((y[i] / CELL) | 0) * cols + ((x[i] / CELL) | 0)]++;
       items[k] = i;
       this.x[k] = x[i];

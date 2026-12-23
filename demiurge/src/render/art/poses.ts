@@ -12,13 +12,13 @@ type Rows = readonly string[];
 const blank = (n: number): string => '.'.repeat(n);
 
 /** Breathing: the body sinks by one pixel, the feet stay. */
-function squash(rows: Rows, bodyRows: number): Rows {
+export function squash(rows: Rows, bodyRows: number): Rows {
   const cut = Math.max(1, Math.floor(bodyRows * 0.65));
   return [blank(rows[0].length), ...rows.slice(0, cut), ...rows.slice(cut + 1)];
 }
 
 /** Running: the upper half of the body leans one pixel forward. */
-function lean(rows: Rows, bodyRows: number): Rows {
+export function lean(rows: Rows, bodyRows: number): Rows {
   const upper = Math.ceil(bodyRows / 2);
   return rows.map((row, y) => (y < upper ? `.${row}` : `${row}.`));
 }
@@ -42,7 +42,7 @@ export function framesOf(species: SpeciesKey, art: BodyArt, young: boolean): Row
 }
 
 /** 90° clockwise: exact for pixel art. */
-function turn(rows: Rows): Rows {
+export function turn(rows: Rows): Rows {
   const h = rows.length;
   const out: string[] = [];
   for (let x = 0; x < rows[0].length; x++) {
@@ -54,7 +54,7 @@ function turn(rows: Rows): Rows {
 }
 
 /** 180°. */
-function flip(rows: Rows): Rows {
+export function flip(rows: Rows): Rows {
   return [...rows].reverse().map((row) => [...row].reverse().join(''));
 }
 

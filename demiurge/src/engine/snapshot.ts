@@ -89,6 +89,7 @@ export interface PowerSlice {
 /** Counters in the top bar. */
 export interface LifeSlice {
   animals: number;
+  people: number;
   trees: number;
 }
 

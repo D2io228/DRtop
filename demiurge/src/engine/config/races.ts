@@ -1,0 +1,88 @@
+import type { SpeciesDef } from './fauna';
+import { SPECIES_COUNT } from './fauna';
+import type { RampId } from './palette';
+
+/** A people. Bodies follow the same rules as animals; what makes them a people is in `src/civ`. */
+export interface RaceDef extends SpeciesDef {
+  key: 'human' | 'elf' | 'dwarf' | 'orc';
+  /** Skin and hair; `variant` of a person counts through both. */
+  skins: readonly RampId[];
+  hairs: readonly RampId[];
+}
+
+const ALL = [true, true, true, true] as const;
+/** What all peoples have in common. They hunt, so game is shy of them. */
+const FOLK = {
+  count: 0, group: [1, 1], social: 0, aquatic: false, accel: 11, turn: 11, litter: [1, 1], mating: ALL,
+  diet: { berries: true, prey: ['rabbit', 'sheep', 'deer'] },
+} as const;
+
+/** Index + FIRST_RACE = species stored in the creature pool. Order is part of the save format: only append. */
+export const RACES: readonly RaceDef[] = [
+  {
+    ...FOLK, key: 'human', ramp: 'skinTan', habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil'],
+    walk: 1.6, run: 3.4, vision: 9, cooldown: 1.7, maturity: 13, life: [58, 80],
+    hungerYears: 1.1, stamina: 8, health: 60, bite: 9, meat: 1.2, stride: 0.9, mass: 1.1,
+    skins: ['skinFair', 'skinTan', 'skinBrown'], hairs: ['hairBrown', 'hairBlack', 'hairBlond', 'hairRed'],
+  },
+  {
+    ...FOLK, key: 'elf', ramp: 'skinElf', habitat: ['forest', 'jungle', 'taiga', 'swamp', 'grassland', 'soil'],
+    walk: 1.75, run: 4, vision: 12, cooldown: 3, maturity: 18, life: [260, 340],
+    hungerYears: 1.35, stamina: 11, health: 50, bite: 8, meat: 1, stride: 1, mass: 0.9,
+    skins: ['skinElf', 'skinDusk'], hairs: ['hairSilver', 'hairBlond', 'hairMoss', 'hairBlack'],
+  },
+  {
+    ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil'],
+    walk: 1.35, run: 2.8, vision: 8, cooldown: 2.1, maturity: 15, life: [110, 150],
+    hungerYears: 1.2, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
+    skins: ['skinDwarf', 'skinFair'], hairs: ['hairRed', 'hairBrown', 'hairBlack', 'hairSilver'],
+  },
+  {
+    ...FOLK, key: 'orc', ramp: 'skinOrc', habitat: ['savanna', 'desert', 'tundra', 'swamp', 'hills', 'grassland', 'soil'],
+    walk: 1.6, run: 3.6, vision: 9, cooldown: 1.25, maturity: 10, life: [38, 55],
+    hungerYears: 0.9, stamina: 9, health: 90, bite: 14, meat: 1.6, stride: 0.95, mass: 1.6,
+    skins: ['skinOrc', 'skinMire', 'skinStone'], hairs: ['hairBlack', 'hairBrown', 'hairRed'],
+  },
+];
+export type RaceKey = RaceDef['key'];
+
+/** Kinds of creatures in the pool: first the animals, then the peoples. */
+export const FIRST_RACE = SPECIES_COUNT;
+export const KIND_COUNT = SPECIES_COUNT + RACES.length;
+export const isPerson = (kind: number): boolean => kind >= FIRST_RACE;
+
+/** Life without a settlement: a band that takes what the land gives. */
+export const NOMADS = {
+  /** Hunger at which one looks for food; at which one is content. */
+  hungry: 0.42,
+  /** Seconds of picking per mouthful, and hunger stilled by roots, berries and a share of a carcass. */
+  pick: 1.5,
+  roots: 0.16,
+  berries: 0.6,
+  meat: 0.3,
+  /** Grass a tile needs to hide something to eat, and what a mouthful costs. */
+  rootsFrom: 70,
+  rootsCost: 18,
+  /** Tiles searched for food, and distance from which others are company. */
+  search: 14,
+  company: 14,
+  /** Stay within this many tiles of the others. */
+  together: 5,
+} as const;
+
+export const COURAGE = {
+  /** Health below which everybody runs, and the numbers that give heart. */
+  least: 0.4,
+  alone: 0.35,
+  friend: 0.22,
+  /** Seconds between two blows, reach, and the push of one. */
+  blowEvery: 0.6,
+  reach: 0.8,
+  knock: 2.5,
+  /** Wolves and bears leave people alone below this hunger, and above it think twice: as if they were this many tiles farther away. */
+  desperate: 0.78,
+  wary: 7,
+} as const;
+
+/** Share of the life after which hair turns grey. */
+export const GREY_FROM = 0.78;

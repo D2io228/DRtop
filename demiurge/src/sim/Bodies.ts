@@ -1,4 +1,4 @@
-import { BODY, SPECIES_COUNT, TICKS_PER_SECOND } from '../engine/config';
+import { BODY, KIND_COUNT, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { FLAG, STATE } from './Creatures';
@@ -9,7 +9,7 @@ const DT = 1 / TICKS_PER_SECOND;
 /** Tiles a swimmer can see the shore from. */
 const SHORE_SEARCH = 60;
 /** Pitch of a thud: heavy animals sound deep. */
-const THUD = Float32Array.from({ length: SPECIES_COUNT }, (_, k) => 1.6 / (0.6 + Math.sqrt(MASS[k])));
+const THUD = Float32Array.from({ length: KIND_COUNT }, (_, k) => 1.6 / (0.6 + Math.sqrt(MASS[k])));
 
 /** Everything that flies, tumbles, slides or burns. Also opens the tick: old positions, neighbor lists. */
 export class Bodies implements System {

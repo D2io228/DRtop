@@ -1,3 +1,4 @@
+import { People } from '../civ/People';
 import type { WorldKit } from '../world/WorldGen';
 import { Animals } from '../sim/Animals';
 import { Bodies } from '../sim/Bodies';
@@ -39,6 +40,8 @@ export class Sim {
   readonly wind = new Wind();
   readonly bodies = new Bodies();
   readonly animals: Animals;
+  /** Minds and deeds of the peoples; their bodies are in the pool of `animals`. */
+  readonly people = new People();
   readonly movement = new Movement();
   readonly vegetation = new Vegetation();
   readonly grass = new Grass();

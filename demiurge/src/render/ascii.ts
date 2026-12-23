@@ -24,8 +24,14 @@ export interface PixelImage {
 
 const SWAP_STEP: Record<string, number> = { k: 1, l: 2, m: 3 };
 
+/** A color, and what surrounds it where the shape ends. */
+export interface Dab {
+  readonly color: Pixel;
+  readonly outline: Pixel;
+}
+
 /** The color of a character and the outline color its ramp asks for. */
-function resolve(frame: AsciiFrame, char: string): { color: Pixel; outline: Pixel } | null {
+function resolve(frame: AsciiFrame, char: string): Dab | null {
   if (char === '.') return null;
   if (char === 'x') return { color: INK_PIXEL, outline: ramp(frame.primary).pixels[0] };
   if (char === 'w') return { color: HIGHLIGHT_PIXEL, outline: ramp(frame.primary).pixels[0] };
@@ -44,12 +50,16 @@ function resolve(frame: AsciiFrame, char: string): { color: Pixel; outline: Pixe
   return { color: pixels[step], outline: pixels[0] };
 }
 
+/** Bakes a character map whose colors are given by ramps. `margin` makes room for the outline. */
+export function bakeAscii(frame: AsciiFrame, margin: number): PixelImage {
+  return bakeChars(frame.rows, margin, (char) => resolve(frame, char), frame.outline !== false);
+}
+
 /**
  * Turns a character map into pixels and adds a selective outline: each transparent pixel next to
- * an opaque one takes the darkest step of that neighbor's ramp. `margin` makes room for it.
+ * an opaque one takes the darkest step of that neighbor's ramp.
  */
-export function bakeAscii(frame: AsciiFrame, margin: number): PixelImage {
-  const rows = frame.rows;
+export function bakeChars(rows: readonly string[], margin: number, dab: (char: string) => Dab | null, outlined = true): PixelImage {
   const cols = rows[0].length;
   const w = cols + margin * 2;
   const h = rows.length + margin * 2;
@@ -59,14 +69,14 @@ export function bakeAscii(frame: AsciiFrame, margin: number): PixelImage {
     const row = rows[y];
     if (row.length !== cols) throw new Error(`Pixel art row ${y} is ${row.length} wide, not ${cols}`);
     for (let x = 0; x < cols; x++) {
-      const found = resolve(frame, row[x]);
+      const found = dab(row[x]);
       if (!found) continue;
       const i = (y + margin) * w + x + margin;
       pixels[i] = found.color;
       outline[i] = found.outline;
     }
   }
-  if (frame.outline === false) return { w, h, pixels };
+  if (!outlined) return { w, h, pixels };
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;

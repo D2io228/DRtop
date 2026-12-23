@@ -5,25 +5,18 @@ import { CURSORS } from './art/cursors';
 import { FRAME } from './art/poses';
 import { POSE } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
+import { MOTIONS, sprite, type Cell } from './GalleryCells';
+import { peopleCells } from './GalleryPeoples';
 import { PATCHES } from './GroundTextures';
 import { ICONS } from './icons';
 import { ramp } from './Palette';
 import { COATS, LOOK, sprites } from './Sprites';
 
-export const GALLERY_TABS = ['creatures', 'trees', 'small', 'icons', 'ramps'] as const;
+export const GALLERY_TABS = ['creatures', 'peoples', 'trees', 'small', 'icons', 'ramps'] as const;
 export type GalleryTab = (typeof GALLERY_TABS)[number];
 export const GALLERY_GROUNDS = ['grassland', 'beach', 'snow', 'shallow'] as const satisfies readonly RampId[];
 export type GalleryGround = (typeof GALLERY_GROUNDS)[number];
 export const GALLERY_SCALES = [1, 4, 8] as const;
-
-/** One picture in the gallery; `sprite` picks the frame of its animation. */
-interface Cell {
-  /** Size in art pixels. */
-  w: number;
-  h: number;
-  label: string;
-  draw(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, time: number): void;
-}
 
 const PAD = 4;
 const LABEL_PX = 18;
@@ -118,23 +111,6 @@ export class Gallery {
   }
 }
 
-function sprite(label: string, w: number, h: number, pick: (time: number) => number): Cell {
-  return {
-    w, h, label,
-    draw: (ctx, x, y, scale, time) => {
-      ctx.save();
-      ctx.translate(x, y);
-      sprites().atlas.stamp(ctx, pick(time), w / 2, h - 3, scale);
-      ctx.restore();
-    },
-  };
-}
-
-const MOTIONS = [
-  ['idle', FRAME.idle, 2, 1.7], ['walk', FRAME.walk, 4, 6], ['run', FRAME.run, 4, 10], ['eat', FRAME.eat, 2, 3],
-  ['sleep', FRAME.sleep, 1, 1], ['tumble', FRAME.tipped, 3, 5],
-] as const;
-
 const BUILD: Record<GalleryTab, () => Cell[]> = {
   creatures: () => {
     const store = sprites();
@@ -155,6 +131,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
     }
     return cells;
   },
+  peoples: peopleCells,
   trees: () => {
     const store = sprites();
     const cells: Cell[] = [];

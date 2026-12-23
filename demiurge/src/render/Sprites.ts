@@ -1,4 +1,4 @@
-import { SPECIES, STAGE, TREE, TREES } from '../engine/config';
+import { isPerson, SPECIES, STAGE, TREE, TREES } from '../engine/config';
 import { bakeAscii } from './ascii';
 import { PUFF_SIZES, PUFF_VARIANTS, shapePuff } from './art/clouds';
 import { FLAME_FRAMES, FLAME_SIZES, shapeFlame } from './art/flames';
@@ -7,6 +7,7 @@ import { bakeCreature, FRAMES, framesOf, haloed, mirrored, whitened } from './ar
 import { castShadow, POSE, TREE_POSES } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS, TreeArt } from './art/trees';
 import { SpriteAtlas } from './SpriteAtlas';
+import { Wardrobe } from './Wardrobe';
 
 export const COATS = 3;
 /** Per frame: facing right, facing left, then both again as a white flash and with a halo. */
@@ -21,6 +22,7 @@ const BUTTERFLY_FRAMES = BUTTERFLY_ROWS.length;
 /** Every sprite of the game and how to find it. Baked once per page. */
 class Sprites {
   readonly atlas = new SpriteAtlas();
+  readonly wardrobe = new Wardrobe(this.atlas);
   readonly bakeMs: number;
   private readonly creatures: number;
   private readonly trees = new Int32Array(TREES.length * TREE_SLOTS * TREE_VARIANTS * TREE_POSES).fill(-1);
@@ -119,6 +121,11 @@ class Sprites {
   /** `left`: 0 = facing right, 1 = facing left. `look` from LOOK. */
   creature(species: number, young: number, coat: number, frame: number, left: number, look: number): number {
     return this.creatures + (((species * 2 + young) * COATS + coat) * FRAMES + frame) * LOOKS + look + left;
+  }
+
+  /** A grown one of any kind, for previews. */
+  anyone(kind: number, frame: number): number {
+    return isPerson(kind) ? this.wardrobe.person(kind, 0, 0, 0, 0, frame, 0, LOOK.plain) : this.creature(kind, 0, 0, frame, 0, LOOK.plain);
   }
 
   tree(species: number, slot: number, variant: number, pose: number): number {

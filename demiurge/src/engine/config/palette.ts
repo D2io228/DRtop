@@ -60,6 +60,24 @@ export const BASE_COLORS = {
   skinDark: '#4b4048',
   scale: '#c98a5a',
   bird: '#4a5268',
+  // Peoples.
+  skinFair: '#e6b08a',
+  skinTan: '#bd8054',
+  skinBrown: '#83563c',
+  skinElf: '#efd0ae',
+  skinDusk: '#a3867e',
+  skinDwarf: '#d9967a',
+  skinOrc: '#5d7f3f',
+  skinMire: '#4b7563',
+  skinStone: '#8b8a63',
+  hairBlack: '#4a3f58',
+  hairBrown: '#74492f',
+  hairBlond: '#dfb65c',
+  hairRed: '#bf5a30',
+  hairSilver: '#cdd2de',
+  hairMoss: '#7f9455',
+  linen: '#b59e78',
+  leather: '#7d5a3e',
   cloud: '#8b93a7',
 } as const;
 export type RampId = keyof typeof BASE_COLORS;
@@ -71,6 +89,9 @@ export const HIGHLIGHT = '#fff6e0';
 /** Everything on the ground casts the same soft shadow. */
 export const SHADOW = '#0b0a14';
 export const SHADOW_ALPHA = 0.28;
+
+/** Banners of the kingdoms, in OKLCH (section 4.2). */
+export const KINGDOM_COLORS = { firstHue: 25, chroma: [0.13, 0.16], lightness: [0.62, 0.7] } as const;
 
 export const RAMP_STEPS = 5;
 /** OKLCH ramp construction: per-step lightness, chroma falloff and hue rotation. */

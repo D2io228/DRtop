@@ -78,6 +78,11 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   treefall: rule(0.42, 3, 120, 2, 12, 0.14),
   rumble: rule(0.45, 3, 220, 1, 10, 0.12),
   blip: rule(0.4, 1, 180, 0, 0, 0.05),
+  human: rule(0.2, 2, 700, 9, 20, 0.12),
+  elf: rule(0.18, 2, 800, 9, 20, 0.3),
+  dwarf: rule(0.24, 2, 700, 9, 20, 0.14),
+  orc: rule(0.28, 2, 700, 8, 20, 0.14),
+  hit: rule(0.34, 3, 90, 5, 16, 0.08),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

@@ -10,10 +10,10 @@ import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
 /** Alternatives shown, and the smallest score worth mentioning. */
-const OPTIONS = 3;
-const LEAST = 0.02;
+export const OPTIONS = 3;
+export const LEAST = 0.02;
 /** The highest score a decision can reach; bars are drawn against it. */
-const TOP_SCORE = 1.7;
+export const TOP_SCORE = 1.7;
 
 /** The same animal always has the same name. */
 export function nickname(s: Sim, handle: number): string {
@@ -44,14 +44,17 @@ export function describeCreature(s: Sim, i: number, following: boolean): Inspect
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],
-    actions: [
-      following
-        ? { id: 'follow', labelKey: 'inspect.unfollow', descKey: 'inspect.follow.desc', active: true }
-        : { id: 'follow', labelKey: 'inspect.follow', descKey: 'inspect.follow.desc' },
-      { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },
-    ],
+    actions: followActions(following),
   };
 }
+
+/** What can be done about anything that walks. */
+export const followActions = (following: boolean): InspectorModel['actions'] => [
+  following
+    ? { id: 'follow', labelKey: 'inspect.unfollow', descKey: 'inspect.follow.desc', active: true }
+    : { id: 'follow', labelKey: 'inspect.follow', descKey: 'inspect.follow.desc' },
+  { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },
+];
 
 function lifeStage(s: Sim, i: number): 'young' | 'grown' | 'old' {
   const { pool } = s.animals;
@@ -68,7 +71,7 @@ function remains(s: Sim, i: number): InspectorRow[] {
   ];
 }
 
-function bodyRows(s: Sim, i: number): InspectorRow[] {
+export function bodyRows(s: Sim, i: number): InspectorRow[] {
   const { pool } = s.animals;
   const health = Math.max(0, pool.health[i]);
   return [
@@ -103,7 +106,7 @@ function thought(s: Sim, i: number, action: number): string {
   const { pool, brain } = s.animals;
   const { senses } = brain;
   const near = (d: number): number => Math.max(1, Math.round(d));
-  const kind = (slot: number): string => t(`species.${SPECIES[pool.species[slot]].key}`).toLowerCase();
+  const kind = (slot: number): string => t(`species.${DEFS[pool.species[slot]].key}`).toLowerCase();
   switch (action) {
     case ACTION.graze:
       return t('thought.graze', { n: Math.round(pool.hunger[i] * 100) });

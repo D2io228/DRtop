@@ -1,9 +1,10 @@
-import { CREATURE_LOOK, ECOLOGY, HAND, INK, MARKER_COLORS, NP_NEAR, SHOW, SPECIES_COUNT, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, KIND_COUNT, NP_NEAR, SHOW, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
 import type { Newborn } from './Fx';
+import { WORK } from './art/people';
 import { FRAME } from './art/poses';
 import { ramp } from './Palette';
 import type { FrameView } from './Renderer';
@@ -15,6 +16,7 @@ const FISH = SWIMS.indexOf(1);
 const STAR = ramp('gold').hex[4];
 const DOTS = MARKER_COLORS.map(([id, shade]) => ramp(id).hex[shade]);
 const CARCASS_TICKS = yearsToTicks(ECOLOGY.carcassYears);
+const GRAVE_TICKS = yearsToTicks(ECOLOGY.graveYears);
 
 /**
  * Draws the animals. Once per frame all visible ones are placed between their last two ticks and
@@ -149,7 +151,7 @@ export class Herds {
     const id = this.look(sim, view, i);
     const z = pool.prevZ[i] + (pool.z[i] - pool.prevZ[i]) * view.alpha;
     if (state === STATE.dead) {
-      const left = (pool.until[i] - sim.tick) / CARCASS_TICKS;
+      const left = (pool.until[i] - sim.tick) / (pool.species[i] < FIRST_RACE ? CARCASS_TICKS : GRAVE_TICKS);
       const solid = ctx.globalAlpha;
       ctx.globalAlpha = solid * Math.min(1, Math.max(0.15, left / CREATURE_LOOK.carcassFade));
       atlas.draw(ctx, view, id, x, y - z);
@@ -178,7 +180,10 @@ export class Herds {
     const left = (pool.flags[i] & FLAG.left) !== 0 ? 1 : 0;
     const hit = pool.hurtAt[i] > 0 && sim.tick - pool.hurtAt[i] < CREATURE_LOOK.flash;
     const look = hit || (this.newborn.length > 0 && this.isNew(i)) ? LOOK.flash : i === this.halo ? LOOK.halo : LOOK.plain;
-    return sprites().creature(kind, young, pool.variant[i], this.frame(sim, view, i), left, look);
+    const frame = this.frame(sim, view, i);
+    if (kind < FIRST_RACE) return sprites().creature(kind, young, pool.variant[i], frame, left, look);
+    const age = young === 1 ? 1 : pool.age[i] > pool.life[i] * GREY_FROM ? 2 : 0;
+    return sprites().wardrobe.person(kind, age, pool.flags[i] & FLAG.female, pool.variant[i], 0, frame, left, look);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {
@@ -197,6 +202,9 @@ export class Herds {
         const turn = Math.floor(time * CREATURE_LOOK.tumblesPerSecond * 4) & 3;
         return turn === 0 ? FRAME.idle : FRAME.tipped + turn - 1;
       }
+      case STATE.fight:
+        if (pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
+        return time % CREATURE_LOOK.blow < CREATURE_LOOK.blow * 0.55 ? WORK.raise : WORK.strike;
       case STATE.held:
         return FRAME.run + (Math.floor(time * 9) & 1) * 2;
       default:
@@ -241,7 +249,7 @@ export class Herds {
       }
       ctx.globalAlpha = solid;
     }
-    for (let kind = 0; kind < SPECIES_COUNT; kind++) {
+    for (let kind = 0; kind < KIND_COUNT; kind++) {
       ctx.fillStyle = DOTS[kind];
       for (let k = 0; k < drawn; k++) {
         const i = slots[k];

@@ -156,6 +156,8 @@ export const ECOLOGY = {
   capLand: 92000,
   cap: [1250, 1000, 900, 260, 90, 700],
   carcassYears: 0.5,
+  /** The same for people. */
+  graveYears: 0.25,
   /** Old and starved animals leave less to eat than those in their prime. */
   leanMeat: 0.3,
   carcassFertility: 0.03,

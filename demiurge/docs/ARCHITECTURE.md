@@ -20,8 +20,8 @@ Marks: **[built]** exists now, **[1.x]**, **[P2]**… arrive with that step or p
 ```
 
 Three rules keep this extensible:
-1. **Data flows one way.** Systems write the world; the renderer and the interface only read it.
-2. **React never sees the simulation**, only the `UiSnapshot`. The simulation never sees React.
+1. **Data flows one way.** Systems write the world; renderer and interface only read it.
+2. **React never sees the simulation**, only the `UiSnapshot`.
 3. **Everything pluggable has one contract**: `System`, `RenderLayer`, `PowerDef`, `InspectorModel`, `ConsoleCommand`.
    A later phase adds implementations and registers them in `Game`; it does not edit the core.
 
@@ -51,6 +51,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology   [built] steering; flight and falls; A*; counts and history
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
+src/civ/                [built] People (deeds) with Mind and Lookout (utility scores, side effect free), Nomads, Combat, Naming
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
 src/inspect/            [built] Selection; builders of `InspectorModel` for tiles and creatures
@@ -64,8 +65,8 @@ src/render/
                         textures), GroundPalette (inks), RiverPainter, Decals. No DOM, runs in tests
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
-  SpriteAtlas, Sprites  [built] everything baked once (≈50 ms) onto one 1024 px canvas; Sprites finds the numbers
-  Gallery, Cursors, EntityLayer [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
+  SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
+  Gallery*, Cursors, EntityLayer [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
   Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
@@ -108,7 +109,7 @@ or the effects queue (section 6).
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
 → `storms` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
-Phase 2+ inserts: `units.think`, `units.move` after animals; `construction`, `economy`, `cities`, `traffic` after rain;
+Phase 2+ inserts: `construction`, `economy`, `cities`, `traffic` after rain;
 [P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
 [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -156,8 +157,8 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 `pool.x` into a local at the start of each tick and never keep it across ticks.
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
-- Particles [built]: own pool, 6,000 fixed, full = new wishes are ignored, `fx` stream only.
-- [P2] Units extend the creature base with job, city, carried goods, equipment. [P4] Persons are records keyed by unit
+- People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples (`config/races.ts`); hand, fire, falls and wolves treat all
+  bodies alike. `Animals.think` hands them to `People`. [P2] job, city, carried goods, equipment are further fields. [P4] Persons are records keyed by unit
   handle (name, traits, family) and outlive the unit, because history refers to them.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
@@ -188,7 +189,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `lake.formed` · `meteor.impact` |
+| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `species.arrived` · `lake.formed` · `meteor.impact` |
 | 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` · `building.finished` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
@@ -208,7 +209,7 @@ interface UiSnapshot {
   flow:         { screen: creator | generating | playing, stage, progress, name }
   creator:      { seed, seedValid, name, size, preset, sliders, stats }
   world:        { name, seed }
-  life:         { animals, trees }
+  life:         { animals, people, trees }
   population:   { rows, years } | null         // null while the popover is closed
   view:         { mapMode }
   power:        { category, power, size, shape, strength }
@@ -247,4 +248,4 @@ Values are rounded before publishing, so an unchanged display never causes a ren
 
 ## 10. Performance rules for hot code
 - No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame.
-- Copy fields and typed arrays to locals before a loop; keep integer loops free of floats (the backdrop's inner loop got 1.4× faster).
+- Copy fields and typed arrays to locals before a loop; keep integer loops free of floats.
