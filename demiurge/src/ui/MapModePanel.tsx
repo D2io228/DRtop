@@ -1,6 +1,7 @@
-import { BIOMES, HOTKEYS, MAP_MODE_IDS, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
+import { BIOMES, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
 import { t } from '../engine/strings';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
+import { kingdomRamp } from '../render/Palette';
 import { IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { tipProps } from './Tooltip';
@@ -87,11 +88,52 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Scale id={mode} marks={[-6000, 0, 4800]} format={(v) => t('legend.meters', { value: v.toLocaleString('en') })} />;
     case 'temperature':
       return <Scale id={mode} marks={[-30, 0, 36]} format={(v) => t('legend.celsius', { value: v })} />;
+    case 'sites':
+      return <Sites />;
+    case 'political':
+      return <Realms />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t('legend.percent', { value: v * 100 })} />;
   }
+}
+
+function Sites() {
+  const { race } = useSlice('view');
+  return (
+    <>
+      <Scale id="sites" marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.sites.poor' : v === 1 ? 'legend.sites.good' : 'legend.sites.fair')} />
+      <p className="legend-note">{t('legend.sites.for', { people: t(`species.${RACES[race].key}.many`) })}</p>
+    </>
+  );
+}
+
+/** Kingdoms named in the legend; the rest are counted. */
+const NAMED = 8;
+
+function Realms() {
+  const realms = useSlice('realms');
+  if (realms.length === 0) return <p className="legend-note">{t('legend.political.none')}</p>;
+  return (
+    <>
+      <ul className="legend-swatches legend-realms">
+        {realms.slice(0, NAMED).map(({ id, name, color, cities, people }) => (
+          <li key={id}>
+            <span className="legend-swatch" style={{ background: kingdomRamp(color - 1).hex[2] }} />
+            <span>{name}</span>
+            <span className="legend-count">
+              {t('legend.political.row', {
+                cities: cities === 1 ? t('legend.political.city') : t('legend.political.cities', { n: cities }),
+                people: people === 1 ? t('legend.political.person') : t('legend.political.people', { n: people.toLocaleString('en') }),
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {realms.length > NAMED && <p className="legend-note">{t('legend.political.more', { n: realms.length - NAMED })}</p>}
+    </>
+  );
 }
 
 function Swatch({ color, label }: { color: string; label: string }) {

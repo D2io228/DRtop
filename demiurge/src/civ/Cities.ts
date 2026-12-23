@@ -13,6 +13,7 @@ import { assign } from './Jobs';
 import { cityName } from './Naming';
 import { plan } from './Planner';
 import { spotFlames } from './Quench';
+import type { Trek } from './Treks';
 import { dropWork } from './Work';
 
 const GHOST = yearsToTicks(CITY.ghostYears);
@@ -36,15 +37,12 @@ export class Cities implements System {
   readonly list: City[] = [];
   /** By number; 0 is never used. */
   private readonly byId: Array<City | null> = [null];
-  /** Kingdom colors given so far. */
-  private colors = 0;
   /** Beds taken per building, reused by every census. */
   private taken = new Uint8Array(0);
 
   init(s: Sim): void {
     this.list.length = 0;
     this.byId.length = 1;
-    this.colors = 0;
     s.buildings.onLost = (sim, b) => this.lost(sim, b);
   }
 
@@ -59,6 +57,11 @@ export class Cities implements System {
 
   get(id: number): City | null {
     return this.byId[id] ?? null;
+  }
+
+  /** Numbers given so far, and one more. */
+  get size(): number {
+    return this.byId.length;
   }
 
   /** Color of the clothes in a settlement; 0 = undyed. */
@@ -82,19 +85,24 @@ export class Cities implements System {
     return this.nearest(-1, x, y, apart) !== null;
   }
 
-  /** The first fire of a new settlement. */
-  found(s: Sim, race: number, x: number, y: number): City {
+  /** The first fire of a new settlement. Settlers stay loyal, and so does who settles on the land of their own kind. */
+  found(s: Sim, race: number, x: number, y: number, trek: Trek | null = null): City {
     const id = this.byId.length;
-    const c = newCity(id, race, cityName(s, race, this.list), x, y, s.tick, ++this.colors);
+    const c = newCity(id, race, cityName(s, race, this.list), x, y, s.tick);
     this.byId.push(c);
     this.list.push(c);
     c.foodRoom = c.goodsRoom = PILE;
+    const host = this.get(s.world.owner[s.world.at(x, y)]);
+    const realm = s.kingdoms.get(trek?.realm ?? (host?.race === race ? host.realm : 0));
+    if (realm) s.kingdoms.join(s, c, realm);
+    else s.kingdoms.found(s, c);
+    s.territory.refresh();
     for (let ty = Math.floor(y) - 1; ty <= y; ty++) {
       for (let tx = Math.floor(x) - 1; tx <= x; tx++) if (s.world.treeStage[ty * s.world.w + tx] === STAGE.sapling) clearTree(s.world, ty * s.world.w + tx);
     }
     plan(s, c);
     s.effects.sound('chime', x, y, 0.6);
-    s.events.emit('city.founded', 2, { city: id, race, name: c.name }, x, y);
+    s.events.emit('city.founded', 2, { city: id, race, name: c.name, from: trek?.from ?? '' }, x, y);
     return c;
   }
 
@@ -183,6 +191,7 @@ export class Cities implements System {
     assign(s, c);
     plan(s, c);
     this.birth(s, c);
+    s.treks.consider(s, c);
   }
 
   /** Once per season the books are closed. */
@@ -250,6 +259,7 @@ export class Cities implements System {
     for (const b of s.buildings.list) if (b.city === c.id) b.city = 0;
     this.byId[c.id] = null;
     this.list.splice(this.list.indexOf(c), 1);
+    s.territory.refresh();
     s.events.emit('city.abandoned', 2, { city: c.id, name: c.name }, c.x, c.y);
   }
 

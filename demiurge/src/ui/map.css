@@ -115,6 +115,25 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
+.legend-realms li {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.legend-count {
+  flex-basis: 100%;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-note {
+  max-width: 260px;
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--size-12);
+}
+
 .legend-scale {
   padding-top: 2px;
 }

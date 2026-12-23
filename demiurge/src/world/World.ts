@@ -88,6 +88,8 @@ export class World {
   /** Traces of footsteps, and what they have made of the ground (ROAD). */
   readonly traffic: Uint16Array;
   readonly road: Uint8Array;
+  /** The city whose influence holds a tile; 0 = nobody's land. */
+  readonly owner: Int16Array;
   /** By number; torn down buildings leave a gap that is used again. */
   readonly buildings: Array<Building | null> = [null];
 
@@ -150,6 +152,7 @@ export class World {
     this.crop = new Uint8Array(n);
     this.traffic = new Uint16Array(n);
     this.road = new Uint8Array(n);
+    this.owner = new Int16Array(n);
     this.chunksX = Math.ceil(side / CHUNK);
     this.chunksY = Math.ceil(side / CHUNK);
     this.groundVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);

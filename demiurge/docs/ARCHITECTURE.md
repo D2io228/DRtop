@@ -19,9 +19,8 @@ Marks: **[built]** exists now, **[1.x]**, **[P2]**… arrive with that step or p
             └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-Three rules keep this extensible. **Data flows one way**: systems write the world; renderer and interface only read it.
-**React never sees the simulation**, only the `UiSnapshot`. **Everything pluggable has one contract** (section 8): a later
-phase adds implementations and registers them in `Game`; it does not edit the core.
+**Data flows one way**: systems write the world; renderer and interface only read it. **React never sees the simulation**, only the
+`UiSnapshot`. **Everything pluggable has one contract** (section 8): a later phase registers implementations, it does not edit the core.
 
 ## 2. Module map
 
@@ -58,6 +57,7 @@ src/render/
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
+  Borders, Outline, CityNames, SiteMap, PixelText [built] smooth border curves from the owner layer; name plates; good places
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
                         RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `planting` → `buildings` → `cities` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `planting` → `buildings` → `cities` → `kingdoms` → `treks` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -113,10 +113,9 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 
 ### Render order (registration order in `Renderer`)
 
-`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `breeze` → `entities` (trees, buildings, flames and
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `breeze` → `entities` (trees, buildings, flames and
 creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `clouds` [P5]
-→ `mapModes` → `overlays` → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
-[P2] borders go after decals, city names into `labels`. [P5] color grading precedes `overlays`.
+→ `mapModes` → `borderOverlay` → `cityNames` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
 
 ## 4. World data [built]
 
@@ -130,9 +129,9 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 | water (none, ocean, lake, river), flowDir (D8) | Uint8 | treeAge | Uint16 |
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
 | landmass (> 0 land, 0 sea, < 0 lake) | Int32 | building (number in `World.buildings`) | Int32 |
-| solid (no walking), timber (how well it burns) | Uint8 | field (farm) · crop · road (level) · traffic | Int32 · Uint8 ×2 · Uint16 |
+| solid (no walking), timber (how well it burns) | Uint8 | field (farm) · crop · road · traffic · owner (city) | Int32 · Uint8 ×2 · Uint16 · Int16 |
 
-≈ 64 bytes per tile: 17 MB at 512².
+≈ 66 bytes per tile: 17 MB at 512².
 
 - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
   all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
@@ -152,9 +151,8 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 `pool.x` into a local at the start of each tick and never keep it across ticks.
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
-- People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples (`config/races.ts`); hand, fire, falls and wolves treat all
-  bodies alike. `Animals.think` hands them to `People`. [P4] Persons are records keyed by unit
-  handle (name, traits, family) and outlive the unit, because history refers to them.
+- People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike.
+  `Animals.think` hands them to `People`. [P4] Persons are records keyed by unit handle (name, traits, family) and outlive the unit.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
 
@@ -168,12 +166,7 @@ and rain needs the coast. `WorldKit` (world, climate, hydrology, landmass) stays
 
 ## 5. Randomness [built]
 
-| Stream | Used by |
-|---|---|
-| `worldgen` | world generation and names |
-| `sim` | everything inside a tick |
-| `fx` | backdrop, particles, glints, sound variation; never read by the simulation |
-
+Streams: `worldgen` (world generation, names), `sim` (everything inside a tick), `fx` (backdrop, particles, sound; never read by the simulation).
 Per-tile variation is `hash2(x, y, salt)` and consumes no stream. `Rng.getState` / `setState` are for saves [P6].
 
 ## 6. Events, effects, commands
@@ -183,8 +176,8 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.founded / grown / abandoned` |
-| 2 | `kingdom.founded` · `era.reached` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `kingdom.founded / capital / fallen` |
+| 2 | `era.reached` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
@@ -192,9 +185,8 @@ Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births a
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 
-**Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
-toggleConsole, toggleMapMenu, visitSpecies, newWorld, creator.*, setMapMode, minimapTo, runConsole, toastAction, selectPower, setBrush,
-inspectorAction, follow` and more of that kind. Hotkeys call the same methods.
+**Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more
+of that kind in `Commands`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
 ```ts
@@ -204,17 +196,17 @@ interface UiSnapshot {
   world:        { name, seed }
   life:         { animals, people, trees }
   population:   { rows, years } | null         // null while the popover is closed
-  view:         { mapMode }
+  view, realms: { mapMode, race }, [{ id, name, color, cities, people }]   // realms only on the political map
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
-  shell:        { settingsOpen, confirmOpen, controlsOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
+  shell:        { settingsOpen, consoleOpen, mapMenuOpen, …, fullscreen, crashPanel }
   settings, forward (`ff`, `ecotest`), perf    // null while closed or not running
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
 }
 ```
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
-the render. `time` and `perf` are published every 200 ms or on the next frame after a command, the others on change.
+the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
 
 ## 8. Contracts for later steps
 
@@ -231,8 +223,7 @@ the render. `time` and `perf` are published every 200 ms or on the next frame af
 |---|---|---|
 | system, layer or sound throws | `Scheduler`, `Renderer`, `AudioEngine` | counted; third in a row suspends it, toast + console |
 | event handler throws | `EventBus` | reported, the other handlers still run |
-| panel throws | `ErrorBoundary` per panel | "Reload panel" card in its place |
-| anything uncaught (`crashtest` tries the paths above) | `Diagnostics.listen` | listed in the Dev Console |
+| panel throws; anything uncaught (`crashtest` tries all) | `ErrorBoundary` per panel; `Diagnostics` | "Reload panel" card; listed in the console |
 | fullscreen, clipboard, storage blocked | their modules | in-page view, textarea copy, session settings |
 | StrictMode, hot reload | one `AbortController` per engine | `dispose` removes every listener; `stats` shows 1 engine, 1 loop |
 
@@ -248,4 +239,8 @@ plain record with stock per good. `Growth.blockersOf` is both the rule for birth
 One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure function, the Inspector shows the top three), `People` runs the
 winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`.
 Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn;
-`Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that. A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
+`Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that.
+A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
+
+`Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and
+counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.

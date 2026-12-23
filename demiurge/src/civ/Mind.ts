@@ -1,4 +1,4 @@
-import { BRIGADE, CITY, COURAGE, FIRE, FIRST_RACE, JOB, MIND, NOMADS, SETTLE, TOGETHER } from '../engine/config';
+import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, JOB, MIND, NOMADS, SETTLE, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -75,6 +75,10 @@ export class Mind {
   private wanderlust(s: Sim, i: number, child: boolean): void {
     const { pool } = s.animals;
     const { lookout, scores } = this;
+    if (pool.trek[i] !== 0) {
+      scores[ACTION.settle] = EXPAND.wish;
+      return;
+    }
     if (lookout.companion !== NONE && lookout.companionAt > NOMADS.together) {
       scores[ACTION.follow] = Math.min(0.5, 0.2 + 0.05 * (lookout.companionAt - NOMADS.together));
     }

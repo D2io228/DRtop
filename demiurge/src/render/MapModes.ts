@@ -1,10 +1,11 @@
 import {
-  BIOME, BIOMES, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, WATER, type MapModeId, type ScaleId,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { toMeters, type World } from '../world/World';
-import { hexToPixel, mixHex, ramp, type Pixel } from './Palette';
+import { hexToPixel, kingdomRamp, mixHex, ramp, type Pixel } from './Palette';
 import { LifeMap } from './LifeMap';
+import { SiteMap } from './SiteMap';
 import type { FrameView, RenderLayer } from './Renderer';
 
 const LUT_SIZE = 256;
@@ -49,8 +50,12 @@ export const FISH_COLOR = ramp('shallow').hex[4];
 const FISH = hexToPixel(FISH_COLOR);
 const DIM = alpha(ramp('voidMist').pixels[0], 0.62);
 
+/** Modes that keep a map of their own instead of one pixel per tile. */
+type CoarseMode = 'terrain' | 'life' | 'sites';
+const coarse = (mode: MapModeId): mode is CoarseMode => mode === 'terrain' || mode === 'life' || mode === 'sites';
+
 /** Color of one tile per mode; 0 = transparent. */
-const PAINT: Record<Exclude<MapModeId, 'terrain' | 'life'>, (world: World, i: number) => Pixel> = {
+const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, sim: Sim) => Pixel> = {
   biomes: (world, i) => BIOME_PIXELS[world.water[i] === WATER.lake ? BIOME.lake : world.biome[i]],
   elevation: (world, i) => shade(LUTS.elevation, toMeters(world.height[i])),
   temperature: (world, i) => shade(LUTS.temperature, world.temperature[i]),
@@ -61,11 +66,21 @@ const PAINT: Record<Exclude<MapModeId, 'terrain' | 'life'>, (world: World, i: nu
     const fish = world.fish[i];
     return fish > 24 ? alpha(FISH, 0.25 + (fish / 255) * 0.65) : DIM;
   },
+  // Neighboring cities of one kingdom differ a little, so that their lands can be told apart.
+  political: (world, i, { cities }) => {
+    const c = cities.get(world.owner[i]);
+    if (!c) return world.isDeep(i) ? 0 : DIM;
+    const { pixels } = kingdomRamp(c.color - 1);
+    return alpha(pixels[c.id % 3 === 0 ? 1 : c.id % 3 === 1 ? 2 : 3], world.isDeep(i) ? 0.45 : 0.8);
+  },
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false,
 };
+
+/** Maps whose colors already let the land shine through. */
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political']);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -88,23 +103,25 @@ class ModeMap {
       this.pixels = new Uint32Array(this.image.data.buffer);
     }
     this.mode = mode;
-    this.ready = mode === 'terrain' || mode === 'life';
+    this.ready = coarse(mode);
     this.strength = 0;
     this.row = 0;
     this.seen = -1;
   }
 
-  paint(world: World): void {
-    if (this.mode === 'terrain' || this.mode === 'life') return;
+  paint(sim: Sim): void {
+    if (coarse(this.mode)) return;
+    const { world } = sim;
     if (this.row === 0) {
-      if (this.seen === world.version) return;
-      this.target = world.version;
+      const now = this.mode === 'political' ? sim.territory.version : world.version;
+      if (this.seen === now) return;
+      this.target = now;
     }
     const color = PAINT[this.mode];
     const rows = Math.min(MAP_MODES.rowsPerFrame, world.h - this.row);
     const count = rows * world.w;
     const start = this.row * world.w;
-    for (let k = 0; k < count; k++) this.pixels[k] = color(world, start + k);
+    for (let k = 0; k < count; k++) this.pixels[k] = color(world, start + k, sim);
     this.ctx.putImageData(this.image, 0, this.row, 0, 0, world.w, rows);
     this.row += rows;
     if (this.row < world.h) return;
@@ -124,6 +141,14 @@ export class MapModes implements RenderLayer {
   /** Empty land stays visible under a thin veil; the more life, the more solid. */
   private readonly life = new LifeMap((v) => alpha(shade(LUTS.life, v), 0.5 + 0.45 * Math.min(1, v * 1.8)));
 
+  /** Like it, but for good places to settle, seen with the eyes of one people. */
+  private readonly sites = new SiteMap((v, claimed) => {
+    const pixel = shade(LUTS.sites, v);
+    return alpha(pixel, claimed ? SITE_MAP.claimed : 0.88);
+  });
+  /** The people whose taste the settlement map shows. */
+  race = 0;
+
   get mode(): MapModeId {
     return this.current.mode;
   }
@@ -133,6 +158,7 @@ export class MapModes implements RenderLayer {
     this.sim = sim;
     this.world = sim?.world ?? null;
     this.life.begin(sim);
+    this.sites.begin(this.world);
     if (!this.world) return;
     this.current.open(this.world, mode);
     this.former.open(this.world, 'terrain');
@@ -145,13 +171,17 @@ export class MapModes implements RenderLayer {
     this.current = next;
     next.open(this.world, mode);
     if (mode === 'life') this.life.open();
+    if (mode === 'sites') this.sites.open();
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, world, current, former } = this;
     if (!sim || !world) return;
     if (current.mode === 'life') this.life.update(sim, view.dtMs);
-    else current.paint(world);
+    else if (current.mode === 'sites') {
+      this.sites.update(world, this.race, view.dtMs);
+      current.ready = this.sites.ready;
+    } else current.paint(sim);
     const step = view.reduceMotion ? 1 : view.dtMs / MAP_MODES.fadeMs;
     if (current.ready) {
       current.strength = Math.min(1, current.strength + step);
@@ -168,15 +198,15 @@ export class MapModes implements RenderLayer {
     const w = view.x1 - view.x0;
     const h = view.y1 - view.y0;
     if (w <= 0 || h <= 0) return;
-    ctx.globalAlpha = map.strength * (map.mode === 'resources' || map.mode === 'life' ? 1 : MAP_MODES.opacity);
+    ctx.globalAlpha = map.strength * (OWN_VEIL.has(map.mode) ? 1 : MAP_MODES.opacity);
     ctx.imageSmoothingEnabled = SMOOTH[map.mode];
     const left = Math.round(view.ox + view.x0 * view.ppt);
     const top = Math.round(view.oy + view.y0 * view.ppt);
     const right = Math.round(view.ox + view.x1 * view.ppt);
     const bottom = Math.round(view.oy + view.y1 * view.ppt);
-    if (map.mode === 'life') {
-      const k = 1 / LIFE_MAP.cell;
-      ctx.drawImage(this.life.canvas, view.x0 * k, view.y0 * k, w * k, h * k, left, top, right - left, bottom - top);
+    if (map.mode === 'life' || map.mode === 'sites') {
+      const k = 1 / (map.mode === 'life' ? LIFE_MAP.cell : SITE_MAP.cell);
+      ctx.drawImage(map.mode === 'life' ? this.life.canvas : this.sites.canvas, view.x0 * k, view.y0 * k, w * k, h * k, left, top, right - left, bottom - top);
       return;
     }
     ctx.drawImage(map.canvas, view.x0, view.y0, w, h, left, top, right - left, bottom - top);

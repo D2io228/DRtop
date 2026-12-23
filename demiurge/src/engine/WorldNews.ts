@@ -37,8 +37,9 @@ export function reportNews(g: Game, sim: Sim): void {
   sim.events.on('city.founded', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const name = String(data?.name);
+    const from = String(data?.from);
     g.stage.fx.labels.add(name, x, y - 1, 'gold');
-    g.toasts.push({ key: 'city.founded', icon: 'house', tone: 'success', text: (n) => (n === 1 ? t('toast.city.founded', { name }) : t('toast.cities.founded', { n })), action: { x, y } });
+    g.toasts.push({ key: 'city.founded', icon: 'house', tone: 'success', text: (n) => (n === 1 ? t(from === '' ? 'toast.city.founded' : 'toast.city.settled', { name, from }) : t('toast.cities.founded', { n })), action: { x, y } });
   });
   sim.events.on('city.grown', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
@@ -53,6 +54,21 @@ export function reportNews(g: Game, sim: Sim): void {
     const name = String(data?.name);
     g.toasts.push({ key: `city.abandoned ${name}`, icon: 'house', tone: 'danger', text: () => t('toast.city.abandoned', { name }), action: { x, y } });
   });
+
+  sim.events.on('trek.sent', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) g.stage.fx.labels.add(t('label.trek', { n: Number(data?.people) }), x, y - 1, 'wool');
+  });
+  for (const what of ['founded', 'capital', 'fallen'] as const) {
+    sim.events.on(`kingdom.${what}`, ({ data, x, y }) => {
+      if (quiet()) return;
+      const name = String(data?.name);
+      const city = String(data?.city);
+      g.toasts.push({
+        key: `kingdom.${what} ${name}`, icon: 'crown', tone: what === 'fallen' ? 'danger' : what === 'founded' ? 'success' : 'info',
+        text: () => t(`toast.kingdom.${what}`, { name, city }), action: x === undefined || y === undefined ? undefined : { x, y },
+      });
+    });
+  }
 
   let burnt = 0;
   sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {

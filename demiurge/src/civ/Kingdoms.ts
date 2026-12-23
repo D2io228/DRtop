@@ -1,0 +1,117 @@
+import { CITY, RANKS } from '../engine/config';
+import type { System } from '../engine/Scheduler';
+import type { Sim } from '../engine/Sim';
+import type { City } from './City';
+import { realmName } from './Naming';
+
+/** Settlements of one race that belong together. */
+export interface Kingdom {
+  readonly id: number;
+  /** Counted from 0. */
+  readonly race: number;
+  readonly name: string;
+  /** Number of its banner color + 1. */
+  readonly color: number;
+  readonly founded: number;
+  /** Number of the city it is ruled from. */
+  capital: number;
+  /** Counted anew with every census. */
+  readonly cities: City[];
+  people: number;
+  /** Tiles of land, from the last survey. */
+  tiles: number;
+  /** A camp becomes a kingdom in the eyes of the world once it has grown into a village. */
+  proclaimed: boolean;
+}
+
+/** All kingdoms. The first city of a people without a crown founds one; its settlers stay loyal. */
+export class Kingdoms implements System {
+  readonly id = 'kingdoms';
+  readonly every = CITY.census;
+  /** Living kingdoms, oldest first. */
+  readonly list: Kingdom[] = [];
+  /** By number; 0 is never used. */
+  private readonly byId: Array<Kingdom | null> = [null];
+
+  init(): void {
+    this.list.length = 0;
+    this.byId.length = 1;
+  }
+
+  tick(s: Sim): void {
+    for (const k of this.list) {
+      k.cities.length = 0;
+      k.people = 0;
+    }
+    for (const c of s.cities.list) {
+      const k = this.byId[c.realm];
+      if (!k) continue;
+      k.cities.push(c);
+      k.people += c.members.length;
+    }
+    for (let n = this.list.length - 1; n >= 0; n--) {
+      const k = this.list[n];
+      if (k.cities.length === 0) this.fall(s, k);
+      else if (!k.cities.some((c) => c.id === k.capital)) this.move(s, k);
+      if (!k.proclaimed && k.people >= RANKS[1].people) this.proclaim(s, k);
+    }
+  }
+
+  get(id: number): Kingdom | null {
+    return this.byId[id] ?? null;
+  }
+
+  /** Number of a kingdom's color. */
+  colorOf(id: number): number {
+    return (this.byId[id]?.color ?? 1) - 1;
+  }
+
+  isCapital(c: City): boolean {
+    return this.byId[c.realm]?.capital === c.id;
+  }
+
+  /** A settlement that belongs to nobody becomes the seat of a new kingdom. */
+  found(s: Sim, city: City): Kingdom {
+    const id = this.byId.length;
+    const k: Kingdom = {
+      id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0, proclaimed: false,
+    };
+    this.byId.push(k);
+    this.list.push(k);
+    this.join(s, city, k);
+    return k;
+  }
+
+  /** A city takes up the banner of a kingdom. */
+  join(s: Sim, city: City, k: Kingdom): void {
+    city.realm = k.id;
+    city.color = k.color;
+    for (const b of city.buildings) s.buildings.refit(s.world, b, b.look, k.color);
+  }
+
+  private proclaim(s: Sim, k: Kingdom): void {
+    const seat = s.cities.get(k.capital);
+    k.proclaimed = true;
+    s.events.emit('kingdom.founded', 2, { kingdom: k.id, race: k.race, name: k.name }, seat?.x, seat?.y);
+  }
+
+  /** The seat is lost: the largest city takes its place. */
+  private move(s: Sim, k: Kingdom): void {
+    let next = k.cities[0];
+    for (const c of k.cities) if (c.members.length > next.members.length) next = c;
+    k.capital = next.id;
+    s.events.emit('kingdom.capital', 1, { kingdom: k.id, name: k.name, city: next.name }, next.x, next.y);
+  }
+
+  private fall(s: Sim, k: Kingdom): void {
+    this.byId[k.id] = null;
+    this.list.splice(this.list.indexOf(k), 1);
+    if (k.proclaimed) s.events.emit('kingdom.fallen', 2, { kingdom: k.id, name: k.name });
+  }
+}
+
+/** Color a person wears: that of their city, or of the trek they are on; 0 = undyed. */
+export function bannerOf(s: Sim, i: number): number {
+  const { pool } = s.animals;
+  return pool.city[i] !== 0 ? s.cities.colorOf(pool.city[i]) : pool.trek[i] !== 0 ? s.treks.colorOf(pool.trek[i]) : 0;
+}

@@ -16,6 +16,12 @@ export function personName(s: Sim, i: number): string {
   return pick(start, h) + pick((pool.flags[i] & FLAG.female) !== 0 ? female : male, h >>> 9);
 }
 
+/** "Kingdom of Oakford": a people's own way to speak of its land. */
+export function realmName(s: Sim, race: number, place: string): string {
+  const { realm } = TONGUES[RACES[race].key];
+  return realm[s.rng.int(0, realm.length - 1)].replace('{name}', place);
+}
+
 /** A name no other settlement has. */
 export function cityName(s: Sim, race: number, others: readonly City[]): string {
   const { place, town } = TONGUES[RACES[race].key];

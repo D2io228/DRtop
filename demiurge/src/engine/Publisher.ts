@@ -3,10 +3,12 @@ import { seasonOf, seasonProgress, yearOf } from './Calendar';
 import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
-import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, TimeSlice, UiSnapshot } from './snapshot';
+import { shallowEqual } from './Store';
+import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
+const NOBODY: readonly RealmRow[] = [];
 
 /** Turns engine state into the compact snapshot React may see, ~5 times per second. */
 export class Publisher {
@@ -34,7 +36,8 @@ export class Publisher {
     const { g } = this;
     g.store.publish({
       time: this.time(),
-      view: { mapMode: g.stage.mapModes.mode },
+      view: { mapMode: g.stage.mapModes.mode, race: g.stage.mapModes.race },
+      realms: g.sim && g.stage.mapModes.mode === 'political' ? this.realms(g.sim) : NOBODY,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
@@ -52,7 +55,8 @@ export class Publisher {
       world: { name: '', seed: g.seed.label },
       flow: this.flow(),
       creator: g.creator.slice(),
-      view: { mapMode: 'terrain' },
+      view: { mapMode: 'terrain', race: 0 },
+      realms: NOBODY,
       life: this.life(),
       power: this.power(),
       inspector: null,
@@ -97,6 +101,18 @@ export class Publisher {
       })),
       years: Math.floor((samples - 1) / SEASONS.length),
     };
+  }
+
+  /** Rows that have not changed stay the same objects, so nothing is drawn twice. */
+  private realms({ kingdoms }: Sim): readonly RealmRow[] {
+    const former = this.g.store.get().realms;
+    return kingdoms.list
+      .map(({ id, name, color, cities, people }): RealmRow => {
+        const row = { id, name, color, cities: cities.length, people };
+        const old = former.find((r) => r.id === id);
+        return old && shallowEqual(old, row) ? old : row;
+      })
+      .sort((a, b) => b.people - a.people);
   }
 
   private flow(): FlowSlice {

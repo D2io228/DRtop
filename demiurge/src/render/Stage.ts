@@ -2,14 +2,16 @@ import type { FaultReporter } from '../engine/Fault';
 import type { Input } from '../engine/Input';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
-import { CAMERA, PREBAKE_MARGIN, TIERS } from '../engine/config';
+import { CAMERA, PREBAKE_MARGIN, RACES, TIERS } from '../engine/config';
 import type { Selection } from '../inspect/Selection';
 import type { PowerControl } from '../powers/PowerControl';
 import type { World } from '../world/World';
 import { Ambient } from './Ambient';
 import { Backdrop } from './Backdrop';
+import { BorderOverlay, Borders } from './Borders';
 import { Breeze } from './Breeze';
 import { Camera } from './Camera';
+import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
 import { EntityLayer } from './EntityLayer';
@@ -55,6 +57,8 @@ export class Stage {
     this.renderer.add(new CreatorBackdrop(preview));
     this.renderer.add(this.terrain);
     this.renderer.add(new Water(this.terrain));
+    const borders = new Borders(this.mapModes);
+    this.renderer.add(borders);
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(this.entities);
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
@@ -64,6 +68,8 @@ export class Stage {
     this.renderer.add(new ParticleLayer(this.fx));
     this.renderer.add(new LightningLayer(this.fx));
     this.renderer.add(this.mapModes);
+    this.renderer.add(new BorderOverlay(borders));
+    this.renderer.add(new CityNames());
     this.renderer.add(new Overlays(powers, selection, this.entities.herds));
     this.renderer.add(new LabelLayer(this.fx));
     this.renderer.add(extra);
@@ -107,7 +113,9 @@ export class Stage {
     this.terrain.hurry = this.powers.idleMs < TIERS.hurryMs;
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
+    const race = RACES.findIndex(({ key }) => key === this.powers.power.id);
+    if (race >= 0) this.mapModes.race = race;
     renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);
-    this.minimap.draw(sim?.world ?? null, camera, dtMs);
+    this.minimap.draw(sim, camera, dtMs);
   }
 }

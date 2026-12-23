@@ -60,7 +60,7 @@ describe('settlements', () => {
     expect(goodsOf(c)).toBeLessThanOrEqual(c.goodsRoom + 1e-3);
 
     // Everybody and everything can explain itself.
-    expect(describeCity(c).sections.map(({ label }) => label)).toEqual(['People', 'Stores', 'Work']);
+    expect(describeCity(s, c).sections.map(({ label }) => label)).toEqual(['People', 'Stores', 'Work']);
     const home = describePerson(s, c.members[0], false).sections[2].rows.find(({ label }) => label === 'Home');
     expect(home?.value).toBe(c.name);
   }, 30000);
@@ -80,7 +80,7 @@ describe('settlements', () => {
     c.adults = 2;
     store(c, GOOD.berries, 12);
     expect(blockersOf(c)).toBe(0);
-    expect(describeCity(c).sections[0].rows.some(({ value }) => value === 'Growing')).toBe(true);
+    expect(describeCity(s, c).sections[0].rows.some(({ value }) => value === 'Growing')).toBe(true);
     // What does not fit is lost; nobody takes more than there is.
     store(c, GOOD.grain, 1e6);
     expect(foodOf(c)).toBeCloseTo(c.foodRoom, 3);

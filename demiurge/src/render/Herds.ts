@@ -1,5 +1,6 @@
 import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, JOBS, KIND_COUNT, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { bannerOf } from '../civ/Kingdoms';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
@@ -196,7 +197,7 @@ export class Herds {
     const look = hit || (this.newborn.length > 0 && this.isNew(i)) ? LOOK.flash : i === this.halo ? LOOK.halo : LOOK.plain;
     const frame = this.frame(sim, view, i);
     if (kind < FIRST_RACE) return sprites().creature(kind, young, pool.variant[i], frame, left, look);
-    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], sim.cities.colorOf(pool.city[i]), frame, left, look);
+    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], bannerOf(sim, i), frame, left, look);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {
@@ -279,7 +280,7 @@ export class Herds {
         const i = slots[k];
         if (pool.species[i] !== kind || pool.state[i] === STATE.dead) continue;
         // Settled people are seen from afar by the color of their kingdom.
-        const now = people ? sim.cities.colorOf(pool.city[i]) : 0;
+        const now = people ? bannerOf(sim, i) : 0;
         if (people && now !== color) {
           color = now;
           ctx.fillStyle = now === 0 ? DOTS[kind] : kingdomRamp(now - 1).hex[3];

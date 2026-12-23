@@ -22,7 +22,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
 - [x] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
 - [x] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
-- [ ] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
+- [x] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
 - [ ] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
 - [ ] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
 - [ ] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
@@ -143,6 +143,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.4 | Paving a tile takes one stone from the store of the nearest town. | It gives stone a lasting use and makes paved roads a sign of wealth. |
 | 2.4 | Nothing grows on ways, nobody builds on roads, and fire does not cross them. | Follows from the grass being gone; it also shapes the towns. |
 | 2.4 | New houses like to have their door on a worn way. | The network and the town plan grow out of each other, so nothing looks stamped. |
+| 2.5 | Every settlement founds a kingdom of its own unless it is founded by settlers or on the land of its own people; the kingdom is announced once it has ten people. | Two people at a fire are no kingdom yet, but their clothes and borders need a color from the first day. |
+| 2.5 | Influence spreads from all cities at once, slowed by rivers, mountains and water, once per season; every tile belongs to the strongest. | Borders follow the land by themselves and move slowly enough to be read. |
+| 2.5 | A city that feels crowded (26 to 42 people, by race) sends six young people with bread and wood to the best free land within 84 tiles, every three to eight years. | New towns come from a visible decision, and the old town pays for it. |
+| 2.5 | Settlers who get stuck or walk for too long settle where they are and stay loyal. | Otherwise a river could split a kingdom by accident. |
+| 2.5 | The suitability map shows the taste of the people picked in the power bar last. | One map mode instead of four; the legend names the people. |
+| 2.5 | Tiles in the political map differ a little from city to city; the capital wears a crown. | Shows the inner order of a kingdom without more lines. |
 
 ## Known limitations
 

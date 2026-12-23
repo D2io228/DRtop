@@ -34,7 +34,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
-  sections.push({ label: t('inspect.place'), rows: placeRows(world, i) });
+  sections.push({ label: t('inspect.place'), rows: [ownerRow(s, i), ...placeRows(world, i)] });
   return {
     key: `tile ${i}`,
     title: t(`biome.${BIOMES[world.biome[i]].key}`),
@@ -181,6 +181,15 @@ function fireRow(world: World, i: number): InspectorRow {
   if (world.ash[i] > 0) return { label, value: t('inspect.fire.ash'), why: t('inspect.fire.ash.why') };
   if (world.scorch[i] > 60) return { label, value: t('inspect.fire.scorched') };
   return { label, value: t(world.wet[i] > 60 ? 'inspect.fire.wet' : 'inspect.fire.none') };
+}
+
+/** The city that holds this tile, and its kingdom. */
+function ownerRow(s: Sim, i: number): InspectorRow {
+  const label = t('inspect.realm.owner');
+  const city = s.cities.get(s.world.owner[i]);
+  const realm = city && s.kingdoms.get(city.realm);
+  if (!realm) return { label, value: t('inspect.realm.nobody'), why: t('inspect.realm.nobody.why') };
+  return { label, value: city.name, why: s.kingdoms.isCapital(city) ? t('inspect.realm.capital', { name: realm.name }) : `${realm.name}.` };
 }
 
 function placeRows(world: World, i: number): InspectorRow[] {

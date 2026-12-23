@@ -46,7 +46,7 @@ const BYTES = [
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek',
 ] as const;
 
 /** Nobody. */
@@ -138,6 +138,8 @@ export class Creatures {
   inside = new Int32Array(0);
   /** Tick since which they are here. */
   arrivedAt = new Int32Array(0);
+  /** Group of settlers on their way to a new home; 0 = none. */
+  trek = new Int32Array(0);
   /** Tile or building the work in hand is about. */
   spot = new Int32Array(0);
   generation = new Uint16Array(0);

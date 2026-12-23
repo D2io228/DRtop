@@ -15,6 +15,8 @@ export interface UiSnapshot {
   world: WorldSlice;
   view: ViewSlice;
   life: LifeSlice;
+  /** Empty while no political map is shown. */
+  realms: readonly RealmRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
   power: PowerSlice;
@@ -75,6 +77,17 @@ export interface WorldSlice {
 
 export interface ViewSlice {
   mapMode: MapModeId;
+  /** The people whose taste the map of good places shows. */
+  race: number;
+}
+
+/** One kingdom in the legend of the political map, the largest first. */
+export interface RealmRow {
+  id: number;
+  name: string;
+  color: number;
+  cities: number;
+  people: number;
 }
 
 /** The power in hand and the brush it uses. */

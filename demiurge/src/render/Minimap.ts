@@ -1,7 +1,8 @@
 import { INK, HIGHLIGHT, MINIMAP } from '../engine/config';
-import type { World } from '../world/World';
+import type { Sim } from '../engine/Sim';
 import type { Camera } from './Camera';
 import type { FarTerrain } from './FarTerrain';
+import { kingdomRamp } from './Palette';
 
 /** Draws the whole world and the current view into a canvas that belongs to the interface. */
 export class Minimap {
@@ -11,6 +12,8 @@ export class Minimap {
   private readonly baseCtx = this.base.getContext('2d') as CanvasRenderingContext2D;
   private version = -1;
   private sinceMs = Infinity;
+  /** Survey of the land whose cities are shown. */
+  private realms = -1;
   /** Last drawn view, to skip frames in which nothing moved. */
   private readonly drawn = new Float64Array(4);
 
@@ -28,9 +31,10 @@ export class Minimap {
     this.drawn.fill(NaN);
   }
 
-  draw(world: World | null, camera: Camera, dtMs: number): void {
+  draw(sim: Sim | null, camera: Camera, dtMs: number): void {
     const { canvas, ctx, far, base, baseCtx, drawn } = this;
-    if (!canvas || !ctx || !world) return;
+    if (!canvas || !ctx || !sim) return;
+    const { world } = sim;
     const side = Math.round(MINIMAP.size * Math.min(4, (window.devicePixelRatio || 1) * (canvas.currentCSSZoom ?? 1)));
     if (canvas.width !== side) {
       canvas.width = canvas.height = side;
@@ -47,6 +51,10 @@ export class Minimap {
       baseCtx.drawImage(far.canvas, 0, 0, side, side);
       dirty = true;
     }
+    if (this.realms !== sim.territory.version) {
+      this.realms = sim.territory.version;
+      dirty = true;
+    }
     const k = side / world.w;
     const w = camera.tilesWide() * k;
     const h = camera.tilesHigh() * k;
@@ -58,7 +66,22 @@ export class Minimap {
     drawn[2] = w;
     drawn[3] = h;
     ctx.drawImage(base, 0, 0);
+    this.drawCities(ctx, sim, k, side);
     this.drawFrame(ctx, side, x, y, w, h);
+  }
+
+  /** A dot in the color of the kingdom for every settlement, larger with its rank. */
+  private drawCities(ctx: CanvasRenderingContext2D, { cities }: Sim, k: number, side: number): void {
+    const unit = Math.max(1, Math.round(side / MINIMAP.size));
+    for (const c of cities.list) {
+      const wide = unit * (c.rank < 2 ? 2 : 3);
+      const x = Math.round(c.x * k - wide / 2);
+      const y = Math.round(c.y * k - wide / 2);
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - unit, y - unit, wide + unit * 2, wide + unit * 2);
+      ctx.fillStyle = kingdomRamp(c.color - 1).hex[3];
+      ctx.fillRect(x, y, wide, wide);
+    }
   }
 
   private drawFrame(ctx: CanvasRenderingContext2D, side: number, x: number, y: number, w: number, h: number): void {

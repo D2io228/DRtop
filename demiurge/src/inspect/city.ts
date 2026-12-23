@@ -1,6 +1,8 @@
-import { BUILDING_DEFS, BUILDINGS, CITY, FOODS, GOOD, GOODS, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING_DEFS, BUILDINGS, CITY, EXPAND, FOODS, GOOD, GOODS, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
+import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, hungerOf, usedFood, wonFood, type City } from '../civ/City';
+import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
 import { STAND, type Building } from '../world/Building';
 import type { InspectorModel, InspectorRow, Tone } from './model';
@@ -13,7 +15,7 @@ const round = (n: number): number => Math.round(n);
 const signed = (n: number): string => (n < 0 ? `\u2212${round(-n)}` : `+${round(n)}`);
 
 /** A settlement as its people see it: who lives here, what they eat, what they lack. */
-export function describeCity(c: City): InspectorModel {
+export function describeCity(s: Sim, c: City): InspectorModel {
   return {
     key: `city ${c.id}`,
     title: c.name,
@@ -24,7 +26,7 @@ export function describeCity(c: City): InspectorModel {
     }),
     icon: 'house',
     sections: [
-      { label: t('inspect.city.people'), rows: peopleRows(c) },
+      { label: t('inspect.city.people'), rows: peopleRows(s, c) },
       { label: t('inspect.city.stores'), rows: storeRows(c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],
@@ -32,10 +34,11 @@ export function describeCity(c: City): InspectorModel {
   };
 }
 
-function peopleRows(c: City): InspectorRow[] {
+function peopleRows(s: Sim, c: City): InspectorRow[] {
   const people = c.members.length;
   const crowded = c.beds === 0 ? 0 : 1 - people / c.beds;
   return [
+    ...realmRow(s, c),
     { label: t('inspect.city.count'), value: String(people), why: t('inspect.city.count.why', { adults: c.adults, children: people - c.adults, births: c.births, deaths: c.deaths }) },
     {
       label: t('inspect.city.beds'), value: t('inspect.city.of', { n: Math.min(people, c.beds), all: c.beds }),
@@ -43,7 +46,24 @@ function peopleRows(c: City): InspectorRow[] {
       why: people > c.beds ? t('inspect.city.homeless', { n: people - c.beds }) : undefined,
     },
     growthRow(c),
+    settlersRow(s, c),
   ];
+}
+
+function realmRow(s: Sim, c: City): InspectorRow[] {
+  const realm = s.kingdoms.get(c.realm);
+  if (!realm) return [];
+  const seat = s.cities.get(realm.capital);
+  const why = seat === c || !seat ? t('inspect.realm.capital', { name: realm.name }) : t('inspect.realm.seat', { city: seat.name });
+  return [{ label: t('inspect.realm'), value: realm.name, why }];
+}
+
+/** Whether people leave to found new settlements, and why not. */
+function settlersRow(s: Sim, c: City): InspectorRow {
+  const label = t('inspect.settlers');
+  const state = outlook(s, c);
+  if (state === 'soon') return { label, value: t('inspect.settlers.soon'), why: t('inspect.settlers.soon.why') };
+  return { label, value: t('inspect.settlers.none'), why: t(`inspect.settlers.${state}`, { n: state === 'small' ? crowdOf(c) : EXPAND.to }) };
 }
 
 /** Whether children are born, and everything that stands in the way. */

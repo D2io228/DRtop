@@ -1,4 +1,4 @@
-import { BIOMES, BREEDING, BUILDINGS, CROP, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
+import { BIOMES, BREEDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
@@ -89,8 +89,12 @@ function thought(s: Sim, i: number, action: number): string {
       return city ? task(s, i, city) : t('mind.work.none');
     case ACTION.talk:
       return pool.action[i] === ACTION.talk ? t('mind.talk.now') : t('mind.talk');
-    case ACTION.settle:
-      return t('mind.settle');
+    case ACTION.settle: {
+      const trek = s.treks.get(pool.trek[i]);
+      if (!trek) return t('mind.settle');
+      const left = Math.hypot(trek.x - pool.x[i], trek.y - pool.y[i]);
+      return left < EXPAND.join ? t('mind.trek.there') : t('mind.trek', { n: near(left) });
+    }
     case ACTION.quench: {
       const flame = city ? nearestFlame(s, i, city) : -1;
       if (flame < 0) return t('mind.quench.done');
@@ -154,7 +158,10 @@ function homeRows(s: Sim, i: number, city: City): InspectorRow[] {
 function lifeRows(s: Sim, i: number): InspectorRow[] {
   const { pool } = s.animals;
   const city = s.cities.get(pool.city[i]);
-  const rows: InspectorRow[] = city ? homeRows(s, i, city) : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
+  const trek = s.treks.get(pool.trek[i]);
+  const rows: InspectorRow[] = city ? homeRows(s, i, city)
+    : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
+      : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

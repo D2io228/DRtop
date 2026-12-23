@@ -103,7 +103,7 @@ export class Selection {
   /** For the Inspector; null when nothing is chosen or it no longer exists. */
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
-    if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(this.city);
+    if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     const slot = this.slot(s);
     if (slot >= 0) {

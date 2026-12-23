@@ -35,3 +35,6 @@ export function meadow(s: Sim): { x: number; y: number } {
   }
   throw new Error('no meadow');
 }
+
+/** Flat grassland without trees and animals: the same conditions everywhere. */
+export const flat = (): Sim => live('meadow', { kind: 'grassland' });
