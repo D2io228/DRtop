@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import { HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
 import { Button } from './Button';
 import { useEngine, useSlice } from './engine';
+import { useDialog } from './useDialog';
 import { usePresence } from './usePresence';
 
 /** "Leave this world?" — the only question the game ever asks. */
@@ -15,8 +15,7 @@ export function ConfirmDialog() {
 function Body({ closing }: { closing: boolean }) {
   const { name } = useSlice('world');
   const { cmd } = useEngine();
-  const boxRef = useRef<HTMLDivElement>(null);
-  useEffect(() => boxRef.current?.focus(), []);
+  const boxRef = useDialog();
   return (
     <div className="veil" data-closing={closing || undefined} onPointerDown={() => cmd.askNewWorld(false)}>
       <div

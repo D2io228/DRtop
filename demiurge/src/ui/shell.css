@@ -2,6 +2,7 @@
 .hud {
   position: absolute;
   inset: 0;
+  cursor: var(--cursor, default);
   pointer-events: none;
 }
 
@@ -14,7 +15,8 @@
   z-index: 10;
   inset: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* The left side gives way first: a long name is cut, buttons never are. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 12px;
   height: var(--topbar);
@@ -162,21 +164,73 @@
   display: none;
 }
 
-@media (max-width: 900px) {
-  .topbar-center {
-    gap: 12px;
+@media (max-width: 1160px) {
+  .seed-word,
+  .seed-text {
+    display: none;
   }
 
-  .seed-word {
-    display: none;
+  .seed-chip {
+    padding: 0;
+  }
+}
+
+/* The icon alone tells the season, and everything moves closer together. */
+@media (max-width: 900px) {
+  .topbar {
+    gap: 8px;
+  }
+
+  .topbar-left,
+  .topbar-center {
+    gap: 4px;
+  }
+
+  .topbar-center {
+    gap: 10px;
+  }
+
+  .topbar-right {
+    gap: 0;
+  }
+
+  .topbar .button-icon {
+    width: 34px;
+  }
+
+  .world-name {
+    padding: 0 4px;
+    font-size: var(--size-15);
+  }
+
+  .world-name-input {
+    width: 120px;
+  }
+
+  .date {
+    gap: 2px;
   }
 
   .date-label {
     font-size: var(--size-15);
   }
 
+  .date-season {
+    display: none;
+  }
+
   .date-text {
-    min-width: 120px;
+    min-width: 58px;
+  }
+
+  .speeds {
+    gap: 2px;
+  }
+
+  .speed {
+    min-width: 32px;
+    padding: 0 3px;
+    font-size: var(--size-15);
   }
 }
 
@@ -197,24 +251,6 @@
     grid-row: 2;
     grid-column: 1 / -1;
     justify-content: space-between;
-  }
-
-  .date {
-    gap: 2px;
-  }
-
-  .date-text {
-    min-width: 104px;
-  }
-
-  .speeds {
-    gap: 2px;
-  }
-
-  .speed {
-    min-width: 32px;
-    padding: 0 4px;
-    font-size: var(--size-15);
   }
 }
 

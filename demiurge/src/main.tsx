@@ -8,6 +8,7 @@ import './ui/panels.css';
 import './ui/map.css';
 import './ui/population.css';
 import './ui/powers.css';
+import './ui/responsive.css';
 import './ui/creator.css';
 
 const container = document.getElementById('root');

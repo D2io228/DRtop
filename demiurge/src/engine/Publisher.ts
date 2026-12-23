@@ -57,7 +57,8 @@ export class Publisher {
       inspector: null,
       population: null,
       shell: {
-        settingsOpen: false, confirmOpen: false, consoleOpen: false, galleryOpen: false, mapMenuOpen: false, populationOpen: false, fullscreen: 'off', crashPanel: false,
+        settingsOpen: false, confirmOpen: false, consoleOpen: false, controlsOpen: false, galleryOpen: false,
+        mapMenuOpen: false, populationOpen: false, fullscreen: 'off', crashPanel: false,
       },
       settings: g.settings,
       perf: null,

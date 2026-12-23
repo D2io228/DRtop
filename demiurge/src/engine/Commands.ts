@@ -12,7 +12,7 @@ import type { Settings } from './Settings';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
 
-const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'close']);
+const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
@@ -28,6 +28,11 @@ export class Commands {
 
   get gallery(): Gallery {
     return this.g.gallery;
+  }
+
+  toggleControls(): void {
+    const { store } = this.g;
+    store.patch('shell', { controlsOpen: !store.get().shell.controlsOpen });
   }
 
   toggleGallery(): void {
@@ -193,6 +198,7 @@ export class Commands {
     else if (shell.galleryOpen) this.toggleGallery();
     else if (shell.consoleOpen) this.toggleConsole();
     else if (shell.confirmOpen) this.askNewWorld(false);
+    else if (shell.controlsOpen) this.toggleControls();
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.populationOpen) this.togglePopulation();
     else if (shell.settingsOpen) this.toggleSettings();
@@ -248,6 +254,8 @@ export class Commands {
         return this.togglePerf();
       case 'toggleConsole':
         return this.toggleConsole();
+      case 'toggleControls':
+        return this.toggleControls();
       case 'home':
         return this.home();
       case 'cycleMapMode':

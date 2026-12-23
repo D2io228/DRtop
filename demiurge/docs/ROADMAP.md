@@ -12,7 +12,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.6 Wind, vegetation, fire, particles, effects** — forests spread, burn and regrow during `ff`
 - [x] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
 - [x] **1.8 God powers & Inspector** — DoD 4, 6 and 7
-- [ ] **1.9 UI completion** — DoD 8
+- [x] **1.9 UI completion** — DoD 8
 - [ ] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
 - [ ] **1.11 Polish, performance, verification** — full Definition of Done, final report
 
@@ -88,11 +88,18 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.8 | A world takes at most 4,000 animals from the player. | Twice the tested load; beyond that the simulation would drop ticks. |
 | 1.8 | The meteor sets fire to its ring before the blast clears the ground. | Afterwards nothing is left there that could burn. |
 | 1.8 | Inspector, Settings, map modes and Population share the right side; opening one hides the others, and the selection stays. | One place for details keeps the map visible. |
+| 1.9 | The controls overlay is built from the hotkey table. | A key can never be listed differently from how it works. |
+| 1.9 | Below 1160 px the seed chip shows its icon only, below 900 px the season is its icon only. | The speed buttons and counters are used far more often; tooltips keep the full text. |
+| 1.9 | The Inspector drawer covers the minimap, and the power bar moves aside; the bottom sheet covers the power bar. | Whoever reads the sheet is not painting, and both close with one key. |
+| 1.9 | From 3200 × 1500 CSS px on, the whole interface is drawn twice as large. | On an unscaled 4K screen 15 px text is too small; a whole factor keeps pixel art sharp. |
+| 1.9 | The performance overlay lists the seven most expensive parts and sums up the rest. | With 31 parts it had grown taller than a 720 px window. |
+| 1.9 | Interface controls use the game's own pointer instead of the browser's hand. | One cursor style everywhere, also over the canvas. |
 
 ## Known limitations
 
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
 - Performance was measured on a CPU-only machine: 60 FPS at rest, but about 45 FPS at 1280×720 with
   four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.
-- At widths around 760 px a toast covers part of the performance overlay while Settings is open (layout pass: 1.9).
+- With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
+  overlap on windows narrower than about 1000 px; every one of them can be closed on its own.
 - The two lightest steps of the wool ramp almost coincide, because highlights stop at `#fff6e0`.

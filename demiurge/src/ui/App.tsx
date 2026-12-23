@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Game } from '../engine/Game';
 import { t } from '../engine/strings';
+import { ControlsPanel } from './ControlsPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DevConsole } from './DevConsole';
 import { EngineContext, useEngine, useSlice } from './engine';
@@ -64,17 +65,19 @@ export function App() {
 }
 
 function Hud() {
-  const { reduceMotion } = useSlice('settings');
+  const { reduceMotion, showPerf } = useSlice('settings');
   const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, consoleOpen } = useSlice('shell');
   const { screen } = useSlice('flow');
   const inspecting = useSlice('inspector') !== null;
+  const menu = settingsOpen || mapMenuOpen || populationOpen;
   return (
     <div
       className="hud"
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
       data-screen={screen}
-      data-right-panel={((settingsOpen || mapMenuOpen || populationOpen || inspecting) && screen === 'playing') || undefined}
+      data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting ? 'inspector' : undefined}
+      data-perf={showPerf || undefined}
       data-console={consoleOpen || undefined}
     >
       <Guarded name="world creator">
@@ -92,6 +95,9 @@ function Hud() {
       </Guarded>
       <Guarded name="performance">
         <PerfOverlay />
+      </Guarded>
+      <Guarded name="controls">
+        <ControlsPanel />
       </Guarded>
       <Guarded name="crashtest">
         <CrashPanel />

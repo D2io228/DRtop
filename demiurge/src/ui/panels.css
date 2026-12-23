@@ -288,12 +288,6 @@
   }
 }
 
-@media (min-width: 720px) {
-  .hud[data-right-panel] .toasts {
-    right: calc(340px + 2 * var(--gutter));
-  }
-}
-
 /* Dev Console */
 .console {
   position: absolute;

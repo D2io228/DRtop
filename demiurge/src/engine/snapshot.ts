@@ -116,6 +116,7 @@ export interface ShellSlice {
   mapMenuOpen: boolean;
   populationOpen: boolean;
   consoleOpen: boolean;
+  controlsOpen: boolean;
   galleryOpen: boolean;
   fullscreen: 'off' | 'native' | 'maximized';
   /** Set by the `crashtest panel` command to prove that UI errors stay isolated. */

@@ -1,3 +1,4 @@
+import { controls } from './controls';
 import { inspect } from './inspect';
 import { nature } from './nature';
 import { powers } from './powers';
@@ -6,6 +7,7 @@ export const en = {
   ...nature,
   ...powers,
   ...inspect,
+  ...controls,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',
@@ -81,7 +83,8 @@ export const en = {
   'season.summer': 'Summer',
   'season.autumn': 'Autumn',
   'season.winter': 'Winter',
-  'time.date': 'Year {year} · {season}',
+  'time.year': 'Year {year}',
+  'time.season': ' · {season}',
   'time.speed': '{speed}×',
   'time.throttled': '{speed}× → {effective}×',
 
@@ -102,6 +105,10 @@ export const en = {
   'topbar.throttled.desc': 'The simulation needs more time than this device has. Ticks are skipped to keep the picture smooth.',
   'topbar.settings.tip': 'Settings',
   'topbar.settings.desc': 'Motion and diagnostics.',
+  'topbar.controls.tip': 'Controls',
+  'topbar.controls.desc': 'Every key and gesture on one page.',
+  'topbar.date.tip': 'Time of the world',
+  'topbar.date.desc': 'The line shows how much of the season has passed.',
   'topbar.fullscreen.tip': 'Fullscreen',
   'topbar.fullscreen.desc': 'Give the world the whole screen.',
   'topbar.windowed.tip': 'Leave fullscreen',
@@ -219,6 +226,7 @@ export const en = {
   'perf.speed': 'Speed',
   'perf.ms': '{ms} ms',
   'perf.graph': 'Frame time of the last seconds; the line marks 60 FPS',
+  'perf.others': '{n} others',
   'perf.suspended': 'suspended',
 
   'console.title': 'Dev Console',

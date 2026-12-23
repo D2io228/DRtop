@@ -197,7 +197,7 @@ describe('config and strings', () => {
   });
 
   it('fills placeholders', () => {
-    expect(t('time.date', { year: 12, season: 'Spring' })).toBe('Year 12 · Spring');
+    expect(t('time.year', { year: 12 })).toBe('Year 12');
     expect(t('time.speed')).toBe('{speed}×');
   });
 });

@@ -281,7 +281,7 @@
   padding: 0 8px 0 4px;
 }
 
-/* Too narrow for equal margins: the bar takes everything left of the minimap. */
+/* Too narrow for equal margins: the bar takes everything left of the minimap, legends float above. */
 @media (max-width: 1180px) {
   .powers {
     left: var(--gutter);
@@ -290,6 +290,14 @@
 
   .hud .legend {
     bottom: calc(110px + 2 * var(--gutter));
+  }
+
+  .hud:has(.brush) .legend {
+    bottom: calc(158px + 3 * var(--gutter));
+  }
+
+  .hud[data-perf] .legend {
+    left: calc(244px + 2 * var(--gutter));
   }
 }
 

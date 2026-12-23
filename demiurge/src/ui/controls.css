@@ -13,7 +13,7 @@
   color: var(--text);
   font: 500 var(--size-13) / 1 var(--font-body);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: inherit;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -83,7 +83,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: inherit;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--ease-hover);
 }

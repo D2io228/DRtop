@@ -92,13 +92,16 @@ export function TooltipLayer() {
     const box = boxRef.current;
     if (!box || !shown) return;
     const { anchor } = shown;
-    const { offsetWidth: w, offsetHeight: h } = box;
+    // On very large screens the whole interface is zoomed; anchors are measured in screen pixels.
+    const zoom = box.currentCSSZoom ?? 1;
+    const w = box.offsetWidth * zoom;
+    const h = box.offsetHeight * zoom;
     const x = Math.round(anchor.left + anchor.width / 2 - w / 2);
     const maxX = window.innerWidth - w - TOOLTIP_GAP_PX;
     const above = anchor.top + anchor.height / 2 > window.innerHeight / 2;
     const y = above ? anchor.top - h - TOOLTIP_GAP_PX : anchor.bottom + TOOLTIP_GAP_PX;
-    box.style.left = `${Math.max(TOOLTIP_GAP_PX, Math.min(maxX, x))}px`;
-    box.style.top = `${Math.round(y)}px`;
+    box.style.left = `${Math.max(TOOLTIP_GAP_PX, Math.min(maxX, x)) / zoom}px`;
+    box.style.top = `${Math.round(y) / zoom}px`;
   }, [shown]);
 
   if (!shown) return null;

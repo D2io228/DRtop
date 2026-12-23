@@ -1,6 +1,7 @@
 import { DENSITY, PAUSED_FX_MS } from './config';
 import { Selection } from '../inspect/Selection';
 import { PowerControl } from '../powers/PowerControl';
+import { cursorStyle } from '../render/Cursors';
 import { Gallery } from '../render/Gallery';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
@@ -69,6 +70,7 @@ export class Game implements LoopHost {
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement) {
     this.powers = new PowerControl(this, canvas);
+    root.style.setProperty('--cursor', cursorStyle('pointer'));
     this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
     this.flow = new WorldFlow(
       this.console,

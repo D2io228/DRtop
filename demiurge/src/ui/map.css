@@ -34,7 +34,7 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: inherit;
   transition: background-color var(--ease-hover);
 }
 
@@ -162,7 +162,7 @@
   height: 180px;
   border-radius: 3px;
   background: var(--ink);
-  cursor: crosshair;
+  cursor: inherit;
   touch-action: none;
 }
 

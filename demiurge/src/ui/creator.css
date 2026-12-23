@@ -216,7 +216,7 @@
   border-radius: var(--radius);
   background: var(--panel-raised);
   color: var(--text);
-  cursor: pointer;
+  cursor: inherit;
   transition:
     background-color var(--ease-hover),
     border-color var(--ease-hover),
@@ -324,7 +324,7 @@
   margin: 0;
   background: transparent;
   appearance: none;
-  cursor: pointer;
+  cursor: inherit;
 }
 
 .slider input:focus-visible {
@@ -500,7 +500,8 @@
   z-index: 30;
   inset: 0;
   display: grid;
-  place-content: center;
+  grid-template: 100% / 100%;
+  place-items: center;
   padding: var(--gutter);
   background: var(--panel-sunken);
   animation: fade-in 160ms ease-out;

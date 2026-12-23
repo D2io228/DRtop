@@ -7,6 +7,7 @@ export type HotkeyAction =
   | { type: 'setSpeed'; index: number }
   | { type: 'togglePerf' }
   | { type: 'toggleConsole' }
+  | { type: 'toggleControls' }
   | { type: 'home' }
   | { type: 'cycleMapMode'; step: 1 | -1 }
   | { type: 'selectCategory'; step: 1 | -1 }
@@ -54,6 +55,7 @@ export const HOTKEYS = {
   follow: { code: 'KeyF', cap: 'F', action: { type: 'follow' } },
   perf: { code: 'F3', cap: 'F3', action: { type: 'togglePerf' }, whileTyping: true },
   console: { code: 'Backquote', cap: '~', action: { type: 'toggleConsole' }, whileTyping: true },
+  controls: { code: 'Slash', shift: true, cap: '?', action: { type: 'toggleControls' } },
   close: { code: 'Escape', cap: 'Esc', action: { type: 'close' }, whileTyping: true },
 } as const satisfies Record<string, Hotkey>;
 
@@ -77,3 +79,65 @@ export const SPEED_HOTKEYS = [
 /** Wheel deltas arrive in pixels, lines or pages; all are converted to pixels. */
 export const WHEEL_LINE_PX = 32;
 export const WHEEL_PAGE_PX = 800;
+
+/** The controls overlay. `caps` are keys; `words` name what the mouse or a finger does. */
+export const CONTROL_GROUPS = [
+  {
+    id: 'view',
+    rows: [
+      { id: 'pan', caps: ['W', 'A', 'S', 'D', '← ↑ ↓ →'] },
+      { id: 'drag', words: ['rightDrag'] },
+      { id: 'zoom', words: ['wheel'], caps: ['+', '−'] },
+      { id: 'home', caps: [HOTKEYS.home.cap] },
+      { id: 'maps', caps: [HOTKEYS.mapNext.cap, HOTKEYS.mapBack.cap] },
+    ],
+  },
+  {
+    id: 'time',
+    rows: [
+      { id: 'pause', caps: [HOTKEYS.pause.cap] },
+      { id: 'speed', caps: SPEED_HOTKEYS.map(({ cap }) => cap) },
+    ],
+  },
+  {
+    id: 'look',
+    rows: [
+      { id: 'select', words: ['click'] },
+      { id: 'inspect', caps: [HOTKEYS.inspect.cap] },
+      { id: 'follow', caps: [HOTKEYS.follow.cap] },
+      { id: 'close', caps: [HOTKEYS.close.cap] },
+    ],
+  },
+  {
+    id: 'powers',
+    rows: [
+      { id: 'category', caps: [HOTKEYS.categoryBack.cap, HOTKEYS.categoryNext.cap] },
+      { id: 'slots', caps: POWER_SLOTS },
+      { id: 'use', words: ['drag'] },
+      { id: 'size', caps: [HOTKEYS.smaller.cap, HOTKEYS.larger.cap] },
+      { id: 'strength', caps: [HOTKEYS.weaker.cap, HOTKEYS.stronger.cap] },
+      { id: 'shape', caps: [HOTKEYS.shape.cap] },
+      { id: 'hand', caps: [HOTKEYS.hand.cap] },
+      { id: 'eraser', caps: [HOTKEYS.eraser.cap, HOTKEYS.eraserToo.cap] },
+    ],
+  },
+  {
+    id: 'touch',
+    rows: [
+      { id: 'tap', words: ['tap'] },
+      { id: 'pinch', words: ['twoFingers'] },
+      { id: 'press', words: ['longPress'] },
+    ],
+  },
+  {
+    id: 'tools',
+    rows: [
+      { id: 'controls', caps: [HOTKEYS.controls.cap] },
+      { id: 'perf', caps: [HOTKEYS.perf.cap] },
+      { id: 'console', caps: [HOTKEYS.console.cap] },
+    ],
+  },
+] as const satisfies ReadonlyArray<{
+  id: string;
+  rows: ReadonlyArray<{ id: string; caps?: readonly string[]; words?: readonly string[] }>;
+}>;

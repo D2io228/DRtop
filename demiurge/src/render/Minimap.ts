@@ -31,7 +31,7 @@ export class Minimap {
   draw(world: World | null, camera: Camera, dtMs: number): void {
     const { canvas, ctx, far, base, baseCtx, drawn } = this;
     if (!canvas || !ctx || !world) return;
-    const side = Math.round(MINIMAP.size * Math.min(3, window.devicePixelRatio || 1));
+    const side = Math.round(MINIMAP.size * Math.min(4, (window.devicePixelRatio || 1) * (canvas.currentCSSZoom ?? 1)));
     if (canvas.width !== side) {
       canvas.width = canvas.height = side;
       base.width = base.height = side;

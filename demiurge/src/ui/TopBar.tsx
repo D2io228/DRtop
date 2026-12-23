@@ -89,11 +89,12 @@ function SeedChip() {
 function DateBlock() {
   const { year, season, seasonProgress, paused } = useSlice('time');
   return (
-    <div className="date" data-paused={paused || undefined}>
+    <div className="date" data-paused={paused || undefined} {...tipProps({ title: t('topbar.date.tip'), desc: t('topbar.date.desc') })}>
       <Icon id={season} />
       <div className="date-text">
         <span className="date-label">
-          <Digits>{t('time.date', { year, season: t(`season.${season}`) })}</Digits>
+          <Digits>{t('time.year', { year })}</Digits>
+          <span className="date-season">{t('time.season', { season: t(`season.${season}`) })}</span>
         </span>
         {/* A new key per season: the bar starts over instead of running backwards. */}
         <span className="date-track">
@@ -178,7 +179,7 @@ function Counters() {
 }
 
 function ViewControls() {
-  const { settingsOpen, mapMenuOpen, fullscreen } = useSlice('shell');
+  const { settingsOpen, mapMenuOpen, controlsOpen, fullscreen } = useSlice('shell');
   const { mapMode } = useSlice('view');
   const { cmd } = useEngine();
   const expanded = fullscreen !== 'off';
@@ -195,6 +196,12 @@ function ViewControls() {
         selected={settingsOpen}
         tip={{ title: t('topbar.settings.tip'), desc: t('topbar.settings.desc') }}
         onClick={() => cmd.toggleSettings()}
+      />
+      <IconButton
+        icon="help"
+        selected={controlsOpen}
+        tip={{ title: t('topbar.controls.tip'), desc: t('topbar.controls.desc'), cap: HOTKEYS.controls.cap }}
+        onClick={() => cmd.toggleControls()}
       />
       <IconButton
         icon={expanded ? 'windowed' : 'fullscreen'}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FRAME_BUDGET_MS, PERF_HISTORY_FRAMES } from '../engine/config';
 import type { PerfMonitor } from '../engine/PerfMonitor';
-import type { PerfSlice } from '../engine/snapshot';
+import type { PerfSlice, UnitCost } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { useEngine, useSlice } from './engine';
 
@@ -12,6 +12,9 @@ const GRAPH_MAX_MS = 40;
 /** Frames slower than this are drawn as misses; vsync itself jitters by a few tenths. */
 const MISS_MS = FRAME_BUDGET_MS * 1.25;
 
+/** Systems and layers listed by name. */
+const UNITS = 7;
+
 export function PerfOverlay() {
   const perf = useSlice('perf');
   return perf && <Body perf={perf} />;
@@ -20,6 +23,8 @@ export function PerfOverlay() {
 function Body({ perf }: { perf: PerfSlice }) {
   const life = useSlice('life');
   const ms = (value: number): string => t('perf.ms', { ms: value.toFixed(value < 10 ? 2 : 1) });
+  const costly = expensive(perf.units);
+  const rest = perf.units.reduce((sum, unit) => sum + unit.ms, 0) - costly.reduce((sum, unit) => sum + unit.ms, 0);
   const speed = (value: number): string => t('time.speed', { speed: Number(value.toFixed(1)) });
   return (
     <section className="panel perf" aria-label={t('perf.title')}>
@@ -52,7 +57,7 @@ function Body({ perf }: { perf: PerfSlice }) {
         />
       </dl>
       <dl className="perf-rows perf-units">
-        {perf.units.map((unit) => (
+        {costly.map((unit) => (
           <Row
             key={`${unit.kind}-${unit.id}`}
             label={unit.id}
@@ -60,9 +65,17 @@ function Body({ perf }: { perf: PerfSlice }) {
             bad={unit.suspended}
           />
         ))}
+        <Row label={t('perf.others', { n: perf.units.length - costly.length })} value={ms(rest)} />
       </dl>
     </section>
   );
+}
+
+/** The systems and layers that cost most, and all that failed, in the order in which they run. */
+function expensive(units: readonly UnitCost[]): UnitCost[] {
+  const cost = ({ ms, suspended }: UnitCost): number => (suspended ? Infinity : ms);
+  const top = new Set([...units].sort((a, b) => cost(b) - cost(a)).slice(0, UNITS));
+  return units.filter((unit) => top.has(unit));
 }
 
 function Row({ label, value, bad }: { label: string; value: string; bad?: boolean }) {

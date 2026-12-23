@@ -73,7 +73,8 @@ src/render/
   Herds, Ambient, LifeMap [built] creatures in their rows, markers far out; birds, butterflies, leaps; heat map
 src/audio/              [1.10]
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
-                        Toasts, Tooltip, PowerBar, InspectorPanel, Button, Icon; theme.css holds every token
+                        Toasts, Tooltip, PowerBar, InspectorPanel, ControlsPanel, Button; theme.css holds every
+                        token, responsive.css every breakpoint of panels; useDialog keeps focus in modals
 tests/                  Vitest, runs without a browser      scripts/audit.mjs   static quality gates
 ```
 
@@ -192,12 +193,11 @@ systems of the tick; the last 512 are kept.
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
-
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx` [built] and audio [1.10], muted in `ff`.
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
-toggleConsole, toggleMapMenu, togglePopulation, visitSpecies, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
+toggleConsole, toggleControls, toggleMapMenu, togglePopulation, visitSpecies, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
 `selectPower, selectCategory, setBrush, inspectorAction, closeInspector, follow`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
@@ -213,7 +213,7 @@ interface UiSnapshot {
   view:         { mapMode }
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
-  shell:        { settingsOpen, confirmOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
+  shell:        { settingsOpen, confirmOpen, controlsOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
   settings:     { reduceMotion, pixelPerfect, particles, showPerf }   // each option arrives with its feature
   forward:      { progress, note } | null      // `ff` and `ecotest`
   perf:         PerfSlice | null               // null while the overlay is closed
