@@ -189,8 +189,11 @@ export const DEPOSITS = [
   { resource: 4, frequency: 30, threshold: 0.82, minHeight: 0.62 },
 ] as const;
 
-/** Time slice for work that spans several frames while no world is running. */
-export const GEN_SLICE_MS = 12;
+/**
+ * While a world is made, only a progress bar moves: each frame may last `frameMs`, and generation gets
+ * what drawing leaves of it, within these limits.
+ */
+export const GEN_SLICE = { frameMs: 33, leastMs: 12, mostMs: 27 } as const;
 
 /** Pipeline stages in order, with their share of the total time for the progress bar. */
 export const STAGES = [

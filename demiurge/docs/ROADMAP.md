@@ -108,10 +108,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.11 | The date and the speeds use the system font as well (changes the choice made in 1.1). | 2, 5 and 8 of the pixel font could not be told apart: "25×" read as "2S×". |
 | 1.11 | Text in the world breaks the pixel font's "fi" ligature. | "Wildfire!" read as "WildAre!". |
 | 1.11 | The World Creator and the Dev Console are not HTML forms; the audit forbids `form`. | Sandboxed preview frames block form submission, and "Generate & Play" did nothing there. |
+| 1.11 | While a world is made, frames may last 33 ms and generation fills what drawing leaves free. | Half of the waiting time was idle; a large world is ready about 200 ms sooner. |
 
 ## Known limitations
 
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
+- A large world takes 1.2–1.8 s to create here, but up to 2.4 s while other programs keep the processor busy.
 - Performance was measured on a CPU-only machine at 1280×720: 57 FPS close up and 60 FPS in wider views on 512² at 10×
   with 2,300 animals, but about 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
   drawn without a GPU there. To be confirmed on a real graphics card.

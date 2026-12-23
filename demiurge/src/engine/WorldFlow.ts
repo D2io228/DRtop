@@ -1,4 +1,4 @@
-import { GEN_SLICE_MS, PRESET_IDS, SLIDERS, WORLD_SIZES } from './config';
+import { GEN_SLICE, PRESET_IDS, SLIDERS, WORLD_SIZES } from './config';
 import type { WorldParams } from '../world/World';
 import { nameFor, WorldGen, worldStats, type WorldKit } from '../world/WorldGen';
 import type { ConsoleLog } from './console/ConsoleLog';
@@ -25,6 +25,8 @@ export class WorldFlow {
   job: WorldGen | null = null;
   name = '';
   private startedMs = 0;
+  private sliceMs: number = GEN_SLICE.leastMs;
+  private lastMs = 0;
 
   constructor(
     private readonly log: ConsoleLog,
@@ -37,19 +39,24 @@ export class WorldFlow {
   begin(params: WorldParams, name = ''): void {
     this.job = new WorldGen(params);
     this.name = name === '' ? nameFor(params.seed.value) : name;
-    this.startedMs = performance.now();
+    this.startedMs = this.lastMs = performance.now();
+    this.sliceMs = GEN_SLICE.leastMs;
   }
 
-  /** One slice per frame, so the page keeps answering. */
+  /** One slice per frame, so the page keeps answering. Its length depends on what drawing took. */
   update(): void {
     const { job } = this;
     if (!job) return;
+    const now = performance.now();
+    const others = now - this.lastMs - this.sliceMs;
+    this.lastMs = now;
+    this.sliceMs = Math.min(GEN_SLICE.mostMs, Math.max(GEN_SLICE.leastMs, GEN_SLICE.frameMs - others));
     if (!job.kit) {
-      job.advance(GEN_SLICE_MS);
+      job.advance(this.sliceMs);
       return;
     }
     const { kit } = job;
-    if (!this.prepare(kit, GEN_SLICE_MS)) return;
+    if (!this.prepare(kit, this.sliceMs)) return;
     this.job = null;
     kit.world.name = this.name;
     this.report(job, kit);
