@@ -58,6 +58,9 @@ export const PARTICLES = {
   talk: { ...base, shape: 'talk', tracks: [[['wool', 4], ['wool', 3]]], alpha: [1, 0.2], size: [1, 1], life: [0.9, 1.3], gravity: -0.25, drag: 3 },
   arrow: { ...base, shape: 'dart', tracks: [[['timber', 4]]], size: [1, 1], life: [0.17, 0.18], gravity: 0, drag: 0 },
   snow: { ...base, tracks: [[['snow', 4]], [['snow', 2]]], alpha: [1, 0.3], size: [1.4, 1], life: [0.5, 1.1], gravity: 7, drag: 1.6, wind: 0.5 },
+  mote: { ...base, shape: 'star', tracks: [[['gold', 4], ['gold', 3], ['gold', 2]], [['wool', 4], ['gold', 4], ['gold', 3]]], alpha: [1, 0], size: [1, 1], life: [1.6, 3], gravity: -0.35, drag: 1.2, wind: 0.12, wobble: 0.5, glow: true, flicker: true },
+  petal: { ...base, tracks: [[['blossom', 4], ['blossom', 3]], [['blossom', 3], ['blossom', 2]], [['birchLeaf', 4], ['birchLeaf', 3]]], alpha: [1, 0.1], size: [1.5, 1], life: [1.8, 3.2], gravity: -0.25, drag: 1.2, wind: 0.3, wobble: 1.3 },
+  gloom: { ...base, shape: 'puff', tracks: [[['gems', 1], ['voidMist', 2], ['voidMist', 1]], [['voidMist', 2], ['gems', 0], ['voidMist', 0]]], alpha: [0.55, 0], size: [2, 5], life: [1.6, 2.8], gravity: -0.3, drag: 1.3, wind: 0.25, wobble: 0.9 },
 } as const satisfies Record<string, ParticleDef>;
 export type ParticleId = keyof typeof PARTICLES;
 
@@ -96,6 +99,8 @@ export const BURST_PARTS = {
   forge: [part('spark', 5, [0.8, 2.8], [1.6, 4], 0.08)],
   clash: [part('spark', 3, [0.6, 2], [0.8, 2.4], 0.05)],
   insight: [part('sparkle', 7, [0.2, 0.9], [1.2, 2.6], 0.5)],
+  gloom: [part('gloom', 5, [0.1, 0.6], [0.3, 1], 0.4)],
+  petals: [part('petal', 9, [0.4, 1.8], [0.8, 2.4], 0.5)],
   straw: [part('straw', 6, [0.4, 1.6], [1, 2.8], 0.4)],
   talk: [part('talk', 1, [0, 0.05], [0.15, 0.25], 0.05)],
   arrow: [part('arrow', 1, [0, 0], [0, 0], 0)],

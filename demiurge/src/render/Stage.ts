@@ -7,6 +7,7 @@ import type { Selection } from '../inspect/Selection';
 import type { PowerControl } from '../powers/PowerControl';
 import type { World } from '../world/World';
 import { Ambient } from './Ambient';
+import { AuraLayer, BeamLayer } from './AuraLayer';
 import { Backdrop } from './Backdrop';
 import { BorderOverlay, Borders } from './Borders';
 import { Breeze } from './Breeze';
@@ -59,6 +60,7 @@ export class Stage {
     this.renderer.add(new Water(this.terrain));
     const borders = new Borders(this.mapModes);
     this.renderer.add(borders);
+    this.renderer.add(new AuraLayer(this.fx));
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(this.entities);
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
@@ -67,6 +69,7 @@ export class Stage {
     this.renderer.add(new CloudLayer(this.fx));
     this.renderer.add(new ParticleLayer(this.fx));
     this.renderer.add(new LightningLayer(this.fx));
+    this.renderer.add(new BeamLayer(this.fx));
     this.renderer.add(this.mapModes);
     this.renderer.add(new BorderOverlay(borders));
     this.renderer.add(new CityNames());

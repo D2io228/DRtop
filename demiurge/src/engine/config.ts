@@ -24,3 +24,4 @@ export * from './config/input';
 export * from './config/ui';
 export * from './config/audio';
 export * from './config/powers';
+export * from './config/auras';

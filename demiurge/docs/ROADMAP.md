@@ -26,7 +26,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
 - [x] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
 - [x] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
-- [ ] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
+- [x] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
 - [ ] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
 - [ ] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
@@ -169,9 +169,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.8 | Raids belong to the peoples' way of life already in this phase, wars between kingdoms do not | Orcs without raids and dwarves without grudges would be the same people in other clothes; diplomacy and sieges stay in Phase 3 |
 | 2.8 | A band gathers, marches, loots stores and carries every load home on its back; a beaten band runs | Loot is goods that exist, so a raid can be watched, and stopped on the way back |
 | 2.8 | A grudge is a debt that fades; while it lasts there is no trade and the border is closed. Dwarves only march to collect one, and forgive once it is paid | Revenge has a reason that the Inspector can name, and feuds end |
-| 2.8 | Elves plant three saplings for every tree they fell, and take it badly when neighbors clear woods near them | Their land grows greener on its own, and the dislike of deforesters is visible |
+| 2.8 | Elves plant two saplings for every tree they fell, and take it badly when neighbors clear woods near them | Their land grows greener on its own, and the dislike of deforesters is visible |
 | 2.8 | Soldiers live by the city's drill, stand at gates and posts, and wear the metal of their age; everybody else defends their home with a tool | Guards can be seen, and a raid on a small village is still a fight |
 | 2.8 | Long journeys follow a flood field per city instead of a long search | The search gave up on ways around lakes; the field is exact and shared by traders and raiders |
+| 2.9 | Fertility, Bless and Curse are circles that lie on the land for 10 to 12 years | A god sees at a glance where a hand rests, and the effect is long enough to change a town's history. People and herds can walk in and out of it |
+| 2.9 | Effects are factors in one table (`FATE`), read by tile, never flags on people | One rule for people, animals, soil and work; no aura can be forgotten on somebody who has left |
+| 2.9 | A big enough blessing lifts a curse and the other way round; where they only touch, both rest | Opposites answer each other without a separate power for removal |
+| 2.9 | A curse wears people down to 35 % health and never kills by itself | It makes wolves, hunger and war dangerous instead of being a second Smite |
+| 2.9 | Gift of Knowledge gives a quarter of the way to the next age | Useful at every age, four gifts are an age. It is not counted into the yearly pace, so the forecast stays honest |
+| 2.9 | Raiders who strike and leave with nothing count as beaten off | Found while testing: most crushed bands went home without the news of the victory |
 
 ## Known limitations
 

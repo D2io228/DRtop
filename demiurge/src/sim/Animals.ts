@@ -1,4 +1,4 @@
-import { COATS, ECOLOGY, ENDURANCE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { AURA, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -95,9 +95,10 @@ export class Animals implements System {
       this.kill(s, i, 'age');
       return false;
     }
+    const fate = s.auras.at(s.world, pool.x[i], pool.y[i]);
     const resting = state === STATE.sleep || state === STATE.hibernate || (state === STATE.indoors && pool.action[i] === ACTION.sleep);
     const appetite = state === STATE.hibernate ? NEEDS.hibernateHunger : state === STATE.sleep ? NEEDS.sleepHunger : 1;
-    pool.hunger[i] = Math.min(1, pool.hunger[i] + (STEP_YEARS / def.hungerYears) * appetite);
+    pool.hunger[i] = Math.min(1, pool.hunger[i] + (STEP_YEARS / def.hungerYears) * appetite * FATE.hunger[fate]);
     const running = pool.pace[i] > def.run * 0.65 && (pool.flags[i] & FLAG.still) === 0;
     if (resting) pool.energy[i] = Math.min(1, pool.energy[i] + STEP_YEARS / NEEDS.restYears);
     else pool.energy[i] = Math.max(0, pool.energy[i] - (STEP_YEARS / NEEDS.tireYears) * (running ? NEEDS.runCost : 1) * (isPerson(pool.species[i]) ? ENDURANCE : 1));
@@ -110,8 +111,9 @@ export class Animals implements System {
         return false;
       }
     } else if (pool.hunger[i] < NEEDS.healBelow && pool.health[i] < 1 && s.tick - pool.hurtAt[i] > HEAL_AFTER) {
-      pool.health[i] = Math.min(1, pool.health[i] + NEEDS.heal * STEP_YEARS);
+      pool.health[i] = Math.min(1, pool.health[i] + NEEDS.heal * FATE.heal[fate] * STEP_YEARS);
     }
+    if (FATE.ebb[fate] > 0 && pool.health[i] > AURA.floor) pool.health[i] = Math.max(AURA.floor, pool.health[i] - FATE.ebb[fate] * STEP_YEARS);
     return true;
   }
 
@@ -247,7 +249,7 @@ export class Animals implements System {
   hurt(s: Sim, i: number, share: number, cause: Cause): void {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return;
-    pool.health[i] -= share;
+    pool.health[i] -= share * FATE.harm[s.auras.at(s.world, pool.x[i], pool.y[i])];
     // Burning and drowning go on for a while: one wince a second is enough.
     const lingering = cause === 'fire' || cause === 'drowned';
     if (!lingering || s.tick - pool.hurtAt[i] >= TICKS_PER_SECOND) {

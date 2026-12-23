@@ -9,11 +9,12 @@ export const SOUNDS = [
   'sheep', 'deer', 'rabbit', 'wolf', 'howl', 'bear', 'fish', 'hurt', 'hiss', 'chime', 'treefall', 'rumble', 'blip',
   'human', 'elf', 'dwarf', 'orc', 'hit',
   'chop', 'hammer', 'dig', 'rustle', 'bow', 'pick', 'anvil', 'coin', 'horn', 'clash',
+  'bless', 'curse', 'fertility', 'gift',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
 const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;
 
-export const EFFECT = { burst: 0, sound: 1, shake: 2, flash: 3, stop: 4, bolt: 5, sway: 6, birds: 7, fell: 8, blast: 9, born: 10, dark: 11 } as const;
+export const EFFECT = { burst: 0, sound: 1, shake: 2, flash: 3, stop: 4, bolt: 5, sway: 6, birds: 7, fell: 8, blast: 9, born: 10, dark: 11, beam: 12 } as const;
 
 /**
  * Wishes of the simulation that mean nothing to the simulation itself: particles, sounds, shakes.
@@ -81,6 +82,11 @@ export class Effects {
   /** The sky darkens for a blink before lightning. */
   darken(ms: number, x: number, y: number): void {
     this.push(EFFECT.dark, 0, x, y, 0, ms, 0, 0);
+  }
+
+  /** A shaft of light from above, in the color of an aura; -1 = the light of knowledge. */
+  beam(x: number, y: number, aura: number): void {
+    this.push(EFFECT.beam, aura + 1, x, y, 0, 1, 0, 0);
   }
 
   /** Birds within `radius` take off. */

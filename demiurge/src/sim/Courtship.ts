@@ -1,4 +1,4 @@
-import { BREEDING, MIND, secondsToTicks, yearsToTicks } from '../engine/config';
+import { BREEDING, FATE, MIND, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
 import { DEFS, SWIMS, WALK } from './Kinds';
@@ -72,7 +72,7 @@ export function court(s: Sim, i: number): void {
 /** Back to everyday life, and no more young for `rest` years. */
 function part(s: Sim, i: number, rest: number): void {
   const { pool } = s.animals;
-  pool.cooldown[i] = s.tick + yearsToTicks(rest * s.rng.range(0.85, 1.3));
+  pool.cooldown[i] = s.tick + yearsToTicks((rest * s.rng.range(0.85, 1.3)) / FATE.births[s.auras.at(s.world, pool.x[i], pool.y[i])]);
   pool.mate[i] = NONE;
   pool.action[i] = ACTION.wander;
   pool.state[i] = STATE.wander;

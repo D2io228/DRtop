@@ -200,6 +200,41 @@ export const VOICES: Record<SoundId, Voice> = {
     s.tone(out, at, { wave: 'triangle', from: 1890 * p, to: 1840 * p, gain: 0.5, rise: 0.001, fall: 0.16 });
     return s.tone(out, at + 0.006, { from: 3170 * p, to: 3120 * p, gain: 0.35, rise: 0.001, fall: 0.22 });
   },
+  bless(s, out, at, p) {
+    // A choir on one open chord, and a glint far above it.
+    let end = at;
+    for (const [k, f] of [262, 392, 523, 659].entries()) {
+      end = s.tone(out, at + k * 0.05, { wave: 'triangle', from: f * p, gain: 0.34, rise: 0.22, hold: 0.35, fall: 1.3, vibrato: [5.2, 9 + k * 2] });
+    }
+    s.tone(out, at + 0.3, { from: 2093 * p, gain: 0.12, rise: 0.02, fall: 1 });
+    s.tone(out, at + 0.44, { from: 2637 * p, gain: 0.09, rise: 0.02, fall: 1.1 });
+    return end;
+  },
+  curse(s, out, at, p) {
+    // Two low voices that do not get along, sinking, with a cold breath over them.
+    const throat = { type: 'lowpass', f: 700 * p, to: 180 * p, q: 2 } as const;
+    s.tone(out, at, { wave: 'sawtooth', from: 116 * p, to: 82 * p, gain: 0.7, rise: 0.08, hold: 0.45, fall: 1, filter: throat, tremolo: [6, 0.35] });
+    s.tone(out, at, { wave: 'sawtooth', from: 123 * p, to: 87 * p, gain: 0.6, rise: 0.12, hold: 0.45, fall: 1, filter: throat });
+    s.tone(out, at + 0.1, { from: 466 * p, to: 311 * p, gain: 0.16, rise: 0.1, hold: 0.2, fall: 0.8, vibrato: [7, 24] });
+    return s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 1500 * p, to: 300 * p, q: 1.6 }, gain: 0.55, rise: 0.25, hold: 0.2, fall: 1.1 });
+  },
+  fertility(s, out, at, p) {
+    // A harp runs upward, and leaves unfold.
+    let end = at;
+    for (const [k, f] of [392, 440, 523, 587, 784, 880].entries()) {
+      end = s.tone(out, at + k * 0.075, { wave: 'triangle', from: f * p, gain: 0.5 - k * 0.04, rise: 0.002, fall: 0.55 + k * 0.08 });
+    }
+    s.hiss(out, at + 0.1, { filter: { type: 'bandpass', f: 2800 * p, to: 4600 * p, q: 1 }, gain: 0.22, rise: 0.2, fall: 0.45 });
+    return end;
+  },
+  gift(s, out, at, p) {
+    // One great bell, and the answer of a small one.
+    s.tone(out, at, { from: 294 * p, gain: 0.6, rise: 0.002, fall: 2.2 });
+    s.tone(out, at, { from: 294 * 2.4 * p, gain: 0.24, rise: 0.002, fall: 1 });
+    s.tone(out, at, { from: 294 * 3.01 * p, gain: 0.14, rise: 0.002, fall: 0.6 });
+    s.tone(out, at + 0.28, { from: 880 * p, gain: 0.3, rise: 0.002, fall: 1.3 });
+    return s.tone(out, at + 0.42, { from: 1175 * p, gain: 0.26, rise: 0.002, fall: 1.6 });
+  },
 };
 
 /** Short syllables, each a vowel (the filter) and a step of the melody. Returns the end. */

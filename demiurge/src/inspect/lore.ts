@@ -1,4 +1,4 @@
-import { BUILDING, ERAS, LESSONS, RANKS, WALLS } from '../engine/config';
+import { BUILDING, ERAS, LESSON, LESSONS, RANKS, WALLS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { City } from '../civ/City';
@@ -22,14 +22,15 @@ export function loreRows(s: Sim, c: City): InspectorRow[] {
   ];
 }
 
-const sumOf = (list: Float32Array): number => list.reduce((sum, n) => sum + n, 0);
+/** What it learns in a year on its own. */
+const paceOf = ({ yearly }: Kingdom): number => yearly.reduce((sum, n, lesson) => (lesson === LESSON.gift ? sum : sum + n), 0);
 
 function nextRow(k: Kingdom): InspectorRow {
   const label = t('inspect.lore.next');
   if (k.era + 1 >= ERAS.length) return { label, value: '', why: t('inspect.lore.last') };
   const from = ERAS[k.era].knowledge;
   const goal = ERAS[k.era + 1].knowledge;
-  const rate = sumOf(k.yearly);
+  const rate = paceOf(k);
   const n = Math.floor(k.knowledge);
   return {
     label, value: eraName(k.era + 1), bar: Math.min(1, (k.knowledge - from) / (goal - from)), tone: 'plain',
@@ -39,11 +40,13 @@ function nextRow(k: Kingdom): InspectorRow {
 
 function rateRow(s: Sim, k: Kingdom): InspectorRow {
   const parts: string[] = [];
-  for (const [n, key] of LESSONS.entries()) if (k.yearly[n] >= 0.05) parts.push(t('inspect.lore.part', { lesson: t(`lesson.${key}`), n: signed(k.yearly[n]) }));
+  for (const [n, key] of LESSONS.entries()) if (n !== LESSON.gift && k.yearly[n] >= 0.05) parts.push(t('inspect.lore.part', { lesson: t(`lesson.${key}`), n: signed(k.yearly[n]) }));
   let known = 0;
   for (const id of k.met) if (s.kingdoms.get(id)) known++;
   const met = known === 0 ? t('inspect.lore.known.none') : known === 1 ? t('inspect.lore.known.one') : t('inspect.lore.known', { n: known });
-  return { label: t('inspect.lore.rate'), value: t('inspect.city.perYear', { n: signed(sumOf(k.yearly)) }), why: parts.length === 0 ? met : `${parts.join(' · ')}. ${met}` };
+  const given = Math.round(k.yearly[LESSON.gift] + k.learned[LESSON.gift]);
+  const why = [...(parts.length === 0 ? [] : [`${parts.join(' · ')}.`]), met, ...(given === 0 ? [] : [t('inspect.lore.gift', { n: given })])];
+  return { label: t('inspect.lore.rate'), value: t('inspect.city.perYear', { n: signed(paceOf(k)) }), why: why.join(' ') };
 }
 
 function wallRow(s: Sim, c: City): InspectorRow {

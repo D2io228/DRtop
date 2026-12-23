@@ -6,6 +6,7 @@ import type { IconId } from '../render/icons';
 import { FRUIT } from '../sim/Vegetation';
 import { landHeight, toMeters, type World } from '../world/World';
 import { stageVisits } from '../world/Woods';
+import { fateSection } from './fate';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
 const STAGES = Object.entries(STAGE) as Array<[keyof typeof STAGE, number]>;
@@ -34,6 +35,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
+  sections.push(...fateSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
   sections.push({ label: t('inspect.place'), rows: [ownerRow(s, i), ...placeRows(world, i)] });
   return {
     key: `tile ${i}`,

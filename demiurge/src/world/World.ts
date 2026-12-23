@@ -1,5 +1,5 @@
 import type { Building } from './Building';
-import { BIOMES, BORDER, CHUNK, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
+import { BIOMES, BORDER, CHUNK, FATE, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
 import type { Seed } from '../engine/Seed';
 
 export interface WorldParams {
@@ -90,6 +90,8 @@ export class World {
   readonly road: Uint8Array;
   /** The city whose influence holds a tile; 0 = nobody's land. */
   readonly owner: Int16Array;
+  /** What a god has laid over a tile: one bit per kind of aura. */
+  readonly aura: Uint8Array;
   /** By number; torn down buildings leave a gap that is used again. */
   readonly buildings: Array<Building | null> = [null];
 
@@ -124,6 +126,7 @@ export class World {
     this.moisture = new Float32Array(n);
     this.wet = new Uint8Array(n);
     this.fertility = new Float32Array(n);
+    this.aura = new Uint8Array(n);
     this.level = new Float32Array(n);
     this.flow = new Float32Array(n);
     this.flowDir = new Uint8Array(n).fill(NO_FLOW);
@@ -191,7 +194,7 @@ export class World {
   }
 
   fertilityAt(i: number): number {
-    return Math.min(1, this.fertility[i] + (this.ash[i] > 0 ? 0.1 : 0));
+    return Math.min(1, Math.max(0, this.fertility[i] + (this.ash[i] > 0 ? 0.1 : 0) + FATE.soil[this.aura[i]]));
   }
 
   /** Grass this tile can carry: biome first, then how rich the ground is. */

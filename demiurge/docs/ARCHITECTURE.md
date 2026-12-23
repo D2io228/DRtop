@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -113,8 +113,8 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 
 ### Render order (registration order in `Renderer`)
 
-`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `breeze` → `entities` (trees, buildings, flames and
-creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `clouds` [P5]
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → `entities` (trees, buildings, flames and
+creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `clouds` [P5]
 → `mapModes` → `borderOverlay` → `cityNames` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
 
 ## 4. World data [built]
@@ -129,9 +129,9 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 | water (none, ocean, lake, river), flowDir (D8) | Uint8 | treeAge | Uint16 |
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
 | landmass (> 0 land, 0 sea, < 0 lake) | Int32 | building (number in `World.buildings`) | Int32 |
-| solid (no walking), timber (how well it burns) | Uint8 | field (farm) · crop · road · traffic · owner (city) | Int32 · Uint8 ×2 · Uint16 · Int16 |
+| solid (no walking), timber (how well it burns), aura (bits by kind) | Uint8 | field (farm) · crop · road · traffic · owner (city) | Int32 · Uint8 ×2 · Uint16 · Int16 |
 
-≈ 66 bytes per tile: 17 MB at 512².
+≈ 67 bytes per tile: 17 MB at 512².
 
 - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
   all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
@@ -175,7 +175,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` · `raid.sent / struck / beaten / home` · `grudge.begun` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` · `raid.sent / struck / beaten / home` · `grudge.begun` · `aura.faded` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
@@ -246,4 +246,5 @@ counts up `version`, on which `Borders`, the political map and the minimap wait.
 `WAYS` (config) holds what sets the four peoples apart, as factors on shared rules; no code asks for a race by name except to draw it.
 `Raids` leads bands (`gather → out → loot → home`; `pool.raid`), `Plunder` picks targets and loot, `Grudges` keeps wrongs between kingdoms: they end
 trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
+`Auras` keeps the gods' circles and draws them into `World.aura`; whoever needs a factor reads `FATE.toil[s.auras.at(…)]` (births, harm, soil …).
 `Bill` prices new and renewed buildings alike. `Ring` draws a wall line as data, `Walls` has it built piece by piece; `variant` of a piece = its joints.

@@ -11,6 +11,7 @@ import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
 import type { WorldKit } from '../world/WorldGen';
 import { Animals } from '../sim/Animals';
+import { Auras } from '../sim/Auras';
 import { Bodies } from '../sim/Bodies';
 import { Ecology } from '../sim/Ecology';
 import { Fire } from '../sim/Fire';
@@ -69,6 +70,8 @@ export class Sim {
   readonly rain = new Rain();
   readonly storms = new Storms();
   readonly planting = new Planting();
+  /** Blessings, curses and other gifts that lie over the land. */
+  readonly auras = new Auras();
   readonly meteors = new Meteors();
   /** The only way to change heights, waters and painted biomes. */
   readonly land: Terraform;
@@ -86,7 +89,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.treks, this.raids, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
+      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.treks, this.raids, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }

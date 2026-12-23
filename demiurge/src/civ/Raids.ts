@@ -40,6 +40,8 @@ export interface Raid {
   last: number;
   /** Worth of what they have taken. */
   loot: number;
+  /** Somebody has laid hands on something. */
+  took: boolean;
   beaten: boolean;
 }
 
@@ -136,9 +138,12 @@ export class Raids implements System {
     const waited = s.tick - raid.since;
     if (raid.stage === MARCH.gather && (raid.last < MEET + 1 || waited > GATHER)) this.enter(s, raid, MARCH.out);
     if (raid.stage === MARCH.home) return;
-    if (!target || raid.busy === 0 || s.tick > raid.until) return this.enter(s, raid, MARCH.home);
-    if (raid.stage === MARCH.gather) return;
-    if (raid.fit + raid.safe <= raid.band * (1 - RAID.rout)) this.lose(s, raid, target);
+    // Defeat comes first: a band of wounded has nobody left to fight either.
+    if (target && raid.stage !== MARCH.gather && raid.fit + raid.safe <= raid.band * (1 - RAID.rout)) return this.lose(s, raid, target);
+    if (target && raid.busy > 0 && s.tick <= raid.until) return;
+    // Whoever strikes and leaves with empty hands has been driven off.
+    if (target && raid.stage === MARCH.loot && !raid.took) this.lose(s, raid, target);
+    else this.enter(s, raid, MARCH.home);
   }
 
   private enter(s: Sim, raid: Raid, stage: number): void {
@@ -177,7 +182,7 @@ export class Raids implements System {
     const years = (n: number): number => (way * n) / WALK[FIRST_RACE + c.race] / (TICKS_PER_YEAR / TICKS_PER_SECOND);
     const raid: Raid = {
       id: this.byId.length, from: c.id, to: target.id, fromName: c.name, toName: target.name, realm: target.realm, debt: wayOf(c).marches === 'debt',
-      band: band.length, leader: pool.handle(band[0]), until: s.tick + yearsToTicks(RAID.giveUp + years(1.5)), stage: MARCH.gather, since: s.tick, people: band.length, fit: band.length, safe: 0, busy: band.length, last: Infinity, loot: 0, beaten: false,
+      band: band.length, leader: pool.handle(band[0]), until: s.tick + yearsToTicks(RAID.giveUp + years(1.5)), stage: MARCH.gather, since: s.tick, people: band.length, fit: band.length, safe: 0, busy: band.length, last: Infinity, loot: 0, took: false, beaten: false,
     };
     this.byId.push(raid);
     this.list.push(raid);
@@ -274,6 +279,7 @@ export class Raids implements System {
     pool.strokes[i] = PART.back;
     pool.step[i] = STEP.none;
     raid.loot += worthOfLoad(good, amount);
+    raid.took ||= amount > 0;
   }
 
   /** Home, with or without a load. */

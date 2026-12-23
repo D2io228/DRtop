@@ -6,6 +6,7 @@ import { NICKNAMES } from '../engine/strings/nicknames';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
 import { DEFS, MATURITY, SWIMS } from '../sim/Kinds';
 import { IS_PREDATOR } from '../sim/Senses';
+import { fateSection } from './fate';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
@@ -41,6 +42,7 @@ export function describeCreature(s: Sim, i: number, following: boolean): Inspect
       ? [{ label: t('inspect.body'), rows: remains(s, i) }, { label: t('inspect.life'), rows: lifeRows(s, i) }]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
+          ...fateSection(s, pool.x[i], pool.y[i]),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],

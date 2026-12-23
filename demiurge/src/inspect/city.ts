@@ -6,6 +6,7 @@ import { hungerOf, wonFood, type City } from '../civ/City';
 import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
 import type { Building } from '../world/Building';
+import { cityFate } from './fate';
 import { guardRows } from './guard';
 import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
@@ -27,6 +28,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
     icon: 'house',
     sections: [
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
+      ...cityFate(s, c),
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.lore'), rows: loreRows(s, c) },

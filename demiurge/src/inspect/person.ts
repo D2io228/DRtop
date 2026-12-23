@@ -13,6 +13,7 @@ import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } fr
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
+import { fateSection } from './fate';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
@@ -37,6 +38,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
       ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
+          ...fateSection(s, pool.x[i], pool.y[i]),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],

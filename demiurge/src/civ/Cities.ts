@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, CITY, FIRST_RACE, isPerson, isRampart, RACES, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, CITY, FATE, FIRST_RACE, isPerson, isRampart, RACES, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -253,7 +253,9 @@ export class Cities implements System {
       else if (mother < 0 && s.tick >= pool.cooldown[i] && pool.age[i] < pool.life[i] * CITY.fertileUntil) mother = i;
     }
     if (father < 0 || mother < 0) return;
-    pool.cooldown[mother] = s.tick + yearsToTicks(DEFS[kind].cooldown * rng.range(0.85, 1.2));
+    const luck = FATE.births[s.auras.at(s.world, pool.x[mother], pool.y[mother])];
+    if (luck < 1 && rng.float() > luck) return;
+    pool.cooldown[mother] = s.tick + yearsToTicks((DEFS[kind].cooldown * rng.range(0.85, 1.2)) / luck);
     const handle = pool.handle(mother);
     const looks = inherit(rng, c.race, pool.variant[mother], pool.variant[father]);
     const child = animals.spawn(s, kind, pool.x[mother], pool.y[mother]);

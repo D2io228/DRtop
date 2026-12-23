@@ -1,4 +1,4 @@
-import { ERAS, RANKS } from './config';
+import { AURAS, ERAS, RANKS } from './config';
 import { DEFS } from '../sim/Kinds';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -109,6 +109,13 @@ export function reportNews(g: Game, sim: Sim): void {
     const name = String(data.name);
     const other = String(data.other);
     g.toasts.push({ key: `grudge ${name} ${other}`, icon: 'swords', tone: 'warning', text: () => t('toast.grudge.felling', { name, other }), action: x === undefined || y === undefined ? undefined : { x, y } });
+  });
+
+  sim.events.on('aura.faded', ({ data, x = 0, y = 0 }) => {
+    const city = String(data?.city ?? '');
+    if (quiet() || city === '') return;
+    const { key } = AURAS[Number(data?.kind)];
+    g.toasts.push({ key: `aura ${key} ${city}`, icon: key, tone: 'info', text: () => t(`toast.aura.${key}`, { city }), action: { x, y } });
   });
 
   let burnt = 0;

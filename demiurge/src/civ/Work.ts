@@ -1,4 +1,4 @@
-import { JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { FATE, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
@@ -26,6 +26,8 @@ const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
 const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter : key === 'none' || key === 'gatherer' || key === 'soldier' ? JOB.none : JOB.gatherer));
 /** Trades whose strokes go faster with better tools. */
 const SWINGS = Uint8Array.from(JOBS, (key) => (key === 'woodcutter' || key === 'builder' || key === 'smith' || key === 'fisher' || key === 'gatherer' ? 1 : 0));
+/** Trades that count the strokes of their hands, so that a blessing can add one. */
+const HANDS = Uint8Array.from(JOBS, (key) => (key === 'none' || key === 'hunter' || key === 'trader' || key === 'scholar' || key === 'soldier' ? 0 : 1));
 const REST = secondsToTicks(TRADE.barren);
 
 /** Half a second of work: look for something to do, do it, carry home what came of it. */
@@ -36,11 +38,7 @@ export function work(s: Sim, i: number, city: City): void {
   pool.state[i] = STATE.work;
   switch (pool.step[i]) {
     case STEP.labor:
-      BY_JOB[pool.task[i]]?.labor(s, i, city);
-      // Good tools: now and then a second stroke in the same time.
-      if (SWINGS[pool.task[i]] === 1 && pool.strokes[i] > 0 && pool.step[i] === STEP.labor && s.rng.float() < craftOf(city)) {
-        BY_JOB[pool.task[i]]?.labor(s, i, city);
-      }
+      labor(s, i, city);
       break;
     case STEP.haul:
       haul(s, i, city);
@@ -50,6 +48,19 @@ export function work(s: Sim, i: number, city: City): void {
   }
   // One thing done, the next begins: no standing around in between.
   if (pool.step[i] === STEP.none) next(s, i, city);
+}
+
+/** One stroke, or none under a curse; with good tools or a blessing now and then two in the same time. */
+function labor(s: Sim, i: number, city: City): void {
+  const { pool } = s.animals;
+  const { rng } = s;
+  const task = pool.task[i];
+  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])];
+  if (toil < 1 && rng.float() > toil) return;
+  BY_JOB[task]?.labor(s, i, city);
+  if (pool.strokes[i] === 0 || pool.step[i] !== STEP.labor || pool.state[i] === STATE.indoors) return;
+  const more = (SWINGS[task] === 1 ? craftOf(city) : 0) + (HANDS[task] === 1 ? Math.max(0, toil - 1) : 0);
+  if (more > 0 && rng.float() < more) BY_JOB[task]?.labor(s, i, city);
 }
 
 function next(s: Sim, i: number, city: City): void {

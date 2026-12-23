@@ -1,4 +1,4 @@
-import { COURAGE, FIRST_RACE, isPerson, JOB, MIND, secondsToTicks, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { COURAGE, FATE, FIRST_RACE, isPerson, JOB, MIND, secondsToTicks, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE, type Cause } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
@@ -33,7 +33,7 @@ export function fight(s: Sim, i: number, foe: number): void {
   face(s, i, pool.x[foe]);
   if (s.tick < pool.breathAt[i]) return;
   const city = s.cities.get(pool.city[i]);
-  const weapon = 1 + (city ? forceOf(city) : 0);
+  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])];
   const skill = pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1;
   if (shoots) {
     pool.breathAt[i] = s.tick + ARROW_TICKS;

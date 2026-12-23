@@ -22,6 +22,9 @@ export function fromContact(s: Sim, k: Kingdom): number {
   return sum * witOf(k);
 }
 
+/** What a gift of the gods teaches; 0 = there is nothing left to give. */
+export const giftFor = ({ era }: Kingdom): number => (era + 1 < ERAS.length ? Math.ceil((ERAS[era + 1].knowledge - ERAS[era].knowledge) * KNOWLEDGE.gift) : 0);
+
 /** Two kingdoms have come to know each other. */
 export function meet(a: Kingdom | null, b: Kingdom | null): void {
   if (!a || !b || a === b || a.met.has(b.id)) return;

@@ -26,7 +26,7 @@ export type EraKey = (typeof ERAS)[number]['key'];
 export const ERA = Object.fromEntries(ERAS.map((e, i) => [e.key, i])) as Record<EraKey, number>;
 
 /** Where knowledge comes from. Order is part of the save format: only append. */
-export const LESSONS = ['people', 'scholars', 'trade', 'contact'] as const;
+export const LESSONS = ['people', 'scholars', 'trade', 'contact', 'gift'] as const;
 export type LessonKey = (typeof LESSONS)[number];
 export const LESSON = Object.fromEntries(LESSONS.map((k, i) => [k, i])) as Record<LessonKey, number>;
 
@@ -41,6 +41,8 @@ export const KNOWLEDGE = {
   /** Every people that is known, and every age it is ahead. */
   known: 0.8,
   ahead: 2.6,
+  /** A gift of the gods: share of the way from one age to the next. */
+  gift: 0.25,
   /** How quickly each race learns. */
   wit: { human: 1.25, elf: 1, dwarf: 0.95, orc: 0.65 },
   /** Share of the people with good tools from which the metal of the age is seen in every hand. */

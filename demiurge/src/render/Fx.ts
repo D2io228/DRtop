@@ -1,4 +1,4 @@
-import { CAMERA, FLASH, PUNCH, QUALITY, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
+import { BEAM, CAMERA, FLASH, PUNCH, QUALITY, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
 import { BURSTS, EFFECT, SOUNDS, type SoundId } from '../engine/Effects';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
@@ -32,6 +32,13 @@ export interface Blast {
   radius: number;
   ageMs: number;
 }
+/** A shaft of light; `color` 0 = knowledge, else aura kind + 1. */
+export interface Beam {
+  x: number;
+  y: number;
+  color: number;
+  ageMs: number;
+}
 /** A creature that has just appeared. */
 export interface Newborn {
   slot: number;
@@ -58,6 +65,7 @@ export class Fx implements RenderLayer {
   readonly falling: FallingTree[] = [];
   readonly blasts: Blast[] = [];
   readonly newborn: Newborn[] = [];
+  readonly beams: Beam[] = [];
   /** Offset of the shaking screen in CSS pixels. */
   shakeX = 0;
   shakeY = 0;
@@ -96,7 +104,7 @@ export class Fx implements RenderLayer {
     this.labels.clear();
     this.gusts.begin(sim?.wind ?? null);
     this.bolts.length = 0;
-    this.falling.length = this.blasts.length = this.newborn.length = 0;
+    this.falling.length = this.blasts.length = this.newborn.length = this.beams.length = 0;
     this.trauma = this.flash = this.darkMs = this.flashHoldMs = this.stopMs = 0;
     this.shakeX = this.shakeY = 0;
   }
@@ -117,6 +125,7 @@ export class Fx implements RenderLayer {
     this.age(this.falling, this.dt * 1000, SWAY.fallMs * 2);
     this.age(this.blasts, view.dtMs, SHOW.blastMs);
     this.age(this.newborn, view.dtMs, SPAWN.flashMs);
+    this.age(this.beams, view.dtMs, BEAM.fallMs + BEAM.stayMs + BEAM.fadeMs);
     this.darkMs = Math.max(0, this.darkMs - view.dtMs);
     this.shake(view);
     this.fadeFlash(view);
@@ -179,6 +188,9 @@ export class Fx implements RenderLayer {
           break;
         case EFFECT.born:
           this.newborn.push({ slot: amount, ageMs: 0 });
+          break;
+        case EFFECT.beam:
+          if (this.beams.length < MAX_BLASTS) this.beams.push({ x, y, color: fx.id[i], ageMs: 0 });
           break;
         case EFFECT.dark:
           if (!view.reduceMotion) this.darkMs = amount;

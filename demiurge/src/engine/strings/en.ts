@@ -1,3 +1,4 @@
+import { auras } from './auras';
 import { buildings } from './buildings';
 import { civ } from './civ';
 import { controls } from './controls';
@@ -18,6 +19,7 @@ export const en = {
   ...realms,
   ...eras,
   ...ways,
+  ...auras,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',

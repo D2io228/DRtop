@@ -1,4 +1,4 @@
-import { KNOWLEDGE, LESSON, SCHOLAR, secondsToTicks } from '../../engine/config';
+import { FATE, KNOWLEDGE, LESSON, SCHOLAR, secondsToTicks } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { STATE } from '../../sim/Creatures';
 import { passable } from '../../sim/Ground';
@@ -77,7 +77,7 @@ export const scholar: Trade = {
         leave(s, i);
         pool.state[i] = STATE.work;
         const realm = s.kingdoms.get(city.realm);
-        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * witOf(realm));
+        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * witOf(realm) * FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])]);
         s.effects.burst('insight', doorX(s.world, b), b.y + b.h - 0.2, 0.5, 1.6);
         finish(s, i);
       }
