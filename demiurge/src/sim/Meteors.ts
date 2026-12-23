@@ -1,4 +1,5 @@
 import { BIOME, METEOR, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { wipeTraces } from '../civ/Traffic';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { hash01 } from '../engine/Rng';
@@ -156,6 +157,7 @@ export class Meteors implements System {
           tiles.push(i);
           to.push(world.height[i] - (d < 1 ? depth * (1 - d * d) : 0) + rim * (0.7 + 6 * Math.abs(rough)));
           if (!deep) land.paint(i, BIOME.crater);
+          wipeTraces(s, i);
         }
         if (deep) continue;
         world.grass[i] = d < METEOR.rimEdge ? 0 : world.grass[i] * Math.min(1, (d - METEOR.rimEdge) * 1.2);

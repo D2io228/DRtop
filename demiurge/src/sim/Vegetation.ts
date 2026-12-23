@@ -1,6 +1,4 @@
-import {
-  BIOME, BIOMES, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, VEGETATION, WATER, WOODS,
-} from '../engine/config';
+import { BIOME, BIOMES, ROAD, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, VEGETATION, WATER, WOODS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -131,7 +129,7 @@ export class Vegetation implements System {
   /** A seed lands. Pioneers love fresh ash, slow species wait until it is gone. */
   private root(world: World, i: number, x: number, y: number, species: number): void {
     const { s } = this;
-    if (!s || world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0 || world.building[i] !== 0 || world.field[i] !== 0) return;
+    if (!s || world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0 || world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] !== ROAD.none) return;
     let chance = this.suits(world, i, species);
     if (chance === 0) return;
     if (world.ash[i] > 0) chance *= TREES[species].pioneer ? VEGETATION.ashPioneer : VEGETATION.ashOther;

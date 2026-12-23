@@ -60,7 +60,7 @@ src/render/
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
-                        RiverPainter, Decals, Crops. No DOM, runs in tests
+                        RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
@@ -97,7 +97,6 @@ or the effects queue (section 6).
 
 - Accumulator: real `dt` is clamped to 250 ms and multiplied by the speed. Ticks run until the accumulator is empty
   or 7 ms are spent. At most 100 ms of real time stays as debt; the rest is dropped.
-- Effective speed is measured over 500 ms and shown only below 95% of the requested speed.
 - `SimCommand`s and powers change the simulation from outside, between ticks and on real time, so a paused world can be edited.
 - Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map. Hit-stop
   (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
@@ -105,9 +104,9 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `planting` → `buildings` → `cities` → `fields` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `planting` → `buildings` → `cities` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
-Later: [P2] `traffic`; [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
+Later: [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
 when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
@@ -118,7 +117,6 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud` → `particles` → `lightning` → `clouds` [P5]
 → `mapModes` → `overlays` → `labels` and flash [built]. Pebbles, flowers, twigs and ore are baked into the chunks.
 [P2] borders go after decals, city names into `labels`. [P5] color grading precedes `overlays`.
-A layer that throws gets the context reset, so it cannot corrupt the layers after it.
 
 ## 4. World data [built]
 
@@ -132,9 +130,9 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 | water (none, ocean, lake, river), flowDir (D8) | Uint8 | treeAge | Uint16 |
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
 | landmass (> 0 land, 0 sea, < 0 lake) | Int32 | building (number in `World.buildings`) | Int32 |
-| solid (no walking), timber (how well it burns) | Uint8 | field (number of the farm) · crop (growth) | Int32 · Uint8 |
+| solid (no walking), timber (how well it burns) | Uint8 | field (farm) · crop · road (level) · traffic | Int32 · Uint8 ×2 · Uint16 |
 
-≈ 56 bytes per tile: 15 MB at 512².
+≈ 64 bytes per tile: 17 MB at 512².
 
 - **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
   all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
@@ -212,7 +210,7 @@ interface UiSnapshot {
   shell:        { settingsOpen, confirmOpen, controlsOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
   settings, forward (`ff`, `ecotest`), perf    // null while closed or not running
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
-}                                              // [P2+] cities, kingdoms
+}
 ```
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
@@ -235,12 +233,11 @@ the render. `time` and `perf` are published every 200 ms or on the next frame af
 | event handler throws | `EventBus` | reported, the other handlers still run |
 | panel throws | `ErrorBoundary` per panel | "Reload panel" card in its place |
 | anything uncaught (`crashtest` tries the paths above) | `Diagnostics.listen` | listed in the Dev Console |
-| fullscreen, clipboard, storage blocked | their modules | in-page view, textarea copy, session-only settings |
+| fullscreen, clipboard, storage blocked | their modules | in-page view, textarea copy, session settings |
 | StrictMode, hot reload | one `AbortController` per engine | `dispose` removes every listener; `stats` shows 1 engine, 1 loop |
 
 ## 10. Performance rules for hot code
-- No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame.
-- Copy fields and typed arrays to locals before a loop; keep integer loops free of floats.
+No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame. Copy fields and typed arrays to locals first.
 
 ## 11. Settlements [built]
 
@@ -251,4 +248,4 @@ plain record with stock per good. `Growth.blockersOf` is both the rule for birth
 One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure function, the Inspector shows the top three), `People` runs the
 winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`.
 Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn;
-`Shelter.leave` is the only way out. A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
+`Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that. A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.

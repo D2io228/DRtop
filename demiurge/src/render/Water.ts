@@ -93,7 +93,7 @@ export class Water implements RenderLayer {
     for (let y = view.y0; y < view.y1; y++) {
       for (let x = view.x0; x < view.x1; x++) {
         const i = y * world.w + x;
-        if (world.water[i] !== WATER.river || world.temperature[i] < -10 || !curve.load(world, i)) continue;
+        if (world.water[i] !== WATER.river || world.road[i] !== 0 || world.temperature[i] < -10 || !curve.load(world, i)) continue;
         const phase = time * RIVER_LOOK.dashSpeed + hash01(x, y, 163);
         const t = phase - Math.floor(phase);
         curve.at(t);

@@ -21,7 +21,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.1 The four races** — people are bodies in the creature pool: sprites in kingdom colors, needs, a utility mind, spawn powers, Inspector. *Done when* the races are told apart by silhouette, a band lives 20 years off the land alone, and hand, fire, wolves and meteors treat people like every other body
 - [x] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
 - [x] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
-- [ ] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
+- [x] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
 - [ ] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
 - [ ] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
 - [ ] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
@@ -138,6 +138,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.3 | Burning people throw themselves on the ground, which usually puts the flames out within a second. | Animals cannot, people can; and one spark should not end a dynasty. |
 | 2.3 | The campfire and the town hall open the view of the whole settlement. | Until names stand on the map (2.5) this is the most natural place to click. |
 | 2.3 | Settled people are seen from afar as dots in the color of their kingdom, nomads in the color of their race. | Section 3.11 asks for species colors, but from far away what matters is whose people they are. |
+| 2.4 | Walkers bend toward worn ground by up to 30° when it is more inviting than what lies ahead (Helbing's trail model), besides the cheaper path costs. | Straight walks inside a village need no path search, yet their traces must merge into a few ways instead of a trampled field. |
+| 2.4 | A trodden way over a river becomes a ford, then a plank bridge, then a stone bridge, with at least three tiles between two crossings. | Villages grow around rivers; without the distance whole bends turned into stones. |
+| 2.4 | Paving a tile takes one stone from the store of the nearest town. | It gives stone a lasting use and makes paved roads a sign of wealth. |
+| 2.4 | Nothing grows on ways, nobody builds on roads, and fire does not cross them. | Follows from the grass being gone; it also shapes the towns. |
+| 2.4 | New houses like to have their door on a worn way. | The network and the town plan grow out of each other, so nothing looks stamped. |
 
 ## Known limitations
 

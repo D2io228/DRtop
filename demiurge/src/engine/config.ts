@@ -13,6 +13,7 @@ export * from './config/fauna';
 export * from './config/races';
 export * from './config/buildings';
 export * from './config/civ';
+export * from './config/roads';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

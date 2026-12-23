@@ -1,10 +1,11 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { radiusOf, type City } from './City';
+import { invites } from './Traffic';
 
 /** Places compared for one building. */
 const TRIES = 110;
@@ -31,7 +32,14 @@ function count(world: World, x: number, y: number, reach: number, test: (i: numb
 
 /** Can this tile become a field? */
 const arable = (world: World, i: number): boolean =>
-  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && passable(world, i, false);
+  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && world.road[i] === ROAD.none && passable(world, i, false);
+
+/** How worn `n` tiles from (x, y) to the east are, all together. */
+function worn(world: World, x: number, y: number, n: number): number {
+  let sum = 0;
+  for (let k = 0; k < n; k++) if (world.inside(x + k, y)) sum += invites(world, y * world.w + x + k);
+  return sum;
+}
 
 /** How much a building likes a place; the plaza is where the paths meet. */
 function appeal(s: Sim, city: City, type: number, x: number, y: number): number {
@@ -41,22 +49,26 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
   const cy = y + h / 2;
   const away = Math.hypot(cx - city.x, cy - city.y);
   const taste = hash01(x, y, 1013) * 1.6;
+  // Doors open onto the ways people walk, and nobody builds on top of them.
+  const front = worn(world, x + (w >> 1), y + h, 1);
+  const blocks = worn(world, x, y, w) + worn(world, x, y + h - 1, w);
+  const ways = Math.min(3, front) * 0.6 - blocks * 0.8;
   const trees = count(world, x, y, 1, (i) => world.treeStage[i] !== STAGE.none) * 0.25;
   switch (type) {
     case BUILDING.hall:
       // The front of the hall looks onto the plaza.
-      return taste * 0.3 - Math.abs(cx - city.x) * 0.8 - Math.abs(y + h - (city.y - CITY.plaza)) - trees;
+      return taste * 0.3 + ways * 0.5 - Math.abs(cx - city.x) * 0.8 - Math.abs(y + h - (city.y - CITY.plaza)) - trees;
     case BUILDING.farm: {
       const land = count(world, x, y, 4, (i) => arable(world, i) && world.treeStage[i] === STAGE.none);
       if (land < 24) return -Infinity;
-      return taste + land * 0.05 + world.fertilityAt(y * world.w + x) * 9 - away * 0.35;
+      return taste + ways * 0.5 + land * 0.05 + world.fertilityAt(y * world.w + x) * 9 - away * 0.35;
     }
     case BUILDING.lumber:
       return taste + Math.min(14, count(world, x, y, 5, (i) => world.treeStage[i] !== STAGE.none)) * 0.5 - away * 0.4 - trees;
     default: {
       // Close to the plaza and to the neighbors, but not all in one line.
       const kin = Math.min(5, count(world, x, y, 4, (i) => world.building[i] !== 0));
-      return taste + kin * 0.16 - away * 0.55 - trees;
+      return taste + ways + kin * 0.16 - away * 0.55 - trees;
     }
   }
 }

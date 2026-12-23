@@ -54,6 +54,17 @@ export const civ = {
   'mind.work.fisher': 'The fish are biting today.',
   'mind.work.want': 'The people of {city} need {jobs}.',
 
+  'inspect.way': 'Way',
+  'way.none': 'Trodden grass',
+  'way.path': 'Dirt path',
+  'way.road': 'Road',
+  'way.stone': 'Paved road',
+  'way.ford': 'Ford',
+  'way.bridge': 'Bridge',
+  'why.way': 'Trodden about {n} times a year. Walking speed {pace} %.',
+  'why.way.trodden': 'Trodden about {n} times a year. If more people come this way, a path will appear.',
+  'why.worn': 'Nothing grows under so many feet.',
+
   'inspect.city.subtitle': '{race} {rank}, founded in year {year}',
   'inspect.city.people': 'People',
   'inspect.city.count': 'Inhabitants',

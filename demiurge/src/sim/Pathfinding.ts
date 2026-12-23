@@ -1,4 +1,4 @@
-import { PATHS } from '../engine/config';
+import { FIRST_RACE, PATHS, ROAD, ROADS } from '../engine/config';
 import { Heap } from '../world/Heap';
 import { DX, DY, type World } from '../world/World';
 import { FLAG, type Creatures } from './Creatures';
@@ -195,6 +195,7 @@ export class Pathfinder {
     const { world, from, tiles } = this;
     const { w } = world;
     const swims = SWIMS[this.kinds[slot]] === 1;
+    const walker = this.kinds[slot] >= FIRST_RACE;
     const whole = goal === world.at(this.toX[slot], this.toY[slot]);
     let n = 0;
     for (let j = goal; from[j] !== START && n < tiles.length; ) {
@@ -210,7 +211,8 @@ export class Pathfinder {
     while (k >= 0 && length < PATHS.waypoints) {
       let far = k;
       // Doubling steps, then the last tile that still can be seen from here.
-      for (let step = 1; far - step >= 0; step *= 2) {
+      const least = walker && this.onRoad(k) ? Math.max(0, k - ROADS.stride) : 0;
+      for (let step = 1; far - step >= least; step *= 2) {
         const j = tiles[far - step];
         if (!lineIsFree(world, x, y, (j % w) + 0.5, ((j / w) | 0) + 0.5, swims)) break;
         far -= step;
@@ -230,6 +232,13 @@ export class Pathfinder {
     pool.goalX[i] = complete ? this.toX[slot] : x;
     pool.goalY[i] = complete ? this.toY[slot] : y;
     this.remember(pool, i, length, swims);
+  }
+
+  /** Does the found way run along a road just ahead? Then its bends matter. */
+  private onRoad(k: number): boolean {
+    const { road } = this.world;
+    for (let n = k; n >= 0 && n > k - ROADS.stride; n--) if (road[this.tiles[n]] !== ROAD.none) return true;
+    return false;
   }
 
   private remember(pool: Creatures, i: number, length: number, swims: boolean): void {

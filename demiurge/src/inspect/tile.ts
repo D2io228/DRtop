@@ -1,5 +1,6 @@
-import { BANDS, BIOME, BIOMES, CLIMATE, CLIMATE_TABLE, RESOURCES, SEA, STAGE, TREES, VEGETATION, WATER } from '../engine/config';
+import { BANDS, BIOME, BIOMES, CLIMATE, CLIMATE_TABLE, RESOURCES, ROAD, ROAD_KEYS, ROADS, SEA, STAGE, TREES, VEGETATION, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { yearly } from '../civ/Traffic';
 import { t, type StrKey } from '../engine/strings';
 import type { IconId } from '../render/icons';
 import { FRUIT } from '../sim/Vegetation';
@@ -107,19 +108,34 @@ function waterRows(world: World, i: number): InspectorRow[] {
   ];
 }
 
+/** The way on this tile, and how it came to be. */
+function wayRow(world: World, i: number): InspectorRow {
+  const level = world.road[i];
+  const steps = Math.round(yearly(world, i));
+  const bridge = world.water[i] === WATER.river;
+  const pace = level === ROAD.path && bridge ? ROADS.ford : ROADS.pace[level];
+  return {
+    label: t('inspect.way'),
+    value: t(bridge && level > 0 ? (level === ROAD.path ? 'way.ford' : 'way.bridge') : `way.${ROAD_KEYS[level]}`),
+    why: level === ROAD.none ? t('why.way.trodden', { n: steps }) : t('why.way', { n: steps, pace: Math.round((pace - 1) * 100).toString().replace('-', '\u2212') }),
+  };
+}
+
 function landRows(s: Sim, i: number): InspectorRow[] {
   const { world } = s;
   const moisture = world.moistureAt(i);
   const fertility = world.fertilityAt(i);
   const limit = world.grassLimit(i) / 255;
   const grass = Math.min(world.grass[i] / 255, 1);
-  return [
+  const rows: InspectorRow[] = [
     { label: t('inspect.elevation'), value: t('inspect.meters', { n: whole(toMeters(world.height[i])) }) },
     temperatureRow(world, i),
     { label: t('inspect.moisture'), value: percent(moisture), bar: moisture, tone: 'plain', why: capital(moistureSource(world, i)) },
     { label: t('inspect.fertility'), value: percent(fertility), bar: fertility, tone: tone(fertility) },
-    { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: grassReason(grass, limit) },
+    { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(grass, limit) },
   ];
+  if (world.road[i] !== ROAD.none || yearly(world, i) >= 1) rows.push(wayRow(world, i));
+  return rows;
 }
 
 const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;

@@ -1,4 +1,4 @@
-import { FIRE, GRASS, RAIN, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
+import { FIRE, GRASS, RAIN, ROAD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -24,7 +24,7 @@ export class Grass implements System {
       if (water[i] === WATER.ocean || water[i] === WATER.lake || world.crop[i] > 0) continue;
       if (world.wet[i] > 0) world.wet[i] = Math.max(0, world.wet[i] - RAIN.drying);
       if (world.ash[i] > 0 || world.scorch[i] > 0) this.fade(world, i);
-      if (world.fire[i] === 0) this.grow(world, i, season);
+      if (world.fire[i] === 0 && world.road[i] === ROAD.none) this.grow(world, i, season);
     }
   }
 

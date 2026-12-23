@@ -1,6 +1,8 @@
-import { BODY, HERD, PATHS, TICKS_PER_SECOND } from '../engine/config';
+import { BODY, FIRST_RACE, HERD, PATHS, ROADS, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
+import { invites } from '../civ/Traffic';
+import type { World } from '../world/World';
 import { FLAG, STATE } from './Creatures';
 import { paceAt, passable } from './Ground';
 import { chase } from './Hunting';
@@ -8,6 +10,8 @@ import { ACCEL, RUN, SOCIAL, STRIDE, SWIMS, TURN } from './Kinds';
 import { DEAD } from './SpatialHash';
 
 const DT = 1 / TICKS_PER_SECOND;
+const COS = Math.cos(ROADS.turn);
+const SIN = Math.sin(ROADS.turn);
 /** Arrival: starts to slow down here, and counts as there. */
 const SLOW_AT = 0.9;
 const THERE = 0.22;
@@ -77,11 +81,38 @@ export class Movement implements System {
     const wet = pool.state[i] === STATE.swim;
     let speed = pool.pace[i] * (wet ? BODY.swimSpeed : paceAt(s.world, s.world.at(x[i], y[i]), kind));
     if (last && !chasing && d < SLOW_AT) speed *= Math.max(0.35, d / SLOW_AT);
-    dx = (dx / d) * speed;
-    dy = (dy / d) * speed;
+    dx /= d;
+    dy /= d;
+    if (kind >= FIRST_RACE && d > ROADS.free && !wet && pool.state[i] !== STATE.flee) {
+      const side = this.trail(s.world, x[i], y[i], dx, dy);
+      if (side !== 0) {
+        const along = dx;
+        dx = along * COS - dy * SIN * side;
+        dy = along * SIN * side + dy * COS;
+      }
+    }
+    dx *= speed;
+    dy *= speed;
     const push = this.crowd(s, i, SOCIAL[kind] > 0);
     pool.wishX[i] = dx + push.x + (SOCIAL[kind] > 0 ? (push.vx - dx) * HERD.align * push.share : 0);
     pool.wishY[i] = dy + push.y + (SOCIAL[kind] > 0 ? (push.vy - dy) * HERD.align * push.share : 0);
+  }
+
+  /** Walkers bend their way toward worn ground (Helbing's trail model): -1 to one side, 1 to the other, 0 straight on. */
+  private trail(world: World, x: number, y: number, dx: number, dy: number): number {
+    const { ahead, tempt } = ROADS;
+    const front = world.at(x + dx * ahead, y + dy * ahead);
+    let most = (front < 0 ? 0 : invites(world, front)) + tempt;
+    let side = 0;
+    for (let k = -1; k <= 1; k += 2) {
+      const tile = world.at(x + (dx * COS - dy * SIN * k) * ahead, y + (dx * SIN * k + dy * COS) * ahead);
+      if (!passable(world, tile, false)) continue;
+      const lure = invites(world, tile);
+      if (lure <= most) continue;
+      most = lure;
+      side = k;
+    }
+    return side;
   }
 
   private readonly push = { x: 0, y: 0, vx: 0, vy: 0, share: 0 };
@@ -178,6 +209,7 @@ export class Movement implements System {
     }
     const swims = SWIMS[kind] === 1;
     const wet = pool.state[i] === STATE.swim;
+    const before = kind < FIRST_RACE ? -1 : world.at(x[i], y[i]);
     const nx = x[i] + vx[i] * DT;
     const ny = y[i] + vy[i] * DT;
     if (wet ? world.at(nx, ny) >= 0 : passable(world, world.at(nx, ny), swims)) {
@@ -192,6 +224,10 @@ export class Movement implements System {
     } else {
       vx[i] = vy[i] = 0;
       flags[i] |= FLAG.arrived;
+    }
+    if (before >= 0) {
+      const tile = world.at(x[i], y[i]);
+      if (tile !== before) s.traffic.tread(s, tile, pool.load[i] > 0 ? ROADS.loaded : ROADS.step);
     }
     pool.animPhase[i] += (now * DT) / STRIDE[kind];
     if (pool.animPhase[i] > 1024) pool.animPhase[i] -= 1024;

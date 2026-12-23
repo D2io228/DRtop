@@ -85,6 +85,9 @@ export class World {
   /** Fields: number of the farm that works a tile, and how far its crop has come (CROP). */
   readonly field: Int32Array;
   readonly crop: Uint8Array;
+  /** Traces of footsteps, and what they have made of the ground (ROAD). */
+  readonly traffic: Uint16Array;
+  readonly road: Uint8Array;
   /** By number; torn down buildings leave a gap that is used again. */
   readonly buildings: Array<Building | null> = [null];
 
@@ -145,6 +148,8 @@ export class World {
     this.timber = new Uint8Array(n);
     this.field = new Int32Array(n);
     this.crop = new Uint8Array(n);
+    this.traffic = new Uint16Array(n);
+    this.road = new Uint8Array(n);
     this.chunksX = Math.ceil(side / CHUNK);
     this.chunksY = Math.ceil(side / CHUNK);
     this.groundVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);

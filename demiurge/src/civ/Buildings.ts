@@ -1,10 +1,11 @@
-import { BUILDINGS, FIRE, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
+import { BUILDINGS, FIRE, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
 import { phaseOf, STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
+import { wipeTraces } from './Traffic';
 
 export interface Plot {
   type: number;
@@ -71,7 +72,7 @@ export class Buildings implements System {
     for (let ty = y; ty < y + h; ty++) {
       for (let tx = x; tx < x + w; tx++) {
         const i = ty * world.w + tx;
-        if (world.building[i] !== 0 || world.field[i] !== 0 || world.water[i] !== WATER.none || world.landmass[i] !== land) return false;
+        if (world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] >= ROAD.road || world.water[i] !== WATER.none || world.landmass[i] !== land) return false;
         low = Math.min(low, world.height[i]);
         high = Math.max(high, world.height[i]);
       }
@@ -93,6 +94,7 @@ export class Buildings implements System {
     this.list.push(b);
     this.eachTile(world, b, (i) => {
       world.building[i] = id;
+      wipeTraces(s, i);
       world.grass[i] = 0;
       world.touchGrass(i);
     });

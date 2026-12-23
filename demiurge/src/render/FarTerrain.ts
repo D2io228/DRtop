@@ -7,6 +7,7 @@ import { BAYER_4 } from './dither';
 import { GROUND, ink, RIVER_PIXELS, WATER_LAST, WATER_STEPS } from './GroundPalette';
 import { roofPixel } from './Masonry';
 import { ramp, type Pixel } from './Palette';
+import { roadPixel } from './Roads';
 
 const ASH = ink('ash');
 const SOIL = ink('soil');
@@ -77,6 +78,8 @@ export function farPixel(world: World, x: number, y: number): Pixel {
     const step = Math.floor(waterStep(world, x, y) + 0.5 + (bayer - 0.5) * 0.9);
     return WATER_STEPS[step < 0 ? 0 : step > WATER_LAST ? WATER_LAST : step];
   }
+  const way = roadPixel(world, i, Math.round(lightAt(world, x, y)));
+  if (way !== 0) return way;
   if (water === WATER.river) return RIVER_PIXELS[1];
   const b = world.building[i] === 0 ? null : world.buildings[world.building[i]];
   if (b) return roofPixel(b, x, y);

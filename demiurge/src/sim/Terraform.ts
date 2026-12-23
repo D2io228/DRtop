@@ -1,4 +1,5 @@
 import { BIOMES, HYDRO, SEA, TERRAFORM, WATER } from '../engine/config';
+import { wipeTraces } from '../civ/Traffic';
 import type { Sim } from '../engine/Sim';
 import { climateFertility, deriveBiome, fishDensity } from '../world/Biomes';
 import { lakeName } from '../world/Names';
@@ -287,6 +288,7 @@ function drown(s: Sim, i: number): void {
   if (world.fire[i] !== 0) s.fire.extinguish(s, i);
   clearTree(world, i);
   world.biomeOverride[i] = 0;
+  wipeTraces(s, i);
   world.grass[i] = 0;
   world.ash[i] = 0;
   world.scorch[i] = 0;
