@@ -20,7 +20,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 
 - [x] **2.1 The four races** — people are bodies in the creature pool: sprites in kingdom colors, needs, a utility mind, spawn powers, Inspector. *Done when* the races are told apart by silhouette, a band lives 20 years off the land alone, and hand, fire, wolves and meteors treat people like every other body
 - [x] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
-- [ ] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
+- [x] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
 - [ ] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
 - [ ] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
 - [ ] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
@@ -131,6 +131,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.2 | Finished houses are solid; camp fires and markets are walked through | people have to go around walls, and a market lives from the crowd in it |
 | 2.2 | Buildings burn as a layer of the same fire that eats forests | one fire automaton; thatch and hide burn best, dwarven stone hardly |
 | 2.2 | A lost building stays as a ruin for two years | the player should see what a fire has taken |
+| 2.3 | Who finishes a small task picks the next one in the same thought instead of waiting for the next. | Half of all working time was lost between two small tasks. |
+| 2.3 | Births need a free bed, a stocked larder and, from 14 people on, a yearly food surplus. The Inspector prints exactly these rules. | Without the third rule villages grew into a famine every ten years. |
+| 2.3 | A field is sown and reaped three furrows at a time; farmers bring home bags of up to 70. | Walking to single tiles took 45% of a farmer's day and most fields stayed bare. |
+| 2.3 | Everybody grown runs with buckets when flames come near the village; in camps with fewer than five grown people only the healthy do. | One wildfire used to end half of all villages, and a camp must not lose its only parents. |
+| 2.3 | Burning people throw themselves on the ground, which usually puts the flames out within a second. | Animals cannot, people can; and one spark should not end a dynasty. |
+| 2.3 | The campfire and the town hall open the view of the whole settlement. | Until names stand on the map (2.5) this is the most natural place to click. |
+| 2.3 | Settled people are seen from afar as dots in the color of their kingdom, nomads in the color of their race. | Section 3.11 asks for species colors, but from far away what matters is whose people they are. |
 
 ## Known limitations
 

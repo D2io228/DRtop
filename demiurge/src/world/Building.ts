@@ -25,12 +25,17 @@ export interface Building {
   /** The settlement it belongs to; 0 = nobody's. */
   city: number;
   stand: number;
-  /** Work done so far, 0..1. */
+  /** Work done so far, 0..1, and what has been brought to the site. */
   progress: number;
+  wood: number;
+  stone: number;
   /** 0..1 */
   health: number;
-  /** People inside right now. */
+  /** People inside right now, and those who live or work here. */
   inside: number;
+  people: number;
+  /** Tiles of its fields. */
+  readonly land: number[];
   /** Tick when work was last done here, and when a ruin disappears. */
   busyAt: number;
   until: number;

@@ -1,4 +1,4 @@
-import { COATS, ECOLOGY, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { COATS, ECOLOGY, ENDURANCE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -95,12 +95,12 @@ export class Animals implements System {
       this.kill(s, i, 'age');
       return false;
     }
-    const resting = state === STATE.sleep || state === STATE.hibernate;
+    const resting = state === STATE.sleep || state === STATE.hibernate || (state === STATE.indoors && pool.action[i] === ACTION.sleep);
     const appetite = state === STATE.hibernate ? NEEDS.hibernateHunger : state === STATE.sleep ? NEEDS.sleepHunger : 1;
     pool.hunger[i] = Math.min(1, pool.hunger[i] + (STEP_YEARS / def.hungerYears) * appetite);
     const running = pool.pace[i] > def.run * 0.65 && (pool.flags[i] & FLAG.still) === 0;
     if (resting) pool.energy[i] = Math.min(1, pool.energy[i] + STEP_YEARS / NEEDS.restYears);
-    else pool.energy[i] = Math.max(0, pool.energy[i] - (STEP_YEARS / NEEDS.tireYears) * (running ? NEEDS.runCost : 1));
+    else pool.energy[i] = Math.max(0, pool.energy[i] - (STEP_YEARS / NEEDS.tireYears) * (running ? NEEDS.runCost : 1) * (isPerson(pool.species[i]) ? ENDURANCE : 1));
     pool.stamina[i] = running ? pool.stamina[i] : Math.min(def.stamina, pool.stamina[i] + (def.stamina * THINK_EVERY) / TICKS_PER_SECOND / NEEDS.breath);
     if (SWIMS[pool.species[i]] === 1) s.ecology.feedFish(s, i);
     if (pool.hunger[i] >= 1) {
@@ -147,6 +147,7 @@ export class Animals implements System {
     pool.group[i] = SOCIAL[species] > 0 ? group : 0;
     pool.animPhase[i] = rng.float();
     pool.hurtAt[i] = -100;
+    pool.arrivedAt[i] = s.tick;
     pool.living++;
     s.ecology.counts[species]++;
     return i;
@@ -277,6 +278,8 @@ export class Animals implements System {
     const species = pool.species[i];
     pool.living--;
     s.ecology.recordDeath(species, cause);
+    const home = s.cities.get(pool.city[i]);
+    if (home) home.deaths++;
     if (cause === 'erased') {
       pool.release(i);
       return;

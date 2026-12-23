@@ -111,6 +111,7 @@ export const inspect = {
   'state.follow': 'Following the others',
   'state.work': 'Working',
   'state.fight': 'Fighting',
+  'state.dine': 'At the table',
   'state.indoors': 'Indoors',
   'state.swim': 'Swimming for its life',
   'state.airborne': 'Flying through the air',
@@ -130,6 +131,10 @@ export const inspect = {
 
   'action.eat': 'Eat',
   'action.fight': 'Stand and fight',
+  'action.work': 'Work',
+  'action.talk': 'Meet others',
+  'action.settle': 'Find a home',
+  'action.quench': 'Fight the fire',
 
   'inspect.person.subtitle': '{race} {sex}, {stage}',
   'sex.woman': 'woman',

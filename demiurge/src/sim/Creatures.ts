@@ -5,7 +5,7 @@ import { PATHS } from '../engine/config';
  * its body belongs to somebody or something else.
  */
 export const STATE_KEYS = [
-  'wander', 'graze', 'hunt', 'eat', 'flee', 'sleep', 'hibernate', 'mate', 'follow', 'work', 'fight', 'indoors',
+  'wander', 'graze', 'hunt', 'eat', 'flee', 'sleep', 'hibernate', 'mate', 'follow', 'work', 'fight', 'dine', 'indoors',
   'swim', 'airborne', 'dizzy', 'held', 'dead',
 ] as const;
 export type StateKey = (typeof STATE_KEYS)[number];
@@ -15,7 +15,7 @@ export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Rec
 export const ACTION_KEYS = [
   'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
   // Only people do these.
-  'eat', 'fight',
+  'eat', 'fight', 'work', 'talk', 'settle', 'quench',
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;
@@ -38,13 +38,15 @@ export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [
   'x', 'y', 'z', 'prevX', 'prevY', 'prevZ', 'vx', 'vy', 'vz', 'hunger', 'energy', 'health', 'age', 'life',
-  'animPhase', 'goalX', 'goalY', 'pace', 'stamina', 'food', 'wishX', 'wishY',
+  'animPhase', 'goalX', 'goalY', 'pace', 'stamina', 'food', 'wishX', 'wishY', 'load', 'lonely',
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
+  'job', 'task', 'step', 'strokes', 'tries', 'carry',
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt',
 ] as const;
 
 /** Nobody. */
@@ -93,6 +95,9 @@ export class Creatures {
   /** Velocity it would like to have. */
   wishX = new Float32Array(0);
   wishY = new Float32Array(0);
+  /** People: how much they carry, and how much they miss company, 0..1. */
+  load = new Float32Array(0);
+  lonely = new Float32Array(0);
   alive = new Uint8Array(0);
   species = new Uint8Array(0);
   state = new Uint8Array(0);
@@ -103,6 +108,14 @@ export class Creatures {
   /** Waypoints found, and the next one to reach. */
   pathLength = new Uint8Array(0);
   pathAt = new Uint8Array(0);
+  /** People: their trade (JOB), what they are at right now (JOB, STEP), strokes done, fruitless walks. */
+  job = new Uint8Array(0);
+  task = new Uint8Array(0);
+  step = new Uint8Array(0);
+  strokes = new Uint8Array(0);
+  tries = new Uint8Array(0);
+  /** What is in their hands: GOOD. */
+  carry = new Uint8Array(0);
   /** Handles of prey, carcass or threat, of the partner and of the mother. */
   target = new Int32Array(0);
   group = new Int32Array(0);
@@ -118,6 +131,15 @@ export class Creatures {
   /** Ticks from which it can hunt and will look for berries again. */
   breathAt = new Int32Array(0);
   barrenUntil = new Int32Array(0);
+  /** People: their settlement, and the buildings where they live, work and are right now; 0 = none. */
+  city = new Int32Array(0);
+  home = new Int32Array(0);
+  work = new Int32Array(0);
+  inside = new Int32Array(0);
+  /** Tick since which they are here. */
+  arrivedAt = new Int32Array(0);
+  /** Tile or building the work in hand is about. */
+  spot = new Int32Array(0);
   generation = new Uint16Array(0);
   /** Waypoints: PATHS.waypoints tiles per slot. */
   pathX = new Int16Array(0);

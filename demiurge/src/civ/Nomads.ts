@@ -13,20 +13,21 @@ const CHOICES = 26;
 /** How much a tile offers to somebody with empty hands: berries first, then roots. */
 export function wildFood(s: Sim, i: number): number {
   const { world } = s;
+  if (world.field[i] !== 0) return 0;
   if (world.berries[i] === FRUIT.ripe) return 1;
   return GRASSY[world.biome[i]] === 1 && world.grass[i] >= NOMADS.rootsFrom ? 0.15 + world.grass[i] / 1200 : 0;
 }
 
 /** The best tile to forage within reach, or -1. */
-export function findWildFood(s: Sim, i: number, reach: number): number {
+export function findWildFood(s: Sim, i: number, reach: number, cx = s.animals.pool.x[i], cy = s.animals.pool.y[i]): number {
   const { world, rng } = s;
   const { x, y } = s.animals.pool;
   const home = world.landmass[world.at(x[i], y[i])];
   let best = -1;
   let bestWorth = 0;
   for (let n = 0; n < CHOICES; n++) {
-    const tx = Math.floor(x[i] + rng.range(-reach, reach));
-    const ty = Math.floor(y[i] + rng.range(-reach, reach));
+    const tx = Math.floor(cx + rng.range(-reach, reach));
+    const ty = Math.floor(cy + rng.range(-reach, reach));
     if (!world.inside(tx, ty)) continue;
     const j = ty * world.w + tx;
     if (world.landmass[j] !== home || !passable(world, j, false)) continue;

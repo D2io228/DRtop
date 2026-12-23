@@ -4,7 +4,7 @@ import type { RampId } from './palette';
 type Shade = readonly [RampId, 0 | 1 | 2 | 3 | 4];
 type Range = readonly [min: number, max: number];
 
-export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star';
+export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star' | 'talk' | 'dart';
 
 /** Speeds in tiles/s, sizes in native pixels, times in seconds. */
 export interface ParticleDef {
@@ -53,6 +53,10 @@ export const PARTICLES = {
   zzz: { ...base, shape: 'zzz', tracks: [[['foam', 3], ['foam', 2]]], alpha: [0.9, 0], size: [1, 1], life: [1.6, 2], gravity: -0.45, drag: 2, wind: 0.2, wobble: 0.3 },
   sand: { ...base, tracks: [[['beach', 3]], [['beach', 1]], [['desert', 2]]], alpha: [1, 0.4], size: [1.3, 1], life: [0.4, 0.9], gravity: 16, drag: 1 },
   clod: { ...base, tracks: [[['soil', 1]], [['soil', 3]], [['grassland', 1]]], alpha: [1, 0.5], size: [1.6, 1], life: [0.4, 0.9], gravity: 18, drag: 0.8, bounce: 0.2 },
+  chip: { ...base, tracks: [[['timber', 4], ['timber', 3]], [['timber', 3], ['timber', 2]], [['bark', 3]]], alpha: [1, 0.6], size: [1, 1], life: [0.35, 0.8], gravity: 20, drag: 0.8, bounce: 0.25 },
+  straw: { ...base, tracks: [[['thatch', 4], ['thatch', 3]], [['thatch', 3], ['thatch', 2]]], alpha: [1, 0.5], size: [1, 1], life: [0.4, 0.9], gravity: 9, drag: 2, wind: 0.8, wobble: 0.6 },
+  talk: { ...base, shape: 'talk', tracks: [[['wool', 4], ['wool', 3]]], alpha: [1, 0.2], size: [1, 1], life: [0.9, 1.3], gravity: -0.25, drag: 3 },
+  arrow: { ...base, shape: 'dart', tracks: [[['timber', 4]]], size: [1, 1], life: [0.17, 0.18], gravity: 0, drag: 0 },
   snow: { ...base, tracks: [[['snow', 4]], [['snow', 2]]], alpha: [1, 0.3], size: [1.4, 1], life: [0.5, 1.1], gravity: 7, drag: 1.6, wind: 0.5 },
 } as const satisfies Record<string, ParticleDef>;
 export type ParticleId = keyof typeof PARTICLES;
@@ -86,6 +90,11 @@ export const BURST_PARTS = {
   smoke: [part('smoke', 3, [0.1, 0.5], [0.3, 0.9], 0.4)],
   sand: [part('sand', 7, [0.4, 2], [1.4, 4.2], 0.6)],
   clods: [part('clod', 7, [0.5, 2.2], [2, 5], 0.6)],
+  chips: [part('chip', 5, [0.5, 2.2], [1.6, 4], 0.15)],
+  hammer: [part('dust', 2, [0.2, 0.7], [0.2, 0.7], 0.1), part('chip', 2, [0.4, 1.4], [1, 2.6], 0.1)],
+  straw: [part('straw', 6, [0.4, 1.6], [1, 2.8], 0.4)],
+  talk: [part('talk', 1, [0, 0.05], [0.15, 0.25], 0.05)],
+  arrow: [part('arrow', 1, [0, 0], [0, 0], 0)],
   snow: [part('snow', 7, [0.4, 1.8], [1, 3], 0.6)],
   poof: [part('poof', 10, [0.6, 2.2], [0.1, 1.6], 0.25)],
   zzz: [part('zzz', 1, [0.05, 0.15], [0.3, 0.5], 0.1)],

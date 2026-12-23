@@ -1,8 +1,12 @@
-import { COURAGE, FIRE, FIRST_RACE, MIND, NOMADS } from '../engine/config';
+import { BRIGADE, CITY, COURAGE, FIRE, FIRST_RACE, JOB, MIND, NOMADS, SETTLE, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
+import { foodOf, type City } from './City';
 import { Lookout } from './Lookout';
+import { nearestFlame } from './Quench';
+import { RESTLESS } from './Settling';
+import { zeal } from './Work';
 
 const ramp = (v: number, from: number, span: number): number => (v <= from ? 0 : v >= from + span ? 1 : (v - from) / span);
 /** How readily each race stands and fights: human, elf, dwarf, orc. */
@@ -21,35 +25,60 @@ export class Mind {
     const { pool } = s.animals;
     const { lookout, scores } = this;
     const { hunger, energy, health, action, state } = pool;
-    lookout.look(s, i, true);
+    const city = s.cities.get(pool.city[i]);
+    lookout.look(s, i, city === null);
     scores.fill(0);
     scores[ACTION.wander] = MIND.idle;
 
     const child = pool.age[i] < MATURITY[pool.species[i]];
     if (lookout.threat !== NONE) {
       const near = 1 - lookout.threatAt / DEFS[pool.species[i]].vision;
-      if (!child && this.nerve(s, i) >= 0) scores[ACTION.fight] = 1.2 + 0.3 * near;
-      else scores[ACTION.flee] = 1.25 + 0.4 * near;
+      if (!child && lookout.threatAt < COURAGE.chase && this.nerve(s, i) >= 0) scores[ACTION.fight] = 1.2 + 0.3 * near;
+      else if (child || lookout.threatAt < COURAGE.chase || this.nerve(s, i) < 0) scores[ACTION.flee] = 1.25 + 0.4 * near;
     }
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));
-    if ((pool.flags[i] & FLAG.burning) !== 0) scores[ACTION.flee] = 1.9;
+    // Who has a home to lose runs toward the fire.
+    if (city && city.flames.length > 0 && !child && health[i] > (city.adults < BRIGADE.few ? BRIGADE.careful : COURAGE.least) && nearestFlame(s, i, city) >= 0) scores[ACTION.quench] = 1.95;
+    if ((pool.flags[i] & FLAG.burning) !== 0) {
+      scores[ACTION.flee] = 1.9;
+      scores[ACTION.quench] = 0;
+    }
     // A fright lasts a little longer than what caused it.
     if (scores[ACTION.flee] === 0 && action[i] === ACTION.flee && s.tick < pool.until[i]) scores[ACTION.flee] = 0.9;
 
     const tired = 1 - energy[i];
-    scores[ACTION.sleep] = state[i] === STATE.sleep
+    const asleep = state[i] === STATE.sleep || (state[i] === STATE.indoors && action[i] === ACTION.sleep);
+    scores[ACTION.sleep] = asleep
       ? (energy[i] < 0.97 ? (0.6 + 0.35 * tired) * (1 - hunger[i] * 0.4) : 0)
       : tired * tired * 0.95;
-    scores[ACTION.eat] = ramp(hunger[i], NOMADS.hungry - 0.12, 0.45) * (health[i] < 0.5 ? 1.15 : 1);
-
-    if (lookout.companion !== NONE && lookout.companionAt > NOMADS.together) {
-      scores[ACTION.follow] = Math.min(0.5, 0.2 + 0.05 * (lookout.companionAt - NOMADS.together));
-    }
+    // A laid table is worth a walk; without one people look for something wild a little later.
+    const laid = city !== null && foodOf(city) >= 1;
+    scores[ACTION.eat] = ramp(hunger[i], laid ? CITY.hungry : NOMADS.hungry - 0.12, 0.45) * (health[i] < 0.5 ? 1.15 : 1);
+    if (city) this.duties(s, i, city);
+    else this.wanderlust(s, i, child);
 
     scores[action[i]] += scores[action[i]] > 0 ? MIND.hysteresis : 0;
     let best = 0;
     for (let a = 1; a < scores.length; a++) if (scores[a] > scores[best]) best = a;
     return best;
+  }
+
+  /** Life in a settlement: work, and a word with the others. */
+  private duties(s: Sim, i: number, city: City): void {
+    const { pool } = s.animals;
+    const { scores } = this;
+    if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);
+    if (city.members.length > 1) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
+  }
+
+  /** Life on the road: stay together, and look for a place to stay. */
+  private wanderlust(s: Sim, i: number, child: boolean): void {
+    const { pool } = s.animals;
+    const { lookout, scores } = this;
+    if (lookout.companion !== NONE && lookout.companionAt > NOMADS.together) {
+      scores[ACTION.follow] = Math.min(0.5, 0.2 + 0.05 * (lookout.companionAt - NOMADS.together));
+    }
+    if (!child && s.tick - pool.arrivedAt[i] > RESTLESS) scores[ACTION.settle] = SETTLE.wish;
   }
 
   /** Above 0 a person stands and fights: health, friends nearby, and the temper of the race. */

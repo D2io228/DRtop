@@ -141,6 +141,29 @@ export const VOICES: Record<SoundId, Voice> = {
     s.tone(out, at, { from: 190 * p, to: 70 * p, gain: 1, rise: 0.002, fall: 0.1 });
     return s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 1700 * p, q: 0.9 }, gain: 0.8, rise: 0.001, fall: 0.055 });
   },
+  chop(s, out, at, p) {
+    // The blade bites, the hollow trunk answers.
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 2400 * p, q: 1.1 }, gain: 0.9, rise: 0.001, fall: 0.03 });
+    s.tone(out, at, { wave: 'triangle', from: 420 * p, to: 250 * p, gain: 0.8, rise: 0.001, fall: 0.06 });
+    return s.tone(out, at + 0.004, { from: 170 * p, to: 120 * p, gain: 0.7, rise: 0.002, fall: 0.13 });
+  },
+  hammer(s, out, at, p) {
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 3100 * p, q: 1.6 }, gain: 0.6, rise: 0.001, fall: 0.018 });
+    s.tone(out, at, { wave: 'triangle', from: 760 * p, to: 610 * p, gain: 0.8, rise: 0.001, fall: 0.045 });
+    return s.tone(out, at, { from: 260 * p, to: 190 * p, gain: 0.6, rise: 0.001, fall: 0.08 });
+  },
+  dig(s, out, at, p) {
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 950 * p, to: 420 * p, q: 0.8 }, gain: 1, rise: 0.006, fall: 0.11 });
+    return s.tone(out, at, { from: 120 * p, to: 70 * p, gain: 0.5, rise: 0.002, fall: 0.07 });
+  },
+  rustle(s, out, at, p) {
+    s.hiss(out, at, { filter: { type: 'highpass', f: 3200 * p }, gain: 0.5, rise: 0.02, fall: 0.08 });
+    return s.hiss(out, at + 0.07, { filter: { type: 'bandpass', f: 4200 * p, q: 0.8 }, gain: 0.6, rise: 0.02, fall: 0.12 });
+  },
+  bow(s, out, at, p) {
+    s.tone(out, at, { wave: 'triangle', from: 330 * p, to: 250 * p, gain: 0.7, rise: 0.001, fall: 0.09, vibrato: [38, 60] });
+    return s.hiss(out, at + 0.02, { color: 'pink', filter: { type: 'bandpass', f: 1200 * p, to: 2600 * p, q: 1.4 }, gain: 0.7, rise: 0.03, fall: 0.12 });
+  },
 };
 
 /** Short syllables, each a vowel (the filter) and a step of the melody. Returns the end. */

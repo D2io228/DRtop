@@ -2,6 +2,7 @@ import { CHUNK, STAGE, TREES, WATER } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { hollowAt, lightAt, surfaceInk, waterStep } from './ChunkWindow';
+import { cropPixel, isTilled } from './Crops';
 import { BAYER_4 } from './dither';
 import { GROUND, ink, RIVER_PIXELS, WATER_LAST, WATER_STEPS } from './GroundPalette';
 import { roofPixel } from './Masonry';
@@ -80,6 +81,7 @@ export function farPixel(world: World, x: number, y: number): Pixel {
   const b = world.building[i] === 0 ? null : world.buildings[world.building[i]];
   if (b) return roofPixel(b, x, y);
   const roll = hash2(x, y, 131);
+  if (isTilled(world, i)) return cropPixel(world, i, roll);
   // A rare one-step variation keeps plains alive.
   const grain = (roll & 15) === 0 ? 1 : (roll & 15) === 1 ? -1 : 0;
   const light = lightAt(world, x, y) * 1.25 - hollowAt(world, x, y);

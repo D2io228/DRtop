@@ -128,7 +128,7 @@ export class Senses {
           }
         } else if (hunter && HUNTS[own * KIND_COUNT + other] === 1) {
           if (other === RABBIT && WOODED[s.world.biome[s.world.at(x[j], y[j])]] === 1 && d2 > (vision * MIND.refuge) ** 2) continue;
-          if (other >= FIRST_RACE && pool.hunger[i] < COURAGE.desperate) continue;
+          if (other >= FIRST_RACE && (pool.hunger[i] < COURAGE.desperate || s.cities.tooClose(x[j], y[j], COURAGE.hearth))) continue;
           // Near, meaty, young and weak animals are the best choice.
           const frail = age[j] < DEFS[other].maturity || age[j] > pool.life[j] * HUNT.oldFrom ? 2 : 0;
           const strange = other >= FIRST_RACE ? COURAGE.wary : s.ecology.rarity(other) * HUNT.habit;

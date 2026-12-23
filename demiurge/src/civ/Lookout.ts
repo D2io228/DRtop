@@ -1,4 +1,4 @@
-import { KIND_COUNT, MIND } from '../engine/config';
+import { COURAGE, isPerson, KIND_COUNT, MIND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { feelHeat, type Heat } from '../sim/Heat';
@@ -61,10 +61,10 @@ export class Lookout implements Heat {
           }
           continue;
         }
-        // An animal that is busy with something else is only watched.
-        const hunting = action[j] === ACTION.hunt;
+        // An animal that is after somebody else is only watched.
+        const prey = action[j] === ACTION.hunt ? pool.resolve(pool.target[j]) : -1;
         const running = vx[j] * vx[j] + vy[j] * vy[j] > SPRINT;
-        const limit = vision * (!hunting ? MIND.tolerance * 0.6 : running ? 1 : MIND.tolerance);
+        const limit = prey < 0 || !isPerson(species[prey]) ? COURAGE.ease : prey === i || running ? vision : vision * MIND.tolerance;
         if (d2 < limit * limit && d2 < this.threatAt && state[j] !== STATE.sleep && state[j] !== STATE.hibernate) {
           this.threat = j;
           this.threatAt = d2;

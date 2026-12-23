@@ -20,6 +20,8 @@ const LOOK_ORDER = [false, true].flatMap((glow) =>
 const FIRST_GLOW = LOOK_ORDER.findIndex((look) => DEFS[Math.floor(look / LOOKS)].glow);
 
 /** Small pictures as runs: x, y, width in native pixels around the center. */
+/** A speech bubble: a frame with three dots left open. */
+const BUBBLE = [-3, -4, 6, -4, -3, 1, -2, -3, 1, 0, -3, 1, 2, -3, 1, -4, -2, 8, -3, -1, 6, -2, 0, 1];
 const HEART = [-2, -2, 2, 1, -2, 2, -2, -1, 5, -1, 0, 3, 0, 1, 1];
 const ZED = [-1, -2, 4, 1, -1, 1, 0, 0, 1, -1, 1, 4];
 const STAR = [0, -1, 1, -1, 0, 3, 0, 1, 1];
@@ -239,6 +241,15 @@ export class Particles {
         return runs(ctx, HEART, sx, sy, pixel);
       case 'zzz':
         return runs(ctx, ZED, sx, sy, pixel);
+      case 'talk':
+        return runs(ctx, BUBBLE, sx, sy, pixel);
+      case 'dart': {
+        // A short line along the flight.
+        const speed = Math.max(0.01, Math.hypot(this.vx[i], this.vy[i]));
+        const p = Math.max(1, Math.round(pixel));
+        for (let k = 0; k < 5; k++) ctx.fillRect(Math.round(sx - (this.vx[i] / speed) * k * pixel), Math.round(sy - (this.vy[i] / speed) * k * pixel), p, p);
+        return;
+      }
       case 'star':
         // Twinkles between a cross and a dot.
         return runs(ctx, (this.seed[i] + Math.floor(this.age[i] * 9)) % 3 === 0 ? STAR : DOT, sx, sy, pixel);

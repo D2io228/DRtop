@@ -1,13 +1,19 @@
-import { BUILDING, BUILDINGS, LOOKS_OF_BUILDINGS, RACES } from '../engine/config';
+import { BUILDING, BUILDINGS, CHUNK, CROP, CROP_STAGES, LOOKS_OF_BUILDINGS, NP_NEAR, RACES } from '../engine/config';
+import { parseSeed } from '../engine/Seed';
 import { t } from '../engine/strings';
+import { defaultParams } from '../engine/WorldFlow';
 import { PHASE, STAND, type Building } from '../world/Building';
+import { World } from '../world/World';
 import { FLAG_FRAMES } from './art/flags';
-import type { Cell } from './GalleryCells';
+import { paintCrops } from './Crops';
+import { still, type Cell } from './GalleryCells';
 import { sprites } from './Sprites';
 
 /** Kingdom colors, one per race here. */
 const COLORS = [1, 3, 2, 5];
 const MARGIN = 6;
+/** Tiles of a field in the pictures of crops. */
+const FIELD = { w: 4, h: 3 };
 /** Pictures of the life of a building, and the state that shows them. */
 const LIVES = [
   [PHASE.staked, { stand: STAND.site, progress: 0 }], [PHASE.low, { stand: STAND.site, progress: 0.4 }], [PHASE.high, { stand: STAND.site, progress: 0.8 }],
@@ -18,7 +24,7 @@ function sample(type: number, race: number, look: number, variant: number, chang
   const { w, h } = BUILDINGS[type];
   return {
     id: 0, type, race, look, color: COLORS[race], variant, x: 0, y: 0, w, h, door: 0, city: 0,
-    stand: STAND.whole, progress: 1, health: 1, inside: 0, busyAt: 0, until: 0, ...change,
+    stand: STAND.whole, progress: 1, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: 0, until: 0, ...change,
   };
 }
 
@@ -37,6 +43,32 @@ function cell(label: string, b: Building): Cell {
       ctx.restore();
     },
   };
+}
+
+/** A small field at every stage of growth, painted by the painter of the world. */
+export function cropCells(): Cell[] {
+  const seed = parseSeed('field');
+  if (!seed) return [];
+  const world = new World({ ...defaultParams(seed), size: CHUNK });
+  const side = CHUNK * NP_NEAR;
+  const cells: Cell[] = [];
+  for (const crop of [CROP.tilled, ...CROP_STAGES]) {
+    for (let y = 0; y < FIELD.h; y++) {
+      for (let x = 0; x < FIELD.w; x++) {
+        const i = y * CHUNK + x;
+        world.field[i] = 1;
+        world.crop[i] = crop;
+      }
+    }
+    const pixels = new Uint32Array(side * side);
+    paintCrops(world, pixels, side, NP_NEAR, 0, 0);
+    const w = FIELD.w * NP_NEAR;
+    const h = FIELD.h * NP_NEAR;
+    const cut = new Uint32Array(w * h);
+    for (let y = 0; y < h; y++) cut.set(pixels.subarray(y * side, y * side + w), y * w);
+    cells.push(still(crop === CROP.tilled ? t('gallery.field') : '', w, h, cut));
+  }
+  return cells;
 }
 
 /** Every building of every race in all looks, and the stages of its life. */

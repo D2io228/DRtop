@@ -6,6 +6,7 @@ import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
 import { bakeCreature, FRAMES, framesOf, haloed, mirrored, whitened } from './art/poses';
 import { castShadow, POSE, TREE_POSES } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS, TreeArt } from './art/trees';
+import { Gear } from './Gear';
 import { Masonry } from './Masonry';
 import { SpriteAtlas } from './SpriteAtlas';
 import { Wardrobe } from './Wardrobe';
@@ -25,6 +26,7 @@ class Sprites {
   readonly atlas = new SpriteAtlas();
   readonly wardrobe = new Wardrobe(this.atlas);
   readonly masonry = new Masonry(this.atlas);
+  readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;
   private readonly trees = new Int32Array(TREES.length * TREE_SLOTS * TREE_VARIANTS * TREE_POSES).fill(-1);
@@ -71,6 +73,7 @@ class Sprites {
       castShadow(pixels, w, h, w / 2 - r * 0.3 - 0.5, h / 2 - 1.1, r, r * 0.45);
       this.atlas.add({ w, h, pixels }, w / 2, h / 2);
     }
+    this.gear = new Gear(this.atlas);
     this.atlas.pack();
     this.bakeMs = performance.now() - start;
   }

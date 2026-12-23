@@ -5,8 +5,8 @@ import { CURSORS } from './art/cursors';
 import { FRAME } from './art/poses';
 import { POSE } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
-import { MOTIONS, sprite, type Cell } from './GalleryCells';
-import { buildingCells } from './GalleryBuildings';
+import { MOTIONS, sprite, type Cell, still } from './GalleryCells';
+import { buildingCells, cropCells } from './GalleryBuildings';
 import { peopleCells } from './GalleryPeoples';
 import { PATCHES } from './GroundTextures';
 import { ICONS } from './icons';
@@ -160,6 +160,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
     cells.push(sprite(t('gallery.perched'), 12, 12, () => store.bird(4, 0)));
     for (let k = 0; k < 3; k++) cells.push(sprite(t('gallery.butterfly'), 8, 8, (time) => store.butterfly(k, Math.floor(time * 7) % 2)));
     for (let size = 0; size < 3; size++) for (let v = 0; v < 4; v++) cells.push(sprite(v === 0 ? t('gallery.puff') : '', 26, 28, () => store.puff(size, v)));
+    cells.push(...cropCells());
     for (let size = 0; size < 3; size++) cells.push(sprite(t('gallery.shadow'), 18, 10, () => store.shadow(size)));
     return cells;
   },
@@ -167,13 +168,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
     const cells: Cell[] = [];
     for (const [id, frame] of [...Object.entries(ICONS), ...Object.entries(CURSORS)]) {
       const { w, h, pixels } = bakeAscii(frame, 0);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const image = new ImageData(w, h);
-      new Uint32Array(image.data.buffer).set(pixels);
-      canvas.getContext('2d')?.putImageData(image, 0, 0);
-      cells.push({ w: 18, h: 18, label: id, draw: (ctx, x, y, scale) => ctx.drawImage(canvas, x, y, w * scale, h * scale) });
+      cells.push(still(id, w, h, pixels, { w: 18, h: 18 }));
     }
     return cells;
   },

@@ -1,0 +1,89 @@
+import { JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { STATE } from '../sim/Creatures';
+import { stay } from '../sim/Travel';
+import { doorX, doorY, storageFor, store, type City } from './City';
+import { loiter } from './Home';
+import { builder } from './trades/builder';
+import { farmer } from './trades/farmer';
+import { fisher } from './trades/fisher';
+import { gatherer } from './trades/gatherer';
+import { hunter } from './trades/hunter';
+import type { Trade } from './trades/trade';
+import { woodcutter } from './trades/woodcutter';
+import { WAY, walkTo } from './Walk';
+
+const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher };
+const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
+const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
+/** What somebody lends a hand with when there is nothing to do in their own trade. */
+const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter : key === 'none' || key === 'gatherer' ? JOB.none : JOB.gatherer));
+const REST = secondsToTicks(TRADE.barren);
+
+/** Half a second of work: look for something to do, do it, carry home what came of it. */
+export function work(s: Sim, i: number, city: City): void {
+  const { pool } = s.animals;
+  pool.state[i] = STATE.work;
+  switch (pool.step[i]) {
+    case STEP.labor:
+      BY_JOB[pool.task[i]]?.labor(s, i, city);
+      break;
+    case STEP.haul:
+      haul(s, i, city);
+      break;
+    default:
+      if (s.tick < pool.barrenUntil[i]) return loiter(s, i, city.x, city.y, false);
+  }
+  // One thing done, the next begins: no standing around in between.
+  if (pool.step[i] === STEP.none) next(s, i, city);
+}
+
+function next(s: Sim, i: number, city: City): void {
+  const { pool } = s.animals;
+  if (pool.load[i] > 0 && pool.load[i] >= BAGS[pool.task[i]] * 0.8) return carryHome(s, i);
+  for (let job = pool.job[i]; job !== JOB.none; job = SPARE[job]) {
+    // Something else in the basket goes home first.
+    if (pool.load[i] > 0 && job !== pool.task[i]) break;
+    if (!BY_JOB[job]?.begin(s, i, city)) continue;
+    pool.task[i] = job;
+    pool.step[i] = STEP.labor;
+    pool.strokes[i] = 0;
+    pool.tries[i] = 0;
+    stay(s, i);
+    return BY_JOB[job]?.labor(s, i, city);
+  }
+  if (pool.load[i] > 0) return carryHome(s, i);
+  pool.barrenUntil[i] = s.tick + REST;
+}
+
+function carryHome(s: Sim, i: number): void {
+  const { pool } = s.animals;
+  pool.step[i] = STEP.haul;
+  pool.tries[i] = 0;
+  stay(s, i);
+}
+
+/** To the nearest store, or to the fire if there is none yet. */
+function haul(s: Sim, i: number, city: City): void {
+  const { pool } = s.animals;
+  const to = storageFor(city, pool.carry[i], pool.x[i], pool.y[i]);
+  const x = to ? doorX(s.world, to) : city.x;
+  const y = to ? doorY(s.world, to) : city.y;
+  const way = walkTo(s, i, x, y, to ? 0.7 : 1.4);
+  if (way === WAY.going) return;
+  if (way === WAY.there) store(city, pool.carry[i], pool.load[i]);
+  pool.load[i] = 0;
+  pool.step[i] = STEP.none;
+}
+
+/** Forgets the work in hand, whatever it was. */
+export function dropWork(s: Sim, i: number): void {
+  const { pool } = s.animals;
+  pool.step[i] = STEP.none;
+  pool.load[i] = 0;
+  pool.work[i] = 0;
+  pool.job[i] = JOB.none;
+}
+
+/** How much a person wants to work: more so with full hands. */
+export const zeal = (s: Sim, i: number): number => TOGETHER.work + (s.animals.pool.load[i] > 0 ? TOGETHER.carrying : 0);

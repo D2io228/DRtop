@@ -1,5 +1,5 @@
 import {
-  BIOMES, FIRE, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, WATER,
+  BIOMES, CROP, CROP_STAGES, FIRE, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, WATER,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -55,7 +55,8 @@ export class Fire implements System {
     const wood = stage === STAGE.none || stage === STAGE.charred ? 0 : TREES[world.treeSpecies[i]].fuel * (stage === STAGE.sapling ? 0.5 : 1);
     const grass = world.grass[i];
     const built = world.timber[i] / 255;
-    const cover = Math.max(wood, built, grass >= FIRE.minGrass && world.solid[i] === 0 ? 0.35 + (0.4 * grass) / 255 : 0);
+    const straw = world.crop[i] >= CROP_STAGES[2] ? 0.6 : 0;
+    const cover = Math.max(wood, built, straw, grass >= FIRE.minGrass && world.solid[i] === 0 ? 0.35 + (0.4 * grass) / 255 : 0);
     if (cover === 0) return 0;
     const ground = BIOMES[world.biome[i]].flammable;
     return cover * Math.max(ground, wood * 0.25, built * 0.6) * (1 - FIRE.moisture * world.moistureAt(i));
@@ -151,6 +152,7 @@ export class Fire implements System {
     world.grass[i] = 0;
     world.ash[i] = 255;
     world.timber[i] >>= 1;
+    if (world.crop[i] > CROP.none) world.crop[i] = CROP.tilled;
     const stage = world.treeStage[i];
     if (stage !== STAGE.none) {
       const species = world.treeSpecies[i];

@@ -1,8 +1,9 @@
-import { BODY, KIND_COUNT, TICKS_PER_SECOND } from '../engine/config';
+import { BODY, KIND_COUNT, TICKS_PER_SECOND, isPerson } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { FLAG, STATE } from './Creatures';
 import { MASS, RUN, SWIMS } from './Kinds';
+import { leave } from './Shelter';
 import { stay } from './Travel';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -50,6 +51,7 @@ export class Bodies implements System {
       if (pool.z[i] <= 0) pool.z[i] = 0.01;
       return;
     }
+    leave(s, i);
     stay(s, i);
     pool.state[i] = STATE.airborne;
     if (pool.z[i] <= 0) pool.z[i] = 0.01;
@@ -188,8 +190,12 @@ export class Bodies implements System {
     const { pool } = animals;
     const tile = world.at(pool.x[i], pool.y[i]);
     const kind = pool.species[i];
-    if (world.fire[tile] !== 0) pool.flags[i] |= FLAG.burning;
     const deep = world.landmass[tile] <= 0;
+    if (pool.state[i] === STATE.indoors) {
+      if (!deep) return;
+      leave(s, i);
+    }
+    if (world.fire[tile] !== 0) pool.flags[i] |= FLAG.burning;
     if (world.solid[tile] !== 0) this.stepOut(s, i);
     if (SWIMS[kind] === 1) {
       // Stranded fish have little time.
@@ -270,6 +276,6 @@ export class Bodies implements System {
     }
     animals.hurt(s, i, BODY.burn * 4 * DT, 'fire');
     effects.burst('embers', pool.x[i], pool.y[i], 0.5, 0.4);
-    if (world.fire[tile] === 0 && rng.float() < (4 * DT) / BODY.burnSeconds) pool.flags[i] &= ~FLAG.burning;
+    if (world.fire[tile] === 0 && rng.float() < (4 * DT) / (isPerson(pool.species[i]) ? BODY.rollSeconds : BODY.burnSeconds)) pool.flags[i] &= ~FLAG.burning;
   }
 }

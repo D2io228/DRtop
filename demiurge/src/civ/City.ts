@@ -1,0 +1,160 @@
+import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, RANKS } from '../engine/config';
+import { DEFS } from '../sim/Kinds';
+import { STAND, type Building } from '../world/Building';
+import type { World } from '../world/World';
+
+/** One settlement, from the first fire to a metropolis. */
+export interface City {
+  readonly id: number;
+  /** Counted from 0. */
+  readonly race: number;
+  name: string;
+  /** Middle of the plaza in tiles. */
+  readonly x: number;
+  readonly y: number;
+  readonly founded: number;
+  /** Color of the clothes: number of a kingdom's color + 1. */
+  color: number;
+  /** Index into RANKS. */
+  rank: number;
+  readonly stock: Float32Array;
+  /** Goods won and used in the last four seasons, and what this season has added so far. */
+  readonly won: Float32Array;
+  readonly used: Float32Array;
+  readonly winning: Float32Array;
+  readonly using: Float32Array;
+  /** Those four seasons one by one: a harvest must not look like a habit. */
+  readonly past: Float32Array;
+  /** Seasons written down so far. */
+  seasons: number;
+  /** Counted anew with every census. Slots of the pool are only valid until the next birth. */
+  readonly members: number[];
+  readonly buildings: Building[];
+  /** Grown people, and children old enough to help. */
+  adults: number;
+  helpers: number;
+  /** People by trade, and how many of each are wanted. */
+  readonly jobs: Uint16Array;
+  readonly wanted: Uint16Array;
+  /** Beds and storage that stand. */
+  beds: number;
+  foodRoom: number;
+  goodsRoom: number;
+  births: number;
+  deaths: number;
+  /** Burning tiles close to home. */
+  readonly flames: number[];
+  /** Tick since which nobody lives here; 0 = somebody does. */
+  emptySince: number;
+}
+
+export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number, color: number): City {
+  return {
+    id, race, name, x, y, founded: tick, color, rank: 0,
+    stock: new Float32Array(GOODS.length),
+    won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
+    winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
+    past: new Float32Array(GOODS.length * 8), seasons: 0,
+    members: [], buildings: [], adults: 0, helpers: 0,
+    jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
+    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, flames: [], emptySince: 0,
+  };
+}
+
+/** Tiles around the plaza where people work. */
+export const radiusOf = (c: City): number => Math.min(CITY.radiusMost, CITY.radius + CITY.radiusPerHead * Math.sqrt(c.members.length));
+
+export const isFood = (good: number): boolean => good < FOODS;
+
+/** All food in store. */
+export function foodOf(c: City): number {
+  let sum = 0;
+  for (let g = 0; g < FOODS; g++) sum += c.stock[g];
+  return sum;
+}
+
+/** Food won, and eaten, in the last year. */
+export function wonFood(c: City): number {
+  let sum = 0;
+  for (let g = 0; g < FOODS; g++) sum += c.won[g];
+  return sum;
+}
+
+export function usedFood(c: City): number {
+  let sum = 0;
+  for (let g = 0; g < FOODS; g++) sum += c.used[g];
+  return sum;
+}
+
+/** Everything else in store. */
+export function goodsOf(c: City): number {
+  let sum = 0;
+  for (let g = FOODS; g < c.stock.length; g++) sum += c.stock[g];
+  return sum;
+}
+
+/** Food one grown person of a race eats per year. */
+export const appetite = (race: number): number => 1 / (DEFS[race + FIRST_RACE].hungerYears * CITY.meal);
+
+/** Food the whole settlement eats per year. */
+export function hungerOf(c: City): number {
+  return appetite(c.race) * (c.adults + (c.members.length - c.adults) * CITY.child);
+}
+
+/** Puts goods into store; what does not fit is lost. */
+export function store(c: City, good: number, amount: number): void {
+  const room = isFood(good) ? c.foodRoom - foodOf(c) : c.goodsRoom - goodsOf(c);
+  const kept = Math.max(0, Math.min(amount, room));
+  c.stock[good] += kept;
+  c.winning[good] += kept;
+}
+
+/** Takes goods out of store. Returns how much there was. */
+export function take(c: City, good: number, amount: number): number {
+  const got = Math.min(amount, c.stock[good]);
+  c.stock[good] -= got;
+  c.using[good] += got;
+  return got;
+}
+
+/** A meal from whatever there is most of. */
+export function serve(c: City, amount: number): number {
+  let got = 0;
+  for (let n = 0; n < FOODS && got < amount; n++) {
+    let best = 0;
+    for (let g = 1; g < FOODS; g++) if (c.stock[g] > c.stock[best]) best = g;
+    got += take(c, best, amount - got);
+  }
+  return got;
+}
+
+/** How far a site can grow with what has been brought so far, 0..1. */
+export function supplied(b: Building): number {
+  const { wood, stone } = BUILDING_DEFS[b.type];
+  return Math.min(wood === 0 ? 1 : b.wood / wood, stone === 0 ? 1 : b.stone / stone);
+}
+
+/** The nearest place that keeps this kind of goods, or null: then they are piled up on the plaza. */
+export function storageFor(c: City, good: number, x: number, y: number): Building | null {
+  const food = isFood(good);
+  let best: Building | null = null;
+  let bestD = Infinity;
+  for (const b of c.buildings) {
+    if (b.stand !== STAND.whole || (food ? BUILDING_DEFS[b.type].food : BUILDING_DEFS[b.type].goods) === 0) continue;
+    const d = (b.x + b.w / 2 - x) ** 2 + (b.y + b.h - y) ** 2;
+    if (d >= bestD) continue;
+    best = b;
+    bestD = d;
+  }
+  return best;
+}
+
+export function rankFor(people: number, before: number): number {
+  let rank = 0;
+  for (let r = 1; r < RANKS.length; r++) if (people >= RANKS[r].people) rank = r;
+  // A town stays a town through a few bad years.
+  return rank < before && people > RANKS[before].people * 0.7 ? before : rank;
+}
+
+export const doorX = (world: World, b: Building): number => (b.door % world.w) + 0.5;
+export const doorY = (world: World, b: Building): number => ((b.door / world.w) | 0) + 0.3;

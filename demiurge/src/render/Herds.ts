@@ -1,12 +1,12 @@
-import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, KIND_COUNT, NP_NEAR, SHOW, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, JOBS, KIND_COUNT, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
-import { FLAG, STATE } from '../sim/Creatures';
+import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
 import type { Newborn } from './Fx';
 import { WORK } from './art/people';
 import { FRAME } from './art/poses';
-import { ramp } from './Palette';
+import { kingdomRamp, ramp } from './Palette';
 import type { FrameView } from './Renderer';
 import { LOOK, sprites } from './Sprites';
 
@@ -15,6 +15,8 @@ const MARGIN = 3;
 const FISH = SWIMS.indexOf(1);
 const STAR = ramp('gold').hex[4];
 const DOTS = MARKER_COLORS.map(([id, shade]) => ramp(id).hex[shade]);
+/** Trades that hold their tool out instead of swinging it. */
+const AIMS = Uint8Array.from(JOBS, (key) => (key === 'hunter' || key === 'fisher' ? 1 : 0));
 const CARCASS_TICKS = yearsToTicks(ECOLOGY.carcassYears);
 const GRAVE_TICKS = yearsToTicks(ECOLOGY.graveYears);
 
@@ -44,7 +46,7 @@ export class Herds {
   /** Finds and sorts the animals in view. */
   collect(sim: Sim, view: FrameView): void {
     const { pool } = sim.animals;
-    const { count, alive, x, y, prevX, prevY } = pool;
+    const { count, alive, state, x, y, prevX, prevY } = pool;
     if (this.slots.length < count) {
       this.slots = new Int32Array(pool.capacity);
       this.order = new Int32Array(pool.capacity);
@@ -60,7 +62,7 @@ export class Herds {
     const x1 = view.x1 + MARGIN;
     let n = 0;
     for (let i = 0; i < count; i++) {
-      if (alive[i] === 0) continue;
+      if (alive[i] === 0 || state[i] === STATE.indoors) continue;
       const cx = prevX[i] + (x[i] - prevX[i]) * view.alpha;
       if (cx < x0 || cx > x1) continue;
       const cy = prevY[i] + (y[i] - prevY[i]) * view.alpha;
@@ -167,9 +169,21 @@ export class Herds {
     const water = tile < 0 ? WATER.none : sim.world.water[tile];
     if (state === STATE.swim) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * CREATURE_LOOK.swimDepth));
     else if (water !== WATER.none) atlas.drawSunk(ctx, view, id, x, y, CREATURE_LOOK.wadeDepth);
-    else atlas.draw(ctx, view, id, x, y);
+    else if (pool.species[i] < FIRST_RACE || state === STATE.sleep) atlas.draw(ctx, view, id, x, y);
+    else this.drawPerson(ctx, sim, view, i, x, y, id);
     if (state === STATE.dizzy) this.drawStars(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
     if ((pool.flags[i] & FLAG.burning) !== 0) drawFlameAt(ctx, view, x, y, i);
+  }
+
+  /** A body with what it holds and carries. */
+  private drawPerson(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, i: number, x: number, y: number, id: number): void {
+    const { pool } = sim.animals;
+    const { atlas, gear } = sprites();
+    const frame = this.frame(sim, view, i);
+    const age = ageOf(pool, i);
+    gear.draw(ctx, view, pool, i, age, frame, x, y, true);
+    atlas.draw(ctx, view, id, x, y);
+    gear.draw(ctx, view, pool, i, age, frame, x, y, false);
   }
 
   /** The picture of a creature at this moment. */
@@ -182,8 +196,7 @@ export class Herds {
     const look = hit || (this.newborn.length > 0 && this.isNew(i)) ? LOOK.flash : i === this.halo ? LOOK.halo : LOOK.plain;
     const frame = this.frame(sim, view, i);
     if (kind < FIRST_RACE) return sprites().creature(kind, young, pool.variant[i], frame, left, look);
-    const age = young === 1 ? 1 : pool.age[i] > pool.life[i] * GREY_FROM ? 2 : 0;
-    return sprites().wardrobe.person(kind, age, pool.flags[i] & FLAG.female, pool.variant[i], 0, frame, left, look);
+    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], sim.cities.colorOf(pool.city[i]), frame, left, look);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {
@@ -197,6 +210,7 @@ export class Herds {
       case STATE.dead:
         return FRAME.fallen;
       case STATE.eat:
+      case STATE.dine:
         return FRAME.eat + (Math.floor(time / CREATURE_LOOK.chewSeconds) & 1);
       case STATE.airborne: {
         const turn = Math.floor(time * CREATURE_LOOK.tumblesPerSecond * 4) & 3;
@@ -205,6 +219,14 @@ export class Herds {
       case STATE.fight:
         if (pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
         return time % CREATURE_LOOK.blow < CREATURE_LOOK.blow * 0.55 ? WORK.raise : WORK.strike;
+      case STATE.work: {
+        const busy = pool.step[i] === STEP.labor || pool.action[i] === ACTION.quench;
+        if (!busy || pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
+        if (pool.action[i] !== ACTION.quench && AIMS[pool.task[i]] === 1) return WORK.aim;
+        // The tool comes down in the moment when the work gets done.
+        const since = (sim.tick + i) % THINK_EVERY;
+        return since < CREATURE_LOOK.strokeTicks ? WORK.strike : WORK.raise;
+      }
       case STATE.held:
         return FRAME.run + (Math.floor(time * 9) & 1) * 2;
       default:
@@ -250,15 +272,27 @@ export class Herds {
       ctx.globalAlpha = solid;
     }
     for (let kind = 0; kind < KIND_COUNT; kind++) {
+      const people = kind >= FIRST_RACE;
+      let color = -1;
       ctx.fillStyle = DOTS[kind];
       for (let k = 0; k < drawn; k++) {
         const i = slots[k];
         if (pool.species[i] !== kind || pool.state[i] === STATE.dead) continue;
+        // Settled people are seen from afar by the color of their kingdom.
+        const now = people ? sim.cities.colorOf(pool.city[i]) : 0;
+        if (people && now !== color) {
+          color = now;
+          ctx.fillStyle = now === 0 ? DOTS[kind] : kingdomRamp(now - 1).hex[3];
+        }
         ctx.fillRect(snap(view.ox, px[k], view.ppt), snap(view.oy, py[k], view.ppt) - size, size, size);
       }
     }
   }
 }
+
+/** 0 grown, 1 young, 2 grey. */
+const ageOf = (pool: Creatures, i: number): number =>
+  pool.age[i] < MATURITY[pool.species[i]] ? 1 : pool.age[i] > pool.life[i] * GREY_FROM ? 2 : 0;
 
 /** Device pixel of a position on the quarter-tile grid of the middle tier. */
 const snap = (origin: number, at: number, ppt: number): number => Math.round(origin + (Math.floor(at * 4) / 4) * ppt);

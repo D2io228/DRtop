@@ -47,8 +47,13 @@ describe('the four races', () => {
     const s = live('velmora');
     alone(s);
     const { x, y } = meadow(s);
-    band(s, HUMAN, 6, x, y);
-    run(s, 20 * TICKS_PER_YEAR);
+    const nomads = band(s, HUMAN, 6, x, y);
+    // They never feel at home, so they never settle.
+    for (let k = 0; k < 20 * TICKS_PER_YEAR; k++) {
+      if (k % 20 === 0) for (const i of nomads) s.animals.pool.arrivedAt[i] = s.tick;
+      s.step();
+    }
+    expect(s.cities.list.length).toBe(0);
     expect(s.ecology.counts[HUMAN]).toBe(6);
     const { pool } = s.animals;
     for (let i = 0; i < pool.count; i++) if (pool.alive[i] === 1) expect(pool.hunger[i]).toBeLessThan(0.95);
@@ -63,6 +68,7 @@ describe('the four races', () => {
     const wolf = s.animals.spawn(s, SPECIE.wolf, x + 3, y, 0);
     pool.hunger[wolf] = 0.95;
     pool.action[wolf] = ACTION.hunt;
+    pool.target[wolf] = pool.handle(men[0]);
     pool.vx[wolf] = -4;
     s.animals.hash.rebuild(pool);
     expect(s.people.mind.consider(s, men[0])).toBe(ACTION.fight);

@@ -44,6 +44,7 @@ export const nature = {
   'gallery.tab.creatures': 'Creatures',
   'gallery.tab.peoples': 'Peoples',
   'gallery.tab.trees': 'Trees',
+  'gallery.field': 'field',
   'gallery.tab.small': 'Small things',
   'gallery.tab.icons': 'Icons',
   'gallery.tab.ramps': 'Color ramps',

@@ -10,6 +10,8 @@ export const CREATURE_LOOK = {
   /** From this share of its top speed an animal is drawn running. */
   runFrom: 0.62,
   chewSeconds: 0.35,
+  /** Ticks a tool stays down after a stroke. */
+  strokeTicks: 4,
   tumblesPerSecond: 2.4,
   /** Seconds from one blow with a tool or a weapon to the next. */
   blow: 0.6,

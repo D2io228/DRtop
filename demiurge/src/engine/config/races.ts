@@ -21,26 +21,26 @@ const FOLK = {
 export const RACES: readonly RaceDef[] = [
   {
     ...FOLK, key: 'human', ramp: 'skinTan', habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil'],
-    walk: 1.6, run: 3.4, vision: 9, cooldown: 1.7, maturity: 13, life: [58, 80],
-    hungerYears: 1.1, stamina: 8, health: 60, bite: 9, meat: 1.2, stride: 0.9, mass: 1.1,
+    walk: 1.6, run: 3.4, vision: 9, cooldown: 1.2, maturity: 12, life: [58, 80],
+    hungerYears: 2, stamina: 8, health: 60, bite: 9, meat: 1.2, stride: 0.9, mass: 1.1,
     skins: ['skinFair', 'skinTan', 'skinBrown'], hairs: ['hairBrown', 'hairBlack', 'hairBlond', 'hairRed'],
   },
   {
     ...FOLK, key: 'elf', ramp: 'skinElf', habitat: ['forest', 'jungle', 'taiga', 'swamp', 'grassland', 'soil'],
-    walk: 1.75, run: 4, vision: 12, cooldown: 3, maturity: 18, life: [260, 340],
-    hungerYears: 1.35, stamina: 11, health: 50, bite: 8, meat: 1, stride: 1, mass: 0.9,
+    walk: 1.75, run: 4, vision: 12, cooldown: 2.2, maturity: 17, life: [260, 340],
+    hungerYears: 2.4, stamina: 11, health: 50, bite: 8, meat: 1, stride: 1, mass: 0.9,
     skins: ['skinElf', 'skinDusk'], hairs: ['hairSilver', 'hairBlond', 'hairMoss', 'hairBlack'],
   },
   {
     ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil'],
-    walk: 1.35, run: 2.8, vision: 8, cooldown: 2.1, maturity: 15, life: [110, 150],
-    hungerYears: 1.2, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
+    walk: 1.35, run: 2.8, vision: 8, cooldown: 1.6, maturity: 14, life: [110, 150],
+    hungerYears: 2.1, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
     skins: ['skinDwarf', 'skinFair'], hairs: ['hairRed', 'hairBrown', 'hairBlack', 'hairSilver'],
   },
   {
     ...FOLK, key: 'orc', ramp: 'skinOrc', habitat: ['savanna', 'desert', 'tundra', 'swamp', 'hills', 'grassland', 'soil'],
-    walk: 1.6, run: 3.6, vision: 9, cooldown: 1.25, maturity: 10, life: [38, 55],
-    hungerYears: 0.9, stamina: 9, health: 90, bite: 14, meat: 1.6, stride: 0.95, mass: 1.6,
+    walk: 1.6, run: 3.6, vision: 9, cooldown: 0.85, maturity: 10, life: [38, 55],
+    hungerYears: 1.6, stamina: 9, health: 90, bite: 14, meat: 1.6, stride: 0.95, mass: 1.6,
     skins: ['skinOrc', 'skinMire', 'skinStone'], hairs: ['hairBlack', 'hairBrown', 'hairRed'],
   },
 ];
@@ -56,8 +56,8 @@ export const NOMADS = {
   /** Hunger at which one looks for food; at which one is content. */
   hungry: 0.42,
   /** Seconds of picking per mouthful, and hunger stilled by roots, berries and a share of a carcass. */
-  pick: 1.5,
-  roots: 0.16,
+  pick: 1.1,
+  roots: 0.28,
   berries: 0.6,
   meat: 0.3,
   /** Grass a tile needs to hide something to eat, and what a mouthful costs. */
@@ -82,7 +82,16 @@ export const COURAGE = {
   /** Wolves and bears leave people alone below this hunger, and above it think twice: as if they were this many tiles farther away. */
   desperate: 0.78,
   wary: 7,
+  /** An animal that is after somebody else is left alone beyond this distance. */
+  ease: 2.2,
+  /** Nobody runs after a beast farther than this. */
+  chase: 6,
+  /** Fire and voices keep hunters this many tiles away from a settlement. */
+  hearth: 13,
 } as const;
+
+/** People plan their rest: they tire this much more slowly than animals. */
+export const ENDURANCE = 0.55;
 
 /** Share of the life after which hair turns grey. */
 export const GREY_FROM = 0.78;

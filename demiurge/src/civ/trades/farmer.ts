@@ -1,0 +1,76 @@
+import { CROP, GOOD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../../engine/config';
+import { hash01 } from '../../engine/Rng';
+import type { Sim } from '../../engine/Sim';
+import type { City } from '../City';
+import { WAY, walkTo } from '../Walk';
+import { bag, finish, middleX, middleY, type Trade } from './trade';
+import { chop } from './woodcutter';
+
+const isWinter = (s: Sim): boolean => Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON) === 3;
+
+/** The tile of a farm that needs a hand the most, or -1. Ripe grain cannot wait. */
+function nextTile(s: Sim, i: number): number {
+  const { world } = s;
+  const { pool } = s.animals;
+  const farm = world.buildings[pool.work[i]];
+  if (!farm) return -1;
+  const winter = isWinter(s);
+  let best = -1;
+  let least = Infinity;
+  for (const j of farm.land) {
+    const crop = world.crop[j];
+    const ripe = crop >= CROP.ripe;
+    if (!ripe && (crop >= CROP.sown || winter || world.fire[j] !== 0)) continue;
+    const dx = middleX(s, j) - pool.x[i];
+    const dy = middleY(s, j) - pool.y[i];
+    // Two farmers rarely walk to the same tile: each likes some better than others.
+    const way = Math.sqrt(dx * dx + dy * dy) + hash01(j, i, 7) * 1.6 - (ripe ? 3 : 0);
+    if (way >= least) continue;
+    least = way;
+    best = j;
+  }
+  return best;
+}
+
+function turn({ world }: Sim, tile: number, crop: number): void {
+  world.crop[tile] = crop;
+  world.grass[tile] = 0;
+  world.touchGrass(tile);
+}
+
+export const farmer: Trade = {
+  begin(s, i, _city: City) {
+    const tile = nextTile(s, i);
+    if (tile < 0) return false;
+    s.animals.pool.spot[i] = tile;
+    return true;
+  },
+  labor(s, i) {
+    const { world, effects, rng } = s;
+    const { pool } = s.animals;
+    const tile = pool.spot[i];
+    if (world.field[tile] !== pool.work[i]) return finish(s, i);
+    if (world.treeStage[tile] !== STAGE.none) {
+      if (chop(s, i, tile)) finish(s, i);
+      return;
+    }
+    const way = walkTo(s, i, middleX(s, tile), middleY(s, tile), 0.4);
+    if (way === WAY.blocked) return finish(s, i);
+    if (way === WAY.going) return;
+    const ripe = world.crop[tile] >= CROP.ripe;
+    // Somebody else was faster.
+    if (!ripe && world.crop[tile] >= CROP.sown) return finish(s, i);
+    effects.burst(ripe ? 'straw' : 'clods', pool.x[i] + 0.3, pool.y[i], 0.5, 0.1);
+    effects.sound(ripe ? 'rustle' : 'dig', pool.x[i], pool.y[i], 0.6, rng.range(0.9, 1.1));
+    if (++pool.strokes[i] < (ripe ? TRADE.farm.reap : TRADE.farm.sow)) return;
+    pool.strokes[i] = 0;
+    // A wide throw of seed, or a sweep of the scythe, reaches the furrows on both sides.
+    for (let j = tile - 1; j <= tile + 1; j++) {
+      if (world.field[j] !== pool.work[i] || world.treeStage[j] !== STAGE.none || world.fire[j] !== 0) continue;
+      if (ripe !== world.crop[j] >= CROP.ripe || (!ripe && world.crop[j] >= CROP.sown)) continue;
+      if (ripe) bag(s, i, GOOD.grain, TRADE.farm.grain * (0.5 + world.fertilityAt(j)));
+      turn(s, j, ripe ? CROP.tilled : CROP.sown);
+    }
+    finish(s, i);
+  },
+};

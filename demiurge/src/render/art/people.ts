@@ -45,9 +45,9 @@ const FIGURES: Record<RaceKey, { male: Figure; female: Figure; child: Figure }> 
       front: 5, back: 0,
     },
     child: {
-      head: ['.hHh..', 'hHHss.', 'hssxs.'],
-      torso: ['.dcC..', '.dcc..'],
-      stand: ['.l.L..'], wide: ['l..L..'], close: ['..L...'],
+      head: ['.hHh..', 'hHsss.', 'hssxs.'],
+      torso: ['.dcC..'],
+      stand: ['.lLL..', '.b.b..'], wide: ['.lLL..', 'b...b.'], close: ['.lLL..', '..b...'],
       front: 4, back: 0,
     },
   },
@@ -66,8 +66,8 @@ const FIGURES: Record<RaceKey, { male: Figure; female: Figure; child: Figure }> 
     },
     child: {
       head: ['.hJh..', 'sHss..', 'hsxs..'],
-      torso: ['.dC...', '.dcc..', '.dcc..'],
-      stand: ['.l.L..'], wide: ['l..L..'], close: ['..L...'],
+      torso: ['.dC...', '.dcc..'],
+      stand: ['.lLL..', '.b.b..'], wide: ['.lLL..', 'b...b.'], close: ['.lLL..', '..b...'],
       front: 4, back: 0,
     },
   },
@@ -205,6 +205,23 @@ export function paletteOf(kind: number, variant: number, age: number, color: num
     if (!dab) throw new Error(`Figures do not know the character '${char}'`);
     return dab;
   };
+}
+
+/** Pixels of the hand and of the back between the shoulders, counted from the feet, facing right. */
+export interface Joints {
+  readonly hand: readonly [number, number];
+  readonly back: readonly [number, number];
+}
+
+const HANDS: Partial<Record<number, Pose>> = { [WORK.raise]: 'up', [WORK.strike]: 'low', [WORK.aim]: 'out', [FRAME.eat]: 'fore', [FRAME.eat + 1]: 'bent' };
+
+export function jointsOf(race: RaceKey, age: number, female: boolean, frame: number): Joints {
+  const { male, female: woman, child } = FIGURES[race];
+  const f = age === 1 ? child : female ? woman : male;
+  const reach = ARM[HANDS[frame] ?? 'down'][1];
+  const middle = Math.floor(male.head[0].length / 2);
+  const shoulder = -f.torso.length - f.stand.length;
+  return { hand: [f.front + reach[0] - middle, shoulder + reach[1]], back: [f.back - middle, shoulder] };
 }
 
 export function bakePerson(rows: Rows, dabs: (char: string) => Dab | null): PixelImage {

@@ -2,6 +2,7 @@ import { CHUNK, SHADING, WATER } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { ChunkWindow, MAT, REACH, SPAN } from './ChunkWindow';
+import { paintCrops } from './Crops';
 import { paintDecals } from './Decals';
 import { BAYER_4 } from './dither';
 import {
@@ -98,6 +99,7 @@ export class ChunkBaker {
       yield;
     }
     paintDecals(world, this.pixels, this.side, this.np, cx, cy);
+    paintCrops(world, this.pixels, this.side, this.np, cx, cy);
   }
 
   private fillCell(col: number, row: number, cx: number, cy: number): void {

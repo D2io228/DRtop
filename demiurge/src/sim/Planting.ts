@@ -44,7 +44,7 @@ export class Planting implements System {
 
 /** Species that would grow on a free tile, or none. */
 export function plantable(world: World, i: number): number {
-  if (world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0 || world.building[i] !== 0) return TREE.none;
+  if (world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none || world.fire[i] !== 0 || world.building[i] !== 0 || world.field[i] !== 0) return TREE.none;
   return speciesFor(world, i, hash01(i % world.w, (i / world.w) | 0, 823));
 }
 

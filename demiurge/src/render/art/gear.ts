@@ -1,0 +1,64 @@
+import type { GoodKey, JobKey, RampId } from '../../engine/config';
+
+type Rows = readonly string[];
+
+/** One way to hold something: the picture, and the pixel of it that lies in the hand. */
+export interface Grip {
+  readonly rows: Rows;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Ways to hold a tool, in atlas order. */
+export const HOLD = { carry: 0, raise: 1, strike: 2, aim: 3 } as const;
+
+/**
+ * Tools facing right: '1'-'5' the working end, 'A'-'E' the handle. Colors of the working end
+ * depend on what the makers know; `ramp` is for tools that never change.
+ */
+export interface ToolArt {
+  readonly ramp?: RampId;
+  readonly handle: RampId;
+  /** Carried on the back, behind the body. */
+  readonly slung?: true;
+  readonly holds: readonly [carry: Grip, raise: Grip, strike: Grip, aim: Grip];
+}
+
+const grip = (x: number, y: number, ...rows: string[]): Grip => ({ rows, x, y });
+
+const AXE_UP = grip(1, 5, '.B34.', '.B344', '.B.3.', '.B...', '.C...', '.C...');
+const HOE_UP = grip(0, 5, 'B343', 'B..3', 'B...', 'B...', 'C...', 'C...');
+const HAMMER_UP = grip(2, 5, '.3343', '.3444', '..B..', '..B..', '..C..', '..C..');
+const BASKET = grip(2, 0, '..D..', '.C.C.', 'CDCDC', 'BCDCB', '.BCB.');
+const BOW = grip(2, 3, '.CD..', '.4.D.', '4...C', '4...C', '4...C', '.4.D.', '.CD..');
+const BOW_DRAWN = grip(5, 3, '...CD.', '..4..D', '.4...C', '5AAAAC', '.4...C', '..4..D', '...CD.');
+const ROD = grip(2, 5, 'C.....', '.C....', '..C...', '...C..', '....C.', '.....C');
+const ROD_OUT = grip(0, 6, '......D', '.....D4', '....C.4', '...C..4', '..C...4', '.B....4', 'B.....4', '......4', '......4', '......3');
+
+const BUCKET = grip(2, 0, '..C..', '.C.C.', 'D454D', 'BCCCB', '.BCB.');
+const POURING = grip(0, 1, '..BC.', 'CCCB4', '..CB5', '...43');
+
+export const TOOL_ART: Partial<Record<JobKey | 'bucket', ToolArt>> = {
+  bucket: { ramp: 'shallow', handle: 'plank', holds: [BUCKET, BUCKET, POURING, BUCKET] },
+  gatherer: { ramp: 'thatch', handle: 'thatch', holds: [BASKET, BASKET, BASKET, BASKET] },
+  farmer: { handle: 'bark', holds: [HOE_UP, HOE_UP, grip(0, 0, 'C....', '.C...', '..B..', '...B.', '..343', '..3..'), HOE_UP] },
+  woodcutter: { handle: 'bark', holds: [AXE_UP, AXE_UP, grip(0, 0, 'CCBB.', '..344', '..343', '...4.'), AXE_UP] },
+  builder: { handle: 'bark', holds: [HAMMER_UP, HAMMER_UP, grip(0, 1, '...33', 'CCB34', '...44', '...3.'), HAMMER_UP] },
+  hunter: { ramp: 'bone', handle: 'timber', slung: true, holds: [BOW, BOW, BOW, BOW_DRAWN] },
+  fisher: { ramp: 'foam', handle: 'plank', slung: true, holds: [ROD, ROD, ROD, ROD_OUT] },
+};
+
+/** What people carry on their backs: '1'-'5' the goods themselves, 'A'-'E' their wrapping. */
+export interface LoadArt {
+  readonly wrap: RampId;
+  readonly rows: Rows;
+}
+
+export const LOAD_ART: Partial<Record<GoodKey, LoadArt>> = {
+  grain: { wrap: 'linen', rows: ['..4.4.', '.4343.', '.BCCB.', 'BCDDCB', 'BCDDDB', 'ABCCCB', '.ABBB.'] },
+  meat: { wrap: 'bone', rows: ['.DE...', '..D34.', '.23443', '.23343', '..2232', '...22.'] },
+  fish: { wrap: 'bark', rows: ['..BB..', '.3.4..', '.34.4.', '234.34', '23..34', '.2..3.'] },
+  berries: { wrap: 'thatch', rows: ['.3.43.', '343434', 'CDCDCD', 'BCDCDC', '.BCBC.'] },
+  wood: { wrap: 'plank', rows: ['.23333DE.', '122222CD.', '.23333DE.', '122222CD.', '.111111..'] },
+  stone: { wrap: 'linen', rows: ['.4443.', '344433', '343322', '333222', 'ABBBBA'] },
+};

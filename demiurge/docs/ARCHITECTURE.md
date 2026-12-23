@@ -19,11 +19,9 @@ Marks: **[built]** exists now, **[1.x]**, **[P2]**… arrive with that step or p
             └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-Three rules keep this extensible:
-1. **Data flows one way.** Systems write the world; renderer and interface only read it.
-2. **React never sees the simulation**, only the `UiSnapshot`.
-3. **Everything pluggable has one contract**: `System`, `RenderLayer`, `PowerDef`, `InspectorModel`, `ConsoleCommand`.
-   A later phase adds implementations and registers them in `Game`; it does not edit the core.
+Three rules keep this extensible. **Data flows one way**: systems write the world; renderer and interface only read it.
+**React never sees the simulation**, only the `UiSnapshot`. **Everything pluggable has one contract** (section 8): a later
+phase adds implementations and registers them in `Game`; it does not edit the core.
 
 ## 2. Module map
 
@@ -51,19 +49,18 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology   [built] steering; flight and falls; A*; counts and history
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
-src/civ/                [built] People (deeds) with Mind and Lookout (utility scores, side effect free), Nomads, Combat, Naming;
-                        Buildings (plots, work, damage, ruins)
+src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
-src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, creatures
+src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, settlements, creatures
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
   Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
-  ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures (masks,
-                        textures), GroundPalette (inks), RiverPainter, Decals. No DOM, runs in tests
+  ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
+                        RiverPainter, Decals, Crops. No DOM, runs in tests
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
@@ -74,7 +71,7 @@ src/render/
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
   MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
-  Herds, Ambient, LifeMap [built] creatures in their rows, markers far out; birds, butterflies, leaps; heat map
+  Herds, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
 src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
                         limits), Strokes, Ambience (survey of the view), Music, Foley (page + snapshots → UI sounds)
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
@@ -101,19 +98,16 @@ or the effects queue (section 6).
 - Accumulator: real `dt` is clamped to 250 ms and multiplied by the speed. Ticks run until the accumulator is empty
   or 7 ms are spent. At most 100 ms of real time stays as debt; the rest is dropped.
 - Effective speed is measured over 500 ms and shown only below 95% of the requested speed.
-- `SimCommand`s and powers change the simulation from outside, always between ticks and also while paused: they
-  run on real time, so editing a paused world works.
-- Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map (one chunk per frame
-  while only the minimap shows it, all of them for 3 s after an edit). Hit-stop (`Loop.freezeMs`) pauses step 2, not `paused`.
-  During `ff`, `FastForward.update` runs 45 ms of ticks in step 1 and step 3 draws nothing.
+- `SimCommand`s and powers change the simulation from outside, between ticks and on real time, so a paused world can be edited.
+- Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map. Hit-stop
+  (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `meteors` → `buildings` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `planting` → `buildings` → `cities` → `fields` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
-Phase 2+ inserts: `cities`, `traffic` after `buildings`; [P3] `armies`, `projectiles` with bodies, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow);
-[P5] `climate`, `weather`, `lava`, `ships`.
+Later: [P2] `traffic`; [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
 when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
@@ -138,7 +132,7 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 | water (none, ocean, lake, river), flowDir (D8) | Uint8 | treeAge | Uint16 |
 | level (water surface), riverDistance | Float32 | wet (rain moisture), spring (placed by a power) | Uint8 |
 | landmass (> 0 land, 0 sea, < 0 lake) | Int32 | building (number in `World.buildings`) | Int32 |
-| solid (no walking), timber (how well it burns) | Uint8 | [P2] owner Int16 · traffic Uint16 | — |
+| solid (no walking), timber (how well it burns) | Uint8 | field (number of the farm) · crop (growth) | Int32 · Uint8 |
 
 ≈ 56 bytes per tile: 15 MB at 512².
 
@@ -161,7 +155,7 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
 - People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples (`config/races.ts`); hand, fire, falls and wolves treat all
-  bodies alike. `Animals.think` hands them to `People`. [P2] job, city, carried goods, equipment are further fields. [P4] Persons are records keyed by unit
+  bodies alike. `Animals.think` hands them to `People`. [P4] Persons are records keyed by unit
   handle (name, traits, family) and outlive the unit, because history refers to them.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
@@ -182,8 +176,7 @@ and rain needs the coast. `WorldKit` (world, climate, hydrology, landmass) stays
 | `sim` | everything inside a tick |
 | `fx` | backdrop, particles, glints, sound variation; never read by the simulation |
 
-Per-tile variation is `hash2(x, y, salt)` and consumes no stream. New domains get their own salted stream, so adding
-one never shifts the others. `Rng.getState` / `setState` are for saves [P6].
+Per-tile variation is `hash2(x, y, salt)` and consumes no stream. `Rng.getState` / `setState` are for saves [P6].
 
 ## 6. Events, effects, commands
 
@@ -192,8 +185,8 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.changed` · `year.changed` · `fault.suspended` · `fire.started` · `fire.ended` · `species.extinct` · `species.returned` · `species.arrived` · `lake.formed` · `meteor.impact` · `building.finished` · `building.lost` |
-| 2 | `city.founded` · `city.grew` · `kingdom.founded` · `era.reached` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.founded / grown / abandoned` |
+| 2 | `kingdom.founded` · `era.reached` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
@@ -202,14 +195,13 @@ Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births a
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
-toggleConsole, toggleControls, toggleMapMenu, togglePopulation, visitSpecies, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
-`selectPower, selectCategory, setBrush, inspectorAction, closeInspector, follow`. Hotkeys call the same methods.
+toggleConsole, toggleMapMenu, visitSpecies, newWorld, creator.*, setMapMode, minimapTo, runConsole, toastAction, selectPower, setBrush,
+inspectorAction, follow` and more of that kind. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
 ```ts
 interface UiSnapshot {
-  time:         { year, season, seasonProgress, paused, speedIndex, effectiveSpeed | null }
-  flow:         { screen: creator | generating | playing, stage, progress, name }
+  time, flow:   { year, season, paused, speedIndex, … }, { screen: creator | generating | playing, stage, … }
   creator:      { seed, seedValid, name, size, preset, sliders, stats }
   world:        { name, seed }
   life:         { animals, people, trees }
@@ -218,9 +210,7 @@ interface UiSnapshot {
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
   shell:        { settingsOpen, confirmOpen, controlsOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
-  settings:     { reduceMotion, pixelPerfect, particles, showPerf, volume, muted }
-  forward:      { progress, note } | null      // `ff` and `ecotest`
-  perf:         PerfSlice | null               // null while the overlay is closed
+  settings, forward (`ff`, `ecotest`), perf    // null while closed or not running
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
 }                                              // [P2+] cities, kingdoms
 ```
@@ -251,3 +241,14 @@ the render. `time` and `perf` are published every 200 ms or on the next frame af
 ## 10. Performance rules for hot code
 - No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame.
 - Copy fields and typed arrays to locals before a loop; keep integer loops free of floats.
+
+## 11. Settlements [built]
+
+`Cities` keeps the list; every season it closes the books, and in between it counts people (`census`), gives beds, trades (`Jobs`:
+food first, then builders and the rest by shortage) and the next building (`Planner`, on a place found by `Layout`). A `City` is a
+plain record with stock per good. `Growth.blockersOf` is both the rule for births and the text of the Inspector.
+
+One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure function, the Inspector shows the top three), `People` runs the
+winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`.
+Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn;
+`Shelter.leave` is the only way out. A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.

@@ -1,14 +1,22 @@
-import { FIRE, FIRST_RACE, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY } from '../engine/config';
+import { FIRE, FIRST_RACE, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
-import { RUN, WALK } from '../sim/Kinds';
+import { MATURITY, RUN, WALK } from '../sim/Kinds';
+import { leave } from '../sim/Shelter';
 import { go, goToward, idle, stay } from '../sim/Travel';
+import { foodOf } from './City';
 import { fight } from './Combat';
+import { chat, dine, loiter, retire } from './Home';
 import { Mind } from './Mind';
 import { forage } from './Nomads';
+import { quench } from './Quench';
+import { settle } from './Settling';
+import { work } from './Work';
 
 const HEAL_AFTER = secondsToTicks(NEEDS.healAfter);
 const SLEEP_BREATH = 5;
+/** How much half a second alone adds to loneliness. */
+const MISS = THINK_EVERY / TICKS_PER_YEAR / TOGETHER.lonely;
 
 /** The peoples of a world: their minds, and how they carry out what they have decided. */
 export class People {
@@ -16,7 +24,11 @@ export class People {
 
   /** Half a second in the life of one person. The body has already grown older and hungrier. */
   think(s: Sim, i: number): void {
+    const { pool } = s.animals;
+    pool.lonely[i] = Math.min(1, pool.lonely[i] + MISS);
     if (this.dozes(s, i)) return this.sleep(s, i);
+    // Nobody gets up from the table halfway through.
+    if (pool.state[i] === STATE.indoors && pool.action[i] === ACTION.eat && s.tick < pool.until[i]) return;
     this.act(s, i, this.mind.consider(s, i));
   }
 
@@ -24,7 +36,7 @@ export class People {
   private dozes(s: Sim, i: number): boolean {
     const { pool } = s.animals;
     return (
-      pool.state[i] === STATE.sleep && pool.energy[i] < 0.9 && s.tick - pool.hurtAt[i] > HEAL_AFTER &&
+      (pool.state[i] === STATE.sleep || (pool.state[i] === STATE.indoors && pool.action[i] === ACTION.sleep)) && pool.energy[i] < 0.9 && s.tick - pool.hurtAt[i] > HEAL_AFTER &&
       Math.floor(s.tick / THINK_EVERY + i) % NEEDS.drowsy !== 0
     );
   }
@@ -32,14 +44,24 @@ export class People {
   private act(s: Sim, i: number, action: number): void {
     const { pool } = s.animals;
     if (pool.action[i] !== action) {
+      leave(s, i);
       pool.action[i] = action;
       pool.target[i] = NONE;
       pool.state[i] = STATE.wander;
       if (action !== ACTION.flee) stay(s, i);
     }
+    const city = s.cities.get(pool.city[i]);
     switch (action) {
       case ACTION.eat:
-        return forage(s, i);
+        return city && (foodOf(city) >= 1 || pool.state[i] === STATE.dine || pool.state[i] === STATE.indoors) ? dine(s, i, city) : forage(s, i);
+      case ACTION.work:
+        return city ? work(s, i, city) : this.stroll(s, i);
+      case ACTION.talk:
+        return city ? chat(s, i, city) : this.stroll(s, i);
+      case ACTION.quench:
+        return city ? quench(s, i, city) : this.flee(s, i);
+      case ACTION.settle:
+        return settle(s, i);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
       case ACTION.flee:
@@ -60,6 +82,8 @@ export class People {
     pool.state[i] = STATE.wander;
     const kind = pool.species[i];
     if (rng.float() < 0.006) effects.sound(VOICES[kind - FIRST_RACE], pool.x[i], pool.y[i], 0.6, voiceOf(s, i));
+    const city = s.cities.get(pool.city[i]);
+    if (city) return loiter(s, i, city.x, city.y, pool.age[i] < MATURITY[kind] && pool.job[i] === JOB.none);
     if (!idle(s, i)) return;
     const standing = (pool.flags[i] & FLAG.still) !== 0;
     if (standing && s.tick < pool.until[i]) return;
@@ -99,6 +123,10 @@ export class People {
 
   private sleep(s: Sim, i: number): void {
     const { pool } = s.animals;
+    if (pool.city[i] !== 0 && retire(s, i)) {
+      if (pool.state[i] !== STATE.indoors) pool.state[i] = STATE.wander;
+      return;
+    }
     if (pool.state[i] !== STATE.sleep) {
       stay(s, i);
       pool.state[i] = STATE.sleep;

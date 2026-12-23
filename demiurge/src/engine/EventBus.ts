@@ -4,7 +4,8 @@ import { EVENT_FLUSH_LIMIT, EVENT_HISTORY } from './config';
 export type EventType =
   | 'world.begun' | 'season.changed' | 'year.changed' | 'fault.suspended'
   | 'fire.started' | 'fire.ended' | 'species.extinct' | 'species.returned' | 'species.arrived' | 'lake.formed' | 'meteor.impact'
-  | 'building.finished' | 'building.lost';
+  | 'building.finished' | 'building.lost'
+  | 'city.founded' | 'city.grown' | 'city.abandoned';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */
 export type Importance = 0 | 1 | 2 | 3;

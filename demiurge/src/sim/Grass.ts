@@ -21,7 +21,7 @@ export class Grass implements System {
     const season = Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON);
     // Half a period away from the vegetation, so both do not touch the same tiles.
     for (let i = (s.tick + VISIT_TICKS / 2) % VISIT_TICKS; i < size; i += VISIT_TICKS) {
-      if (water[i] === WATER.ocean || water[i] === WATER.lake) continue;
+      if (water[i] === WATER.ocean || water[i] === WATER.lake || world.crop[i] > 0) continue;
       if (world.wet[i] > 0) world.wet[i] = Math.max(0, world.wet[i] - RAIN.drying);
       if (world.ash[i] > 0 || world.scorch[i] > 0) this.fade(world, i);
       if (world.fire[i] === 0) this.grow(world, i, season);

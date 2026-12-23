@@ -208,6 +208,8 @@ export const BODY = {
   /** Share of health lost per second in flames. */
   burn: 0.34,
   burnSeconds: 2.5,
+  /** People throw themselves on the ground and beat out the flames. */
+  rollSeconds: 0.5,
 } as const;
 
 export const PATHS = {

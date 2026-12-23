@@ -82,6 +82,9 @@ export class World {
   readonly solid: Uint8Array;
   /** How well what people built here burns, 0..255. */
   readonly timber: Uint8Array;
+  /** Fields: number of the farm that works a tile, and how far its crop has come (CROP). */
+  readonly field: Int32Array;
+  readonly crop: Uint8Array;
   /** By number; torn down buildings leave a gap that is used again. */
   readonly buildings: Array<Building | null> = [null];
 
@@ -140,6 +143,8 @@ export class World {
     this.building = new Int32Array(n);
     this.solid = new Uint8Array(n);
     this.timber = new Uint8Array(n);
+    this.field = new Int32Array(n);
+    this.crop = new Uint8Array(n);
     this.chunksX = Math.ceil(side / CHUNK);
     this.chunksY = Math.ceil(side / CHUNK);
     this.groundVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);

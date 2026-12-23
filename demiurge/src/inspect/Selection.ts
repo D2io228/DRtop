@@ -1,9 +1,11 @@
-import { CAMERA, isPerson } from '../engine/config';
+import { BUILDING, CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
-import type { Building } from '../world/Building';
+import type { City } from '../civ/City';
+import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
+import { describeCity } from './city';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
@@ -11,18 +13,22 @@ import { describePerson } from './person';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 
-/** What the player is looking at: one tile, one building, one creature, or nothing. */
+/** Buildings that open the view of their settlement. */
+const HEARTS: readonly number[] = [BUILDING.hearth, BUILDING.hall];
+
+/** What the player is looking at: one tile, building, settlement or creature, or nothing. */
 export class Selection {
   tile = -1;
   /** Handle: when the animal is gone, so is the selection. */
   private creature: number = NONE;
   building: Building | null = null;
+  city: City | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.building === null;
+    return this.tile < 0 && this.creature === NONE && this.building === null && this.city === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -36,6 +42,7 @@ export class Selection {
     this.tile = -1;
     this.creature = NONE;
     this.building = null;
+    this.city = null;
     this.g.publishSoon();
   }
 
@@ -49,6 +56,15 @@ export class Selection {
     // Roofs stand higher than the plot.
     this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
     if (!this.building) this.tile = tile;
+    // Fire and hall stand for the whole settlement.
+    else if (HEARTS.includes(this.building.type) && this.building.stand === STAND.whole) this.city = s.cities.get(this.building.city);
+    this.shown();
+  }
+
+  /** Looks at a settlement as a whole. */
+  visit(city: City): void {
+    this.clear();
+    this.city = city;
     this.shown();
   }
 
@@ -87,6 +103,7 @@ export class Selection {
   /** For the Inspector; null when nothing is chosen or it no longer exists. */
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
+    if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     const slot = this.slot(s);
     if (slot >= 0) {
@@ -102,6 +119,11 @@ export class Selection {
     if (this.tile >= 0) {
       out.x = (this.tile % s.world.w) + 0.5;
       out.y = ((this.tile / s.world.w) | 0) + 0.5;
+      return true;
+    }
+    if (this.city && !this.building) {
+      out.x = this.city.x;
+      out.y = this.city.y;
       return true;
     }
     if (this.building) {

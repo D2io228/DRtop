@@ -27,7 +27,7 @@ export class Movement implements System {
     for (let i = 0; i < count; i++) {
       if (alive[i] === 0) continue;
       const doing = state[i];
-      if (doing >= STATE.airborne) continue;
+      if (doing >= STATE.airborne || doing === STATE.indoors) continue;
       if (doing === STATE.hunt) chase(s, i);
       const still = (flags[i] & (FLAG.still | FLAG.arrived)) !== 0;
       if (still && vx[i] === 0 && vy[i] === 0) {

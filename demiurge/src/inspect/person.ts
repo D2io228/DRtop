@@ -1,12 +1,16 @@
-import { BIOMES, BREEDING, FIRE, FIRST_RACE, RACES } from '../engine/config';
+import { BIOMES, BREEDING, BUILDINGS, CROP, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
+import { foodOf, type City } from '../civ/City';
+import { homeOf } from '../civ/Home';
 import { personName } from '../civ/Naming';
+import { nearestFlame } from '../civ/Quench';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
+import { STAND } from '../world/Building';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import type { InspectorModel, InspectorRow } from './model';
-import { years } from './tile';
+import { percent, tone, years } from './tile';
 
 /** Body, thoughts and circumstances of one person. */
 export function describePerson(s: Sim, i: number, following: boolean): InspectorModel {
@@ -48,7 +52,8 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   mind.consider(s, i);
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
-  const rows: InspectorRow[] = [{ label, value: t(`state.${state}`), why: thought(s, i, pool.action[i]) }];
+  const doing = pool.action[i] === ACTION.quench ? t('action.quench') : t(`state.${state}`);
+  const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
     if (scores[a] < LEAST) continue;
     rows.push({ label: t(`action.${ACTION_KEYS[a]}`), value: scores[a].toFixed(2), bar: Math.min(1, scores[a] / TOP_SCORE), tone: 'plain', why: thought(s, i, a) });
@@ -60,10 +65,13 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
 function thought(s: Sim, i: number, action: number): string {
   const { pool } = s.animals;
   const { lookout } = s.people.mind;
+  const city = s.cities.get(pool.city[i]);
+  const inside = pool.state[i] === STATE.indoors;
   const near = (d: number): number => Math.max(1, Math.round(d));
   const foe = (): string => t(`species.${DEFS[pool.species[lookout.threat]].key}`).toLowerCase();
   switch (action) {
     case ACTION.eat:
+      if (city && foodOf(city) >= 1) return pool.state[i] === STATE.dine || inside ? t('mind.dine.now') : t('mind.dine', { n: Math.round(pool.hunger[i] * 100) });
       return pool.state[i] === STATE.eat ? t('mind.eat.now') : t('mind.eat', { n: Math.round(pool.hunger[i] * 100) });
     case ACTION.fight: {
       if (lookout.threat === NONE) return t('mind.fight.none');
@@ -77,8 +85,20 @@ function thought(s: Sim, i: number, action: number): string {
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });
       return t('mind.flee.shock');
+    case ACTION.work:
+      return city ? task(s, i, city) : t('mind.work.none');
+    case ACTION.talk:
+      return pool.action[i] === ACTION.talk ? t('mind.talk.now') : t('mind.talk');
+    case ACTION.settle:
+      return t('mind.settle');
+    case ACTION.quench: {
+      const flame = city ? nearestFlame(s, i, city) : -1;
+      if (flame < 0) return t('mind.quench.done');
+      return t('mind.quench', { n: near(Math.hypot((flame % s.world.w) + 0.5 - pool.x[i], ((flame / s.world.w) | 0) + 0.5 - pool.y[i])) });
+    }
     case ACTION.sleep:
-      return pool.state[i] === STATE.sleep ? t('mind.sleep.on') : t('mind.sleep', { n: Math.round(pool.energy[i] * 100) });
+      if (homeOf(s, i) && pool.state[i] !== STATE.sleep && !inside) return t('mind.home', { n: Math.round(pool.energy[i] * 100) });
+      return pool.state[i] === STATE.sleep || inside ? t('mind.sleep.on') : t('mind.sleep', { n: Math.round(pool.energy[i] * 100) });
     case ACTION.follow:
       return lookout.companion === NONE ? t('mind.wander') : t('mind.follow', { n: near(lookout.companionAt) });
     default:
@@ -86,9 +106,55 @@ function thought(s: Sim, i: number, action: number): string {
   }
 }
 
+/** What a working person has in hand right now. */
+function task(s: Sim, i: number, city: City): string {
+  const { pool } = s.animals;
+  const good = (): string => t(`good.${GOODS[pool.carry[i]].key}`).toLowerCase();
+  if (pool.action[i] !== ACTION.work) return t('mind.work.want', { city: city.name, jobs: t(`jobs.${JOBS[pool.job[i]]}`).toLowerCase() });
+  if (pool.step[i] === STEP.haul) return t('mind.carry', { good: good() });
+  if (pool.step[i] === STEP.none || pool.task[i] === JOB.none) return t('mind.work.none');
+  switch (pool.task[i]) {
+    case JOB.farmer:
+      return t(s.world.crop[pool.spot[i]] >= CROP.ripe ? 'mind.work.farmer.reap' : 'mind.work.farmer.sow');
+    case JOB.woodcutter:
+      return t('mind.work.woodcutter');
+    case JOB.builder: {
+      const b = s.world.buildings[pool.spot[i]];
+      if (!b) return t('mind.work.none');
+      if (pool.load[i] > 0) return t('mind.work.builder.fetch', { good: good() });
+      return t(b.stand === STAND.whole ? 'mind.work.builder.mend' : 'mind.work.builder', { building: t(`building.${BUILDINGS[b.type].key}`).toLowerCase() });
+    }
+    case JOB.hunter: {
+      const prey = pool.resolve(pool.target[i]);
+      if (prey < 0 || pool.state[prey] === STATE.dead) return t('mind.work.hunter.carcass');
+      return t('mind.work.hunter', { prey: t(`species.${DEFS[pool.species[prey]].key}`).toLowerCase() });
+    }
+    case JOB.fisher:
+      return t('mind.work.fisher');
+    default:
+      return t('mind.work.gatherer', { city: city.name });
+  }
+}
+
+/** Trade, load and home of somebody who lives in a settlement. */
+function homeRows(s: Sim, i: number, city: City): InspectorRow[] {
+  const { pool } = s.animals;
+  const rows: InspectorRow[] = [{ label: t('inspect.person.job'), value: t(`job.${JOBS[pool.job[i]]}`) }];
+  if (pool.load[i] >= 0.5) {
+    rows.push({ label: t('inspect.person.carries'), value: t('inspect.person.load', { n: Math.round(pool.load[i]), good: t(`good.${GOODS[pool.carry[i]].key}`).toLowerCase() }) });
+  }
+  const house = homeOf(s, i);
+  const bed = house ? t('inspect.person.lives.house', { building: t(`building.${BUILDINGS[house.type].key}`).toLowerCase() }) : t('inspect.person.lives.fire');
+  rows.push({ label: t('inspect.people.home'), value: city.name, why: bed });
+  const company = 1 - pool.lonely[i];
+  rows.push({ label: t('inspect.social'), value: percent(company), bar: company, tone: tone(company) });
+  return rows;
+}
+
 function lifeRows(s: Sim, i: number): InspectorRow[] {
   const { pool } = s.animals;
-  const rows: InspectorRow[] = [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
+  const city = s.cities.get(pool.city[i]);
+  const rows: InspectorRow[] = city ? homeRows(s, i, city) : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

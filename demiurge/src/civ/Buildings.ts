@@ -1,4 +1,4 @@
-import { BUILDINGS, FIRE, STAGE, STRUCTURE, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { BUILDINGS, FIRE, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
@@ -17,6 +17,10 @@ export interface Plot {
   city: number;
 }
 
+/** How a building can end. */
+export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time';
+
+const DECAY = (STRUCTURE.decay * STRUCTURE.every) / TICKS_PER_YEAR;
 const FIRE_DAMAGE = (STRUCTURE.fire * FIRE.every) / TICKS_PER_SECOND;
 /** Rings searched for free ground around a house. */
 const BESIDE = 8;
@@ -44,6 +48,11 @@ export class Buildings implements System {
       ruins.splice(k, 1);
       this.vacate(s.world, b);
     }
+    // Nobody looks after these any more.
+    for (let k = this.list.length - 1; k >= 0; k--) {
+      const b = this.list[k];
+      if (b.city === 0) this.damage(s, b, DECAY * BUILDINGS[b.type].health, 'time');
+    }
   }
 
   /** The building on a tile, or null. */
@@ -62,7 +71,7 @@ export class Buildings implements System {
     for (let ty = y; ty < y + h; ty++) {
       for (let tx = x; tx < x + w; tx++) {
         const i = ty * world.w + tx;
-        if (world.building[i] !== 0 || world.water[i] !== WATER.none || world.landmass[i] !== land) return false;
+        if (world.building[i] !== 0 || world.field[i] !== 0 || world.water[i] !== WATER.none || world.landmass[i] !== land) return false;
         low = Math.min(low, world.height[i]);
         high = Math.max(high, world.height[i]);
       }
@@ -78,7 +87,7 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7), door: (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, progress: 0, health: 1, inside: 0, busyAt: -1e9, until: 0,
+      stand: STAND.site, progress: 0, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
     };
     world.buildings[id] = b;
     this.list.push(b);
@@ -97,7 +106,8 @@ export class Buildings implements System {
     const phase = phaseOf(b);
     b.progress = Math.min(1, b.progress + share);
     b.busyAt = s.tick;
-    if (b.progress >= 1) this.finish(s, b);
+    // Many small parts never add up to exactly one.
+    if (b.progress > 0.999) this.finish(s, b);
     else if (phaseOf(b) !== phase) this.redraw(s.world, b);
     return b.stand !== STAND.site;
   }
@@ -128,7 +138,7 @@ export class Buildings implements System {
     if (phaseOf(b) !== before) this.redraw(s.world, b);
   }
 
-  damage(s: Sim, b: Building, amount: number, cause: 'fire' | 'blast' | 'land' | 'erased'): void {
+  damage(s: Sim, b: Building, amount: number, cause: Ruin): void {
     if (b.stand === STAND.ruin) return;
     const before = phaseOf(b);
     b.health -= amount / BUILDINGS[b.type].health;
@@ -181,7 +191,7 @@ export class Buildings implements System {
     s.effects.burst('poof', b.x + b.w / 2, b.y + b.h / 2, 1.5, 0.5);
   }
 
-  private collapse(s: Sim, b: Building, cause: 'fire' | 'blast' | 'land' | 'erased'): void {
+  private collapse(s: Sim, b: Building, cause: Ruin): void {
     const { world, effects } = s;
     const x = b.x + b.w / 2;
     const y = b.y + b.h / 2;
@@ -190,13 +200,15 @@ export class Buildings implements System {
     b.until = s.tick + yearsToTicks(STRUCTURE.ruinYears);
     this.list.splice(this.list.indexOf(b), 1);
     this.ruins.push(b);
+    this.fallow(world, b);
     this.eachTile(world, b, (i) => {
       world.solid[i] = 0;
       world.timber[i] >>= 2;
     });
     this.redraw(world, b);
     s.animals.paths.forget();
-    if (cause !== 'erased') {
+    if (cause === 'time') effects.burst('collapse', x, y, b.w / 4, 0.4);
+    else if (cause !== 'erased') {
       effects.burst('collapse', x, y, b.w / 2, 0.4);
       effects.sound('rumble', x, y, 0.8);
       effects.shake(0.12, x, y);
@@ -207,6 +219,7 @@ export class Buildings implements System {
 
   /** The tiles belong to nature again. */
   private vacate(world: World, b: Building): void {
+    this.fallow(world, b);
     this.eachTile(world, b, (i) => {
       if (world.building[i] !== b.id) return;
       world.building[i] = world.solid[i] = world.timber[i] = 0;
@@ -214,6 +227,23 @@ export class Buildings implements System {
     this.redraw(world, b);
     world.buildings[b.id] = null;
     this.free.push(b.id);
+  }
+
+  /** Its fields go back to grass. */
+  private fallow(world: World, b: Building): void {
+    for (const i of b.land) {
+      if (world.field[i] !== b.id) continue;
+      world.field[i] = 0;
+      world.crop[i] = 0;
+      world.touchGrass(i);
+    }
+    b.land.length = 0;
+  }
+
+  /** Is this the step before somebody's door? */
+  isDoor(world: World, tile: number): boolean {
+    const b = tile < world.w ? null : world.buildings[world.building[tile - world.w]];
+    return b !== null && b.door === tile;
   }
 
   /** The nearest tile around a building where somebody can stand, or -1. */

@@ -1,13 +1,49 @@
-import { FIRST_RACE, RACES } from '../engine/config';
+import { FIRST_RACE, GOOD, JOBS, RACES, type GoodKey, type JobKey } from '../engine/config';
 import { t } from '../engine/strings';
-import { AGES, WORK } from './art/people';
+import { HOLD } from './art/gear';
+import { AGES, jointsOf, WORK } from './art/people';
 import { FRAME } from './art/poses';
 import { MOTIONS, sprite, type Cell } from './GalleryCells';
+import { HANG } from './Gear';
 import { LOOK, sprites } from './Sprites';
 
 /** Colors of kingdoms shown side by side. */
 const BANNERS = 8;
 const SIZE = 18;
+
+/** What each trade brings home, for the pictures. */
+const HARVEST: Record<JobKey, GoodKey | null> = {
+  none: null, gatherer: 'berries', farmer: 'grain', woodcutter: 'wood', builder: 'stone', hunter: 'meat', fisher: 'fish',
+};
+
+/** Somebody at work, who carries the harvest home every few seconds. */
+function trade(kind: number, job: number): Cell {
+  const { wardrobe, gear, atlas } = sprites();
+  const key = JOBS[job];
+  const race = RACES[kind - FIRST_RACE].key;
+  const aims = key === 'hunter' || key === 'fisher';
+  return {
+    w: SIZE + 6, h: SIZE + 4, label: t(`job.${key}`),
+    draw: (ctx, left, top, scale, time) => {
+      const hauls = time % 5 > 3.2;
+      const down = time % 0.6 >= 0.33;
+      const frame = hauls ? FRAME.walk + (Math.floor(time * 6) % 4) : aims ? WORK.aim : down ? WORK.strike : WORK.raise;
+      const hold = hauls ? HOLD.carry : aims ? HOLD.aim : down ? HOLD.strike : HOLD.raise;
+      const { hand, back } = jointsOf(race, 0, false, frame);
+      const x = SIZE / 2 + 1;
+      const y = SIZE;
+      const tool = (): void => atlas.stamp(ctx, gear.tool(job, hold), x + (aims && hauls ? back : hand)[0], y + (aims && hauls ? back : hand)[1], scale);
+      ctx.save();
+      ctx.translate(left, top);
+      const good = HARVEST[key];
+      if (hauls && good) atlas.stamp(ctx, gear.load(GOOD[good]), x + back[0] + HANG.x, y + back[1] + HANG.y, scale);
+      if (aims && hauls) tool();
+      atlas.stamp(ctx, wardrobe.person(kind, 0, 0, 0, 0, frame, 0, LOOK.plain), x, y, scale);
+      if (!aims || !hauls) tool();
+      ctx.restore();
+    },
+  };
+}
 
 /** Every race: both sexes, all ages, skins and hair, what they do, and the colors they wear. */
 export function peopleCells(): Cell[] {
@@ -25,6 +61,7 @@ export function peopleCells(): Cell[] {
     }
     cells.push(sprite(t('gallery.work'), SIZE, SIZE, (time) => wardrobe.person(kind, 0, 0, 0, 0, time % 0.6 < 0.33 ? WORK.raise : WORK.strike, 0, LOOK.plain)));
     cells.push(sprite(t('gallery.aim'), SIZE, SIZE, () => wardrobe.person(kind, 0, 0, 0, 0, WORK.aim, 0, LOOK.plain)));
+    for (let job = 1; job < JOBS.length; job++) cells.push(trade(kind, job));
     for (let female = 0; female < 2; female++) {
       for (let age = 0; age < AGES; age++) {
         walk(age === 0 ? t(female === 1 ? 'gallery.female' : 'gallery.male') : t(age === 1 ? 'gallery.young' : 'gallery.grey'), age, female, 0, 0);

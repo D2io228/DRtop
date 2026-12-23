@@ -1,0 +1,129 @@
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
+import { hash01 } from '../engine/Rng';
+import type { Sim } from '../engine/Sim';
+import { passable } from '../sim/Ground';
+import type { Building } from '../world/Building';
+import type { World } from '../world/World';
+import { radiusOf, type City } from './City';
+
+/** Places compared for one building. */
+const TRIES = 110;
+const SOWABLE = Uint8Array.from(BIOMES, (b) => (b.grass > 0.2 || b.key === 'soil' ? 1 : 0));
+
+/** Everything next to the plot must stay free, so that people can walk around every house. */
+function hasGap(world: World, x: number, y: number, w: number, h: number): boolean {
+  for (let ty = y - 1; ty <= y + h; ty++) {
+    for (let tx = x - 1; tx <= x + w; tx++) {
+      if (!world.inside(tx, ty)) return false;
+      if (world.building[ty * world.w + tx] !== 0) return false;
+    }
+  }
+  return true;
+}
+
+function count(world: World, x: number, y: number, reach: number, test: (i: number) => boolean): number {
+  let n = 0;
+  for (let ty = y - reach; ty <= y + reach; ty++) {
+    for (let tx = x - reach; tx <= x + reach; tx++) if (world.inside(tx, ty) && test(ty * world.w + tx)) n++;
+  }
+  return n;
+}
+
+/** Can this tile become a field? */
+const arable = (world: World, i: number): boolean =>
+  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && passable(world, i, false);
+
+/** How much a building likes a place; the plaza is where the paths meet. */
+function appeal(s: Sim, city: City, type: number, x: number, y: number): number {
+  const { world } = s;
+  const { w, h } = BUILDING_DEFS[type];
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const away = Math.hypot(cx - city.x, cy - city.y);
+  const taste = hash01(x, y, 1013) * 1.6;
+  const trees = count(world, x, y, 1, (i) => world.treeStage[i] !== STAGE.none) * 0.25;
+  switch (type) {
+    case BUILDING.hall:
+      // The front of the hall looks onto the plaza.
+      return taste * 0.3 - Math.abs(cx - city.x) * 0.8 - Math.abs(y + h - (city.y - CITY.plaza)) - trees;
+    case BUILDING.farm: {
+      const land = count(world, x, y, 4, (i) => arable(world, i) && world.treeStage[i] === STAGE.none);
+      if (land < 24) return -Infinity;
+      return taste + land * 0.05 + world.fertilityAt(y * world.w + x) * 9 - away * 0.35;
+    }
+    case BUILDING.lumber:
+      return taste + Math.min(14, count(world, x, y, 5, (i) => world.treeStage[i] !== STAGE.none)) * 0.5 - away * 0.4 - trees;
+    default: {
+      // Close to the plaza and to the neighbors, but not all in one line.
+      const kin = Math.min(5, count(world, x, y, 4, (i) => world.building[i] !== 0));
+      return taste + kin * 0.16 - away * 0.55 - trees;
+    }
+  }
+}
+
+/** The best of many places for a new building of a city, or null. */
+export function findPlot(s: Sim, city: City, type: number): { x: number; y: number } | null {
+  const { world, rng } = s;
+  const { w, h } = BUILDING_DEFS[type];
+  const inner = CITY.plaza + Math.max(w, h) / 2;
+  const grown = inner + 2 + Math.sqrt(city.buildings.length) * 2.1;
+  const outer = Math.min(radiusOf(city), type === BUILDING.farm || type === BUILDING.lumber ? grown + 6 : grown);
+  const land = world.landmass[world.at(city.x, city.y)];
+  let best: { x: number; y: number } | null = null;
+  let most = -Infinity;
+  for (let n = 0; n < TRIES; n++) {
+    const angle = rng.range(0, Math.PI * 2);
+    const away = inner + (outer - inner) * Math.sqrt(rng.float());
+    const x = Math.round(city.x + Math.cos(angle) * away - w / 2);
+    const y = Math.round(city.y + Math.sin(angle) * away - h / 2);
+    if (!s.buildings.fits(world, type, x, y) || world.landmass[y * world.w + x] !== land || !hasGap(world, x, y, w, h)) continue;
+    const worth = appeal(s, city, type, x, y);
+    if (worth <= most) continue;
+    most = worth;
+    best = { x, y };
+  }
+  return best;
+}
+
+/** Claims tiles around a farm, the most fertile and nearest first, so that a field follows the land. */
+export function layField(s: Sim, city: City, farm: Building): void {
+  const { world } = s;
+  const wanted = TRADE.farm.tiles * BUILDING_DEFS[farm.type].staff;
+  const cx = farm.x + farm.w / 2;
+  const cy = farm.y + farm.h / 2;
+  const height = world.height[farm.door];
+  const seen = new Set<number>();
+  const edge: Array<{ i: number; cost: number }> = [];
+  const visit = (x: number, y: number): void => {
+    const i = world.at(x, y);
+    if (i < 0 || seen.has(i)) return;
+    seen.add(i);
+    if (!arable(world, i) || i === farm.door || Math.hypot(x + 0.5 - city.x, y + 0.5 - city.y) < CITY.plaza + 1) return;
+    if (Math.abs(world.height[i] - height) > STRUCTURE.slope * 1.6 || s.buildings.isDoor(world, i)) return;
+    const wild = world.treeStage[i] === STAGE.none ? 0 : 1.6;
+    edge.push({ i, cost: Math.hypot(x + 0.5 - cx, y + 0.5 - cy) + hash01(x, y, 1021) * 1.3 - world.fertilityAt(i) * 3 + wild });
+  };
+  for (let x = farm.x - 1; x <= farm.x + farm.w; x++) {
+    visit(x, farm.y - 1);
+    visit(x, farm.y + farm.h);
+  }
+  for (let y = farm.y; y < farm.y + farm.h; y++) {
+    visit(farm.x - 1, y);
+    visit(farm.x + farm.w, y);
+  }
+  while (farm.land.length < wanted && edge.length > 0) {
+    let k = 0;
+    for (let n = 1; n < edge.length; n++) if (edge[n].cost < edge[k].cost) k = n;
+    const { i } = edge[k];
+    edge[k] = edge[edge.length - 1];
+    edge.pop();
+    world.field[i] = farm.id;
+    farm.land.push(i);
+    const x = i % world.w;
+    const y = (i / world.w) | 0;
+    visit(x + 1, y);
+    visit(x - 1, y);
+    visit(x, y + 1);
+    visit(x, y - 1);
+  }
+}
