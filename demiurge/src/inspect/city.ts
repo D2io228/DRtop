@@ -59,7 +59,7 @@ function realmRow(s: Sim, c: City): InspectorRow[] {
   const realm = s.kingdoms.get(c.realm);
   if (!realm) return [];
   const seat = s.cities.get(realm.capital);
-  const why = seat === c || !seat ? t('inspect.realm.capital', { name: realm.name }) : t('inspect.realm.seat', { city: seat.name });
+  const why = seat === c || !seat ? t('inspect.realm.capital') : t('inspect.realm.seat', { city: seat.name });
   return [{ label: t('inspect.realm'), value: realm.name, why }];
 }
 

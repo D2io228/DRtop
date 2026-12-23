@@ -1,4 +1,4 @@
-import { FATE, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { FATE, GOODS, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
@@ -28,13 +28,18 @@ const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter
 const SWINGS = Uint8Array.from(JOBS, (key) => (key === 'woodcutter' || key === 'builder' || key === 'smith' || key === 'fisher' || key === 'gatherer' ? 1 : 0));
 /** Trades that count the strokes of their hands, so that a blessing can add one. */
 const HANDS = Uint8Array.from(JOBS, (key) => (key === 'none' || key === 'hunter' || key === 'trader' || key === 'scholar' || key === 'soldier' ? 0 : 1));
+/** Heavy goods land with a deeper sound. */
+const WEIGHT = Float32Array.from(GOODS, ({ key }) => (key === 'stone' || key === 'ore' || key === 'gold' ? 0.72 : key === 'wood' || key === 'tools' || key === 'weapons' ? 1 : 1.3));
 const REST = secondsToTicks(TRADE.barren);
 
 /** Half a second of work: look for something to do, do it, carry home what came of it. */
 export function work(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   // Underground nobody can be disturbed.
-  if (pool.state[i] === STATE.indoors && s.tick < pool.until[i]) return;
+  if (pool.state[i] === STATE.indoors && s.tick < pool.until[i]) {
+    if (pool.task[i] === JOB.scholar) s.effects.sound('quill', pool.x[i], pool.y[i]);
+    return;
+  }
   pool.state[i] = STATE.work;
   switch (pool.step[i]) {
     case STEP.labor:
@@ -96,7 +101,10 @@ function haul(s: Sim, i: number, city: City): void {
   const y = to ? doorY(s.world, to) : city.y;
   const way = walkTo(s, i, x, y, to ? 0.7 : 1.4);
   if (way === WAY.going) return;
-  if (way === WAY.there) store(city, pool.carry[i], pool.load[i]);
+  if (way === WAY.there) {
+    store(city, pool.carry[i], pool.load[i]);
+    s.effects.sound('stow', x, y, 0.8, WEIGHT[pool.carry[i]]);
+  }
   pool.load[i] = 0;
   pool.step[i] = STEP.none;
 }

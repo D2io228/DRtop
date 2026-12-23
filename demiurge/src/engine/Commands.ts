@@ -1,5 +1,6 @@
 import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId, type VolumeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
+import type { City } from '../civ/City';
 import type { InspectorActionId } from '../inspect/model';
 import type { BrushShape } from '../powers/Brush';
 import type { PowerCategory } from '../powers/types';
@@ -15,7 +16,7 @@ import { defaultParams } from './WorldFlow';
 const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
 
 /** Keys whose effect is heard at once by itself, also while held down. */
-const SELF_SOUNDING = new Set<HotkeyAction['type']>(['brushSize', 'brushStrength', 'selectSlot', 'follow']);
+const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
@@ -124,6 +125,18 @@ export class Commands {
     if (!sim || i < 0) return;
     this.visited = i;
     this.flyTo(sim.animals.pool.x[i], sim.animals.pool.y[i]);
+  }
+
+  /** Flies to one settlement after the other, beginning with the one in the middle of the screen. */
+  cycleCity(step: number): void {
+    const { sim, selection, stage, audio } = this.g;
+    const list = sim?.cities.list ?? [];
+    if (list.length === 0) return audio.ui('deny');
+    const at = selection.city ? list.indexOf(selection.city) : -1;
+    const away = ({ x, y }: City): number => Math.hypot(x - stage.camera.x, y - stage.camera.y);
+    const next = at < 0 ? list.reduce((a, b) => (away(b) < away(a) ? b : a)) : list[(at + step + list.length) % list.length];
+    selection.visit(next);
+    this.flyTo(next.x, next.y);
   }
 
   setMapMode(mode: MapModeId): void {
@@ -267,6 +280,8 @@ export class Commands {
         return this.toggleControls();
       case 'home':
         return this.home();
+      case 'cycleCity':
+        return this.cycleCity(action.step);
       case 'cycleMapMode':
         return this.cycleMapMode(action.step);
       case 'selectCategory':

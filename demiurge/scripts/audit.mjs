@@ -42,5 +42,12 @@ for (const path of files) {
   });
 }
 
+// Every sound of the world is asked for somewhere, apart from its own voice and rule.
+const texts = files.map((path) => [relative(SRC, path), readFileSync(path, 'utf8')]);
+const effects = texts.find(([file]) => file === 'engine/Effects.ts')[1];
+const sounds = /export const SOUNDS = \[([^\]]*)\]/.exec(effects)[1].match(/\w+(?=')/g);
+const callers = texts.filter(([file]) => file !== 'engine/Effects.ts' && !/^(render\/icons|engine\/strings)/.test(file)).map(([, text]) => text).join('\n');
+for (const id of sounds) if (!new RegExp(`(?:'|key: ')${id}'`).test(callers)) fail('engine/Effects.ts', 1, `the sound "${id}" is never played`);
+
 console.log(violations === 0 ? `audit: ${files.length} files, no violations` : `audit: ${violations} violations`);
 process.exit(violations === 0 ? 0 : 1);

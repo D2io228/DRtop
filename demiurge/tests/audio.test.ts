@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { dangerOf } from '../src/audio/AudioEngine';
-import { survey, type Scene } from '../src/audio/Ambience';
+import { mingle, survey, type Scene } from '../src/audio/Ambience';
 import type { AudioEngine } from '../src/audio/AudioEngine';
 import { Ear } from '../src/audio/Ear';
 import { Foley } from '../src/audio/Foley';
@@ -8,13 +8,14 @@ import type { Mixer } from '../src/audio/Mixer';
 import { hertz, pitchOf } from '../src/audio/Music';
 import { Sfx } from '../src/audio/Sfx';
 import type { Synth } from '../src/audio/Synth';
-import { AUDIO, DEFAULT_VOLUME, MOODS, MUSIC, SOUND_RULES, UI_RULES, WATER, type UiSoundId } from '../src/engine/config';
+import { MARCH } from '../src/civ/Raids';
+import { AMBIENCE, AUDIO, DEFAULT_VOLUME, MOODS, MUSIC, RACES, SIGNATURE, SOUND_RULES, UI_RULES, WATER, type UiSoundId } from '../src/engine/config';
 import { SOUNDS, type SoundId } from '../src/engine/Effects';
 import { Rng } from '../src/engine/Rng';
 import { loadSettings } from '../src/engine/Settings';
 import type { UiSnapshot } from '../src/engine/snapshot';
 import { isTall } from '../src/sim/Trees';
-import { live } from './worlds';
+import { flat, live, town } from './worlds';
 
 const ear = (x = 50, y = 50, zoom = 20): Ear => Object.assign(new Ear(), { x, y, zoom, halfW: 640 / zoom, halfH: 360 / zoom });
 
@@ -110,7 +111,7 @@ describe('Limits of effect voices', () => {
 describe('Ambience', () => {
   const s = live('velmora');
   const { world } = s;
-  const scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, close: 0 };
+  const scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, people: 0, peopleX: 0, pitch: 1, town: null, close: 0 };
   /** The place where most tiles around it fulfill a condition. */
   const best = (fits: (i: number) => boolean): [x: number, y: number] => {
     let most = -1;
@@ -135,6 +136,36 @@ describe('Ambience', () => {
     survey(s, ear(...best((i) => isTall(world, i)), 50), scene);
     expect(scene.forest).toBeGreaterThan(0.5);
     expect(scene.ocean).toBeLessThan(0.2);
+  });
+
+  it('hears a town by its people, and knows whose town it is', () => {
+    const quiet = flat();
+    const near = ear(100, 100, 20);
+    mingle(quiet, near, scene);
+    expect(scene).toMatchObject({ people: 0, town: null });
+    for (const race of [0, 1, 2, 3]) {
+      const w = flat();
+      const c = town(w, 20, 100, 100, race);
+      mingle(w, near, scene);
+      expect(scene.town).toBe(c);
+      expect(scene.people).toBeGreaterThan(10);
+      expect(scene.pitch).toBeCloseTo(AMBIENCE.crowd.pitch[race]);
+      expect(Math.abs(scene.peopleX - 100)).toBeLessThan(8);
+      mingle(w, ear(200, 200, 20), scene);
+      expect(scene).toMatchObject({ people: 0, town: null });
+    }
+    expect(new Set(SIGNATURE).size).toBe(RACES.length);
+  });
+
+  it('grows uneasy while a band is at the gates', () => {
+    const w = flat();
+    const a = town(w, 12, 90, 100, 3);
+    const b = town(w, 12, 124, 100, 0);
+    expect(dangerOf(w)).toBe(0);
+    const raid = w.raids.send(w, a, b, a.members.slice(0, 4));
+    expect(dangerOf(w)).toBe(0);
+    raid.stage = MARCH.loot;
+    expect(dangerOf(w)).toBeCloseTo(MUSIC.raid);
   });
 
   it('hears fire only while it is in view, and grows uneasy with it', () => {

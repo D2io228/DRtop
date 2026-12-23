@@ -21,6 +21,7 @@ export function enter(s: Sim, i: number, b: Building): void {
   pool.state[i] = STATE.indoors;
   pool.inside[i] = b.id;
   b.inside++;
+  s.effects.sound('door', pool.x[i], pool.y[i]);
 }
 
 /** The house where a person lives, if it stands. */

@@ -1,4 +1,5 @@
-import { MUSIC, UI_RULES, type StrokeSoundId, type UiSoundId, type VolumeId } from '../engine/config';
+import { MARCH } from '../civ/Raids';
+import { AMBIENCE, MUSIC, SIGNATURE, UI_RULES, type StrokeSoundId, type UiSoundId, type VolumeId } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { SoundId } from '../engine/Effects';
 import { Fault, type FaultReporter } from '../engine/Fault';
@@ -35,8 +36,9 @@ const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 
 /** How dangerous the world is right now, 0..1. */
 export function dangerOf(s: Sim): number {
-  const falling = s.meteors.falling.length > 0 || s.meteors.craters.length > 0 ? 0.75 : 0;
-  return Math.min(1, falling + Math.sqrt(s.fire.tiles.length / MUSIC.blaze));
+  let threat = s.meteors.falling.length > 0 || s.meteors.craters.length > 0 ? MUSIC.meteor : 0;
+  for (const { stage } of s.raids.list) if (stage === MARCH.loot) threat = Math.max(threat, MUSIC.raid);
+  return Math.min(1, threat + Math.sqrt(s.fire.tiles.length / MUSIC.blaze));
 }
 
 /**
@@ -154,7 +156,7 @@ export class AudioEngine {
       mixer,
       sfx: new Sfx(mixer, synth, ear),
       strokes: new Strokes(mixer, synth, ear),
-      ambience: new Ambience(mixer, synth, ear, (x, y) => this.play('crackle', x, y)),
+      ambience: new Ambience(mixer, synth, ear, (x, y) => this.play('crackle', x, y), (city) => this.play(SIGNATURE[city.race], city.x, city.y, AMBIENCE.town.gain)),
       music: new Music(mixer, synth),
     };
   }

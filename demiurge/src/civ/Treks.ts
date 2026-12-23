@@ -1,4 +1,4 @@
-import { BUILDING, EXPAND, FIRST_RACE, GOOD, RACES, SETTLE, STEP, yearsToTicks } from '../engine/config';
+import { BUILDING, EXPAND, FIRST_RACE, GOOD, RACES, SETTLE, SIGNATURE, STEP, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
@@ -111,6 +111,7 @@ export class Treks implements System {
       pool.load[i] = LOAD;
       c.members.splice(c.members.indexOf(i), 1);
     }
+    s.effects.sound(SIGNATURE[c.race], c.x, c.y, 0.7);
     s.events.emit('trek.sent', 1, { from: c.name, people: party.length }, c.x, c.y);
   }
 

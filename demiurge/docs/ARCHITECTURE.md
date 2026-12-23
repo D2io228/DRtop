@@ -73,7 +73,7 @@ src/render/
   MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
   Herds, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
 src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
-                        limits), Strokes, Ambience (survey of the view), Music, Foley (page + snapshots → UI sounds)
+                        limits), Strokes, Ambience (survey of the view, crowd and signature of a town), Music, Foley (page + snapshots → UI sounds)
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
                         Toasts, Tooltip, PowerBar, InspectorPanel, ControlsPanel, Button; theme.css holds every
                         token, responsive.css every breakpoint of panels; useDialog keeps focus in modals
@@ -211,7 +211,7 @@ the render. `time` and `perf` come every 200 ms or right after a command, the ot
 - `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel,
   preview and stroke. Icon and words are the only other files. `InspectorModel`: any object of that shape is shown.
 - `ConsoleCommand`: one row in `console/commands.ts`. Icon: one ASCII map in `render/icons/`; its export name is the `IconId`.
-- Sound: one id in `engine/Effects`, one voice in `audio/voices.ts`, one rule (loudness, limits, range) in `config/audio.ts`.
+- Sound: one id in `engine/Effects`, one voice in `audio/voices.ts` or `townVoices.ts`, one rule (loudness, limits, range) in `config/audio.ts`.
 - Hotkey: one entry in `config/input.ts`, one case in `Commands.hotkey`. Keycaps in tooltips read the same entry.
 
 ## 9. Robustness

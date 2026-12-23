@@ -34,6 +34,9 @@ interface Live {
   leaving: boolean;
 }
 
+/** Bad news stays on screen while good news makes room. */
+const WEIGHT: Record<ToastTone, number> = { info: 0, success: 0, warning: 1, danger: 2 };
+
 /** Notifications. Lifetimes run on frame time, so there are no timers to leak. */
 export class Toasts {
   private live: Live[] = [];
@@ -54,7 +57,7 @@ export class Toasts {
     }
     this.live.push({ id: this.nextId++, spec, count: 1, lifeMs: TOAST_LIFE_MS, leaving: false });
     const staying = this.live.filter((t) => !t.leaving);
-    if (staying.length > TOAST_MAX) this.leave(staying[0]);
+    if (staying.length > TOAST_MAX) this.leave(staying.reduce((a, b) => (WEIGHT[b.spec.tone] < WEIGHT[a.spec.tone] ? b : a)));
   }
 
   /** Is a toast with this key on screen? */

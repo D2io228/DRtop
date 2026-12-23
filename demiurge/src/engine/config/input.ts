@@ -9,6 +9,7 @@ export type HotkeyAction =
   | { type: 'toggleConsole' }
   | { type: 'toggleControls' }
   | { type: 'home' }
+  | { type: 'cycleCity'; step: 1 | -1 }
   | { type: 'cycleMapMode'; step: 1 | -1 }
   | { type: 'selectCategory'; step: 1 | -1 }
   | { type: 'selectSlot'; slot: number }
@@ -39,6 +40,8 @@ export const HOTKEYS = {
   speed4: { code: 'Digit4', cap: '4', action: { type: 'setSpeed', index: 3 } },
   speed5: { code: 'Digit5', cap: '5', action: { type: 'setSpeed', index: 4 } },
   home: { code: 'Home', cap: 'Home', action: { type: 'home' } },
+  cityBack: { code: 'Comma', cap: ',', action: { type: 'cycleCity', step: -1 } },
+  cityNext: { code: 'Period', cap: '.', action: { type: 'cycleCity', step: 1 } },
   mapNext: { code: 'KeyM', cap: 'M', action: { type: 'cycleMapMode', step: 1 } },
   mapBack: { code: 'KeyM', shift: true, cap: 'Shift M', action: { type: 'cycleMapMode', step: -1 } },
   categoryBack: { code: 'KeyQ', cap: 'Q', action: { type: 'selectCategory', step: -1 } },
@@ -89,6 +92,7 @@ export const CONTROL_GROUPS = [
       { id: 'drag', words: ['rightDrag'] },
       { id: 'zoom', words: ['wheel'], caps: ['+', '−'] },
       { id: 'home', caps: [HOTKEYS.home.cap] },
+      { id: 'cities', caps: [HOTKEYS.cityBack.cap, HOTKEYS.cityNext.cap] },
       { id: 'maps', caps: [HOTKEYS.mapNext.cap, HOTKEYS.mapBack.cap] },
     ],
   },

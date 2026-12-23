@@ -18,7 +18,7 @@ export const realms = {
 
   'toast.kingdom.founded': 'A new kingdom rises: {name}',
   'toast.kingdom.fallen': '{name} is no more',
-  'toast.kingdom.capital': '{city} is the new capital of {name}',
+  'toast.kingdom.capital': '{name} has a new capital: {city}',
   'toast.city.settled': 'Settlers from {from} found {name}',
   'label.trek': '{n} settlers set out',
 
@@ -26,7 +26,8 @@ export const realms = {
   'mind.trek.there': 'This is the place. Light the fire!',
 
   'inspect.realm': 'Kingdom',
-  'inspect.realm.capital': 'The capital of {name}.',
+  'inspect.realm.capital': 'This is its capital.',
+  'inspect.realm.capitalOf': '{name}, whose capital this is.',
   'inspect.realm.seat': 'Ruled from {city}.',
   'inspect.realm.owner': 'Land of',
   'inspect.realm.nobody': 'Nobody',

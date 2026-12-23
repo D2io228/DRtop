@@ -51,6 +51,9 @@ export interface SoundRule {
   carry?: number;
 }
 
+/** What each people plays when it has something to say, in the order of RACES. */
+export const SIGNATURE: readonly SoundId[] = ['bells', 'harp', 'deephorn', 'drums'];
+
 const rule = (gain: number, voices: number, restMs: number, from: number, near: number, room: number, more: Partial<SoundRule> = {}): SoundRule =>
   ({ gain, voices, restMs, from, near, room, ...more });
 
@@ -75,7 +78,7 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   hurt: rule(0.24, 2, 800, 7, 20, 0.1),
   hiss: rule(0.22, 3, 90, 1, 12, 0.08),
   chime: rule(0.34, 4, 70, 0, 6, 0.6),
-  treefall: rule(0.42, 3, 120, 2, 12, 0.14),
+  treefall: rule(0.36, 3, 420, 2, 12, 0.14),
   rumble: rule(0.45, 3, 220, 1, 10, 0.12),
   blip: rule(0.4, 1, 180, 0, 0, 0.05),
   human: rule(0.2, 2, 700, 9, 20, 0.12),
@@ -97,6 +100,15 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   curse: rule(0.5, 2, 120, 0, 5, 0.6),
   fertility: rule(0.38, 2, 120, 0, 5, 0.5),
   gift: rule(0.4, 2, 120, 0, 5, 0.8),
+  bells: rule(0.26, 1, 2600, 2, 14, 0.6),
+  harp: rule(0.26, 1, 2600, 2, 14, 0.7),
+  deephorn: rule(0.3, 1, 2600, 2, 14, 0.5),
+  drums: rule(0.34, 1, 2600, 2, 14, 0.4),
+  dawn: rule(0.42, 1, 1500, 0, 5, 0.7, { carry: 3 }),
+  cradle: rule(0.18, 1, 2600, 7, 20, 0.4),
+  quill: rule(0.24, 2, 700, 9, 22, 0.02),
+  door: rule(0.13, 2, 420, 9, 22, 0.08),
+  stow: rule(0.17, 3, 160, 8, 22, 0.06),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {
@@ -142,6 +154,10 @@ export const AMBIENCE = {
   leaves: 0.15,
   fire: 0.9,
   rain: 0.2,
+  /** Talk of the people on screen: loudness, how many make a full crowd, and the pitch of each race. */
+  crowd: { gain: 0.6, full: 70, pitch: [1, 1.22, 0.76, 0.6] },
+  /** A town in view plays its signature: people it needs, seconds after it is reached, and seconds between two times. */
+  town: { people: 8, first: 2.5, every: [18, 34], gain: 0.75, zoom: 4 },
   /** Bird calls per second over full forest, by season; quiet above this height (zoom). */
   birds: { rate: [0.55, 0.42, 0.2, 0.05], zoom: 5, gain: 0.15 },
   /** Crackles per second and burning tile on screen, and their most. */
@@ -193,6 +209,8 @@ export const MUSIC = {
   tension: 0.75,
   rise: 2.5,
   calm: 7,
-  /** Burning tiles that make full tension. */
+  /** Burning tiles that make full tension; the unease of a raid and of falling stones. */
   blaze: 90,
+  raid: 0.55,
+  meteor: 0.75,
 } as const;

@@ -27,7 +27,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
 - [x] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
 - [x] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
-- [ ] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
+- [x] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
 - [ ] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -178,6 +178,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.9 | A curse wears people down to 35 % health and never kills by itself | It makes wolves, hunger and war dangerous instead of being a second Smite |
 | 2.9 | Gift of Knowledge gives a quarter of the way to the next age | Useful at every age, four gifts are an age. It is not counted into the yearly pace, so the forecast stays honest |
 | 2.9 | Raiders who strike and leave with nothing count as beaten off | Found while testing: most crushed bands went home without the news of the victory |
+| 2.10 | Each people has a signature: bells, harp and flute, deep horn with hammers, drums | The ear knows whose town it is before the eye does. It plays when a place is founded, grows or sends settlers, and now and then while a town is in view |
+| 2.10 | The talk of a crowd is three synthetic talkers whose pitch follows the people on screen | No words to repeat, no recording, and dwarves and orcs sound lower than elves |
+| 2.10 | News of one kind join one notification, and good news make room for bad news | At 25x ten notifications would arrive within six seconds |
+| 2.10 | The keys , and . fly from settlement to settlement | The way around a grown world; a list of kingdoms belongs to Phase 3 |
+| 2.10 | The audit fails if a sound exists that nothing plays | Every new action keeps its sound, and no dead voices pile up |
 
 ## Known limitations
 

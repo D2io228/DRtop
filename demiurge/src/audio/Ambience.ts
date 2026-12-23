@@ -1,12 +1,14 @@
 import { seasonIndexOf } from '../engine/Calendar';
-import { AMBIENCE, AUDIO, WATER } from '../engine/config';
+import { AMBIENCE, AUDIO, FIRST_RACE, isPerson, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import type { City } from '../civ/City';
+import { STATE } from '../sim/Creatures';
 import { isTall } from '../sim/Trees';
 import type { Ear } from './Ear';
 import type { Mixer } from './Mixer';
 import type { Synth } from './Synth';
 
-const BEDS = ['wind', 'ocean', 'leaves', 'fire', 'rain'] as const;
+const BEDS = ['wind', 'ocean', 'leaves', 'fire', 'rain', 'crowd'] as const;
 type BedId = (typeof BEDS)[number];
 
 /** An endless sound whose loudness and place follow the view. */
@@ -24,6 +26,12 @@ export interface Scene {
   fireX: number;
   rain: number;
   rainX: number;
+  /** People who are up and about, the middle of them, and the pitch of their voices. */
+  people: number;
+  peopleX: number;
+  pitch: number;
+  /** The town the view is on, if any. */
+  town: City | null;
   /** 0 = the whole world from far above, 1 = close to the ground. */
   close: number;
 }
@@ -67,15 +75,49 @@ export function survey(s: Sim, ear: Ear, out: Scene): void {
   out.close = Math.max(0, Math.min(1, Math.log2(ear.zoom / 1.5) / Math.log2(20 / 1.5)));
 }
 
+/** Counts the people on screen who can be heard talking, and finds the town around them. */
+export function mingle(s: Sim, ear: Ear, out: Scene): void {
+  const { count, alive, species, state, x, y } = s.animals.pool;
+  out.people = 0;
+  let sum = 0;
+  let pitch = 0;
+  for (let i = 0; i < count; i++) {
+    if (alive[i] === 0 || !isPerson(species[i]) || state[i] === STATE.indoors || state[i] === STATE.sleep || state[i] === STATE.dead) continue;
+    if (Math.abs(x[i] - ear.x) > ear.halfW || Math.abs(y[i] - ear.y) > ear.halfH) continue;
+    out.people++;
+    sum += x[i];
+    pitch += AMBIENCE.crowd.pitch[species[i] - FIRST_RACE];
+  }
+  out.peopleX = out.people > 0 ? sum / out.people : ear.x;
+  out.pitch = out.people > 0 ? pitch / out.people : 1;
+
+  out.town = null;
+  let least = 1;
+  for (const c of s.cities.list) {
+    const off = Math.max(Math.abs(c.x - ear.x) / ear.halfW, Math.abs(c.y - ear.y) / ear.halfH);
+    if (off >= least || c.members.length < AMBIENCE.town.people) continue;
+    least = off;
+    out.town = c;
+  }
+}
+
 /** Is there a grown tree on this tile or right beside it? Between two trunks one is still in the woods. */
 function woods({ world }: Sim, i: number): boolean {
   return isTall(world, i) || isTall(world, i + 1) || isTall(world, i + world.w) || isTall(world, i + world.w + 1);
 }
 
-/** Wind, waves, leaves and birds, fire and rain: mixed from what is on screen. */
+/** Three people who talk at the same time: pitch in hertz, where the mouth resonates, and how fast the syllables come. */
+const TALKERS = [[112, 560, 3.1], [164, 840, 4.3], [221, 1150, 3.7]] as const;
+
+/** Wind, waves, leaves and birds, fire and rain, the talk and the music of towns: mixed from what is on screen. */
 export class Ambience {
   private readonly beds: Record<BedId, Bed>;
-  private readonly scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, close: 0 };
+  private readonly scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, people: 0, peopleX: 0, pitch: 1, town: null, close: 0 };
+  /** Of the talkers: what is tuned to the people in view, and to which frequency for humans. */
+  private readonly tuned: Array<readonly [param: AudioParam, hertz: number]> = [];
+  /** The town that was in view last, and seconds until it is heard. */
+  private town: City | null = null;
+  private callIn = 0;
   private sinceMs: number = AMBIENCE.everyMs;
 
   constructor(
@@ -84,6 +126,8 @@ export class Ambience {
     private readonly ear: Ear,
     /** One crackle somewhere on screen. */
     private readonly crackle: (x: number, y: number) => void,
+    /** The signature of a town. */
+    private readonly call: (city: City) => void,
   ) {
     const { ctx } = synth;
     const filtered = (color: 'white' | 'pink' | 'brown', type: BiquadFilterType, frequency: number, Q = 0.7): BiquadFilterNode => {
@@ -111,6 +155,7 @@ export class Ambience {
       leaves: this.bed(wavering(leaves, 0.6, [0.11, 0.26], [0.27, 0.12])),
       fire: this.bed(wavering(filtered('brown', 'lowpass', 340), 0.8, [3.1, 0.12], [0.6, 0.15])),
       rain: this.bed(wavering(filtered('white', 'bandpass', 2100, 0.5), 0.8, [0.31, 0.1]), drops),
+      crowd: this.bed(...TALKERS.map(([hertz, mouth, pace]) => this.talker(hertz, mouth, pace))),
     };
   }
 
@@ -120,18 +165,24 @@ export class Ambience {
     this.sinceMs += dtMs;
     if (this.sinceMs >= AMBIENCE.everyMs) {
       this.sinceMs = 0;
-      if (s) survey(s, this.ear, scene);
-      else scene.ocean = scene.forest = scene.fires = scene.rain = scene.close = 0;
+      if (s) {
+        survey(s, this.ear, scene);
+        mingle(s, this.ear, scene);
+      } else {
+        scene.ocean = scene.forest = scene.fires = scene.rain = scene.people = scene.close = 0;
+        scene.town = null;
+      }
       this.mix(s, paused);
     }
     if (!s || paused) return;
     const seconds = dtMs / 1000;
     this.sing(s, seconds);
+    this.toll(seconds);
     this.burn(s, seconds);
   }
 
   private mix(s: Sim | null, paused: boolean): void {
-    const { ocean, forest, fires, rain, close } = this.scene;
+    const { ocean, forest, fires, rain, people, pitch, close } = this.scene;
     const calm = paused ? AUDIO.paused : 1;
     const winter = s && seasonIndexOf(s.tick) === 3 ? 1.35 : 1;
     this.set('wind', AMBIENCE.wind * (0.26 + 0.6 * (1 - close)) * winter * calm);
@@ -139,6 +190,43 @@ export class Ambience {
     this.set('leaves', AMBIENCE.leaves * forest * close * calm);
     this.set('fire', AMBIENCE.fire * Math.min(1, Math.sqrt(fires / 45)) * (0.35 + 0.65 * close) * calm, this.scene.fireX);
     this.set('rain', AMBIENCE.rain * rain * (0.45 + 0.55 * close), this.scene.rainX);
+    // Talk is for those who come close; a paused world holds its breath.
+    this.set('crowd', paused ? 0 : AMBIENCE.crowd.gain * Math.min(1, Math.sqrt(people / AMBIENCE.crowd.full)) * close ** 2, this.scene.peopleX);
+    if (people > 0) for (const [param, hertz] of this.tuned) param.setTargetAtTime(hertz * pitch, this.synth.ctx.currentTime, AMBIENCE.fade / 2);
+  }
+
+  /** One voice in a crowd: no words, only the rise and fall of them. */
+  private talker(hertz: number, mouth: number, pace: number): AudioNode {
+    const { ctx } = this.synth;
+    const { synth } = this;
+    const throat = new OscillatorNode(ctx, { type: 'sawtooth', frequency: hertz });
+    synth.sway(throat.detune, pace * 0.23, 160);
+    synth.sway(throat.detune, pace * 0.61, 90);
+    const lips = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: mouth, Q: 3.2 });
+    synth.sway(lips.frequency, pace * 0.83, mouth * 0.3);
+    const syllables = new GainNode(ctx, { gain: 0.42 });
+    synth.sway(syllables.gain, pace, 0.34);
+    const breath = new GainNode(ctx, { gain: 0.55 });
+    synth.sway(breath.gain, pace * 0.093, 0.45);
+    throat.connect(lips).connect(syllables).connect(breath);
+    throat.start();
+    this.tuned.push([throat.frequency, hertz], [lips.frequency, mouth]);
+    return breath;
+  }
+
+  /** Bells, harp, horn or drums: soon after a town comes into view, and now and then while it stays. */
+  private toll(seconds: number): void {
+    const { town } = this.scene;
+    const { first, every, zoom } = AMBIENCE.town;
+    if (!town || this.ear.zoom < zoom) return;
+    if (town !== this.town) {
+      this.town = town;
+      this.callIn = first;
+    }
+    this.callIn -= seconds;
+    if (this.callIn > 0) return;
+    this.callIn = this.synth.rng.range(every[0], every[1]);
+    this.call(town);
   }
 
   private set(id: BedId, level: number, x = this.ear.x): void {

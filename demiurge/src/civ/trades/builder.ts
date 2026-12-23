@@ -173,6 +173,6 @@ function swing(s: Sim, i: number, b: Building): boolean {
   const { pool } = s.animals;
   face(s, i, b.x + b.w / 2);
   s.effects.burst('hammer', pool.x[i] + (b.x + b.w / 2 > pool.x[i] ? 0.3 : -0.3), pool.y[i], 1, 0.6);
-  s.effects.sound('hammer', x, y, 0.7, s.rng.range(0.94, 1.08));
+  s.effects.sound(isRampart(b.type) ? 'pick' : 'hammer', x, y, 0.7, s.rng.range(0.94, 1.08));
   return true;
 }

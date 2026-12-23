@@ -46,6 +46,7 @@ export function enter(s: Sim, k: Kingdom, era: number): void {
   for (const c of k.cities) c.era = era;
   const seat = s.cities.get(k.capital);
   s.events.emit('era.reached', 3, { kingdom: k.id, name: k.name, era }, seat?.x, seat?.y);
+  if (seat) s.effects.sound('dawn', seat.x, seat.y);
   for (const c of k.cities) s.effects.burst('insight', c.x, c.y, 2, 0.6);
 }
 

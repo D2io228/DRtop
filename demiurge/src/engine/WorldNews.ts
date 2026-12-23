@@ -47,7 +47,7 @@ export function reportNews(g: Game, sim: Sim): void {
     const name = String(data?.name);
     g.stage.fx.labels.add(t('label.city.grown', { name, rank }), x, y - 1, 'gold');
     if (Number(data?.rank) < 2) return;
-    g.toasts.push({ key: `city.grown ${name}`, icon: 'house', tone: 'success', text: () => t('toast.city.grown', { name, rank }), action: { x, y } });
+    g.toasts.push({ key: 'city.grown', icon: 'house', tone: 'success', text: (n) => t(n === 1 ? 'toast.city.grown' : n === 2 ? 'toast.city.grownToo' : 'toast.cities.grown', { name, rank, n: n - 1 }), action: { x, y } });
   });
   sim.events.on('city.famine', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

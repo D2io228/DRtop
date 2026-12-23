@@ -164,6 +164,8 @@ export const civ = {
   'toast.city.founded': 'A new settlement: {name}',
   'toast.cities.founded': '{n} new settlements',
   'toast.city.grown': '{name} is now a {rank}',
+  'toast.city.grownToo': '{name} is now a {rank}, and one more place has grown',
+  'toast.cities.grown': '{name} is now a {rank}, and {n} more places have grown',
   'toast.city.famine': 'Famine in {name}',
   'label.city.famine': 'Famine',
   'toast.city.abandoned': '{name} lies abandoned',

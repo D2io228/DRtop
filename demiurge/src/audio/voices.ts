@@ -1,6 +1,7 @@
 import { METEOR, type UiSoundId } from '../engine/config';
 import type { SoundId } from '../engine/Effects';
 import type { Synth } from './Synth';
+import { TOWN_VOICES } from './townVoices';
 
 /**
  * How one sound is made: plays into `out` from `at` on, `p` times higher than normal, and returns
@@ -11,6 +12,7 @@ type Voice = (s: Synth, out: AudioNode, at: number, p: number) => number;
 const FLIGHT = METEOR.warning + METEOR.flight;
 
 export const VOICES: Record<SoundId, Voice> = {
+  ...TOWN_VOICES,
   ignite(s, out, at, p) {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });
     s.tone(out, at, { from: 130 * p, to: 58, gain: 0.45, rise: 0.02, fall: 0.22 });

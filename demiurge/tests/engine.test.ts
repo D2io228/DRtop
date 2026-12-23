@@ -153,6 +153,25 @@ describe('Toasts', () => {
   });
 });
 
+describe('News', () => {
+  it('lets good news make room for bad news, not the other way round', () => {
+    let views: readonly ToastView[] = [];
+    const toasts = new Toasts((next) => (views = next));
+    const push = (key: string, tone: 'success' | 'danger' | 'warning'): void => toasts.push({ key, icon: 'warning', tone, text: () => key });
+    push('famine', 'danger');
+    push('founded', 'success');
+    push('fire', 'warning');
+    push('grown', 'success');
+    push('raid', 'danger');
+    toasts.update(TOAST_EXIT_MS);
+    expect(views.map(({ text }) => text)).toEqual(['famine', 'fire', 'grown', 'raid']);
+    push('extinct', 'danger');
+    push('plague', 'danger');
+    toasts.update(TOAST_EXIT_MS);
+    expect(views.map(({ text }) => text)).toEqual(['famine', 'raid', 'extinct', 'plague']);
+  });
+});
+
 describe('Gesture', () => {
   it('pans with one finger, pinches with two and never jumps when one lifts', () => {
     const g = new Gesture();

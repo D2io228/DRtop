@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, CITY, FATE, FIRST_RACE, isPerson, isRampart, RACES, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, CITY, FATE, FIRST_RACE, isPerson, isRampart, RACES, SIGNATURE, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -103,7 +103,7 @@ export class Cities implements System {
       for (let tx = Math.floor(x) - 1; tx <= x; tx++) if (s.world.treeStage[ty * s.world.w + tx] === STAGE.sapling) clearTree(s.world, ty * s.world.w + tx);
     }
     plan(s, c);
-    s.effects.sound('chime', x, y, 0.6);
+    s.effects.sound(SIGNATURE[race], x, y);
     s.events.emit('city.founded', 2, { city: id, race, name: c.name, from: trek?.from ?? '' }, x, y);
     return c;
   }
@@ -231,7 +231,9 @@ export class Cities implements System {
     if (rank === c.rank) return;
     const grown = rank > c.rank;
     c.rank = rank;
-    if (grown) s.events.emit('city.grown', rank > 1 ? 2 : 1, { city: c.id, rank, name: c.name }, c.x, c.y);
+    if (!grown) return;
+    s.effects.sound(SIGNATURE[c.race], c.x, c.y);
+    s.events.emit('city.grown', rank > 1 ? 2 : 1, { city: c.id, rank, name: c.name }, c.x, c.y);
   }
 
   /** At most one child per decision: mothers need a bed for it, food in store, and time. */
@@ -271,6 +273,7 @@ export class Cities implements System {
     c.births++;
     ecology.births[kind]++;
     s.effects.burst('heart', pool.x[child], pool.y[child], 1, 1);
+    s.effects.sound('cradle', pool.x[child], pool.y[child]);
   }
 
   /** Nobody lives here any more: after a while the place is forgotten and falls to ruin. */

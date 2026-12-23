@@ -10,6 +10,7 @@ export const SOUNDS = [
   'human', 'elf', 'dwarf', 'orc', 'hit',
   'chop', 'hammer', 'dig', 'rustle', 'bow', 'pick', 'anvil', 'coin', 'horn', 'clash',
   'bless', 'curse', 'fertility', 'gift',
+  'bells', 'harp', 'deephorn', 'drums', 'dawn', 'cradle', 'quill', 'door', 'stow',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
 const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;

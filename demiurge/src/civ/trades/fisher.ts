@@ -110,7 +110,10 @@ export const fisher: Trade = {
     const water = own ? pierWater(s, pier) : fishingWater(s, tile);
     if (water < 0) return finish(s, i);
     face(s, i, middleX(s, water));
-    if (pool.strokes[i]++ === 0) effects.burst('ring', middleX(s, water), middleY(s, water));
+    if (pool.strokes[i]++ === 0) {
+      effects.burst('ring', middleX(s, water), middleY(s, water));
+      effects.sound('splash', middleX(s, water), middleY(s, water), 0.2, 1.6);
+    }
     if (pool.strokes[i] <= TRADE.fish.strokes) return;
     pool.strokes[i] = 0;
     world.fish[water] = Math.max(0, world.fish[water] - TRADE.fish.cost);

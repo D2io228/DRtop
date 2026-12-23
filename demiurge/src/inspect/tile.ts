@@ -191,7 +191,7 @@ function ownerRow(s: Sim, i: number): InspectorRow {
   const city = s.cities.get(s.world.owner[i]);
   const realm = city && s.kingdoms.get(city.realm);
   if (!realm) return { label, value: t('inspect.realm.nobody'), why: t('inspect.realm.nobody.why') };
-  return { label, value: city.name, why: s.kingdoms.isCapital(city) ? t('inspect.realm.capital', { name: realm.name }) : `${realm.name}.` };
+  return { label, value: city.name, why: s.kingdoms.isCapital(city) ? t('inspect.realm.capitalOf', { name: realm.name }) : `${realm.name}.` };
 }
 
 function placeRows(world: World, i: number): InspectorRow[] {
