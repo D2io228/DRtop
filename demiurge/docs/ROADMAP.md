@@ -16,7 +16,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
 - [x] **1.11 Polish, performance, verification** — full Definition of Done, final report
 
-## Phase 2 — Civilizations (in progress)
+## Phase 2 — Civilizations (complete)
 
 - [x] **2.1 The four races** — people are bodies in the creature pool: sprites in kingdom colors, needs, a utility mind, spawn powers, Inspector. *Done when* the races are told apart by silhouette, a band lives 20 years off the land alone, and hand, fire, wolves and meteors treat people like every other body
 - [x] **2.2 Buildings** — registry, layer, art for four races, foundation → scaffolding → finished, damage and fire, all three tiers, gallery. *Done when* every building is recognized by race and purpose, walkers go around it, and it can burn down
@@ -28,7 +28,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
 - [x] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
 - [x] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
-- [ ] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
+- [x] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -81,7 +81,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.6 | Ash counts for three years (fertility, no burning) and is repainted in eight steps as it fades. | Both periods of 5.10 come from one layer. |
 | 1.6 | `ff` was built here instead of in 1.7. | The done criterion of 1.6 needs it. |
 | 1.7 | Path search, thinking and field scans are limited by counts per tick, not by milliseconds. | A limit by clock would give slow devices another history for the same seed. |
-| 1.7 | Land animals wade through rivers (slowly); fish live in lakes and the sea. Lakes and the sea stop land animals. | A river would otherwise cut every herd's range in pieces. |
+| 1.7 | Land animals wade through rivers (slowly); fish live in lakes and the sea. Lakes and the sea stop land animals (revised in 2.11). | A river would otherwise cut every herd's range in pieces. |
 | 1.7 | Long ways are searched in stages: a path may end at the best point found so far and continue from there. | Keeps every search small on 512² maps. |
 | 1.7 | Rabbits boom and bust because crowding acts with a delay; hunters prefer common prey, and rare species breed better. | Real cycles without extinctions: 6 of 6 tested seeds pass 100 years. |
 | 1.7 | Some start values of 7.4 were tuned (bear cooldown, hunger, rest of fathers, animals are not slowed in home biomes). | The design asks for tuning until ecotest passes. |
@@ -183,13 +183,21 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.10 | News of one kind join one notification, and good news make room for bad news | At 25x ten notifications would arrive within six seconds |
 | 2.10 | The keys , and . fly from settlement to settlement | The way around a grown world; a list of kingdoms belongs to Phase 3 |
 | 2.10 | The audit fails if a sound exists that nothing plays | Every new action keeps its sound, and no dead voices pile up |
+| 2.11 | On crowded views all trees, buildings and beings are laid into one pixel buffer and shown at once; on slow machines sooner | Without a GPU every call to the canvas costs the same whatever its size. Movement then goes in whole native pixels, so fast machines keep single sprites |
+| 2.11 | A crossfade between two terrain tiers finishes by itself when the camera rests | Two tiers on top of each other cost twice the time and look soft; the design's ±0.5 still holds while the wheel turns |
+| 2.11 | `civtest` asks for a kingdom of three cities and for at least a quarter tile of path or road per head | It judges the Done-when of the phase as a player would see it, for every race |
+| 2.11 | People run home from a beast, hunts end at the hearth, and a grown person with a beast at their heels turns round and fights | In `civtest` a couple of orcs ran away from the only safe place and died out. 32 of 32 couples now live through the first 15 years, and wolves still take some lives |
+| 2.11 | Hungry land animals swim to other land when it feeds them better, and males to find a partner | Islands used to be traps: wolves ate them bare and starved. This revises the decision of 1.7 |
+| 2.11 | Every hunter smells only what it eats, and only on its own land | Packs were lured to shores by prey beyond a strait, and bears by rabbits that they do not hunt |
+| 2.11 | The last ones of a species get hungry more slowly, and the missing sex is born more often; bears dig for roots in a famine | Chance alone wiped out small populations. 20 of 20 worlds now keep all species for 100 years |
 
 ## Known limitations
 
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
-- A large world takes 1.2–1.8 s to create here, but up to 2.4 s while other programs keep the processor busy.
-- Performance was measured on a CPU-only machine at 1280×720: 57 FPS close up and 60 FPS in wider views on 512² at 10×
-  with 2,300 animals, but about 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
+- A large world takes 1.0–1.8 s to create here, but up to 2.4 s while other programs keep the processor busy.
+- Performance was measured on a CPU-only machine at 1280×720. Nature alone, 512² at 10× with 1,600–2,400 animals:
+  58–60 FPS. Four peoples at 5× with 2,300–2,900 beings: 55–60 FPS once the quality has adapted, which takes up to three
+  seconds after a change of view; until then single views fell to about 49. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
   drawn without a GPU there. To be confirmed on a real graphics card.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.

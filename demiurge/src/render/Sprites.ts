@@ -8,6 +8,7 @@ import { castShadow, POSE, TREE_POSES } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS, TreeArt } from './art/trees';
 import { Gear } from './Gear';
 import { Masonry } from './Masonry';
+import { ramp } from './Palette';
 import { SpriteAtlas } from './SpriteAtlas';
 import { Wardrobe } from './Wardrobe';
 
@@ -17,6 +18,14 @@ const LOOKS = 6;
 export const LOOK = { plain: 0, flash: 2, halo: 4 } as const;
 /** Half widths of the round shadows under creatures, in native pixels. */
 const SHADOW_SIZES = [2, 3.4, 5] as const;
+/** Single glowing pixels: on burnt trunks, and the stars around a dazed head, small and large. */
+export const SPARK = { ember: 0, lava: 1, star: 2, bigStar: 3 } as const;
+const SPARKS = [
+  { color: ramp('ember').pixels[2], w: 1 },
+  { color: ramp('lava').pixels[2], w: 1 },
+  { color: ramp('gold').pixels[4], w: 1 },
+  { color: ramp('gold').pixels[4], w: 3 },
+] as const;
 const BUTTERFLY_RAMPS = ['blossom', 'gold', 'info'] as const;
 const BIRD_FRAMES = BIRD_ROWS.length;
 const BUTTERFLY_FRAMES = BUTTERFLY_ROWS.length;
@@ -35,6 +44,7 @@ class Sprites {
   private readonly puffs: number;
   private readonly flames: number;
   private readonly shadows: number;
+  private readonly sparks: number;
 
   constructor() {
     const start = performance.now();
@@ -73,6 +83,8 @@ class Sprites {
       castShadow(pixels, w, h, w / 2 - r * 0.3 - 0.5, h / 2 - 1.1, r, r * 0.45);
       this.atlas.add({ w, h, pixels }, w / 2, h / 2);
     }
+    this.sparks = this.atlas.count;
+    for (const { color, w } of SPARKS) this.atlas.add({ w, h: 1, pixels: new Uint32Array(w).fill(color) }, w >> 1, 0);
     this.gear = new Gear(this.atlas);
     this.atlas.pack();
     this.bakeMs = performance.now() - start;
@@ -155,6 +167,10 @@ class Sprites {
   }
 
   /** 0 = small … 2 = large. */
+  spark(which: number): number {
+    return this.sparks + which;
+  }
+
   shadow(size: number): number {
     return this.shadows + size;
   }

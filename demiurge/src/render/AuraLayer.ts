@@ -1,4 +1,4 @@
-import { AURA_KIND, AURA_LOOK as LOOK, AURAS, BEAM, HIGHLIGHT, NP_MID, NP_NEAR, TICKS_PER_YEAR, TIERS } from '../engine/config';
+import { AURA_KIND, AURA_LOOK as LOOK, AURAS, BEAM, HIGHLIGHT, NP_MID, NP_NEAR, TICKS_PER_YEAR } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Aura } from '../sim/Auras';
@@ -7,6 +7,7 @@ import type { Beam, Fx } from './Fx';
 import { ramp } from './Palette';
 import { TYPE } from './Particles';
 import type { FrameView, RenderLayer } from './Renderer';
+import type { Terrain } from './Terrain';
 import { nativePixel } from './Water';
 
 /** Signs between the two lines of a circle, by kind: buds and hearts, stars and crosses, eyes and thorns. */
@@ -28,7 +29,10 @@ export class AuraLayer implements RenderLayer {
   private readonly seen = new Map<number, number>();
   private owed = 0;
 
-  constructor(private readonly fx: Fx) {}
+  constructor(
+    private readonly fx: Fx,
+    private readonly terrain: Terrain,
+  ) {}
 
   begin(sim: Sim | null): void {
     this.sim = sim;
@@ -64,8 +68,8 @@ export class AuraLayer implements RenderLayer {
 
   /** The finer picture is laid over the coarser one while the camera comes closer. */
   private drawCircle(ctx: CanvasRenderingContext2D, view: FrameView, aura: Aura, light: number): void {
-    const near = Math.max(0, Math.min(1, view.zoom - TIERS.near + 0.5));
-    const mid = Math.max(0, Math.min(1, view.zoom - TIERS.mid + 0.5)) * (1 - near);
+    const near = this.terrain.nearAlpha;
+    const mid = this.terrain.midAlpha * (1 - near);
     this.place(ctx, view, aura, 1, light * (1 - near - mid));
     this.place(ctx, view, aura, NP_MID, light * mid);
     this.place(ctx, view, aura, NP_NEAR, light * near);

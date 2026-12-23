@@ -1,6 +1,7 @@
 import { BREEDING, FATE, MIND, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
+import { cross } from './Crossing';
 import { DEFS, SWIMS, WALK } from './Kinds';
 import { face, go, goToward, idle, stay } from './Travel';
 
@@ -24,6 +25,9 @@ function seek(s: Sim, i: number): void {
     const y = pool.y[someone] + rng.range(-aside, aside);
     if (go(s, i, x, y, WALK[pool.species[i]] * 1.9, MIND.patience * 2)) return;
   }
+  // Only the males swim across: two who left at once would miss each other forever.
+  const abroad = (pool.flags[i] & FLAG.female) !== 0 ? -1 : animals.findPartner(s, i, Infinity, false, true);
+  if (abroad >= 0 && cross(s, i, pool.x[abroad], pool.y[abroad], false)) return;
   // Nobody in the world: a stroll, and another look around later.
   const angle = rng.range(0, Math.PI * 2);
   goToward(s, i, Math.cos(angle), Math.sin(angle), rng.range(MIND.stroll[0], MIND.stroll[1]), WALK[pool.species[i]], MIND.patience);

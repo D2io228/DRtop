@@ -60,6 +60,8 @@ export const BORDERS = {
   near: 0.1,
   /** Milliseconds per frame spent on a new survey. */
   budgetMs: 1.5,
+  /** The finished lines are kept in a picture this much larger than the view (CSS pixels). */
+  margin: 160,
 } as const;
 
 /** Names of settlements: size in CSS pixels by rank, zoom below which small ones are left out. */
@@ -77,3 +79,15 @@ export const CITY_NAMES = {
 
 /** The map of good places: one value per cell of this many tiles, and rows worked out per frame. */
 export const SITE_MAP = { cell: 4, rowsPerFrame: 12, claimed: 0.4 } as const;
+
+/** `civtest`: what two people must have made of a world after so many years. */
+export const CIV_TEST = {
+  seeds: 3,
+  years: 60,
+  cities: 3,
+  /** Tiles of trodden path and road per head: elves tread lightly, but they too have their ways. */
+  ways: 0.25,
+  /** They are set down this close to the most beautiful spot, and to each other. */
+  reach: 14,
+  near: 3,
+} as const;

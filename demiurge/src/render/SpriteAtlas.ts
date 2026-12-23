@@ -1,4 +1,6 @@
+import { NP_NEAR } from '../engine/config';
 import type { PixelImage } from './ascii';
+import { toRuns, type Board, type Runs } from './Board';
 import type { FrameView } from './Renderer';
 
 const WIDTH = 1024;
@@ -14,6 +16,8 @@ const PAGE = 1024;
  */
 export class SpriteAtlas {
   readonly pages: HTMLCanvasElement[] = [];
+  /** While set, sprites are laid into this picture instead of being drawn on the canvas. */
+  board: Board | null = null;
   page = new Uint8Array(0);
   sx = new Uint16Array(0);
   sy = new Uint16Array(0);
@@ -23,6 +27,8 @@ export class SpriteAtlas {
   ax = new Int16Array(0);
   ay = new Int16Array(0);
   private images: Array<{ image: PixelImage; ax: number; ay: number }> = [];
+  /** For the board, made when a sprite is first laid there. */
+  private readonly runs: Array<Runs | undefined> = [];
   private packed = 0;
   /** Next free place on the last page. */
   private x = GAP;
@@ -139,22 +145,25 @@ export class SpriteAtlas {
 
   /** Draws a sprite standing on tile position (x, y), at the scale of the world. */
   draw(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number): void {
-    const s = view.ppt / 8;
-    const w = this.w[id];
-    const h = this.h[id];
-    const left = Math.round(view.ox + x * view.ppt - this.ax[id] * s);
-    const top = Math.round(view.oy + y * view.ppt - this.ay[id] * s);
-    ctx.drawImage(this.pages[this.page[id]], this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
+    this.put(ctx, view, id, x, y, this.h[id], this.ay[id]);
   }
 
   /** The same, but standing in water: the lowest `depth` native pixels are not visible. */
   drawSunk(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number, depth: number): void {
-    const s = view.ppt / 8;
+    if (this.h[id] > depth) this.put(ctx, view, id, x, y, this.h[id] - depth, this.ay[id] - depth);
+  }
+
+  private put(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number, h: number, ay: number): void {
+    if (this.board) {
+      const left = Math.round(x * NP_NEAR) - this.ax[id];
+      const runs = (this.runs[id] ??= toRuns(this.images[id].image));
+      this.board.lay(runs, left, Math.round(y * NP_NEAR) - ay, h, ctx.globalAlpha);
+      return;
+    }
+    const s = view.ppt / NP_NEAR;
     const w = this.w[id];
-    const h = this.h[id] - depth;
-    if (h <= 0) return;
     const left = Math.round(view.ox + x * view.ppt - this.ax[id] * s);
-    const top = Math.round(view.oy + y * view.ppt - (this.ay[id] - depth) * s);
+    const top = Math.round(view.oy + y * view.ppt - ay * s);
     ctx.drawImage(this.pages[this.page[id]], this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
   }
 

@@ -37,7 +37,7 @@ export class Ambient implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, fx } = this;
-    const alpha = this.terrain.nearAlpha(view.zoom);
+    const alpha = this.terrain.nearAlpha;
     if (!sim || alpha === 0) return;
     ctx.globalAlpha = alpha;
     this.birds.update(sim.world, view, fx.dt);

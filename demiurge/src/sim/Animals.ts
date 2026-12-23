@@ -1,4 +1,4 @@
-import { AURA, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -43,8 +43,10 @@ export class Animals implements System {
       if (group > 0) this.groups.reserve(group);
       const i = this.spawn(s, species, x, y, group);
       if (i < 0) continue;
-      // A living population: all ages, all moods.
+      // A living population: all ages, all moods, as many mothers as fathers.
       const { pool } = this;
+      const odd = (s.ecology.settled[species] = (s.ecology.settled[species] + 1) & 1);
+      pool.flags[i] = odd === 1 ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
       pool.age[i] = rng.range(0, pool.life[i] * 0.85);
       pool.hunger[i] = rng.range(0, 0.5);
       pool.energy[i] = rng.range(0.4, 1);
@@ -98,7 +100,7 @@ export class Animals implements System {
     const fate = s.auras.at(s.world, pool.x[i], pool.y[i]);
     const resting = state === STATE.sleep || state === STATE.hibernate || (state === STATE.indoors && pool.action[i] === ACTION.sleep);
     const appetite = state === STATE.hibernate ? NEEDS.hibernateHunger : state === STATE.sleep ? NEEDS.sleepHunger : 1;
-    pool.hunger[i] = Math.min(1, pool.hunger[i] + (STEP_YEARS / def.hungerYears) * appetite * FATE.hunger[fate]);
+    pool.hunger[i] = Math.min(1, pool.hunger[i] + (STEP_YEARS / def.hungerYears) * appetite * FATE.hunger[fate] * (1 - BREEDING.ease * s.ecology.rarity(pool.species[i])));
     const running = pool.pace[i] > def.run * 0.65 && (pool.flags[i] & FLAG.still) === 0;
     if (resting) pool.energy[i] = Math.min(1, pool.energy[i] + STEP_YEARS / NEEDS.restYears);
     else pool.energy[i] = Math.max(0, pool.energy[i] - (STEP_YEARS / NEEDS.tireYears) * (running ? NEEDS.runCost : 1) * (isPerson(pool.species[i]) ? ENDURANCE : 1));
@@ -176,7 +178,8 @@ export class Animals implements System {
       if (mother < 0) continue;
       const species = this.pool.species[mother];
       const def = DEFS[species];
-      const least = def.litter[0] + (def.litter[1] - def.litter[0]) * s.ecology.rarity(species);
+      const rarity = s.ecology.rarity(species);
+      const least = def.litter[0] + (def.litter[1] - def.litter[0]) * rarity;
       const litter = s.rng.int(Math.round(least), def.litter[1]);
       for (let n = 0; n < litter; n++) {
         if (s.rng.float() >= s.ecology.welcome(s, mother)) continue;
@@ -189,10 +192,26 @@ export class Animals implements System {
         pool.hunger[i] = 0.1;
         pool.mother[i] = handle;
         if (s.rng.chance(0.8)) pool.variant[i] = pool.variant[mother];
+        if (rarity > 0) this.balance(s, i);
         s.ecology.births[species]++;
       }
     }
     this.births.length = 0;
+  }
+
+  /** Among the last ones of a kind the sex that is missing is born more often: chance alone would end them. */
+  private balance({ rng }: Sim, i: number): void {
+    const { count, alive, species, flags } = this.pool;
+    let females = 0;
+    let all = 0;
+    for (let j = 0; j < count; j++) {
+      if (alive[j] === 0 || species[j] !== species[i] || j === i) continue;
+      all++;
+      females += flags[j] & FLAG.female;
+    }
+    if (all === 0) return;
+    if (rng.chance(1 - females / all)) flags[i] |= FLAG.female;
+    else flags[i] &= ~FLAG.female;
   }
 
   /** A free spot this species can stand on, close to a point. */
@@ -214,7 +233,7 @@ export class Animals implements System {
    * The nearest possible partner on the same land, far beyond what can be seen. `now`: only
    * those who are willing at this moment; otherwise all grown ones without small children.
    */
-  findPartner(s: Sim, i: number, reach: number, now: boolean): number {
+  findPartner(s: Sim, i: number, reach: number, now: boolean, abroad = false): number {
     const { pool, brain } = this;
     const { count, alive, species, flags, x, y } = pool;
     const home = s.world.landmass[s.world.at(x[i], y[i])];
@@ -223,7 +242,7 @@ export class Animals implements System {
     for (let j = 0; j < count; j++) {
       if (species[j] !== species[i] || alive[j] === 0 || j === i || ((flags[i] ^ flags[j]) & FLAG.female) === 0) continue;
       const d = (x[j] - x[i]) ** 2 + (y[j] - y[i]) ** 2;
-      if (d >= bestD || !(now ? brain.isReady(s, j) : brain.isSingle(s, j)) || s.world.landmass[s.world.at(x[j], y[j])] !== home) continue;
+      if (d >= bestD || !(now ? brain.isReady(s, j) : brain.isSingle(s, j)) || (s.world.landmass[s.world.at(x[j], y[j])] !== home) !== abroad) continue;
       best = j;
       bestD = d;
     }

@@ -1,10 +1,7 @@
-import { ECO_TEST, SPECIE, SPECIES, SPECIES_COUNT, TICKS_PER_SEASON, TICKS_PER_YEAR } from './config';
-import { WorldGen } from '../world/WorldGen';
-import type { ForwardJob } from './FastForward';
-import { parseSeed } from './Seed';
-import { Sim, type SimHooks } from './Sim';
+import { ECO_TEST, SPECIE, SPECIES, SPECIES_COUNT, TICKS_PER_YEAR } from './config';
+import type { Sim } from './Sim';
 import { t } from './strings';
-import { defaultParams } from './WorldFlow';
+import { WorldTest } from './WorldTest';
 
 export interface EcoResult {
   seed: string;
@@ -41,53 +38,13 @@ export function judge(r: Omit<EcoResult, 'verdict' | 'seed'>): EcoVerdict {
 }
 
 /** Lets fresh default worlds live for a century each and judges the balance (`ecotest`). */
-export class EcoTest implements ForwardJob {
-  readonly results: EcoResult[] = [];
-  private gen: WorldGen | null = null;
-  private sim: Sim | null = null;
-  private index = 0;
+export class EcoTest extends WorldTest<EcoResult> {
   private samples = 0;
   private start = 0;
   private readonly sum = new Float64Array(SPECIES_COUNT);
   private current = blank();
 
-  constructor(
-    private readonly seeds: readonly string[],
-    private readonly years: number,
-    private readonly hooks: SimHooks,
-    /** After every world. */
-    private readonly onResult: (result: EcoResult) => void,
-    private readonly onEnd: (ms: number, cancelled: boolean) => void,
-  ) {}
-
-  get progress(): number {
-    const ticks = this.sim?.tick ?? 0;
-    return (this.index + ticks / (this.years * TICKS_PER_YEAR)) / this.seeds.length;
-  }
-
-  get note(): string {
-    const { seeds, index, sim, years } = this;
-    const seed = seeds[Math.min(index, seeds.length - 1)];
-    if (!sim) return t('eco.building', { n: index + 1, of: seeds.length, seed });
-    return t('eco.living', { n: index + 1, of: seeds.length, seed, year: Math.floor(sim.tick / TICKS_PER_YEAR), years });
-  }
-
-  step(): boolean {
-    if (this.sim) return this.live(this.sim);
-    const seed = parseSeed(this.seeds[this.index]);
-    if (!seed) return true;
-    this.gen ??= new WorldGen(defaultParams(seed));
-    this.gen.advance(ECO_TEST.buildSliceMs);
-    if (this.gen.kit) this.open(this.gen.finish());
-    return false;
-  }
-
-  private open(kit: ReturnType<WorldGen['finish']>): void {
-    this.gen = null;
-    const sim = new Sim(kit, this.hooks);
-    sim.effects.muted = true;
-    sim.begin();
-    this.sim = sim;
+  protected open(sim: Sim): void {
     this.samples = 0;
     this.sum.fill(0);
     this.current = blank();
@@ -95,26 +52,16 @@ export class EcoTest implements ForwardJob {
     this.sample(sim);
   }
 
-  private live(sim: Sim): boolean {
-    sim.step();
-    if (sim.tick % TICKS_PER_SEASON === 0) this.sample(sim);
-    if (sim.tick < this.years * TICKS_PER_YEAR) return false;
-    const result: EcoResult = {
+  protected close(sim: Sim, seed: string): EcoResult {
+    const facts = {
       ...this.current,
-      seed: this.seeds[this.index],
       mean: Array.from(this.sum, (v) => v / this.samples),
-      end: Array.from(sim.ecology.counts),
-      verdict: { alive: false, bounded: false, cycles: false, pass: false },
+      end: Array.from(sim.ecology.counts.slice(0, SPECIES_COUNT)),
     };
-    result.verdict = judge(result);
-    this.results.push(result);
-    this.onResult(result);
-    this.sim = null;
-    this.index++;
-    return this.index >= this.seeds.length;
+    return { ...facts, seed, verdict: judge(facts) };
   }
 
-  private sample({ ecology, tick }: Sim): void {
+  protected sample({ ecology, tick }: Sim): void {
     const { current } = this;
     this.samples++;
     for (let k = 0; k < SPECIES_COUNT; k++) {
@@ -127,10 +74,6 @@ export class EcoTest implements ForwardJob {
     const share = ecology.total / Math.max(1, this.start);
     current.totalMin = Math.min(current.totalMin, share);
     current.totalMax = Math.max(current.totalMax, share);
-  }
-
-  end(ms: number, cancelled: boolean): void {
-    this.onEnd(ms, cancelled);
   }
 }
 
@@ -159,7 +102,7 @@ export function describeResult(r: EcoResult): string[] {
     );
   }
   const { verdict } = r;
-  const word = (ok: boolean): string => t(ok ? 'eco.ok' : 'eco.bad');
+  const word = (ok: boolean): string => t(ok ? 'worldtest.ok' : 'worldtest.bad');
   lines.push(
     t('eco.verdict', {
       alive: word(verdict.alive), cycles: word(verdict.cycles), bounded: word(verdict.bounded),

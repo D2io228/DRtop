@@ -1,4 +1,4 @@
-import { BIOME, BIOMES, MATERIALS, STAGE, SWAY, TREE_DRAW, TREES, WATER } from '../engine/config';
+import { BIOME, BIOMES, MATERIALS, STAGE, SWAY, TREES, WATER } from '../engine/config';
 import { hash2, type Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Fx } from './Fx';
@@ -32,8 +32,8 @@ export class Breeze implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, fx } = this;
-    const alpha = this.terrain.nearAlpha(view.zoom);
-    if (!sim || alpha * fx.decoration < 0.05 || (view.x1 - view.x0) * (view.y1 - view.y0) > TREE_DRAW.singleTiles) return;
+    const alpha = this.terrain.nearAlpha;
+    if (!sim || alpha * fx.decoration < 0.05 || (view.x1 - view.x0) * (view.y1 - view.y0) > SWAY.bladeTiles) return;
     const { world, wind } = sim;
     const { gusts } = fx;
     const p = Math.max(1, Math.round(view.ppt / 8));

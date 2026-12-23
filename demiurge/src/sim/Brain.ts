@@ -129,7 +129,7 @@ export class Brain {
     const def = DEFS[pool.species[i]];
     return (
       this.isSingle(s, i) &&
-      pool.hunger[i] < BREEDING.maxHunger &&
+      pool.hunger[i] < BREEDING.maxHunger + (BREEDING.maxHungerRare - BREEDING.maxHunger) * s.ecology.rarity(pool.species[i]) &&
       def.mating[seasonOfTick(s.tick)] &&
       pool.state[i] < STATE.swim &&
       pool.state[i] !== STATE.flee

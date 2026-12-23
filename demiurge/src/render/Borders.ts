@@ -4,6 +4,7 @@ import type { MapModes } from './MapModes';
 import { smoothLoop, traceLoops, type BorderPiece } from './Outline';
 import { kingdomRamp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
+import { Snapshot } from './Snapshot';
 
 const TINTS = BORDERS.tint.map((a) => Math.round(a * 255) << 24);
 /** Tiles around a piece that its line may cover. */
@@ -24,6 +25,12 @@ export class Borders implements RenderLayer {
   private realm = new Uint16Array(0);
   private depth = new Uint8Array(0);
   private walked = new Uint8Array(0);
+  /** Counts the surveys whose result is on screen. */
+  private drawing = 0;
+  private readonly picture = new Snapshot(BORDERS.margin, (ctx, view) => {
+    if (this.modes.mode === 'terrain') this.drawTint(ctx, view);
+    this.drawLines(ctx, view);
+  });
 
   constructor(private readonly modes: MapModes) {}
 
@@ -44,14 +51,18 @@ export class Borders implements RenderLayer {
   /** On the ground, under everything that stands on it. Thematic maps get their borders on top. */
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     this.update();
-    if (this.modes.mode !== 'terrain') return;
-    this.drawTint(ctx, view);
-    this.drawLines(ctx, view);
+    if (this.modes.mode === 'terrain') this.show(ctx, view);
   }
 
   /** The lines alone, over a thematic map. */
   drawOver(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    if (this.modes.mode !== 'terrain') this.drawLines(ctx, view);
+    if (this.modes.mode !== 'terrain') this.show(ctx, view);
+  }
+
+  private show(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    if (!this.sim || this.pieces.length === 0) return;
+    const { w, h } = this.sim.world;
+    this.picture.draw(ctx, view, w, h, this.drawing * 2 + (this.modes.mode === 'terrain' ? 1 : 0));
   }
 
   private update(): void {
@@ -100,6 +111,7 @@ export class Borders implements RenderLayer {
     yield;
     this.ctx.putImageData(image, 0, 0);
     this.pieces = pieces;
+    this.drawing++;
   }
 
   private drawTint(ctx: CanvasRenderingContext2D, view: FrameView): void {

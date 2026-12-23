@@ -1,4 +1,4 @@
-import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, JOB, KIND_COUNT, MARKER_COLORS, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
 import { metalOf } from '../civ/Supply';
@@ -9,15 +9,13 @@ import { drawFlameAt } from './FireLayer';
 import type { Newborn } from './Fx';
 import { WORK } from './art/people';
 import { FRAME } from './art/poses';
-import { kingdomRamp, ramp } from './Palette';
+import { drawMarkers } from './Markers';
 import type { FrameView } from './Renderer';
-import { LOOK, sprites } from './Sprites';
+import { LOOK, SPARK, sprites } from './Sprites';
 
 /** Room above and below the view for tall, flying and swimming animals (tiles). */
 const MARGIN = 3;
 const FISH = SWIMS.indexOf(1);
-const STAR = ramp('gold').hex[4];
-const DOTS = MARKER_COLORS.map(([id, shade]) => ramp(id).hex[shade]);
 const CARCASS_TICKS = yearsToTicks(ECOLOGY.carcassYears);
 const GRAVE_TICKS = yearsToTicks(ECOLOGY.graveYears);
 
@@ -106,6 +104,11 @@ export class Herds {
       atlas.draw(ctx, view, sprites().shadow(Math.max(0, size - young - (z > 2 ? 1 : 0))), px[k], py[k]);
       ctx.globalAlpha = solid;
     }
+  }
+
+  /** Seen from above: every creature in view as a small marker. */
+  drawMarkers(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, outline: number): void {
+    drawMarkers(ctx, sim, view, { slots: this.slots, px: this.px, py: this.py, count: this.drawn }, outline);
   }
 
   /** Everybody whose feet are in this half row (tile row × 2, plus 1 for the southern half). */
@@ -247,52 +250,11 @@ export class Herds {
 
   /** Three stars circling above a dazed head. */
   private drawStars(ctx: CanvasRenderingContext2D, view: FrameView, i: number, x: number, y: number): void {
-    const p = Math.max(1, Math.round(view.ppt / NP_NEAR));
-    ctx.fillStyle = STAR;
+    const store = sprites();
     for (let k = 0; k < 3; k++) {
       const a = view.time * 6 + i + (k * Math.PI * 2) / 3;
-      const sx = Math.round(view.ox + (x + Math.cos(a) * 0.4) * view.ppt);
-      const sy = Math.round(view.oy + (y + Math.sin(a) * 0.14) * view.ppt);
-      ctx.fillRect(sx, sy, p, p);
-      if (Math.sin(a) > 0) ctx.fillRect(sx - p, sy, p * 3, p);
-    }
-  }
-
-  /** From above: outlined 2×2 markers on the grid of the middle tier, plain dots from very far. */
-  drawMarkers(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, outline: number): void {
-    const { pool } = sim.animals;
-    const { slots, px, py, drawn } = this;
-    const cell = view.ppt / 2;
-    const size = Math.max(1, Math.round(cell));
-    const edge = Math.max(1, Math.round(view.ppt / 4));
-    const solid = ctx.globalAlpha;
-    if (outline > 0) {
-      ctx.globalAlpha = solid * outline;
-      ctx.fillStyle = INK;
-      for (let k = 0; k < drawn; k++) {
-        if (pool.state[slots[k]] === STATE.dead) continue;
-        const sx = snap(view.ox, px[k], view.ppt);
-        const sy = snap(view.oy, py[k], view.ppt) - size;
-        ctx.fillRect(sx - edge, sy, size + edge * 2, size);
-        ctx.fillRect(sx, sy - edge, size, size + edge * 2);
-      }
-      ctx.globalAlpha = solid;
-    }
-    for (let kind = 0; kind < KIND_COUNT; kind++) {
-      const people = kind >= FIRST_RACE;
-      let color = -1;
-      ctx.fillStyle = DOTS[kind];
-      for (let k = 0; k < drawn; k++) {
-        const i = slots[k];
-        if (pool.species[i] !== kind || pool.state[i] === STATE.dead) continue;
-        // Settled people are seen from afar by the color of their kingdom.
-        const now = people ? bannerOf(sim, i) : 0;
-        if (people && now !== color) {
-          color = now;
-          ctx.fillStyle = now === 0 ? DOTS[kind] : kingdomRamp(now - 1).hex[3];
-        }
-        ctx.fillRect(snap(view.ox, px[k], view.ppt), snap(view.oy, py[k], view.ppt) - size, size, size);
-      }
+      const id = store.spark(Math.sin(a) > 0 ? SPARK.bigStar : SPARK.star);
+      store.atlas.draw(ctx, view, id, x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.14);
     }
   }
 }
@@ -300,6 +262,3 @@ export class Herds {
 /** 0 grown, 1 young, 2 grey. */
 const ageOf = (pool: Creatures, i: number): number =>
   pool.age[i] < MATURITY[pool.species[i]] ? 1 : pool.age[i] > pool.life[i] * GREY_FROM ? 2 : 0;
-
-/** Device pixel of a position on the quarter-tile grid of the middle tier. */
-const snap = (origin: number, at: number, ppt: number): number => Math.round(origin + (Math.floor(at * 4) / 4) * ppt);

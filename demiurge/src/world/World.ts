@@ -224,13 +224,12 @@ export class World {
     this.version++;
     const x = i % this.w;
     const y = (i / this.w) | 0;
-    const chunk = ((y / CHUNK) | 0) * this.chunksX + ((x / CHUNK) | 0);
-    this.treeVersion[chunk]++;
-    // Crowns reach into the chunks above and beside.
-    const mx = x % CHUNK;
-    if (y % CHUNK < 3 && y >= CHUNK) this.treeVersion[chunk - this.chunksX]++;
-    if (mx < 2 && x >= CHUNK) this.treeVersion[chunk - 1]++;
-    if (mx > CHUNK - 3 && x + 3 < this.w) this.treeVersion[chunk + 1]++;
+    // Crowns reach into the chunks above and beside, shadows a little into the one below.
+    const cx1 = (Math.min(this.w - 1, x + 3) / CHUNK) | 0;
+    const cy1 = (Math.min(this.h - 1, y + 1) / CHUNK) | 0;
+    for (let cy = (Math.max(0, y - 3) / CHUNK) | 0; cy <= cy1; cy++) {
+      for (let cx = (Math.max(0, x - 2) / CHUNK) | 0; cx <= cx1; cx++) this.treeVersion[cy * this.chunksX + cx]++;
+    }
   }
 
   touchRect(x0: number, y0: number, x1: number, y1: number): void {

@@ -6,7 +6,7 @@ import { ACTION, FLAG, STATE } from '../src/sim/Creatures';
 import { DEFS } from '../src/sim/Kinds';
 import { HUNTS } from '../src/sim/Senses';
 import type { Sim } from '../src/engine/Sim';
-import { live, meadow, run } from './worlds';
+import { flat, live, meadow, run, town } from './worlds';
 
 const HUMAN = FIRST_RACE;
 
@@ -76,6 +76,57 @@ describe('the four races', () => {
     expect(s.people.mind.consider(s, men[1])).toBe(ACTION.flee);
     run(s, 400);
     expect(s.animals.pool.state[wolf] === STATE.dead || s.animals.pool.alive[wolf] === 0 || pool.health[wolf] < 1).toBe(true);
+  });
+
+  it('run home from a beast, where the hearth keeps it away', () => {
+    const s = flat();
+    const c = town(s, 6, 128, 128);
+    const { pool } = s.animals;
+    const child = c.members[0];
+    pool.age[child] = 5;
+    pool.job[child] = 0;
+    pool.x[child] = pool.prevX[child] = 128 + 17;
+    pool.y[child] = pool.prevY[child] = 128;
+    // It comes from the side: straight away from it would lead past the village.
+    const wolf = s.animals.spawn(s, SPECIE.wolf, 128 + 17, 128 - 6, 0);
+    pool.hunger[wolf] = 0.95;
+    pool.action[wolf] = ACTION.hunt;
+    pool.target[wolf] = pool.handle(child);
+    s.animals.hash.rebuild(pool);
+    let fled = 0;
+    let gained = 0;
+    for (let k = 0; k < 20 * 8; k++) {
+      const before = Math.hypot(pool.x[child] - c.x, pool.y[child] - c.y);
+      s.step();
+      if (pool.state[child] !== STATE.flee) continue;
+      fled++;
+      gained += before - Math.hypot(pool.x[child] - c.x, pool.y[child] - c.y);
+    }
+    expect(fled).toBeGreaterThan(20);
+    // Most of the flight brings the child closer to the fire.
+    expect(gained / fled).toBeGreaterThan(0.08);
+    expect(pool.state[child]).not.toBe(STATE.dead);
+  });
+
+  it('turn round and fight once the beast is upon them, even hurt and alone', () => {
+    const s = live('Demiurge');
+    alone(s);
+    const { x, y } = meadow(s);
+    const [i] = band(s, HUMAN, 1, x, y);
+    const { pool } = s.animals;
+    pool.health[i] = 0.35;
+    const wolf = s.animals.spawn(s, SPECIE.wolf, x + 1, y, 0);
+    pool.hunger[wolf] = 0.95;
+    pool.action[wolf] = ACTION.hunt;
+    pool.target[wolf] = pool.handle(i);
+    s.animals.hash.rebuild(pool);
+    s.people.mind.consider(s, i);
+    expect(s.people.mind.scores[ACTION.fight]).toBeGreaterThan(0);
+    expect(s.people.mind.scores[ACTION.flee]).toBe(0);
+    pool.age[i] = 5;
+    s.people.mind.consider(s, i);
+    expect(s.people.mind.scores[ACTION.fight]).toBe(0);
+    expect(s.people.mind.scores[ACTION.flee]).toBeGreaterThan(1);
   });
 
   it('burn, fall and drown like everybody else, and explain themselves', () => {

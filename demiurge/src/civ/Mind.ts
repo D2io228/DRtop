@@ -1,4 +1,4 @@
-import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
+import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -35,7 +35,8 @@ export class Mind {
     if (lookout.threat !== NONE) {
       const near = 1 - lookout.threatAt / DEFS[pool.species[i]].vision;
       const chase = pool.job[i] === JOB.soldier ? SOLDIER.chase : COURAGE.chase;
-      if (!child && lookout.threatAt < chase && this.nerve(s, i) >= 0) scores[ACTION.fight] = 1.2 + 0.3 * near;
+      const cornered = lookout.threatAt < COURAGE.cornered && !isPerson(pool.species[lookout.threat]);
+      if (!child && (cornered || (lookout.threatAt < chase && this.nerve(s, i) >= 0))) scores[ACTION.fight] = 1.2 + 0.3 * near;
       else if (child || lookout.threatAt < COURAGE.chase || this.nerve(s, i) < 0) scores[ACTION.flee] = 1.25 + 0.4 * near;
     }
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));

@@ -19,8 +19,8 @@ Marks: **[built]** exists now, **[1.x]**, **[P2]**… arrive with that step or p
             └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Data flows one way**: systems write the world; renderer and interface only read it. **React never sees the simulation**, only the
-`UiSnapshot`. **Everything pluggable has one contract** (section 8): a later phase registers implementations, it does not edit the core.
+**Data flows one way**: systems write the world; renderer and interface only read it. **React never sees the simulation**, only the `UiSnapshot`.
+**Everything pluggable has one contract** (section 8): a later phase registers implementations, it does not edit the core.
 
 ## 2. Module map
 
@@ -32,7 +32,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
-  FastForward, EcoTest, WorldNews [built] undrawn jobs in slices (`ff`, `ecotest`); events → toasts and labels
+  FastForward, WorldTest (EcoTest, CivTest), WorldNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`); events → toasts and labels
   Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -46,7 +46,7 @@ src/world/              [built] World (layers), WorldGen (stages), Heightmap, Er
 src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry lightning), Strike, Trees (`setTree`)
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
-  Movement, Herding, Bodies, Pathfinding, Ecology   [built] steering; flight and falls; A*; counts and history
+  Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
@@ -57,8 +57,8 @@ src/render/
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
-  Borders, Outline, CityNames, SiteMap, PixelText [built] smooth border curves from the owner layer; name plates; good places
-  Terrain               [built] picks and crossfades the tiers: FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
+  Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places
+  Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
                         RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
   Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
@@ -66,12 +66,12 @@ src/render/
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works
                         (stages, ruins); rows, flags and smoke in Structures, half size in MidTrees, roofs in FarTerrain
-  Gallery*, Cursors, EntityLayer [built] rows from north to south; TreeStrips caches rows on large views; MidTrees
+  Gallery*, Cursors, EntityLayer [built] rows from north to south; on crowded views `Board` lays all sprites into one pixel buffer; MidTrees
   Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
   MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
-  Herds, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
+  Herds, Markers, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
 src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
                         limits), Strokes, Ambience (survey of the view, crowd and signature of a town), Music, Foley (page + snapshots → UI sounds)
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
@@ -140,7 +140,7 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 - **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, `grassVersion` (slow changes: repainted at most every 1.6 s),
   and `World.version` for whole-map readers. Whoever changes a tile calls `touch`, `touchTree`, `touchGrass` or `touchRect`.
   **Active lists** hold burning tiles and airborne bodies.
-- **Terrain tiers**: far < 4 ≤ mid < 8 ≤ near (CSS px per tile), 1 / 4 / 8 native pixels per tile, blended over ±0.5.
+- **Terrain tiers**: far < 4 ≤ mid < 8 ≤ near (CSS px per tile), 1 / 4 / 8 native pixels per tile, blended over ±0.5; `TierBlend` finishes a blend when the camera rests.
   A chunk is baked on a grid shifted by half a tile (dual grid): each cell takes the highest material whose
   mask covers the pixel. Destination rectangles round both edges, so neighbors share them exactly.
 
@@ -197,7 +197,7 @@ interface UiSnapshot {
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
   shell:        { settingsOpen, consoleOpen, mapMenuOpen, …, fullscreen, crashPanel }
-  settings, forward (`ff`, `ecotest`), perf    // null while closed or not running
+  settings, forward (`ff`, `ecotest`, …), perf    // null while closed or not running
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
 }
 ```
@@ -205,7 +205,6 @@ interface UiSnapshot {
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
 the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
 ## 8. Contracts for later steps
-
 - `System`: `id`, `every`, `init(sim)` when a world begins, `tick(sim)`, `onRegionEdited?(rect)`.
 - `RenderLayer`: `id`, `begin?(sim)` when a world begins, `draw(ctx, view)`. `view` is one reused object.
 - `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel,
@@ -224,7 +223,8 @@ the render. `time` and `perf` come every 200 ms or right after a command, the ot
 | StrictMode, hot reload | one `AbortController` per engine | `dispose` removes every listener; `stats` shows 1 engine, 1 loop |
 
 ## 10. Performance rules for hot code
-No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame. Copy fields and typed arrays to locals first.
+No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame. Copy fields and typed arrays to locals first. A canvas call costs 4–6 µs
+without a GPU whatever its size, so thousands of sprites go through `Board` (in `SpriteAtlas.put`, callers notice nothing); small marks stay `fillRect`.
 
 ## 11. Settlements [built]
 

@@ -64,6 +64,9 @@ export const FEEDING = {
   sapling: 0.35,
   meat: 0.16,
   fish: 0.28,
+  /** Bears dig for roots in green ground, but only when hungrier than this: they survive on it and do not thrive. */
+  roots: 0.05,
+  famine: 0.8,
   /** Bears smell berries and fish from farther away, and compare more places. */
   forager: 2.6,
   /** Seconds before looking again after a search without any result. */
@@ -123,7 +126,10 @@ export const BREEDING = {
   meet: 0.9,
   maxHunger: 0.55,
   /** Where a species has become rare, its young survive better and come sooner: up to this much. */
-  comeback: 0.55,
+  comeback: 0.75,
+  /** Few mouths, the best places: the last ones of a kind get hungry this much more slowly, and are content with less. */
+  ease: 0.45,
+  maxHungerRare: 0.75,
   /** Fathers are ready again after this share of the mother's rest. */
   fatherRest: 0.15,
   /** A partner within this distance is called and met (tiles). */
@@ -212,6 +218,30 @@ export const BODY = {
   rollSeconds: 0.5,
 } as const;
 
+/** Animals without food or company on their land swim to another one. */
+export const CROSSING = {
+  /** Hunters give up on a land with less meat per hunter than this, for one with so many times more. */
+  scarce: 5,
+  better: 2,
+  /** From this hunger on, but only with this share of their health: the starving stay and search. */
+  hunger: 0.6,
+  health: 0.7,
+  /** Lines of sight per try, how far they turn to the side (radians) and reach (tiles), and the widest strait. */
+  looks: 12,
+  turn: 1.3,
+  sight: 110,
+  width: 48,
+  /** Tiles walked before looking again, seconds for that, and the speed. */
+  stage: 14,
+  patience: 16,
+  trot: 1.8,
+  /** Whoever chooses to swim keeps their strength this long (seconds). */
+  seconds: 45,
+  leap: 4,
+  /** Rabbits do not swim. */
+  mass: 0.5,
+} as const;
+
 export const PATHS = {
   /** Tiles examined per tick by all searches together, and at most by one of them. */
   perTick: 2600,
@@ -225,16 +255,16 @@ export const PATHS = {
   direct: 18,
 } as const;
 
+/** Series of fresh worlds, called "eden 1", "eden 2" …, for `ecotest` and `civtest`. */
+export const WORLD_TEST = { seedName: 'eden', buildSliceMs: 20 } as const;
+
 /** `ecotest`, and what a balanced world is (section 7.4). */
 export const ECO_TEST = {
   seeds: 3,
   years: 100,
-  /** Worlds are called "eden 1", "eden 2" … */
-  seedName: 'eden',
   /** All animals together compared with the start. */
   least: 0.4,
   most: 3,
   /** Wolves and rabbits swing at least this much around their mean. */
   swing: 0.2,
-  buildSliceMs: 20,
 } as const;

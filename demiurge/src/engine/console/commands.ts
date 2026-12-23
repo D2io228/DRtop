@@ -1,13 +1,14 @@
 import { seasonOf, yearOf } from '../Calendar';
-import { ECO_TEST, SPECIES, TICKS_PER_YEAR, yearsToTicks } from '../config';
+import { CIV_TEST, ECO_TEST, SPECIES, TICKS_PER_YEAR, yearsToTicks } from '../config';
 import { YearsJob } from '../FastForward';
 import type { Game } from '../Game';
 import { Loop } from '../Loop';
 import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
+import { civTest, ecoTest } from './series';
 import { build, era, raid } from './settle';
-import { ecoTest, events, kill, spawn } from './wildlife';
+import { events, kill, spawn } from './wildlife';
 
 export interface ConsoleCommand {
   name: string;
@@ -24,6 +25,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'stats', usage: '', descKey: 'cmd.stats.desc', run: stats },
   { name: 'ff', usage: '<years>', descKey: 'cmd.ff.desc', run: fastForward },
   { name: 'ecotest', usage: `[seeds=${ECO_TEST.seeds}] [years=${ECO_TEST.years}]`, descKey: 'cmd.ecotest.desc', run: ecoTest },
+  { name: 'civtest', usage: `[seeds=${CIV_TEST.seeds}] [years=${CIV_TEST.years}] [race]`, descKey: 'cmd.civtest.desc', run: civTest },
   { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
   { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },
   { name: 'build', usage: '<race> <building> [look 1-3]', descKey: 'cmd.build.desc', run: build },

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CivTest, describeCiv, judgeCiv, raceOf } from '../src/engine/CivTest';
 import { CITY, EXPAND, GOOD } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { influenceOf } from '../src/civ/Territory';
@@ -116,4 +117,34 @@ describe('borders', () => {
     // Edges of the tiles around each region.
     expect(loops).toEqual([[1, 12], [2, 10], [1, 8]]);
   });
+});
+
+describe('civtest', () => {
+  it('wants a kingdom of several cities, and ways between them', () => {
+    const good = { proclaimed: 14, spread: 33, people: 400, paths: 90, roads: 30 };
+    expect(judgeCiv(good)).toEqual({ kingdom: true, roads: true, pass: true });
+    expect(judgeCiv({ ...good, spread: 0 })).toMatchObject({ kingdom: false, pass: false });
+    expect(judgeCiv({ ...good, paths: 20 })).toMatchObject({ roads: false, pass: false });
+    expect(judgeCiv({ ...good, people: 0, paths: 0, roads: 0 }).pass).toBe(false);
+    expect(raceOf('Dwarf')).toBe(2);
+    expect(raceOf('gnome')).toBe(-1);
+  });
+
+  it('sets two people down on every world and tells what became of them', () => {
+    const never = (_: unknown, error: unknown): never => {
+      throw error;
+    };
+    const lines: string[] = [];
+    // The most beautiful spot of the second world is a lake.
+    const test = new CivTest(['eden 1', 'eden 2'], 2, 0, { onFault: never, onEventError: never }, (r) => lines.push(...describeCiv(r)), () => {});
+    for (let n = 0; n < 100_000 && !test.step(); n++);
+    expect(test.progress).toBe(1);
+    expect(test.results.map((r) => r.settled)).toEqual([1, 1]);
+    for (const r of test.results) {
+      expect(r.people).toBeGreaterThanOrEqual(2);
+      expect(r.verdict.pass).toBe(false);
+    }
+    expect(lines).toHaveLength(6);
+    expect(lines.join()).not.toContain('{');
+  }, 60_000);
 });

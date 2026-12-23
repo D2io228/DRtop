@@ -9,6 +9,9 @@ export const TIERS = {
   mid: 4,
   near: 8,
   fade: 0.5,
+  /** Once the zoom rests this long, a half-done crossfade finishes within that time. */
+  restMs: 120,
+  settleMs: 250,
   /** Chunk canvases kept, at least; grows with the number of visible ones. */
   cache: 128,
   cacheFactor: 1.5,
@@ -23,11 +26,11 @@ export const TIERS = {
   hurryMs: 3000,
 } as const;
 
-export const TREE_DRAW = {
-  /** Up to this many visible tiles every tree is its own sprite and sways; beyond, rows are cached. */
-  singleTiles: 15000,
-  stripBudgetMs: 2,
-  stripCache: 96,
+export const CROWD_DRAW = {
+  /** Up to this many visible tiles every sprite is drawn on its own; beyond, all are laid into one picture first. */
+  singleTiles: 11000,
+  /** The same once the machine is too slow for all decoration: movement then goes in whole pixels sooner. */
+  slowTiles: 2750,
 } as const;
 
 export const SHADING = {

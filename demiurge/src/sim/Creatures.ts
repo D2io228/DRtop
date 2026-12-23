@@ -31,6 +31,8 @@ export const FLAG = {
   still: 16,
   /** Waits for a path to be found. */
   searching: 32,
+  /** Swims to another shore, not to the nearest one. */
+  bound: 64,
 } as const;
 
 export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain'] as const;

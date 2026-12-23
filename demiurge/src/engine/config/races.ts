@@ -88,6 +88,10 @@ export const COURAGE = {
   chase: 6,
   /** Fire and voices keep hunters this many tiles away from a settlement. */
   hearth: 13,
+  /** So people run home from a beast, if home is at most this far and the beast is not in the way. */
+  homeward: 60,
+  /** With a beast this close nobody gets away any more: grown people turn round and fight. */
+  cornered: 1.4,
 } as const;
 
 /** People plan their rest: they tire this much more slowly than animals. */

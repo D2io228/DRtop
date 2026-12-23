@@ -4,18 +4,25 @@ import type { World } from '../world/World';
 import { FRUIT } from './Vegetation';
 import { passable } from './Ground';
 import { DEFS, SWIMS } from './Kinds';
+import { IS_PREDATOR } from './Senses';
 import { clearTree } from './Trees';
 
+/** Grass torn up while digging, like a bite of a deer. */
+const DIG = 8;
 const GRASSY = Uint8Array.from(BIOMES, (b) => (b.grass > 0.2 ? 1 : 0));
 
+/** Berry eaters that also hunt take roots when there is nothing better. */
+const digs = (species: number, hunger: number): boolean => hunger > FEEDING.famine && IS_PREDATOR[species] === 1 && DEFS[species].diet.berries === true;
+
 /** How much a species wants what grows on a tile, 0 = nothing to eat here. */
-function appeal(world: World, species: number, i: number): number {
+function appeal(world: World, species: number, i: number, hunger: number): number {
   const { diet } = DEFS[species];
   if (diet.berries && world.berries[i] === FRUIT.ripe) return 1.4;
   if (diet.saplings && world.treeStage[i] === STAGE.sapling) return 0.75;
   if (diet.fish && nearFish(world, i)) return 0.7;
-  if (!diet.grass || GRASSY[world.biome[i]] === 0 || world.fire[i] !== 0) return 0;
+  if (GRASSY[world.biome[i]] === 0 || world.fire[i] !== 0) return 0;
   const grass = world.grass[i];
+  if (!diet.grass) return grass >= FEEDING.worthwhile && digs(species, hunger) ? 0.4 : 0;
   return grass < FEEDING.worthwhile ? 0 : grass / 255;
 }
 
@@ -52,8 +59,9 @@ export function chooseFood(s: Sim, i: number, reach: number): number {
     if (!world.inside(x, y)) continue;
     const j = y * world.w + x;
     if (world.landmass[j] !== home || !passable(world, j, swims)) continue;
-    const worth = appeal(world, kind, j) - (Math.abs(x + 0.5 - px) + Math.abs(y + 0.5 - py)) * laziness;
-    if (worth > bestWorth && appeal(world, kind, j) > 0) {
+    const taste = appeal(world, kind, j, pool.hunger[i]);
+    const worth = taste - (Math.abs(x + 0.5 - px) + Math.abs(y + 0.5 - py)) * laziness;
+    if (worth > bestWorth && taste > 0) {
       bestWorth = worth;
       best = j;
     }
@@ -87,11 +95,12 @@ export function bite(s: Sim, i: number): boolean {
       return still(pool.hunger, i, FEEDING.fish);
     }
   }
-  if (!diet.grass || world.grass[tile] < FEEDING.worthwhile * 0.6 || GRASSY[world.biome[tile]] === 0) return false;
+  if (world.grass[tile] < FEEDING.worthwhile * 0.6 || GRASSY[world.biome[tile]] === 0) return false;
+  if (!diet.grass && !digs(kind, pool.hunger[i])) return false;
   const level = world.grassLevel(tile);
-  world.grass[tile] = Math.max(0, world.grass[tile] - diet.grass * 2);
+  world.grass[tile] = Math.max(0, world.grass[tile] - (diet.grass ?? DIG) * 2);
   if (world.grassLevel(tile) !== level) world.touchGrass(tile);
-  return still(pool.hunger, i, FEEDING.grass);
+  return still(pool.hunger, i, diet.grass ? FEEDING.grass : FEEDING.roots);
 }
 
 /** Takes a bite of a carcass. Returns false when only bones are left. */

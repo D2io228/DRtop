@@ -5,9 +5,9 @@ import { ChunkTier } from './ChunkTier';
 import { FarTerrain } from './FarTerrain';
 import { paintMidTrees } from './MidTrees';
 import type { FrameView, RenderLayer } from './Renderer';
+import { TierBlend } from './TierBlend';
 
 const { mid, near, fade } = TIERS;
-const ramp = (zoom: number, at: number): number => Math.min(1, Math.max(0, (zoom - at + fade) / (2 * fade)));
 
 /** The ground in three tiers. A finer tier fades in over the coarser one and never leaves holes. */
 export class Terrain implements RenderLayer {
@@ -15,6 +15,9 @@ export class Terrain implements RenderLayer {
   readonly far = new FarTerrain();
   readonly mid = new ChunkTier(NP_MID, paintMidTrees);
   readonly near = new ChunkTier(NP_NEAR);
+  /** Trees and creatures fade in and out with the ground. */
+  private readonly nearBlend = new TierBlend(near);
+  private readonly midBlend = new TierBlend(mid);
   bakeMs = 0;
   /** The player has just changed the land: the minimap shows it at once. */
   hurry = false;
@@ -31,6 +34,8 @@ export class Terrain implements RenderLayer {
     this.world = world;
     this.near.begin();
     this.mid.begin();
+    this.nearBlend.reset();
+    this.midBlend.reset();
     if (world) this.far.begin(world);
   }
 
@@ -46,17 +51,17 @@ export class Terrain implements RenderLayer {
     const { world } = this;
     if (!world) return;
     this.nowMs = view.time * 1000;
+    this.nearBlend.update(view.zoom, view.dtMs);
+    this.midBlend.update(view.zoom, view.dtMs);
     const start = performance.now();
     const deadline = start + TIERS.bakeBudgetMs;
-    const wantNear = view.zoom >= near - fade;
-    if (wantNear) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
-    else if (view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    const { nearAlpha, midAlpha } = this;
+    if (nearAlpha > 0 && view.zoom >= near - fade) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    if (nearAlpha < 1 && midAlpha > 0 && view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
     // Under a finer tier only the minimap shows the far map: one chunk per frame keeps it fresh.
     this.far.update(world, this.hurry || view.zoom < mid + fade ? deadline : start);
     this.bakeMs = performance.now() - start;
 
-    const nearAlpha = ramp(view.zoom, near);
-    const midAlpha = ramp(view.zoom, mid);
     const nearHides = nearAlpha === 1 && this.near.covers(world, view, this.nowMs);
     if (!nearHides) {
       if (midAlpha < 1 || !this.mid.covers(world, view, this.nowMs)) this.drawFar(ctx, view);
@@ -66,13 +71,13 @@ export class Terrain implements RenderLayer {
   }
 
   /** How far the near tier has faded in; trees and creatures fade with it. */
-  nearAlpha(zoom: number): number {
-    return ramp(zoom, near);
+  get nearAlpha(): number {
+    return this.nearBlend.share;
   }
 
   /** The same for the middle tier. */
-  midAlpha(zoom: number): number {
-    return ramp(zoom, mid);
+  get midAlpha(): number {
+    return this.midBlend.share;
   }
 
   /** Chunk tier whose foam is on screen, or null when the coast is too far away for it. */

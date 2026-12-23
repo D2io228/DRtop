@@ -1,7 +1,8 @@
-import { BODY, KIND_COUNT, TICKS_PER_SECOND, isPerson } from '../engine/config';
+import { BODY, CROSSING, KIND_COUNT, TICKS_PER_SECOND, isPerson } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { FLAG, STATE } from './Creatures';
+import { swimOn } from './Crossing';
 import { MASS, RUN, SWIMS } from './Kinds';
 import { leave } from './Shelter';
 import { stay } from './Travel';
@@ -53,6 +54,7 @@ export class Bodies implements System {
     }
     leave(s, i);
     stay(s, i);
+    pool.flags[i] &= ~FLAG.bound;
     pool.state[i] = STATE.airborne;
     if (pool.z[i] <= 0) pool.z[i] = 0.01;
   }
@@ -107,6 +109,7 @@ export class Bodies implements System {
       stay(s, i);
       return;
     }
+    pool.flags[i] &= ~FLAG.bound;
     if (impact > 3) {
       effects.burst('dust', x[i], y[i], Math.min(2, impact / 9));
       effects.sound('thud', x[i], y[i], Math.min(1.5, impact / 12), THUD[kind]);
@@ -205,6 +208,7 @@ export class Bodies implements System {
     if (!deep) {
       if (pool.state[i] === STATE.swim) {
         pool.state[i] = STATE.wander;
+        pool.flags[i] &= ~FLAG.bound;
         stay(s, i);
         effects.burst('droplets', pool.x[i], pool.y[i]);
       }
@@ -217,9 +221,10 @@ export class Bodies implements System {
     }
     // While alive, `food` counts the seconds in the water.
     pool.food[i] += 4 * DT;
-    if (pool.food[i] > BODY.swimSeconds) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
+    const strength = (pool.flags[i] & FLAG.bound) !== 0 ? CROSSING.seconds : BODY.swimSeconds;
+    if (pool.food[i] > strength) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
     if (rng.chance(0.1)) effects.burst('droplets', pool.x[i], pool.y[i], 0.5);
-    if ((pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0) this.swimHome(s, i);
+    if ((pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && !swimOn(s, i)) this.swimHome(s, i);
   }
 
   /** Fell on a roof, or a house was finished around them: down to the nearest free ground. */

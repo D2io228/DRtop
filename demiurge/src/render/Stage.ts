@@ -60,7 +60,7 @@ export class Stage {
     this.renderer.add(new Water(this.terrain));
     const borders = new Borders(this.mapModes);
     this.renderer.add(borders);
-    this.renderer.add(new AuraLayer(this.fx));
+    this.renderer.add(new AuraLayer(this.fx, this.terrain));
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(this.entities);
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));

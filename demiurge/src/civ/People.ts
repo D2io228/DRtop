@@ -1,4 +1,4 @@
-import { FIRE, FIRST_RACE, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
+import { COURAGE, FIRE, FIRST_RACE, isPerson, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
 import { MATURITY, RUN, WALK } from '../sim/Kinds';
@@ -112,6 +112,17 @@ export class People {
     if (lookout.threat >= 0) {
       dx += (pool.x[i] - pool.x[lookout.threat]) / Math.max(0.3, lookout.threatAt);
       dy += (pool.y[i] - pool.y[lookout.threat]) / Math.max(0.3, lookout.threatAt);
+      const city = s.cities.get(pool.city[i]);
+      if (city && !isPerson(pool.species[lookout.threat])) {
+        // Home, where fire and voices keep beasts away, unless this one stands in the way.
+        const hx = city.x - pool.x[i];
+        const hy = city.y - pool.y[i];
+        const far = Math.hypot(hx, hy);
+        if (far > 1 && far < COURAGE.homeward && (hx * dx + hy * dy) / far > -0.5) {
+          dx = dx * 0.5 + (hx / far) * 1.5;
+          dy = dy * 0.5 + (hy / far) * 1.5;
+        }
+      }
     }
     pool.target[i] = lookout.threat < 0 ? NONE : pool.handle(lookout.threat);
     pool.state[i] = STATE.flee;

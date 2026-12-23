@@ -1,7 +1,7 @@
 # DEMIURGE
 
 A pixel-art god simulator for the browser. React + TypeScript for the interface, a plain TypeScript engine on Canvas 2D.
-Phase 1 (foundation and living nature) is complete; later phases are listed in [docs/ROADMAP.md](docs/ROADMAP.md).
+Phases 1 (foundation and living nature) and 2 (civilizations) are complete; later phases are listed in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ```bash
 npm install
@@ -19,8 +19,9 @@ npm run build    # static build in dist/, works from any path
 | `Q` `E` · `Z X C V B N R T Y U H J K` | power category · power in the open category |
 | `[` `]` · `Shift [` `Shift ]` · `\` | brush size · strength · shape |
 | `I` · `G` · `Del` · `F` | Inspect · Divine Hand · Eraser · follow the selected animal |
+| `,` `.` | fly from settlement to settlement |
 | `M` · `F3` · `~` · `?` · `Esc` | map mode · performance · Dev Console · all controls · close or cancel |
 
-Useful in the Dev Console: `help`, `ff 100` (a hundred years in a minute), `ecotest`, `spawn wolf 10`, `gallery`.
+Useful in the Dev Console: `help`, `ff 100` (a hundred years in a minute), `ecotest`, `civtest`, `spawn wolf 10`, `gallery`.
 
 [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)

@@ -17,6 +17,8 @@ export class Structures {
   /** Number of the building with a halo, 0 = none. */
   halo = 0;
   private readonly rows: Building[][] = [];
+  /** Camp fires that burn in this frame. */
+  private readonly hearths: Building[] = [];
   private top = 0;
   private shown = 0;
 
@@ -26,7 +28,7 @@ export class Structures {
     const { rows } = this;
     for (const row of rows) row.length = 0;
     this.top = view.y0;
-    this.shown = 0;
+    this.shown = this.hearths.length = 0;
     const { buildings } = world;
     for (let k = 1; k < buildings.length; k++) {
       const b = buildings[k];
@@ -68,13 +70,21 @@ export class Structures {
     const beat = Math.floor(view.time * 9) + b.id;
     store.atlas.draw(ctx, view, store.flame(1, beat), x, y);
     store.atlas.draw(ctx, view, store.flame(0, beat + 3), x + 0.2, y + 0.1);
+    this.hearths.push(b);
+    if (this.chance(SMOKE.hearth)) this.puff(x, y, 0.8, 1.6);
+  }
+
+  /** The light of the camp fires lies on everything around them. */
+  drawLights(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    if (this.hearths.length === 0) return;
     const alpha = ctx.globalAlpha;
     ctx.globalCompositeOperation = 'lighter';
-    const flicker = 0.85 + 0.15 * Math.sin(view.time * 8 + b.id);
-    this.fx.glow.draw(ctx, view, 'lava', x, y - 0.2, SMOKE.hearthGlow, 0.22 * flicker * alpha);
+    for (const { x, y, id } of this.hearths) {
+      const flicker = 0.85 + 0.15 * Math.sin(view.time * 8 + id);
+      this.fx.glow.draw(ctx, view, 'lava', x + 1, y + 1.05, SMOKE.hearthGlow, 0.22 * flicker * alpha);
+    }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = alpha;
-    if (this.chance(SMOKE.hearth)) this.puff(x, y, 0.8, 1.6);
   }
 
   /** Somebody is at home, and cooking. */

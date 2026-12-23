@@ -6,20 +6,10 @@ import { areaScale } from '../world/Heightmap';
 import { CAUSES, STATE, type Cause } from './Creatures';
 import { DEFS, SOCIAL, SWIMS } from './Kinds';
 import { FRUIT } from './Vegetation';
+import { Scent, type Way } from './Scent';
 import { IS_PREDATOR } from './Senses';
 
 const GRASSY = Uint8Array.from(BIOMES, (b) => (b.grass > 0.2 ? 1 : 0));
-/** Smell of prey fades by this much per chunk. */
-const SCENT = 0.82;
-/** Below this difference no direction is better than another. */
-const FAINT = 0.05;
-
-/** A direction of length 1 and the distance of the place; 0 = it is right here. Reused by the next call. */
-export interface Way {
-  x: number;
-  y: number;
-  far: number;
-}
 
 export type Trend = -1 | 0 | 1;
 
@@ -38,7 +28,7 @@ export class Ecology implements System {
   /** Ring of samples, one per season. */
   readonly history = new Uint16Array(KIND_COUNT * ECOLOGY.samples);
   samples = 0;
-  /** Per chunk: what it can feed, what lives there, and how it smells to a hunter. */
+  /** Per chunk: what it can feed, and what lives there. */
   capacity = new Float32Array(0);
   load = new Float32Array(0);
   /** The same per species: chunk * species count + species. */
@@ -48,23 +38,20 @@ export class Ecology implements System {
   shoal = new Float32Array(0);
   /** Berries and fishing grounds, for bears. */
   larder = new Float32Array(0);
-  private scent = new Float32Array(0);
-  /** The landmass most of a chunk belongs to; smells do not cross the sea. */
-  private land = new Int32Array(0);
+  readonly scent = new Scent();
   private cols = 0;
   private rows = 0;
   private readonly known = new Int32Array(KIND_COUNT);
   private readonly caps = new Float32Array(SPECIES_COUNT);
-  private readonly way: Way = { x: 0, y: 0, far: 0 };
 
   init(s: Sim): void {
     const { world } = s;
     this.cols = Math.ceil(world.w / CHUNK);
     this.rows = Math.ceil(world.h / CHUNK);
     const n = this.cols * this.rows;
-    for (const key of ['capacity', 'load', 'prey', 'hunters', 'shoal', 'larder', 'scent'] as const) this[key] = new Float32Array(n);
+    for (const key of ['capacity', 'load', 'prey', 'hunters', 'shoal', 'larder'] as const) this[key] = new Float32Array(n);
     this.crowd = new Float32Array(n * SPECIES_COUNT);
-    this.land = new Int32Array(n);
+    this.scent.resize(this.cols, this.rows);
     for (let c = 0; c < n; c++) this.survey(s, c);
     let land = 0;
     for (const tiles of world.landmassTiles) land += tiles;
@@ -113,7 +100,7 @@ export class Ecology implements System {
         fish += limit;
       }
     }
-    this.land[c] = land;
+    this.scent.land[c] = land;
     const tiles = CHUNK * CHUNK * 255;
     this.capacity[c] = (grass / tiles) * ECOLOGY.grazersPerChunk;
     this.shoal[c] = (fish / tiles) * ECOLOGY.fishPerChunk;
@@ -123,7 +110,7 @@ export class Ecology implements System {
 
   private census(s: Sim): void {
     const { pool } = s.animals;
-    const { load, crowd, prey, hunters, cols, rows, known, counts } = this;
+    const { load, crowd, prey, hunters, known, counts } = this;
     load.fill(0);
     crowd.fill(0);
     prey.fill(0);
@@ -141,20 +128,7 @@ export class Ecology implements System {
         if (SWIMS[kind] === 0) prey[c] += DEFS[kind].meat;
       }
     }
-    // The smell of prey spreads a little with every census; crowded places are less inviting.
-    const { scent, land } = this;
-    for (let cy = 0; cy < rows; cy++) {
-      for (let cx = 0; cx < cols; cx++) {
-        const c = cy * cols + cx;
-        const home = land[c];
-        let best = prey[c] / (1 + hunters[c]);
-        if (cx > 0 && land[c - 1] === home) best = Math.max(best, scent[c - 1] * SCENT);
-        if (cx < cols - 1 && land[c + 1] === home) best = Math.max(best, scent[c + 1] * SCENT);
-        if (cy > 0 && land[c - cols] === home) best = Math.max(best, scent[c - cols] * SCENT);
-        if (cy < rows - 1 && land[c + cols] === home) best = Math.max(best, scent[c + cols] * SCENT);
-        scent[c] = home === 0 ? 0 : best;
-      }
-    }
+    this.scent.census(s);
     for (let k = 0; k < KIND_COUNT; k++) {
       if (counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k });
       else if (counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k });
@@ -232,6 +206,7 @@ export class Ecology implements System {
 
   /** 0 = common … 1 = almost gone. Hunters look for what there is much of. */
   rarity(kind: number): number {
+    if (kind >= SPECIES_COUNT) return 0;
     return room(this.counts[kind], this.caps[kind] * HUNT.common);
   }
 
@@ -257,46 +232,12 @@ export class Ecology implements System {
     return around;
   }
 
-  /** Which way a hunter without a trail should go: a direction and `far`, the way to the middle of the chunk. */
-  trail(s: Sim, x: number, y: number): Way {
-    return this.uphill(s, x, y, (c) => this.scent[c]);
-  }
-
   /** Where there is more to graze and less competition. */
   richer(s: Sim, x: number, y: number, kind: number): Way {
-    if (IS_PREDATOR[kind] === 1) return this.uphill(s, x, y, (c) => this.larder[c]);
+    const home = Math.max(0, s.world.landmass[s.world.at(x, y)]);
+    if (IS_PREDATOR[kind] === 1) return this.scent.uphill(s, x, y, home, (c) => this.larder[c]);
     const supply = SWIMS[kind] === 1 ? this.shoal : this.capacity;
-    return this.uphill(s, x, y, (c) => supply[c] * ECOLOGY.niche[kind] - this.crowd[c * SPECIES_COUNT + kind]);
-  }
-
-  private uphill(s: Sim, x: number, y: number, value: (chunk: number) => number): Way {
-    const { way, cols, rows } = this;
-    const c = this.chunkAt(x, y);
-    const cx = c % cols;
-    const cy = (c / cols) | 0;
-    let best = value(c) + FAINT;
-    way.x = way.y = 0;
-    for (let ny = Math.max(0, cy - 1); ny <= Math.min(rows - 1, cy + 1); ny++) {
-      for (let nx = Math.max(0, cx - 1); nx <= Math.min(cols - 1, cx + 1); nx++) {
-        const v = value(ny * cols + nx);
-        if (v <= best) continue;
-        best = v;
-        way.x = (nx + 0.5) * CHUNK - x;
-        way.y = (ny + 0.5) * CHUNK - y;
-      }
-    }
-    const d = Math.hypot(way.x, way.y);
-    way.far = d;
-    if (d > 0) {
-      way.x /= d;
-      way.y /= d;
-    } else {
-      // The best place is here: look around in it.
-      const angle = s.rng.range(0, Math.PI * 2);
-      way.x = Math.cos(angle);
-      way.y = Math.sin(angle);
-    }
-    return way;
+    return this.scent.uphill(s, x, y, home, (c) => supply[c] * ECOLOGY.niche[kind] - this.crowd[c * SPECIES_COUNT + kind]);
   }
 
   /** Fish filter their food out of the water they swim in. */

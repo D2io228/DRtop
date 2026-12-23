@@ -6,6 +6,7 @@ import { defaultParams } from '../src/engine/WorldFlow';
 import { Camera } from '../src/render/Camera';
 import { ChunkBaker } from '../src/render/ChunkBaker';
 import { buildMasks, MASK_VARIANTS } from '../src/render/GroundTextures';
+import { shareAt, TierBlend } from '../src/render/TierBlend';
 import { WorldGen } from '../src/world/WorldGen';
 
 const NONE: ReadonlySet<string> = new Set();
@@ -109,5 +110,43 @@ describe('Chunk baking', () => {
     for (const _ of two.bake(world, cx, cy));
     expect(one.pixels.every((p) => p >>> 24 === 255)).toBe(true);
     expect(one.pixels).toEqual(two.pixels);
+  });
+});
+
+describe('TierBlend', () => {
+  const settled = (zoom: number): number => {
+    const blend = new TierBlend(8);
+    blend.update(zoom - 0.3, 16);
+    for (let t = 0; t < 600; t += 16) blend.update(zoom, 16);
+    return blend.share;
+  };
+
+  it('follows the wheel and finishes by itself when the camera rests', () => {
+    expect(settled(7.9)).toBe(0);
+    expect(settled(8)).toBe(1);
+    const blend = new TierBlend(8);
+    let before = 0;
+    for (let zoom = 7; zoom <= 8.4; zoom += 0.02) {
+      blend.update(zoom, 16);
+      expect(blend.share).toBeGreaterThanOrEqual(before);
+      before = blend.share;
+    }
+    expect(before).toBeCloseTo(shareAt(8.4, 8), 1);
+  });
+
+  it('never steps back in the direction of travel, and never jumps near the border', () => {
+    const blend = new TierBlend(8);
+    blend.update(8, 16);
+    expect(blend.share).toBe(1);
+    blend.update(8.1, 16);
+    expect(blend.share).toBe(1);
+    let before = 1;
+    for (let zoom = 8.1; zoom > 7.2; zoom -= 0.1) {
+      blend.update(zoom, 16);
+      expect(before - blend.share).toBeLessThanOrEqual(16 / 250 + 1e-9);
+      before = blend.share;
+    }
+    blend.update(3, 16);
+    expect(blend.share).toBe(0);
   });
 });

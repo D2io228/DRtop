@@ -153,4 +153,6 @@ export const SWAY = {
   /** Share of grass tiles that show blades in a gust, and the gust they need. */
   blades: 0.42,
   bladesFrom: 0.42,
+  /** Beyond this many visible tiles no single blade is drawn. */
+  bladeTiles: 15000,
 } as const;

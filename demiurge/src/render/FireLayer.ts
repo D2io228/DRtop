@@ -33,7 +33,7 @@ export class FireLayer implements RenderLayer {
     this.collect(sim, view);
     if (seen.length === 0) return;
     const { world } = sim;
-    const far = 1 - this.terrain.nearAlpha(view.zoom);
+    const far = 1 - this.terrain.nearAlpha;
     if (far > 0) this.drawFar(ctx, world, view, far);
     this.shine(ctx, world, view);
     if (this.fx.dt > 0) this.feed(world, view);

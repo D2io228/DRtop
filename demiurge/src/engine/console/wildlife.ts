@@ -1,7 +1,5 @@
 import { yearOf } from '../Calendar';
 import { DEFS } from '../../sim/Kinds';
-import { ECO_TEST, WORLD_SIZES } from '../config';
-import { describeResult, EcoTest } from '../EcoTest';
 import type { Game } from '../Game';
 import { t, type StrKey } from '../strings';
 
@@ -71,29 +69,5 @@ export function events(g: Game, args: string[]): boolean {
     const facts = data ? ` · ${Object.entries(data).map(([key, value]) => `${key} ${value}`).join(', ')}` : '';
     g.console.print(t('cmd.events.line', { year: yearOf(tick), tick, type }) + place + facts);
   }
-  return true;
-}
-
-export function ecoTest(g: Game, args: string[]): boolean {
-  const count = args.length > 0 ? Number(args[0]) : ECO_TEST.seeds;
-  const years = args.length > 1 ? Number(args[1]) : ECO_TEST.years;
-  if (args.length > 2 || !Number.isInteger(count) || count < 1 || count > 20) return false;
-  if (!Number.isInteger(years) || years < 1 || years > 1000) return false;
-  const { console: log } = g;
-  const seeds = Array.from({ length: count }, (_, n) => `${ECO_TEST.seedName} ${n + 1}`);
-  log.print(t('cmd.ecotest.start', { n: count, years, size: WORLD_SIZES.L }), 'info');
-  const test = new EcoTest(
-    seeds,
-    years,
-    { onFault: g.hooks.onFault, onEventError: g.hooks.onEventError },
-    (result) => describeResult(result).forEach((line) => log.print(line)),
-    (ms, cancelled) => {
-      const passed = test.results.filter((r) => r.verdict.pass).length;
-      const facts = { passed, n: test.results.length, seconds: (ms / 1000).toFixed(0) };
-      if (cancelled) log.print(t('cmd.ecotest.cancelled', facts), 'info');
-      else log.print(t(passed === count ? 'cmd.ecotest.pass' : 'cmd.ecotest.fail', facts), passed === count ? 'info' : 'error');
-    },
-  );
-  g.forward.run(test);
   return true;
 }

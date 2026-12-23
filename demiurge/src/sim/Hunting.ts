@@ -1,6 +1,7 @@
-import { HUNT, MIND, NEEDS, secondsToTicks } from '../engine/config';
+import { CHUNK, COURAGE, CROSSING, HUNT, isPerson, MIND, NEEDS, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE } from './Creatures';
+import { cross } from './Crossing';
 import { DEFS, RUN, WALK } from './Kinds';
 import { go, goToward, idle, stay } from './Travel';
 
@@ -13,6 +14,8 @@ export function hunt(s: Sim, i: number): void {
   const g = pool.group[i];
   let prey = pool.resolve(pool.target[i]);
   if (prey >= 0 && pool.state[prey] === STATE.dead) prey = -1;
+  // Nobody is followed to the hearth.
+  if (prey >= 0 && isPerson(pool.species[prey]) && s.cities.tooClose(pool.x[prey], pool.y[prey], COURAGE.hearth)) return letGo(s, i);
   if (prey < 0) {
     // The pack hunts together.
     const common = g === 0 ? -1 : pool.resolve(groups.prey[g]);
@@ -31,7 +34,11 @@ export function hunt(s: Sim, i: number): void {
     return;
   }
   if (!idle(s, i)) return;
-  const dir = ecology.trail(s, pool.x[i], pool.y[i]);
+  if (pool.hunger[i] > CROSSING.hunger && pool.health[i] > CROSSING.health) {
+    const c = ecology.scent.abroad(s, pool.x[i], pool.y[i], kind);
+    if (c >= 0 && cross(s, i, ((c % s.world.chunksX) + 0.5) * CHUNK, (Math.floor(c / s.world.chunksX) + 0.5) * CHUNK, true)) return;
+  }
+  const dir = ecology.scent.trail(s, pool.x[i], pool.y[i], kind);
   if (dir.far > HUNT.prowl[1]) {
     // A long way around lakes and bays is worth it when something smells good there.
     const far = dir.far * HUNT.roam;
