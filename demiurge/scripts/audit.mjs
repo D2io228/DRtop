@@ -14,6 +14,7 @@ const RULES = [
   ['suppressed type errors', /@ts-(ignore|expect-error|nocheck)/, /\.tsx?$/],
   ['timer loops are forbidden', /setInterval/, /./],
   ['forEach in render, world or sim code', /\.forEach\(/, HOT],
+  ['forms are dead in sandboxed frames', /<form\b/, /\.tsx$/],
   ['emoji are forbidden', /\p{Emoji_Presentation}/u, /./],
   ['WebGL is forbidden', /webgl/i, /./],
   ['text belongs in strings', />\s*[A-Z][a-z]+[^<>{}=;]*<\//, /\.tsx$/],

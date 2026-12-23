@@ -107,6 +107,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.11 | While zoomed in, the far map is refreshed one chunk per frame, at full speed only for 3 s after an edit. | Only the minimap shows it then, and it has to follow the player's own changes. |
 | 1.11 | The date and the speeds use the system font as well (changes the choice made in 1.1). | 2, 5 and 8 of the pixel font could not be told apart: "25×" read as "2S×". |
 | 1.11 | Text in the world breaks the pixel font's "fi" ligature. | "Wildfire!" read as "WildAre!". |
+| 1.11 | The World Creator and the Dev Console are not HTML forms; the audit forbids `form`. | Sandboxed preview frames block form submission, and "Generate & Play" did nothing there. |
 
 ## Known limitations
 

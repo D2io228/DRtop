@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState, type KeyboardEvent } from 'react';
 import { CREATOR, MINI_PREVIEW_SIZE, PRESET_IDS, SLIDERS, WORLD_SIZES, type PresetId, type SliderId, type WorldSizeId } from '../engine/config';
 import type { CreatorSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
@@ -17,14 +17,17 @@ export function WorldCreator() {
   const draft = useSlice('creator');
   const { cmd } = useEngine();
   if (screen !== 'creator') return null;
-  const submit = (event: FormEvent): void => {
-    event.preventDefault();
+  const play = (): void => {
     if (draft.seedValid) cmd.creator.begin('generated');
+  };
+  // Not a form: sandboxed preview frames block those. Enter in a field starts the game all the same.
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) play();
   };
   return (
     <main className="creator">
       <Logotype />
-      <form className="creator-body" onSubmit={submit}>
+      <div className="creator-body" onKeyDown={onKeyDown}>
         <section className="panel panel-major creator-card" aria-label={t('creator.settings')}>
           <Identity draft={draft} />
           <Shapes selected={draft.preset} />
@@ -50,9 +53,10 @@ export function WorldCreator() {
           <Stats stats={draft.stats} />
           <div className="creator-actions">
             <button
-              type="submit"
+              type="button"
               className="button button-primary"
               disabled={!draft.seedValid}
+              onClick={play}
               {...tipProps({ title: t('creator.play'), desc: t('creator.play.desc'), cap: t('key.enter') })}
             >
               {t('creator.play')}
@@ -71,7 +75,7 @@ export function WorldCreator() {
             </Button>
           </div>
         </section>
-      </form>
+      </div>
     </main>
   );
 }

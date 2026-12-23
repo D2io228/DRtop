@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { HOTKEYS } from '../engine/config';
 import type { ErrorEntry } from '../engine/Diagnostics';
 import { t } from '../engine/strings';
@@ -96,8 +96,7 @@ function Prompt() {
   /** Steps back in the history; 0 is the line being typed. */
   const [back, setBack] = useState(0);
 
-  const submit = (event: SubmitEvent): void => {
-    event.preventDefault();
+  const submit = (): void => {
     cmd.runConsole(text);
     setText('');
     setBack(0);
@@ -108,7 +107,8 @@ function Prompt() {
     setText(next === 0 ? '' : (log.history.at(-next) ?? ''));
   };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code === 'ArrowUp') recall(back + 1);
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit();
+    else if (event.code === 'ArrowUp') recall(back + 1);
     else if (event.code === 'ArrowDown') recall(back - 1);
     else if (event.code === 'Tab' && text !== '') setText(cmd.completeConsole(text));
     else return;
@@ -116,7 +116,7 @@ function Prompt() {
   };
 
   return (
-    <form className="console-prompt" onSubmit={submit}>
+    <div className="console-prompt">
       <span className="console-caret" aria-hidden />
       <input
         className="console-input"
@@ -131,6 +131,6 @@ function Prompt() {
         spellCheck={false}
         autoFocus
       />
-    </form>
+    </div>
   );
 }
