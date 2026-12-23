@@ -5,11 +5,14 @@ import { passable } from '../sim/Ground';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { radiusOf, type City } from './City';
+import { reserved, within, type Ring } from './Ring';
 import { countOf, rockiness } from './Supply';
 import { invites } from './Traffic';
 
 /** Tiles beyond the last houses where some buildings go. */
 const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : 0));
+/** What it is worth to live behind the city wall, in tiles of way. */
+const SAFE = 4;
 /** Places compared for one building. */
 const TRIES = 110;
 const SOWABLE = Uint8Array.from(BIOMES, (b) => (b.grass > 0.2 || b.key === 'soil' ? 1 : 0));
@@ -75,7 +78,8 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
     default: {
       // Close to the plaza and to the neighbors, but not all in one line.
       const kin = Math.min(5, count(world, x, y, 4, (i) => world.building[i] !== 0));
-      return taste + ways + kin * 0.16 - away * 0.55 - trees;
+      const safe = city.ring && within(city.ring, cx, cy) ? SAFE : 0;
+      return taste + ways + kin * 0.16 + safe - away * 0.55 - trees;
     }
   }
 }
@@ -103,12 +107,19 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
     const y = Math.round(midY + Math.sin(angle) * away - h / 2);
     if (vein >= 0 && Math.hypot(x + w / 2 - city.x, y + h / 2 - city.y) < grown * 0.6) continue;
     if (!s.buildings.fits(world, type, x, y) || world.landmass[y * world.w + x] !== land || !hasGap(world, x, y, w, h)) continue;
+    if (city.ring && inTheWay(city.ring, x, y, w, h)) continue;
     const worth = appeal(s, city, type, x, y);
     if (worth <= most) continue;
     most = worth;
     best = { x, y };
   }
   return best;
+}
+
+/** Would a house, or its doorstep, stand where the city wall runs? */
+function inTheWay(ring: Ring, x: number, y: number, w: number, h: number): boolean {
+  for (let ty = y; ty <= y + h; ty++) for (let tx = x; tx < x + w; tx++) if (reserved(ring, tx, ty)) return true;
+  return false;
 }
 
 /** A pier begins at the shore tile the people have found, or right beside it. */
@@ -137,7 +148,7 @@ export function layField(s: Sim, city: City, farm: Building): void {
     const i = world.at(x, y);
     if (i < 0 || seen.has(i)) return;
     seen.add(i);
-    if (!arable(world, i) || i === farm.door || Math.hypot(x + 0.5 - city.x, y + 0.5 - city.y) < CITY.plaza + 1) return;
+    if (!arable(world, i) || i === farm.door || (city.ring && reserved(city.ring, x, y)) || Math.hypot(x + 0.5 - city.x, y + 0.5 - city.y) < CITY.plaza + 1) return;
     if (Math.abs(world.height[i] - height) > STRUCTURE.slope * 1.6 || s.buildings.isDoor(world, i)) return;
     const wild = world.treeStage[i] === STAGE.none ? 0 : 1.6;
     edge.push({ i, cost: Math.hypot(x + 0.5 - cx, y + 0.5 - cy) + hash01(x, y, 1021) * 1.3 - world.fertilityAt(i) * 3 + wild });

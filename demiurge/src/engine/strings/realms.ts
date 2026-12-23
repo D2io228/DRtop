@@ -10,7 +10,7 @@ export const realms = {
   'legend.sites.good': 'good',
   'legend.political.none': 'No people has claimed any land yet.',
   'legend.political.more': 'and {n} more',
-  'legend.political.row': '{cities} · {people}',
+  'legend.political.row': '{era} · {cities} · {people}',
   'legend.political.person': '1 person',
   'legend.political.people': '{n} people',
   'legend.political.city': '1 city',

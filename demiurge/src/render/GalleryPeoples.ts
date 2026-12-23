@@ -1,4 +1,4 @@
-import { FIRST_RACE, GOOD, JOBS, RACES, type GoodKey, type JobKey } from '../engine/config';
+import { ERAS, FIRST_RACE, GOOD, JOB, JOBS, RACES, type GoodKey, type JobKey } from '../engine/config';
 import { t } from '../engine/strings';
 import { HOLD } from './art/gear';
 import { AGES, jointsOf, WORK } from './art/people';
@@ -14,17 +14,17 @@ const SIZE = 18;
 /** What each trade brings home, for the pictures. */
 const HARVEST: Record<JobKey, GoodKey | null> = {
   none: null, gatherer: 'berries', farmer: 'grain', woodcutter: 'wood', builder: 'stone', hunter: 'meat', fisher: 'fish',
-  miner: 'ore', smith: 'tools', trader: 'gold',
+  miner: 'ore', smith: 'tools', trader: 'gold', scholar: null,
 };
 
 /** Somebody at work, who carries the harvest home every few seconds. */
-function trade(kind: number, job: number): Cell {
+function trade(kind: number, job: number, metal = 0, label = t(`job.${JOBS[job]}`)): Cell {
   const { wardrobe, gear, atlas } = sprites();
   const key = JOBS[job];
   const race = RACES[kind - FIRST_RACE].key;
-  const aims = key === 'hunter' || key === 'fisher';
+  const aims = key === 'hunter' || key === 'fisher' || key === 'scholar';
   return {
-    w: SIZE + 6, h: SIZE + 4, label: t(`job.${key}`),
+    w: SIZE + 6, h: SIZE + 4, label,
     draw: (ctx, left, top, scale, time) => {
       const hauls = time % 5 > 3.2;
       const down = time % 0.6 >= 0.33;
@@ -33,7 +33,7 @@ function trade(kind: number, job: number): Cell {
       const { hand, back } = jointsOf(race, 0, false, frame);
       const x = SIZE / 2 + 1;
       const y = SIZE;
-      const tool = (): void => atlas.stamp(ctx, gear.tool(job, hold), x + (aims && hauls ? back : hand)[0], y + (aims && hauls ? back : hand)[1], scale);
+      const tool = (): void => atlas.stamp(ctx, gear.tool(job, hold, metal), x + (aims && hauls ? back : hand)[0], y + (aims && hauls ? back : hand)[1], scale);
       ctx.save();
       ctx.translate(left, top);
       const good = HARVEST[key];
@@ -63,6 +63,7 @@ export function peopleCells(): Cell[] {
     cells.push(sprite(t('gallery.work'), SIZE, SIZE, (time) => wardrobe.person(kind, 0, 0, 0, 0, time % 0.6 < 0.33 ? WORK.raise : WORK.strike, 0, LOOK.plain)));
     cells.push(sprite(t('gallery.aim'), SIZE, SIZE, () => wardrobe.person(kind, 0, 0, 0, 0, WORK.aim, 0, LOOK.plain)));
     for (let job = 1; job < JOBS.length; job++) cells.push(trade(kind, job));
+    for (const [metal, { key }] of ERAS.entries()) cells.push(trade(kind, JOB.builder, metal, t(`era.${key}`)));
     for (let female = 0; female < 2; female++) {
       for (let age = 0; age < AGES; age++) {
         walk(age === 0 ? t(female === 1 ? 'gallery.female' : 'gallery.male') : t(age === 1 ? 'gallery.young' : 'gallery.grey'), age, female, 0, 0);

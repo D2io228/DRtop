@@ -1,8 +1,9 @@
-import { COURAGE, INDUSTRY, MIND, secondsToTicks } from '../engine/config';
+import { COURAGE, MIND, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
 import { face, go, stay } from '../sim/Travel';
+import { forceOf } from './Supply';
 
 const BLOW_TICKS = secondsToTicks(COURAGE.blowEvery);
 
@@ -22,7 +23,7 @@ export function fight(s: Sim, i: number, foe: number): void {
   if (s.tick < pool.breathAt[i]) return;
   pool.breathAt[i] = s.tick + BLOW_TICKS;
   const city = s.cities.get(pool.city[i]);
-  strike(s, i, foe, DEFS[pool.species[i]].bite * (1 + INDUSTRY.weapons * (city?.armed ?? 0)));
+  strike(s, i, foe, DEFS[pool.species[i]].bite * (1 + (city ? forceOf(city) : 0)));
 }
 
 /** One blow: harm, a push, and a mark in the record if it was the last. */

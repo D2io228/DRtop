@@ -13,6 +13,9 @@ export const buildings = {
   'building.temple': 'Temple',
   'building.market': 'Market',
   'building.dock': 'Dock',
+  'building.wall': 'City wall',
+  'building.gate': 'City gate',
+  'building.tower': 'Watchtower',
 
   'building.for.hearth': 'Warms the camp and keeps wolves away.',
   'building.for.house': 'Gives a home to a few families.',
@@ -27,11 +30,15 @@ export const buildings = {
   'building.for.temple': 'Scholars and priests seek knowledge here.',
   'building.for.market': 'Goods change hands here.',
   'building.for.dock': 'Fishers mend their nets here.',
+  'building.for.wall': 'Keeps out what does not belong inside.',
+  'building.for.gate': 'The way in and out of the city.',
+  'building.for.tower': 'From up here the guards see far into the land.',
 
   'inspect.building': 'Building',
   'inspect.building.subtitle': '{race} · {state}',
   'inspect.building.state.site': 'under construction',
   'inspect.building.state.whole': 'in use',
+  'inspect.building.state.renewed': 'being rebuilt',
   'inspect.building.state.worn': 'damaged',
   'inspect.building.state.ruin': 'in ruins',
   'inspect.building.condition': 'Condition',
@@ -52,5 +59,6 @@ export const buildings = {
   'gallery.tab.buildings': 'Buildings',
   'gallery.site': 'site',
   'gallery.worn': 'damaged',
+  'gallery.renewed': 'rebuilt',
   'gallery.ruin': 'ruin',
 } as const;

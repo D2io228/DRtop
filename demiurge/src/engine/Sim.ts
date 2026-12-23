@@ -2,6 +2,7 @@ import { Buildings } from '../civ/Buildings';
 import { Cities } from '../civ/Cities';
 import { Fields } from '../civ/Fields';
 import { Kingdoms } from '../civ/Kingdoms';
+import { Knowledge } from '../civ/Knowledge';
 import { Territory } from '../civ/Territory';
 import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
@@ -52,6 +53,7 @@ export class Sim {
   readonly buildings = new Buildings();
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
+  readonly knowledge = new Knowledge();
   readonly treks = new Treks();
   readonly territory = new Territory();
   readonly fields = new Fields();
@@ -80,7 +82,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.planting, this.buildings, this.cities, this.kingdoms, this.treks, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
+      this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.treks, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }

@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, LOOKS_OF_BUILDINGS, RACES } from '../engine/config';
+import { BUILDING, BUILDINGS, isRampart, LOOKS_OF_BUILDINGS, RACES } from '../engine/config';
 import { PHASE, phaseOf, type Building } from '../world/Building';
 import type { PixelImage } from './ascii';
 import { drawBuilding } from './art/buildings/plans';
@@ -8,9 +8,10 @@ import { haloed } from './art/poses';
 import { kingdomRamp, ramp, type Pixel, type Ramp } from './Palette';
 import type { SpriteAtlas } from './SpriteAtlas';
 
-/** Different drawings of the same kind of building; houses come in more. */
-const VARIANTS = 4;
-const PHASES = 6;
+/** Different drawings of the same kind of building: houses come in a few, walls in one for every joint. */
+const HOUSES = 4;
+const VARIANTS = 16;
+const PHASES = 7;
 
 export interface Picture {
   /** Number in the atlas; the next one is the same with a halo. */
@@ -28,7 +29,8 @@ export interface SmallPicture extends PixelImage {
 
 export const clothOf = (color: number): Ramp => (color === 0 ? ramp('linen') : kingdomRamp(color - 1));
 
-const variantOf = (b: Building): number => (b.type === BUILDING.house ? b.variant % VARIANTS : b.variant & 1);
+const variantOf = (b: Building): number =>
+  isRampart(b.type) ? (b.type === BUILDING.tower ? 0 : b.variant) : b.type === BUILDING.house ? b.variant % HOUSES : b.variant & 1;
 const keyOf = (b: Building): number =>
   ((((b.color * RACES.length + b.race) * LOOKS_OF_BUILDINGS + b.look) * BUILDINGS.length + b.type) * VARIANTS + variantOf(b)) * PHASES + phaseOf(b);
 const draw = (b: Building): ReturnType<typeof drawBuilding> => drawBuilding(b.type, b.race, b.look, variantOf(b), clothOf(b.color), phaseOf(b));
@@ -122,10 +124,14 @@ const ROOFS = (
 ).map((looks) => looks.map((id) => ramp(id).pixels));
 const RUBBLE = ramp('ash').pixels;
 
+/** Walls as seen from high above, by look. */
+const RAMPARTS = (['timber', 'peaks', 'marble'] as const).map((id) => ramp(id).pixels);
+
 /** One tile of a building at one pixel per tile: light on the ridge, dark at the eaves. */
 export function roofPixel(b: Building, x: number, y: number): Pixel {
   const phase = phaseOf(b);
   if (phase === PHASE.ruin) return RUBBLE[1 + ((x + y) & 1)];
+  if (isRampart(b.type)) return phase < PHASE.whole ? ramp('soil').pixels[2] : RAMPARTS[b.look][b.type === BUILDING.wall ? 2 : b.type === BUILDING.gate ? 1 : 4];
   const row = y - b.y;
   const step = row === 0 ? 4 : row === b.h - 1 ? 1 : 3;
   if (phase < PHASE.whole) return ramp('soil').pixels[step - 1];

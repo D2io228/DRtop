@@ -1,10 +1,12 @@
-import { BUILDING_DEFS, BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
+import { billOf, inWork } from '../civ/Bill';
 import { hungerOf, wonFood, type City } from '../civ/City';
 import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
-import { STAND, type Building } from '../world/Building';
+import type { Building } from '../world/Building';
+import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
@@ -26,6 +28,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
+      { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],
@@ -86,7 +89,7 @@ function workRows(c: City): InspectorRow[] {
   if (idle > 0) rows.push({ label: t('jobs.none'), value: String(idle) });
   let shown = 0;
   for (const b of c.buildings) {
-    if (b.stand !== STAND.site || shown++ >= SITES) continue;
+    if (!inWork(b) || shown++ >= SITES) continue;
     rows.push({ label: t('inspect.city.site', { building: t(`building.${BUILDINGS[b.type].key}`) }), value: percent(b.progress), bar: b.progress, tone: 'plain', why: shortage(c, b) });
   }
   return rows;
@@ -94,7 +97,7 @@ function workRows(c: City): InspectorRow[] {
 
 /** What a building site is waiting for. */
 export function shortage(c: City, b: Building): string | undefined {
-  const { wood, stone } = BUILDING_DEFS[b.type];
+  const { wood, stone } = billOf(b);
   const lacks: string[] = [];
   if (b.wood + c.stock[GOOD.wood] < wood) lacks.push(t('inspect.city.needs', { n: Math.ceil(wood - b.wood), good: t('good.wood').toLowerCase() }));
   if (b.stone + c.stock[GOOD.stone] < stone) lacks.push(t('inspect.city.needs', { n: Math.ceil(stone - b.stone), good: t('good.stone').toLowerCase() }));

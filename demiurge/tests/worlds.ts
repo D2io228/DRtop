@@ -1,10 +1,11 @@
 import type { City } from '../src/civ/City';
-import { GOOD } from '../src/engine/config';
+import { BUILDING, GOOD } from '../src/engine/config';
 import { parseSeed } from '../src/engine/Seed';
 import { Sim } from '../src/engine/Sim';
 import { defaultParams } from '../src/engine/WorldFlow';
 import { FLAG } from '../src/sim/Creatures';
 import { passable } from '../src/sim/Ground';
+import type { Building } from '../src/world/Building';
 import type { WorldParams } from '../src/world/World';
 import { WorldGen } from '../src/world/WorldGen';
 
@@ -54,5 +55,28 @@ export function city(s: Sim, x: number, y: number, people: number, race = 0): Ci
   }
   c.stock[GOOD.grain] = 200;
   c.stock[GOOD.wood] = 60;
+  return c;
+}
+
+/** A finished building of a city. */
+export function build(s: Sim, c: City, type: number, x: number, y: number): Building {
+  const b = s.buildings.begin(s, { type, race: c.race, look: 0, color: c.color, x, y, city: c.id });
+  s.buildings.finish(s, b);
+  c.buildings.push(b);
+  return b;
+}
+
+/** A town with a hearth, stores, and nothing to worry about, from the Bronze Age on. */
+export function town(s: Sim, people = 20, x = 100, y = 100, race = 0, era = 1): City {
+  const c = city(s, x, y, people, race);
+  build(s, c, BUILDING.hearth, x - 1, y - 1);
+  build(s, c, BUILDING.store, x - 7, y - 6);
+  for (let n = 0; n < Math.ceil(people / 5); n++) build(s, c, BUILDING.house, x - 10 + n * 4, y + 9);
+  run(s, 40);
+  c.era = era;
+  const realm = s.kingdoms.get(c.realm);
+  if (realm) realm.era = era;
+  c.stock[GOOD.grain] = 200;
+  c.stock[GOOD.wood] = 80;
   return c;
 }

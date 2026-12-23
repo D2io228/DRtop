@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, CITY, COMMERCE, DEMAND, FAMINE, GOALS, GOOD, INDUSTRY, JOB, RESOURCES, TRADE, WATER } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, INDUSTRY, JOB, KNOWLEDGE, RESOURCES, TRADE, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { STAND, type Building } from '../world/Building';
@@ -21,15 +21,36 @@ export function countOf(c: City, type: number, planned = false): number {
   return n;
 }
 
-/** Buildings of a kind that suit the number of people, before other conditions. */
+/** Do the people know how to build this? */
+export const knows = (c: City, type: number): boolean => c.era >= BUILDING_DEFS[type].era;
+
+/** Extra work that good tools allow in this city, as a share. */
+export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.era].craft * c.equipped;
+
+/** Extra force of its weapons. */
+export const forceOf = (c: City): number => INDUSTRY.weapons * ERAS[c.era].craft * c.armed;
+
+/** What a field gives compared with the first ones ever sown. */
+export const harvestOf = (c: City): number => ERAS[c.era].harvest;
+
+/** Metal seen in the hands of its people: those without good tools use what their grandparents left. */
+export const metalOf = (c: City): number => (c.equipped >= KNOWLEDGE.shows ? c.era : Math.max(0, c.era - 1));
+
+/** Buildings of a kind that suit the number of people and their knowledge, before other conditions. */
 export function demandOf(c: City, kind: keyof typeof DEMAND): number {
   const { from, each } = DEMAND[kind];
   const people = c.members.length;
-  return people < from ? 0 : 1 + Math.floor((people - from) / each);
+  return people < from || !knows(c, BUILDING[kind]) ? 0 : 1 + Math.floor((people - from) / each);
 }
 
-/** What a city would like to have in store of a good. Gold is never enough, but nobody waits for it. */
+/** What a city would like to have in store of a good: a reserve, and what its builders are waiting for. */
 export function goalOf(c: City, good: number): number {
+  if (good !== GOOD.stone && good !== GOOD.wood) return keepOf(c, good);
+  return Math.min(c.goodsRoom * GOALS.building, keepOf(c, good) + c.due[good]);
+}
+
+/** The reserve alone. Gold is never enough, but nobody waits for it. */
+export function keepOf(c: City, good: number): number {
   const people = c.members.length;
   switch (good) {
     case GOOD.wood:
@@ -67,11 +88,12 @@ export function lackOf(c: City, good: number): number {
 }
 
 /** Why a good is missing. The order goes from what must come first to what only takes time. */
-export type Reason = 'young' | 'vein' | 'planned' | 'site' | 'input' | 'hands' | 'soon';
+export type Reason = 'era' | 'young' | 'vein' | 'planned' | 'site' | 'input' | 'hands' | 'soon';
 
 export function reasonOf(world: World, c: City, good: number): Reason {
   const source = good === GOOD.stone ? BUILDING.quarry : good === GOOD.ore || good === GOOD.gold ? BUILDING.mine : BUILDING.smithy;
   if (good === GOOD.wood) return c.jobs[JOB.woodcutter] > 0 ? 'soon' : 'hands';
+  if (!knows(c, source)) return 'era';
   if (source === BUILDING.mine && (good === GOOD.ore ? c.ore : c.gold) < 0 && !c.buildings.some((b) => b.type === source && digs(world, b, good))) return 'vein';
   if (countOf(c, source) === 0) return countOf(c, source, true) > 0 ? 'site' : c.members.length < DEMAND[source === BUILDING.quarry ? 'quarry' : source === BUILDING.mine ? 'mine' : 'smithy'].from ? 'young' : 'planned';
   if (source === BUILDING.smithy && c.stock[GOOD.ore] < INDUSTRY.smith.ore && c.stock[GOOD.stone] < INDUSTRY.smith.stone) return 'input';

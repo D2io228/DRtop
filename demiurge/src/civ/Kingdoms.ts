@@ -1,4 +1,4 @@
-import { CITY, RANKS } from '../engine/config';
+import { CITY, LESSONS, RANKS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from './City';
@@ -20,6 +20,14 @@ export interface Kingdom {
   people: number;
   /** Tiles of land, from the last survey. */
   tiles: number;
+  /** Index into ERAS, and all it has learned. */
+  era: number;
+  knowledge: number;
+  /** By lesson: what this season has taught so far, and the last year. */
+  readonly learned: Float32Array;
+  readonly yearly: Float32Array;
+  /** Numbers of the kingdoms it has met. */
+  readonly met: Set<number>;
   /** A camp becomes a kingdom in the eyes of the world once it has grown into a village. */
   proclaimed: boolean;
 }
@@ -74,7 +82,8 @@ export class Kingdoms implements System {
   found(s: Sim, city: City): Kingdom {
     const id = this.byId.length;
     const k: Kingdom = {
-      id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0, proclaimed: false,
+      id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
+      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), proclaimed: false,
     };
     this.byId.push(k);
     this.list.push(k);
@@ -86,7 +95,8 @@ export class Kingdoms implements System {
   join(s: Sim, city: City, k: Kingdom): void {
     city.realm = k.id;
     city.color = k.color;
-    for (const b of city.buildings) s.buildings.refit(s.world, b, b.look, k.color);
+    city.era = k.era;
+    for (const list of [city.buildings, city.walls]) for (const b of list) s.buildings.refit(s.world, b, b.look, k.color);
   }
 
   private proclaim(s: Sim, k: Kingdom): void {

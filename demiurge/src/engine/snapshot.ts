@@ -88,6 +88,7 @@ export interface RealmRow {
   color: number;
   cities: number;
   people: number;
+  era: number;
 }
 
 /** The power in hand and the brush it uses. */

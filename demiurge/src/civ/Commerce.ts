@@ -1,6 +1,7 @@
-import { COMMERCE, FOODS, GOOD, GOODS } from '../engine/config';
+import { COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { store, take, type City } from './City';
+import { learn, meet, witOf } from './Knowledge';
 import { lackOf, spareOf } from './Supply';
 
 const { price, bag: BAG, least: LEAST } = COMMERCE;
@@ -67,12 +68,15 @@ export function bestDeal(s: Sim, c: City): Deal | null {
   return best;
 }
 
-/** Hands over a load at the market of `o` and picks what goes home. Returns it, or null for empty hands. */
-export function bargain(c: City, o: City, good: number, amount: number): { good: number; amount: number } | null {
+/** Hands over a load at the market of `o` and picks what goes home. Both sides learn from it. Returns it, or null for empty hands. */
+export function bargain(s: Sim, c: City, o: City, good: number, amount: number): { good: number; amount: number } | null {
   if (amount > 0) store(o, good, amount);
   c.visits++;
   o.visits++;
   const kin = c.realm === o.realm;
+  const [here, there] = [s.kingdoms.get(c.realm), s.kingdoms.get(o.realm)];
+  meet(here, there);
+  for (const k of kin ? [here] : [here, there]) if (k) learn(s, k, LESSON.trade, (kin ? KNOWLEDGE.kin : KNOWLEDGE.journey) * witOf(k));
   const credit = kin ? Infinity : amount * price[good];
   const back = bestLoad(o, c, credit);
   if (back) return { good: back.good, amount: take(o, back.good, back.amount) };

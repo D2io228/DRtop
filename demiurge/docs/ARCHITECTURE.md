@@ -176,8 +176,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` |
-| 2 | `era.reached` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
@@ -196,7 +195,7 @@ interface UiSnapshot {
   world:        { name, seed }
   life:         { animals, people, trees }
   population:   { rows, years } | null         // null while the popover is closed
-  view, realms: { mapMode, race }, [{ id, name, color, cities, people }]   // realms only on the political map
+  view, realms: { mapMode, race }, [{ id, name, color, cities, people, era }]   // realms only on the political map
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
   shell:        { settingsOpen, consoleOpen, mapMenuOpen, …, fullscreen, crashPanel }
@@ -246,3 +245,5 @@ A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts
 
 `Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and
 counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.
+`Knowledge` adds up four lessons per season; an age (`ERAS`) opens buildings by `BuildingDef.era` and sets metal, harvest and look (`Planner.renew`).
+`Bill` prices new and renewed buildings alike. `Ring` draws a wall line as data, `Walls` has it built piece by piece; `variant` of a piece = its joints.

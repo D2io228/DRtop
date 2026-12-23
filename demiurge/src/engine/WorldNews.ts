@@ -1,4 +1,4 @@
-import { RANKS } from './config';
+import { ERAS, RANKS } from './config';
 import { DEFS } from '../sim/Kinds';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -75,6 +75,15 @@ export function reportNews(g: Game, sim: Sim): void {
       });
     });
   }
+
+  sim.events.on('era.reached', ({ data, x, y }) => {
+    if (quiet()) return;
+    const name = String(data?.name);
+    const era = t(`era.${ERAS[Number(data?.era)].key}`);
+    const action = x === undefined || y === undefined ? undefined : { x, y };
+    if (action) g.stage.fx.labels.add(t('label.era', { era }), action.x, action.y - 1.6, 'gold');
+    g.toasts.push({ key: `era ${name}`, icon: 'book', tone: 'success', text: () => t('toast.era', { name, era }), action });
+  });
 
   let burnt = 0;
   sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {

@@ -33,6 +33,8 @@ export const INDUSTRY = {
 export const GOALS = {
   wood: { base: 12, perHead: 0.8 },
   stone: { base: 10, perHead: 0.35 },
+  /** Share of the room that wood, or stone, may take while something is being built. */
+  building: 0.5,
   ore: 10,
   /** Share of the room for goods that may fill with gold. */
   gold: 0.2,
@@ -46,11 +48,12 @@ export const GOALS = {
 
 /** People from which a settlement wants a building, and how many more bring another one. */
 export const DEMAND = {
-  quarry: { from: 14, each: 90 },
+  quarry: { from: 14, each: 70 },
   smithy: { from: 20, each: 80 },
   mine: { from: 24, each: 60 },
   dock: { from: 16, each: 90 },
   market: { from: 34, each: 160 },
+  temple: { from: 30, each: 120 },
 } as const;
 
 /** Traders walk from market to market. */

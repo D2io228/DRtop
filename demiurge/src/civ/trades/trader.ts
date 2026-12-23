@@ -68,7 +68,7 @@ export const trader: Trade = {
       }
       default: {
         if (s.tick < pool.until[i]) return;
-        const back = bargain(city, other, pool.carry[i], pool.load[i]);
+        const back = bargain(s, city, other, pool.carry[i], pool.load[i]);
         pool.load[i] = 0;
         if (back) bag(s, i, back.good, back.amount);
         s.effects.sound('coin', pool.x[i], pool.y[i], 0.6);

@@ -1,4 +1,4 @@
-import { INDUSTRY, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
@@ -10,13 +10,15 @@ import { fisher } from './trades/fisher';
 import { gatherer } from './trades/gatherer';
 import { hunter } from './trades/hunter';
 import { miner } from './trades/miner';
+import { scholar } from './trades/scholar';
 import { smith } from './trades/smith';
 import { trader } from './trades/trader';
+import { craftOf } from './Supply';
 import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
 
-const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader };
+const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar };
 const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
 const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
 /** What somebody lends a hand with when there is nothing to do in their own trade. */
@@ -35,7 +37,7 @@ export function work(s: Sim, i: number, city: City): void {
     case STEP.labor:
       BY_JOB[pool.task[i]]?.labor(s, i, city);
       // Good tools: now and then a second stroke in the same time.
-      if (SWINGS[pool.task[i]] === 1 && pool.strokes[i] > 0 && pool.step[i] === STEP.labor && s.rng.float() < city.equipped * INDUSTRY.tools) {
+      if (SWINGS[pool.task[i]] === 1 && pool.strokes[i] > 0 && pool.step[i] === STEP.labor && s.rng.float() < craftOf(city)) {
         BY_JOB[pool.task[i]]?.labor(s, i, city);
       }
       break;

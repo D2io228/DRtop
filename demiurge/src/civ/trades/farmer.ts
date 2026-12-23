@@ -2,6 +2,7 @@ import { CROP, GOOD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../.
 import { hash01 } from '../../engine/Rng';
 import type { Sim } from '../../engine/Sim';
 import type { City } from '../City';
+import { harvestOf } from '../Supply';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, middleX, middleY, type Trade } from './trade';
 import { chop } from './woodcutter';
@@ -45,7 +46,7 @@ export const farmer: Trade = {
     s.animals.pool.spot[i] = tile;
     return true;
   },
-  labor(s, i) {
+  labor(s, i, city) {
     const { world, effects, rng } = s;
     const { pool } = s.animals;
     const tile = pool.spot[i];
@@ -68,7 +69,7 @@ export const farmer: Trade = {
     for (let j = tile - 1; j <= tile + 1; j++) {
       if (world.field[j] !== pool.work[i] || world.treeStage[j] !== STAGE.none || world.fire[j] !== 0) continue;
       if (ripe !== world.crop[j] >= CROP.ripe || (!ripe && world.crop[j] >= CROP.sown)) continue;
-      if (ripe) bag(s, i, GOOD.grain, TRADE.farm.grain * (0.5 + world.fertilityAt(j)));
+      if (ripe) bag(s, i, GOOD.grain, TRADE.farm.grain * harvestOf(city) * (0.5 + world.fertilityAt(j)));
       turn(s, j, ripe ? CROP.tilled : CROP.sown);
     }
     finish(s, i);

@@ -39,6 +39,9 @@ const PICK_UP = grip(2, 5, '.343.', '4.B.4', '..B..', '..B..', '..C..', '..C..')
 const STAFF = grip(0, 5, '4', '3', 'E', 'D', 'D', 'D', 'D', 'C');
 const SLEDGE_UP = grip(1, 4, '3444', '2333', '.B..', '.C..', '.C..');
 
+const BOOK = grip(0, 1, '2332', '2442', '2332', 'EDED');
+const READING = grip(1, 2, '.22.22.', 'EED2EED', 'DED2EDE', 'EED2EED', '2222222');
+
 const BUCKET = grip(2, 0, '..C..', '.C.C.', 'D454D', 'BCCCB', '.BCB.');
 const POURING = grip(0, 1, '..BC.', 'CCCB4', '..CB5', '...43');
 
@@ -52,6 +55,7 @@ export const TOOL_ART: Partial<Record<JobKey | 'bucket', ToolArt>> = {
   miner: { handle: 'bark', holds: [PICK_UP, PICK_UP, grip(0, 1, '...43', 'CCB34', '....3', '....4'), PICK_UP] },
   smith: { ramp: 'iron', handle: 'timber', holds: [SLEDGE_UP, SLEDGE_UP, grip(0, 1, '...34', 'CCB34', '...34'), SLEDGE_UP] },
   trader: { ramp: 'gold', handle: 'plank', holds: [STAFF, STAFF, STAFF, STAFF] },
+  scholar: { ramp: 'danger', handle: 'marble', holds: [BOOK, BOOK, BOOK, READING] },
   fisher: { ramp: 'foam', handle: 'plank', slung: true, holds: [ROD, ROD, ROD, ROD_OUT] },
 };
 

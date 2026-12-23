@@ -9,28 +9,7 @@ import { describeBuilding } from '../src/inspect/building';
 import { describeCity } from '../src/inspect/city';
 import { lack } from '../src/inspect/stores';
 import { LOAD_ART } from '../src/render/art/gear';
-import type { Building } from '../src/world/Building';
-import { city, flat, run } from './worlds';
-
-/** A finished building of a city. */
-function build(s: Sim, c: City, type: number, x: number, y: number): Building {
-  const b = s.buildings.begin(s, { type, race: c.race, look: 0, color: c.color, x, y, city: c.id });
-  s.buildings.finish(s, b);
-  c.buildings.push(b);
-  return b;
-}
-
-/** A town with a hearth, stores, and nothing to worry about. */
-function town(s: Sim, people = 20, x = 100, y = 100, race = 0): City {
-  const c = city(s, x, y, people, race);
-  build(s, c, BUILDING.hearth, x - 1, y - 1);
-  build(s, c, BUILDING.store, x - 7, y - 6);
-  for (let n = 0; n < Math.ceil(people / 5); n++) build(s, c, BUILDING.house, x - 10 + n * 4, y + 9);
-  run(s, 40);
-  c.stock[GOOD.grain] = 200;
-  c.stock[GOOD.wood] = 80;
-  return c;
-}
+import { build, flat, run, town } from './worlds';
 
 /** Deposits in a square around a tile. */
 function deposit(s: Sim, x: number, y: number, key: string): void {

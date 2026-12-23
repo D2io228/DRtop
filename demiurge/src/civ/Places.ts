@@ -10,6 +10,7 @@ const PLACES: ReadonlyMap<number, readonly number[]> = new Map([
   [JOB.miner, [BUILDING.quarry, BUILDING.mine]],
   [JOB.smith, [BUILDING.smithy]],
   [JOB.trader, [BUILDING.market]],
+  [JOB.scholar, [BUILDING.temple]],
   [JOB.fisher, [BUILDING.dock]],
 ]);
 

@@ -64,7 +64,7 @@ describe('desire paths', () => {
     expect(s.traffic.tiles[ROAD.path] + s.traffic.tiles[ROAD.road]).toBe(0);
   });
 
-  it('are paved only by towns that have the stone', () => {
+  it('are paved only by towns that know how, and have the stone', () => {
     const s = empty();
     const { x, y } = meadow(s);
     const tile = s.world.at(x + 3, y);
@@ -78,6 +78,10 @@ describe('desire paths', () => {
     const pass = tile % ROADS.slices;
     s.world.traffic[tile] = 60000;
     s.tick = Math.ceil(s.tick / ROADS.slices) * ROADS.slices + pass;
+    s.traffic.tick(s);
+    expect(s.world.road[tile]).toBe(ROAD.road);
+    c.era = ROADS.era;
+    s.world.traffic[tile] = 60000;
     s.traffic.tick(s);
     expect(s.world.road[tile]).toBe(ROAD.stone);
     expect(c.stock[GOOD.stone]).toBe(ROADS.spare);

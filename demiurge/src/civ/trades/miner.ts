@@ -6,7 +6,7 @@ import { face } from '../../sim/Travel';
 import { STAND, type Building } from '../../world/Building';
 import { doorX, doorY, goodsOf, type City } from '../City';
 import { enter } from '../Home';
-import { isMetal, quarryYield, veinNear } from '../Supply';
+import { craftOf, isMetal, quarryYield, veinNear } from '../Supply';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
 
@@ -34,7 +34,7 @@ export const miner: Trade = {
 };
 
 /** Good tools bring more out of the rock. */
-const skill = (city: City): number => 1 + INDUSTRY.tools * city.equipped;
+const skill = (city: City): number => 1 + craftOf(city);
 
 function hew(s: Sim, i: number, b: Building, city: City): void {
   const { effects, rng, world } = s;

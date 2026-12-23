@@ -107,8 +107,8 @@ export class Publisher {
   private realms({ kingdoms }: Sim): readonly RealmRow[] {
     const former = this.g.store.get().realms;
     return kingdoms.list
-      .map(({ id, name, color, cities, people }): RealmRow => {
-        const row = { id, name, color, cities: cities.length, people };
+      .map(({ id, name, color, cities, people, era }): RealmRow => {
+        const row = { id, name, color, cities: cities.length, people, era };
         const old = former.find((r) => r.id === id);
         return old && shallowEqual(old, row) ? old : row;
       })

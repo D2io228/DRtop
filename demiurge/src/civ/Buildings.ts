@@ -1,10 +1,11 @@
-import { BUILDING, BUILDINGS, FIRE, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDINGS, FIRE, isRampart, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
 import { phaseOf, STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
+import { inWork } from './Bill';
 import { wipeTraces } from './Traffic';
 
 export interface Plot {
@@ -97,6 +98,13 @@ export class Buildings implements System {
     return wet >= w && world.landmass[foot] > 0 && world.water[foot] === WATER.none && passable(world, foot, false);
   }
 
+  /** Could a piece of a wall stand on this tile? Walls climb hills, but keep to dry land and off the doorsteps. */
+  fitsWall(world: World, i: number): boolean {
+    const house = this.at(world, i - world.w);
+    if (house && house.door === i && !isRampart(house.type)) return false;
+    return world.building[i] === 0 && world.water[i] === WATER.none && passable(world, i, false);
+  }
+
   /** Marks out a building site. Trees must be gone from the plot before the work begins. */
   begin(s: Sim, plot: Plot): Building {
     const { world } = s;
@@ -104,35 +112,57 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7), door: (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, progress: 0, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
+      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
     };
     world.buildings[id] = b;
     this.list.push(b);
     this.eachTile(world, b, (i) => {
       world.building[i] = id;
-      wipeTraces(s, i);
+      // The way through a gate was there before it.
+      if (b.type !== BUILDING.gate) wipeTraces(s, i);
       world.grass[i] = 0;
       world.touchGrass(i);
     });
+    this.join(world, b);
     this.redraw(world, b);
     return b;
   }
 
   /** A stroke of work; `share` of the whole. Returns true when the building is finished. */
   build(s: Sim, b: Building, share: number): boolean {
-    if (b.stand !== STAND.site) return true;
+    if (!inWork(b)) return true;
     const phase = phaseOf(b);
     b.progress = Math.min(1, b.progress + share);
     b.busyAt = s.tick;
     // Many small parts never add up to exactly one.
-    if (b.progress > 0.999) this.finish(s, b);
+    if (b.progress > 0.999) b.next >= 0 ? this.unveil(s, b) : this.finish(s, b);
     else if (phaseOf(b) !== phase) this.redraw(s.world, b);
-    return b.stand !== STAND.site;
+    return !inWork(b);
+  }
+
+  /** Scaffolds go up around a house that is to look like its time. People go on living in it. */
+  renew(s: Sim, b: Building, look: number): void {
+    if (b.stand !== STAND.whole || b.next >= 0 || b.look === look) return;
+    b.next = look;
+    b.progress = b.wood = b.stone = 0;
+    this.redraw(s.world, b);
+  }
+
+  private unveil(s: Sim, b: Building): void {
+    const { effects, world } = s;
+    const look = b.next;
+    b.next = -1;
+    b.progress = b.health = 1;
+    this.refit(world, b, look, b.color);
+    const x = b.x + b.w / 2;
+    const y = b.y + b.h;
+    effects.burst('raise', x, y - 0.3, b.w / 2, isRampart(b.type) ? 0.4 : 1);
+    effects.sound('chime', x, y, isRampart(b.type) ? 0.25 : 0.6);
   }
 
   finish(s: Sim, b: Building): void {
     const { world, effects } = s;
-    const burns = STRUCTURE.burns[b.race][b.look] * 255;
+    const burns = burnsOf(b) * 255;
     b.stand = STAND.whole;
     b.progress = 1;
     this.eachTile(world, b, (i) => {
@@ -144,8 +174,8 @@ export class Buildings implements System {
     s.animals.paths.forget();
     const x = b.x + b.w / 2;
     const y = b.y + b.h;
-    effects.burst('raise', x, y - 0.3, b.w / 2);
-    effects.sound('chime', x, y, 0.8);
+    effects.burst('raise', x, y - 0.3, b.w / 2, isRampart(b.type) ? 0.5 : 1);
+    effects.sound('chime', x, y, isRampart(b.type) ? 0.3 : 0.8);
     s.events.emit('building.finished', 0, { type: b.type, race: b.race, city: b.city }, x, y);
   }
 
@@ -167,7 +197,7 @@ export class Buildings implements System {
   /** One burning tile gnaws at the house that stands on it. */
   scorch(s: Sim, id: number): void {
     const b = s.world.buildings[id];
-    if (b) this.damage(s, b, FIRE_DAMAGE * (0.35 + STRUCTURE.burns[b.race][b.look]), 'fire');
+    if (b) this.damage(s, b, FIRE_DAMAGE * (isRampart(b.type) && b.look > 0 ? 0.1 : 0.35 + burnsOf(b)), 'fire');
   }
 
   /** A meteor: nothing is left inside `radius`, and the force fades toward `reach`. */
@@ -215,18 +245,20 @@ export class Buildings implements System {
     const x = b.x + b.w / 2;
     const y = b.y + b.h / 2;
     b.health = 0;
+    b.next = -1;
     b.stand = STAND.ruin;
     b.until = s.tick + yearsToTicks(STRUCTURE.ruinYears);
     this.list.splice(this.list.indexOf(b), 1);
     this.ruins.push(b);
     this.fallow(world, b);
+    this.join(world, b);
     this.eachTile(world, b, (i) => {
       world.solid[i] = 0;
       world.timber[i] >>= 2;
     });
     this.redraw(world, b);
     s.animals.paths.forget();
-    if (cause === 'time') effects.burst('collapse', x, y, b.w / 4, 0.4);
+    if (cause === 'time' || isRampart(b.type)) effects.burst('collapse', x, y, b.w / 4, 0.4);
     else if (cause !== 'erased') {
       effects.burst('collapse', x, y, b.w / 2, 0.4);
       effects.sound('rumble', x, y, 0.8);
@@ -243,9 +275,34 @@ export class Buildings implements System {
       if (world.building[i] !== b.id) return;
       world.building[i] = world.solid[i] = world.timber[i] = 0;
     });
+    this.join(world, b);
     this.redraw(world, b);
     world.buildings[b.id] = null;
     this.free.push(b.id);
+  }
+
+  /** Taken down stone by stone, to be used elsewhere. */
+  dismantle(s: Sim, b: Building): void {
+    this.list.splice(this.list.indexOf(b), 1);
+    this.vacate(s.world, b);
+    s.animals.paths.forget();
+    s.effects.burst('dust', b.x + b.w / 2, b.y + b.h / 2, 0.6);
+    this.onLost(s, b);
+  }
+
+  /** Pieces of a wall reach out to each other: works out the joints around one. */
+  private join(world: World, b: Building): void {
+    if (!isRampart(b.type)) return;
+    const { w } = world;
+    const i = b.y * w + b.x;
+    for (const j of [i, i - w, i + 1, i + w, i - 1]) {
+      const piece = world.buildings[world.building[j]];
+      if (!piece || !isRampart(piece.type) || piece.stand === STAND.ruin) continue;
+      const joints = jointsAt(world, j, piece.type);
+      if (piece.variant === joints) continue;
+      piece.variant = joints;
+      this.redraw(world, piece);
+    }
   }
 
   /** Its fields go back to grass. */
@@ -294,7 +351,7 @@ export class Buildings implements System {
     if (b.look === look && b.color === color) return;
     b.look = look;
     b.color = color;
-    if (b.stand === STAND.whole) this.eachTile(world, b, (i) => (world.timber[i] = STRUCTURE.burns[b.race][look] * 255));
+    if (b.stand === STAND.whole) this.eachTile(world, b, (i) => (world.timber[i] = burnsOf(b) * 255));
     this.redraw(world, b);
   }
 
@@ -311,8 +368,23 @@ export class Buildings implements System {
   }
 }
 
-/** Fires, stalls and piers are walked through. */
-const OPEN = Uint8Array.from(BUILDINGS, ({ key }) => (key === 'hearth' || key === 'market' ? 1 : 0));
+/** Fires, stalls and gates are walked through. */
+const OPEN = Uint8Array.from(BUILDINGS, ({ key }) => (key === 'hearth' || key === 'market' || key === 'gate' ? 1 : 0));
+
+const burnsOf = (b: Building): number =>
+  isRampart(b.type) ? (b.look > 0 ? STRUCTURE.rampart : STRUCTURE.palisade) : STRUCTURE.burns[b.race][b.look];
+
+/** Sides on which a piece of a wall goes on: 1 north, 2 east, 4 south, 8 west. A gate is only joined to its other half. */
+function jointsAt(world: World, i: number, type: number): number {
+  const { w } = world;
+  let bits = 0;
+  for (const [k, j] of [i - w, i + 1, i + w, i - 1].entries()) {
+    const o = world.buildings[world.building[j]];
+    if (!o || !isRampart(o.type) || o.stand === STAND.ruin || (type === BUILDING.gate && o.type !== BUILDING.gate)) continue;
+    bits |= 1 << k;
+  }
+  return bits;
+}
 
 /** Has a tree to be felled before building can start? Returns its tile, or -1. */
 export function treeInTheWay(world: World, b: Building): number {

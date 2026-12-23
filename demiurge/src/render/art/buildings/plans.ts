@@ -9,7 +9,8 @@ import {
 } from './props';
 import { STYLES, type Site } from './styles';
 import { boards, logs, plain } from './textures';
-import { halfBuilt, ruin, stakeOut, wear } from './works';
+import { drawGate, drawWall, tower } from './ramparts';
+import { halfBuilt, ruin, scaffold, stakeOut, wear } from './works';
 
 type Plan = (c: Site) => void;
 
@@ -19,7 +20,7 @@ const DWARF = 2;
 const ORC = 3;
 
 /** Every kind of building: the shell in the style of its people, and what tells its purpose. */
-const PLANS: Record<BuildingKey, Plan> = {
+const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
   hearth({ m, race }) {
     // A ring of stones, crossed logs and a pot; the fire itself is alive and drawn on the map.
     for (const [x, y] of [[3, 5], [5, 3], [8, 3], [11, 4], [12, 6], [4, 8], [7, 9], [10, 9]] as const) {
@@ -302,19 +303,31 @@ const PLANS: Record<BuildingKey, Plan> = {
     for (let k = 0; k < 3; k++) m.dot(15, 9 - k * 2, 'scaleBlue', 4);
     fence(m, -1, 0, 4, 'timber');
   },
+
+  tower(c) {
+    c.flag = tower(c.m, c.race, c.look, c.cloth);
+  },
 };
+
+/** Everything a building goes through before and after its good years. */
+function age(m: Mason, phase: number, type: number, race: number): void {
+  if (phase === PHASE.low || phase === PHASE.high) halfBuilt(m, phase === PHASE.high, type === BUILDING.hearth || type === BUILDING.market);
+  if (phase === PHASE.renewed) scaffold(m);
+  if (phase === PHASE.worn) wear(m);
+  if (phase === PHASE.ruin) ruin(m, race === DWARF);
+}
 
 /** `look` 0..2, `cloth` in the color of the kingdom, `phase` from PHASE. */
 export function drawBuilding(type: number, race: number, look: number, variant: number, cloth: Ramp, phase: number = PHASE.whole): BuildingImage & Pick<Site, 'smoke' | 'flag'> {
   const { key, w, h } = BUILDINGS[type];
+  if (key === 'wall') return { ...drawWall(race, look, variant, phase, type), smoke: null, flag: null };
+  if (key === 'gate') return { ...drawGate(race, look, variant, phase, type, cloth, (m) => age(m, phase, type, race)), smoke: null, flag: null };
   const m = new Mason(w * 8, h * 8, variant);
   const site: Site = { m, race, look, cloth, seed: hash2(variant, type, 5), smoke: null, flag: null };
   if (phase === PHASE.staked) stakeOut(m);
   else PLANS[key](site);
-  if (phase === PHASE.low || phase === PHASE.high) halfBuilt(m, phase === PHASE.high, type === BUILDING.hearth || type === BUILDING.market);
-  if (phase === PHASE.worn) wear(m);
-  if (phase === PHASE.ruin) ruin(m, race === DWARF);
+  age(m, phase, type, race);
   // What is under construction or broken has no hearth to smoke.
-  const alive = phase === PHASE.whole;
+  const alive = phase === PHASE.whole || phase === PHASE.renewed;
   return { ...m.finish(), smoke: alive ? site.smoke : null, flag: alive ? site.flag : null };
 }

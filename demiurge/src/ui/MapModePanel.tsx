@@ -1,4 +1,4 @@
-import { BIOMES, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
+import { BIOMES, ERAS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
 import { t } from '../engine/strings';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
@@ -118,12 +118,13 @@ function Realms() {
   return (
     <>
       <ul className="legend-swatches legend-realms">
-        {realms.slice(0, NAMED).map(({ id, name, color, cities, people }) => (
+        {realms.slice(0, NAMED).map(({ id, name, color, cities, people, era }) => (
           <li key={id}>
             <span className="legend-swatch" style={{ background: kingdomRamp(color - 1).hex[2] }} />
             <span>{name}</span>
             <span className="legend-count">
               {t('legend.political.row', {
+                era: t(`era.${ERAS[era].key}`),
                 cities: cities === 1 ? t('legend.political.city') : t('legend.political.cities', { n: cities }),
                 people: people === 1 ? t('legend.political.person') : t('legend.political.people', { n: people.toLocaleString('en') }),
               })}

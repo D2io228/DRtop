@@ -5,6 +5,7 @@ import { foodOf, type City } from '../civ/City';
 import { homeOf } from '../civ/Home';
 import { personName } from '../civ/Naming';
 import { nearestFlame } from '../civ/Quench';
+import { STUDY } from '../civ/trades/scholar';
 import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -128,7 +129,7 @@ function task(s: Sim, i: number, city: City): string {
       const b = s.world.buildings[pool.spot[i]];
       if (!b) return t('mind.work.none');
       if (pool.load[i] > 0) return t('mind.work.builder.fetch', { good: good() });
-      return t(b.stand === STAND.whole ? 'mind.work.builder.mend' : 'mind.work.builder', { building: t(`building.${BUILDINGS[b.type].key}`).toLowerCase() });
+      return t(b.next >= 0 ? 'mind.work.builder.renew' : b.stand === STAND.whole ? 'mind.work.builder.mend' : 'mind.work.builder', { building: t(`building.${BUILDINGS[b.type].key}`).toLowerCase() });
     }
     case JOB.hunter: {
       const prey = pool.resolve(pool.target[i]);
@@ -146,6 +147,10 @@ function task(s: Sim, i: number, city: City): string {
       return t(pool.load[i] === 0 && pool.strokes[i] === 0 ? 'mind.work.smith.fetch' : 'mind.work.smith');
     case JOB.trader:
       return journey(s, i);
+    case JOB.scholar: {
+      const stage = pool.strokes[i];
+      return t(stage === STUDY.out ? 'mind.work.scholar' : stage === STUDY.watch ? 'mind.work.scholar.watch' : stage === STUDY.back ? 'mind.work.scholar.back' : 'mind.work.scholar.write');
+    }
     default:
       return t('mind.work.gatherer', { city: city.name });
   }

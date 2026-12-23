@@ -14,7 +14,8 @@ export interface Building {
   look: number;
   /** 0 = undyed, otherwise the number of the kingdom's color + 1. */
   color: number;
-  readonly variant: number;
+  /** Which of several drawings; pieces of a wall keep their joints here. */
+  variant: number;
   /** North-west tile and size in tiles. */
   readonly x: number;
   readonly y: number;
@@ -25,6 +26,8 @@ export interface Building {
   /** The settlement it belongs to; 0 = nobody's. */
   city: number;
   stand: number;
+  /** The look it is being rebuilt to, or -1. */
+  next: number;
   /** Work done so far, 0..1, and what has been brought to the site. */
   progress: number;
   wood: number;
@@ -42,10 +45,10 @@ export interface Building {
 }
 
 /** Pictures of a building over its life. */
-export const PHASE = { staked: 0, low: 1, high: 2, whole: 3, worn: 4, ruin: 5 } as const;
+export const PHASE = { staked: 0, low: 1, high: 2, whole: 3, worn: 4, ruin: 5, renewed: 6 } as const;
 
 export function phaseOf(b: Building): number {
   if (b.stand === STAND.ruin) return PHASE.ruin;
   if (b.stand === STAND.site) return b.progress < STRUCTURE.phases[0] ? PHASE.staked : b.progress < STRUCTURE.phases[1] ? PHASE.low : PHASE.high;
-  return b.health < STRUCTURE.worn ? PHASE.worn : PHASE.whole;
+  return b.health < STRUCTURE.worn ? PHASE.worn : b.next >= 0 ? PHASE.renewed : PHASE.whole;
 }

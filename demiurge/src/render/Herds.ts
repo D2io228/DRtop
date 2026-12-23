@@ -1,6 +1,7 @@
 import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, JOBS, KIND_COUNT, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
+import { metalOf } from '../civ/Supply';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
@@ -17,7 +18,7 @@ const FISH = SWIMS.indexOf(1);
 const STAR = ramp('gold').hex[4];
 const DOTS = MARKER_COLORS.map(([id, shade]) => ramp(id).hex[shade]);
 /** Trades that hold their tool out instead of swinging it. */
-const AIMS = Uint8Array.from(JOBS, (key) => (key === 'hunter' || key === 'fisher' ? 1 : 0));
+const AIMS = Uint8Array.from(JOBS, (key) => (key === 'hunter' || key === 'fisher' || key === 'scholar' ? 1 : 0));
 const CARCASS_TICKS = yearsToTicks(ECOLOGY.carcassYears);
 const GRAVE_TICKS = yearsToTicks(ECOLOGY.graveYears);
 
@@ -182,9 +183,11 @@ export class Herds {
     const { atlas, gear } = sprites();
     const frame = this.frame(sim, view, i);
     const age = ageOf(pool, i);
-    gear.draw(ctx, view, pool, i, age, frame, x, y, true);
+    const city = sim.cities.get(pool.city[i]);
+    const metal = city ? metalOf(city) : 0;
+    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true);
     atlas.draw(ctx, view, id, x, y);
-    gear.draw(ctx, view, pool, i, age, frame, x, y, false);
+    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, false);
   }
 
   /** The picture of a creature at this moment. */

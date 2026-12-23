@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, CITY, FIRST_RACE, isPerson, RACES, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, CITY, FIRST_RACE, isPerson, isRampart, RACES, STAGE, STEP, THINK_EVERY, TICKS_PER_SEASON, yearsToTicks } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -11,10 +11,11 @@ import { newCity, rankFor, type City } from './City';
 import { blockersOf } from './Growth';
 import { assign } from './Jobs';
 import { cityName } from './Naming';
-import { plan } from './Planner';
+import { plan, renew } from './Planner';
 import { spotFlames } from './Quench';
 import { famine, prospect, wear } from './Supply';
 import type { Trek } from './Treks';
+import { fortify } from './Walls';
 import { dropWork } from './Work';
 
 const GHOST = yearsToTicks(CITY.ghostYears);
@@ -127,7 +128,7 @@ export class Cities implements System {
     const { pool } = s.animals;
     const { buildings } = s.world;
     for (const c of this.list) {
-      c.members.length = c.buildings.length = 0;
+      c.members.length = c.buildings.length = c.walls.length = 0;
       c.adults = c.hands = c.helpers = c.beds = 0;
       c.foodRoom = c.goodsRoom = PILE;
     }
@@ -135,6 +136,10 @@ export class Cities implements System {
       b.inside = 0;
       const c = this.get(b.city);
       if (!c) continue;
+      if (isRampart(b.type)) {
+        c.walls.push(b);
+        continue;
+      }
       c.buildings.push(b);
       if (b.stand !== STAND.whole) continue;
       const def = BUILDING_DEFS[b.type];
@@ -201,6 +206,8 @@ export class Cities implements System {
     this.promote(s, c);
     assign(s, c);
     plan(s, c);
+    renew(s, c);
+    fortify(s, c);
     this.birth(s, c);
     s.treks.consider(s, c);
   }
@@ -278,7 +285,7 @@ export class Cities implements System {
   private lost(s: Sim, b: Building): void {
     const { animals } = s;
     const { pool } = animals;
-    for (let i = 0; i < pool.count; i++) {
+    if (!isRampart(b.type)) for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0 || !isPerson(pool.species[i])) continue;
       if (pool.home[i] === b.id) pool.home[i] = 0;
       if (pool.work[i] === b.id) pool.work[i] = 0;
@@ -289,7 +296,8 @@ export class Cities implements System {
     }
     b.inside = 0;
     const c = this.get(b.city);
-    const k = c ? c.buildings.indexOf(b) : NONE;
-    if (c && k >= 0) c.buildings.splice(k, 1);
+    const kin = isRampart(b.type) ? c?.walls : c?.buildings;
+    const k = kin ? kin.indexOf(b) : NONE;
+    if (k >= 0) kin?.splice(k, 1);
   }
 }

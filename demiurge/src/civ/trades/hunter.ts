@@ -1,4 +1,4 @@
-import { CELL, FIRST_RACE, GOOD, INDUSTRY, KIND_COUNT, TRADE } from '../../engine/config';
+import { CELL, FIRST_RACE, GOOD, KIND_COUNT, TRADE } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { NONE, STATE } from '../../sim/Creatures';
 import { DEFS } from '../../sim/Kinds';
@@ -6,6 +6,7 @@ import { HUNTS } from '../../sim/Senses';
 import { DEAD } from '../../sim/SpatialHash';
 import { face, stay } from '../../sim/Travel';
 import { foodOf, radiusOf, type City } from '../City';
+import { forceOf } from '../Supply';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
 
@@ -86,6 +87,6 @@ export const hunter: Trade = {
     }
     stay(s, i);
     face(s, i, x);
-    shoot(s, i, game, TRADE.hunt.harm * (1 + INDUSTRY.weapons * city.armed));
+    shoot(s, i, game, TRADE.hunt.harm * (1 + forceOf(city)));
   },
 };

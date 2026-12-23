@@ -4,6 +4,7 @@ import { controls } from './controls';
 import { inspect } from './inspect';
 import { nature } from './nature';
 import { powers } from './powers';
+import { eras } from './eras';
 import { realms } from './realms';
 
 export const en = {
@@ -14,6 +15,7 @@ export const en = {
   ...buildings,
   ...civ,
   ...realms,
+  ...eras,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',

@@ -1,9 +1,9 @@
-import { BUILDING, BUILDINGS, CITY, DEMAND, FOODS, GOOD, GOODS, INDUSTRY } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, goodsOf, hungerOf, usedFood, wonFood, type City } from '../civ/City';
 import { bestDeal, partners } from '../civ/Commerce';
-import { countOf, goalOf, reasonOf } from '../civ/Supply';
+import { countOf, craftOf, forceOf, goalOf, knows, reasonOf } from '../civ/Supply';
 import type { InspectorRow, Tone } from './model';
 import { percent, tone } from './tile';
 
@@ -64,18 +64,18 @@ export function lack(s: Sim, c: City, good: number): string {
   if (goodsOf(c) > c.goodsRoom * 0.95) return t('lack.room');
   const source = SOURCE[good];
   const building = source ? t(`building.${source}`).toLowerCase() : '';
-  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? DEMAND[source].from : 0 });
+  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? DEMAND[source].from : 0, era: source ? t(`era.${ERAS[BUILDING_DEFS[BUILDING[source]].era].key}`) : '' });
 }
 
 /** Tools, weapons and trade: what industry does for the people. */
 export function craftRows(s: Sim, c: City): InspectorRow[] {
-  const { tools, weapons, wear } = INDUSTRY;
+  const { wear } = INDUSTRY;
   return [
     {
       label: t('inspect.city.equipped'), value: percent(c.equipped), bar: c.equipped, tone: 'plain',
-      why: t('inspect.city.equipped.why', { n: round(c.equipped * tools * 100), used: round(c.hands * wear.tools) }),
+      why: t('inspect.city.equipped.why', { n: round(craftOf(c) * 100), used: round(c.hands * wear.tools) }),
     },
-    { label: t('inspect.city.armed'), value: percent(c.armed), bar: c.armed, tone: 'plain', why: t('inspect.city.armed.why', { n: round(c.armed * weapons * 100) }) },
+    { label: t('inspect.city.armed'), value: percent(c.armed), bar: c.armed, tone: 'plain', why: t('inspect.city.armed.why', { n: round(forceOf(c) * 100) }) },
     { label: t('inspect.city.trade'), value: c.visits === 0 ? t('inspect.city.trade.none') : c.visits === 1 ? t('inspect.city.trade.visit') : t('inspect.city.trade.visits', { n: c.visits }), why: trade(s, c) },
   ];
 }
@@ -83,6 +83,7 @@ export function craftRows(s: Sim, c: City): InspectorRow[] {
 /** The best journey a trader could make right now, or what stands in the way. */
 function trade(s: Sim, c: City): string {
   if (countOf(c, BUILDING.market) === 0) {
+    if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), era: t(`era.${ERAS[BUILDING_DEFS[BUILDING.market].era].key}`) });
     return c.members.length < DEMAND.market.from ? t('inspect.city.trade.young', { n: DEMAND.market.from }) : countOf(c, BUILDING.market, true) > 0 ? t('inspect.city.trade.market') : t('lack.planned', { building: t(`building.${BUILDINGS[BUILDING.market].key}`).toLowerCase() });
   }
   if (partners(s, c).next().done) return t('inspect.city.trade.alone');

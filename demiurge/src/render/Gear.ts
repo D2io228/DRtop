@@ -1,4 +1,4 @@
-import { FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
+import { ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
 import { HOLD, LOAD_ART, TOOL_ART, type Grip } from './art/gear';
@@ -7,8 +7,9 @@ import { mirrored } from './art/poses';
 import type { FrameView } from './Renderer';
 import type { SpriteAtlas } from './SpriteAtlas';
 
-/** What the working end of a tool is made of, from the first settlers on. */
-const METALS = ['masonry'] as const satisfies readonly RampId[];
+/** What the working end of a tool is made of in each age. */
+const METALS = ERAS.map(({ metal }) => metal);
+const HOLDS = 4;
 /** What people hold: the tool of their trade, or a bucket when it burns. */
 const TOOLS = [...JOBS, 'bucket'] as const;
 const BUCKET = JOBS.length;
@@ -21,17 +22,20 @@ export class Gear {
   private readonly tools = new Int32Array(TOOLS.length).fill(-1);
   private readonly loads = new Int32Array(GOODS.length).fill(-1);
   private readonly slung: Uint8Array;
+  /** Tools that look different in every age. */
+  private readonly forged: Uint8Array;
   /** Hand and back per race, age, sex and frame, in tiles: x, y, x, y. */
   private readonly joints: Float32Array;
 
   constructor(private readonly atlas: SpriteAtlas) {
     this.slung = Uint8Array.from(TOOLS, (key) => (TOOL_ART[key]?.slung ? 1 : 0));
+    this.forged = Uint8Array.from(TOOLS, (key) => (TOOL_ART[key] && !TOOL_ART[key].ramp ? 1 : 0));
     for (const [job, key] of TOOLS.entries()) {
       const art = TOOL_ART[key];
       if (!art) continue;
       this.tools[job] = atlas.count;
-      for (const metal of METALS) {
-        for (const hold of art.holds) this.add(art.ramp ?? metal, art.handle, hold);
+      for (const metal of art.ramp ? [art.ramp] : METALS) {
+        for (const hold of art.holds) this.add(metal, art.handle, hold);
       }
     }
     for (const [good, { key, ramp }] of GOODS.entries()) {
@@ -64,8 +68,8 @@ export class Gear {
     this.atlas.add(mirrored(image), image.w - x - 1, y + 1);
   }
 
-  /** Draws what belongs behind the body, or in front of it. `z` lifts everything (tiles). */
-  draw(ctx: CanvasRenderingContext2D, view: FrameView, pool: Creatures, i: number, age: number, frame: number, x: number, y: number, behind: boolean): void {
+  /** Draws what belongs behind the body, or in front of it. `metal` = age of the tools. */
+  draw(ctx: CanvasRenderingContext2D, view: FrameView, pool: Creatures, i: number, age: number, frame: number, metal: number, x: number, y: number, behind: boolean): void {
     const job = pool.action[i] === ACTION.quench ? BUCKET : pool.state[i] === STATE.work ? pool.task[i] : JOB.none;
     const good = pool.load[i] > 0 ? pool.carry[i] : -1;
     if (job === JOB.none && good < 0) return;
@@ -81,12 +85,12 @@ export class Gear {
     const slung = this.slung[job] === 1 && hold !== HOLD.aim;
     if (slung !== behind) return;
     const from = slung ? at + 2 : at;
-    atlas.draw(ctx, view, this.tools[job] + hold * 2 + left, x + side * joints[from], y + joints[from + 1]);
+    atlas.draw(ctx, view, this.tools[job] + (this.forged[job] * metal * HOLDS + hold) * 2 + left, x + side * joints[from], y + joints[from + 1]);
   }
 
   /** Number of a tool's sprite, for the gallery. */
-  tool(job: number, hold: number): number {
-    return this.tools[job] < 0 ? -1 : this.tools[job] + hold * 2;
+  tool(job: number, hold: number, metal = 0): number {
+    return this.tools[job] < 0 ? -1 : this.tools[job] + (this.forged[job] * metal * HOLDS + hold) * 2;
   }
 
   load(good: number): number {

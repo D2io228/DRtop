@@ -1,5 +1,6 @@
 import { STAND } from '../../world/Building';
-import { BUILDINGS, RACES } from '../config';
+import { enter } from '../../civ/Knowledge';
+import { BUILDINGS, ERAS, RACES } from '../config';
 import type { Game } from '../Game';
 import { t } from '../strings';
 
@@ -35,6 +36,23 @@ export function build(g: Game, args: string[]): boolean {
   const b = sim.buildings.begin(sim, { type, race, look, color: 0, x: best[0], y: best[1], city: 0 });
   if (b.stand === STAND.site) sim.buildings.finish(sim, b);
   log.print(t('cmd.build.done', { race: t(`adjective.${RACES[race].key}`), building: t(`building.${BUILDINGS[type].key}`).toLowerCase() }), 'info');
+  g.publishSoon();
+  return true;
+}
+
+/** Teaches every kingdom at once what it takes centuries to find out. */
+export function era(g: Game, args: string[]): boolean {
+  const to = Number(args[0]) - 1;
+  if (args.length !== 1 || !Number.isInteger(to) || to < 0 || to >= ERAS.length) return false;
+  const { sim, console: log } = g;
+  const list = sim?.kingdoms.list ?? [];
+  let n = 0;
+  for (const k of list) {
+    if (!sim || k.era >= to) continue;
+    enter(sim, k, to);
+    n++;
+  }
+  log.print(list.length === 0 ? t('cmd.era.none') : t('cmd.era.done', { n, era: t(`era.${ERAS[to].key}`) }), list.length === 0 ? 'error' : 'info');
   g.publishSoon();
   return true;
 }

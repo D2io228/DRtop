@@ -48,3 +48,27 @@ export const crown: AsciiFrame = {
     '................',
   ],
 };
+
+export const book: AsciiFrame = {
+  primary: 'bone',
+  secondary: 'danger',
+  swap: 'gold',
+  rows: [
+    '................',
+    '................',
+    '..4444....4443..',
+    '.C44444..444433C',
+    '.C4DDD4444DDD43C',
+    '.C4444434444443C',
+    '.C4DDD4344DDD43C',
+    '.C4444434444443C',
+    '.C4DDD4344DDD43C',
+    '.C4444434444443C',
+    '.C4444434444443C',
+    '.C3333323333333C',
+    '.CCCCCCCkCCCCCCC',
+    '..BBBBB.k.BBBBB.',
+    '........k.......',
+    '................',
+  ],
+};

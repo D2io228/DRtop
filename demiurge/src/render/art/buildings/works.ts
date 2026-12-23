@@ -6,6 +6,27 @@ import { logPile, stones } from './props';
 /** Height of one floor of a scaffold. */
 const FLOOR = 6;
 
+/** Poles, boards and a ladder in front of a house that is being made new. The house stays visible. */
+export function scaffold(m: Mason): void {
+  const { wide } = m;
+  const high = Math.max(FLOOR * 2, Math.min(m.top() - 2, FLOOR * 3 + 1));
+  const inner = wide > 10 ? [-2, (wide >> 1) - 1, wide + 1] : [-2, wide + 1];
+  for (const x of inner) for (let y = -1; y < high; y++) m.dot(x, y, 'plank', x < wide / 2 ? 4 : 2);
+  for (let y = FLOOR; y < high; y += FLOOR) {
+    for (let x = -3; x < wide + 3; x++) {
+      m.dot(x, y, 'plank', 4);
+      if ((x + y) % 5 === 0) m.dot(x, y - 1, 'timber', 2);
+    }
+  }
+  if (wide <= 10) return;
+  const ladder = wide - 6;
+  for (let y = -1; y < FLOOR * 2; y++) {
+    m.dot(ladder, y, 'timber', 3);
+    m.dot(ladder + 3, y, 'timber', 2);
+    if (y % 2 === 0) for (let x = 1; x < 3; x++) m.dot(ladder + x, y, 'timber', 3);
+  }
+}
+
 /** The marked plot: dug earth, pegs with a cord, and the first timber and stone. */
 export function stakeOut(m: Mason): void {
   const { wide, deep, seed } = m;

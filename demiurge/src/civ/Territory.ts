@@ -5,6 +5,8 @@ import type { Sim } from '../engine/Sim';
 import { Heap } from '../world/Heap';
 import { DX, DY, type World } from '../world/World';
 import type { City } from './City';
+import type { Kingdom } from './Kingdoms';
+import { meet } from './Knowledge';
 
 const STEP = [1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2];
 const SLICE = 0x7fff;
@@ -102,8 +104,13 @@ export class Territory implements System {
         owner[i] = now;
         moved = true;
       }
+      // Neighbors get to know each other.
+      if (now !== 0 && i >= w) {
+        if (owner[i - 1] !== now && owner[i - 1] !== 0) meet(realmOf(s, now), realmOf(s, owner[i - 1]));
+        if (owner[i - w] !== now && owner[i - w] !== 0) meet(realmOf(s, now), realmOf(s, owner[i - w]));
+      }
       if (now !== 0 && world.landmass[i] > 0) {
-        const k = s.kingdoms.get(s.cities.get(now)?.realm ?? 0);
+        const k = realmOf(s, now);
         if (k) k.tiles++;
       }
       if ((i & SLICE) === SLICE) yield;
@@ -112,6 +119,8 @@ export class Territory implements System {
     this.version++;
   }
 }
+
+const realmOf = (s: Sim, city: number): Kingdom | null => s.kingdoms.get(s.cities.get(city)?.realm ?? 0);
 
 function toll(world: World, i: number, x: number, y: number): number {
   const ragged = 1 + hash01(x >> 1, y >> 1, 1097) * TERRITORY.rough;

@@ -2,6 +2,7 @@ import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, RANKS } from '../e
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
+import type { Ring } from './Ring';
 
 /** One settlement, from the first fire to a metropolis. */
 export interface City {
@@ -16,6 +17,8 @@ export interface City {
   /** Its kingdom, and the color of the clothes: number of that kingdom's color + 1. */
   realm: number;
   color: number;
+  /** The age of its kingdom: index into ERAS. */
+  era: number;
   /** Tick from which the city may send out settlers again. */
   nextTrek: number;
   /** The last search for free land around it found none. */
@@ -35,6 +38,12 @@ export interface City {
   /** Counted anew with every census. Slots of the pool are only valid until the next birth. */
   readonly members: number[];
   readonly buildings: Building[];
+  /** Pieces of the city wall, and the line it is meant to follow. */
+  readonly walls: Building[];
+  ring: Ring | null;
+  /** Pieces of it that nobody has begun, and goods all building sites wait for. */
+  unbuilt: number;
+  readonly due: Float32Array;
   /** Grown people; everybody who can learn a trade; children old enough to help. */
   adults: number;
   hands: number;
@@ -68,12 +77,12 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, era: 0, nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
     past: new Float32Array(GOODS.length * 8), seasons: 0,
-    members: [], buildings: [], adults: 0, hands: 0, helpers: 0,
+    members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0,
   };
@@ -144,12 +153,6 @@ export function serve(c: City, amount: number): number {
     got += take(c, best, amount - got);
   }
   return got;
-}
-
-/** How far a site can grow with what has been brought so far, 0..1. */
-export function supplied(b: Building): number {
-  const { wood, stone } = BUILDING_DEFS[b.type];
-  return Math.min(wood === 0 ? 1 : b.wood / wood, stone === 0 ? 1 : b.stone / stone);
 }
 
 /** The nearest place that keeps this kind of goods, or null: then they are piled up on the plaza. */

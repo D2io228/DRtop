@@ -1,10 +1,12 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, CROP, RACES, RESOURCES, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CROP, ERAS, isRampart, RACES, RESOURCES, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
+import { billOf } from '../civ/Bill';
 import type { City } from '../civ/City';
 import { quarryYield, veinsOf } from '../civ/Supply';
 import { PHASE, phaseOf, STAND, type Building } from '../world/Building';
 import { shortage } from './city';
+import { eraName } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
@@ -12,7 +14,7 @@ import { percent, tone, years } from './tile';
 export function describeBuilding(s: Sim, b: Building): InspectorModel {
   const { key } = BUILDINGS[b.type];
   const phase = phaseOf(b);
-  const state = b.stand === STAND.site ? 'site' : phase === PHASE.ruin ? 'ruin' : phase === PHASE.worn ? 'worn' : 'whole';
+  const state = b.stand === STAND.site ? 'site' : phase === PHASE.ruin ? 'ruin' : phase === PHASE.worn ? 'worn' : phase === PHASE.renewed ? 'renewed' : 'whole';
   return {
     key: `building ${b.id} ${b.type} ${b.x} ${b.y}`,
     title: t(`building.${key}`),
@@ -32,9 +34,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     return [{ label: t('inspect.building.condition'), value: percent(0), bar: 0, tone: 'bad', why: t('inspect.building.ruin.why', { years: years(left) }) }];
   }
   if (b.stand === STAND.site) {
-    list.push({ label: t('inspect.building.progress'), value: percent(b.progress), bar: b.progress, tone: 'plain', why: (city && shortage(city, b)) || t('inspect.building.progress.why') });
-    const all = def.wood + def.stone;
-    list.push({ label: t('inspect.building.materials'), value: t('inspect.building.materials.value', { n: Math.round(b.wood + b.stone), all }), bar: (b.wood + b.stone) / all, tone: 'plain' });
+    list.push({ label: t('inspect.building.progress'), value: percent(b.progress), bar: b.progress, tone: 'plain', why: (city && shortage(city, b)) || t('inspect.building.progress.why') }, materials(b));
     return belongs(list, city);
   }
   let burning = false;
@@ -43,6 +43,11 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     label: t('inspect.building.condition'), value: percent(b.health), bar: b.health, tone: tone(b.health),
     why: burning ? t('inspect.building.burning') : undefined,
   });
+  if (b.next >= 0) {
+    const era = eraName(city ? city.era : ERAS.findIndex(({ look }) => look >= b.next));
+    list.push({ label: t('inspect.building.look'), value: percent(b.progress), bar: b.progress, tone: 'plain', why: (city && shortage(city, b)) || t('inspect.building.look.why', { era }) }, materials(b));
+  }
+  if (isRampart(b.type)) return belongs(list, city);
   const people = b.inside === 0 ? t('inspect.building.empty') : b.inside === 1 ? t('inspect.building.person') : t('inspect.building.people', { n: b.inside });
   list.push({ label: t('inspect.building.inside'), value: people });
   if (def.beds > 0 && city) {
@@ -60,8 +65,15 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   return belongs(list, city);
 }
 
+/** What has been brought to a site so far. */
+function materials(b: Building): InspectorRow {
+  const { wood, stone } = billOf(b);
+  const all = wood + stone;
+  return { label: t('inspect.building.materials'), value: t('inspect.building.materials.value', { n: Math.round(b.wood + b.stone), all }), bar: all === 0 ? 1 : (b.wood + b.stone) / all, tone: 'plain' };
+}
+
 /** Buildings whose workers are counted. */
-const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock]);
+const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock, BUILDING.temple]);
 const left = new Float32Array(RESOURCES.length);
 
 /** What is left to dig for, by kind. */

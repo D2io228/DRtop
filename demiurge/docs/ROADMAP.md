@@ -24,7 +24,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
 - [x] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
 - [x] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
-- [ ] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
+- [x] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
 - [ ] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
 - [ ] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
 - [ ] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
@@ -156,6 +156,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.6 | Traders walk from market to market. Cities of one kingdom share, others pay with goods or gold; hungry cities come first. | Goods never jump between stores, and gold has a use from the first day. |
 | 2.6 | A pier is built over the water with its foot on the shore. | The dock was drawn as planks on piles, and fishers catch half as much again from it. |
 | 2.6 | Whoever runs head-on into the corner of a house steps around it, or looks for a new way. | People cut corners a little and then rubbed along walls for seconds; every trade lost time by it. |
+| 2.7 | Knowledge is one number per kingdom with four sources (living together, scholars, trade, neighbors); ages open at 60, 260, 900 and 3,800 | One number can be shown as one bar, and every source can be read in the Inspector and pushed by the player |
+| 2.7 | Kingdoms that lag behind learn most from those they know | Contact should be worth something, and no kingdom is left hopelessly behind |
+| 2.7 | Five ages share three building looks (Stone and Bronze, Iron and Middle Ages, Renaissance); between them metal, buildings and walls change | Every age is visible, without two looks that nobody could tell apart |
+| 2.7 | Old buildings are rebuilt behind scaffolds, a few at a time, while people go on living in them | A town changes before your eyes, and nobody is homeless because of progress |
+| 2.7 | A wall is a ring of single tiles with joints, two to eight gates at the busiest ways, and towers between them; it begins as a palisade in the Iron Age | It can be built, burned and mended piece by piece, and fits any shape of town |
+| 2.7 | Walls get what houses leave over, but one builder in three is a mason who works on them first | Without masons no wall was ever finished in a growing town |
+| 2.7 | Doorsteps, the line of the wall and the lanes of its gates are kept free of everything else | The first walls locked people out of their own houses and stores |
+| 2.7 | Paved streets start in the Iron Age; mines, markets and temples in the Bronze Age | The first years stay simple, and every age brings something to look forward to |
+| 2.7 | Scholars go out, watch for a while, and write in the temple; a thought is lost when they are called away | Learning can be seen on the map and not only in a number |
 
 ## Known limitations
 
