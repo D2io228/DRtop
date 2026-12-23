@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seasonOf, seasonProgress, yearOf } from '../src/engine/Calendar';
-import { HOTKEYS, TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from '../src/engine/config';
+import { HOTKEYS, QUALITY, TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from '../src/engine/config';
 import { EventBus } from '../src/engine/EventBus';
 import type { Fault } from '../src/engine/Fault';
 import type { Sim } from '../src/engine/Sim';
 import { Gesture } from '../src/engine/Gesture';
 import { PerfMonitor } from '../src/engine/PerfMonitor';
+import { Quality } from '../src/engine/Quality';
 import { Scheduler, type System } from '../src/engine/Scheduler';
 import { Store } from '../src/engine/Store';
 import { t } from '../src/engine/strings';
@@ -199,5 +200,44 @@ describe('config and strings', () => {
   it('fills placeholders', () => {
     expect(t('time.year', { year: 12 })).toBe('Year 12');
     expect(t('time.speed')).toBe('{speed}×');
+  });
+});
+
+describe('Adaptive quality', () => {
+  const best = QUALITY.levels.length - 1;
+  /** Seconds of equal frames; returns the levels that were passed. */
+  const seconds = (q: Quality, s: number, fps: number): number[] => {
+    const seen: number[] = [];
+    for (let k = 0; k < s * fps; k++) if (q.update(1000 / fps)) seen.push(q.level);
+    return seen;
+  };
+
+  it('steps down one level for every three slow seconds, and not for a single hitch', () => {
+    const q = new Quality();
+    q.update(180);
+    expect(seconds(q, 10, 60)).toEqual([]);
+    expect(seconds(q, 3.2, 40)).toEqual([best - 1]);
+    expect(seconds(q, 20, 40)).toEqual([best - 2, best - 3]);
+  });
+
+  it('comes back when there is headroom, more patiently after every failed attempt', () => {
+    const q = new Quality();
+    /** Seconds of equal frames until the level changes. */
+    const until = (fps: number): number => {
+      let s = 0;
+      while (!q.update(1000 / fps)) s += 1 / fps;
+      return s;
+    };
+    const waits: number[] = [];
+    for (let k = 0; k < 4; k++) {
+      expect(until(40)).toBeCloseTo(3, 0);
+      expect(q.level).toBe(best - 1);
+      waits.push(until(60));
+      expect(q.level).toBe(best);
+    }
+    expect(waits[0]).toBeGreaterThan(5);
+    expect(waits[0]).toBeLessThan(10);
+    // The higher level is too much again and again.
+    for (let k = 1; k < waits.length; k++) expect(waits[k]).toBeGreaterThan(waits[k - 1] * 1.4);
   });
 });

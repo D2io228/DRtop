@@ -2,7 +2,7 @@ import type { FaultReporter } from '../engine/Fault';
 import type { Input } from '../engine/Input';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
-import { CAMERA, PREBAKE_MARGIN } from '../engine/config';
+import { CAMERA, PREBAKE_MARGIN, TIERS } from '../engine/config';
 import type { Selection } from '../inspect/Selection';
 import type { PowerControl } from '../powers/PowerControl';
 import type { World } from '../world/World';
@@ -104,6 +104,7 @@ export class Stage {
     const { camera, renderer, sim } = this;
     renderer.prepare(camera);
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
+    this.terrain.hurry = this.powers.idleMs < TIERS.hurryMs;
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
     renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);

@@ -15,8 +15,12 @@ export const TIERS = {
   bakeBudgetMs: 3,
   /** Chunks whose trees alone have changed wait this long before they are baked again. */
   treeDelayMs: 1000,
+  /** The same for grass and fading ash, which change all the time everywhere. */
+  grassDelayMs: 1600,
   /** A new or changed chunk fades in over this time. */
   crossfadeMs: 250,
+  /** After an edit the far map catches up at full speed for this long. */
+  hurryMs: 3000,
 } as const;
 
 export const TREE_DRAW = {

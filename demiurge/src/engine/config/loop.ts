@@ -41,3 +41,26 @@ export const ERROR_HISTORY = 50;
 
 /** Ring of pending visual and sound wishes; a power of two. */
 export const EFFECT_QUEUE = 1024;
+
+/** Adaptive quality: levels from the least to the most decoration. */
+export const QUALITY = {
+  levels: [
+    { particles: 0.2, decoration: 0 },
+    { particles: 0.4, decoration: 0 },
+    { particles: 0.7, decoration: 0.5 },
+    { particles: 1, decoration: 1 },
+  ],
+  /** Average frame time over this long decides. */
+  windowMs: 3000,
+  /** Slower than 55 FPS steps down; faster than 58 FPS counts as headroom. */
+  slowFrameMs: 18.2,
+  calmFrameMs: 17.3,
+  /** Headroom must last this long, at first and at most; a level lost again this soon was too hasty. */
+  raiseAfterMs: 6000,
+  mostPatienceMs: 96_000,
+  hastyMs: 15_000,
+  /** Single long frames come from tab switches and world building, not from drawing. */
+  ignoreMs: 200,
+  /** Seconds in which decoration fades to its new level. */
+  fadeS: 1.2,
+} as const;

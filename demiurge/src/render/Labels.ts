@@ -50,11 +50,13 @@ export class Labels {
     ctx.globalAlpha = 1;
   }
 
-  private picture(text: string, color: RampId): HTMLCanvasElement {
-    const key = `${color} ${text}`;
+  private picture(words: string, color: RampId): HTMLCanvasElement {
+    const key = `${color} ${words}`;
     const ready = this.pictures.get(key);
     if (ready) return ready;
     if (this.pictures.size >= CACHE) this.pictures.clear();
+    // The font's "fi" ligature reads as another letter; a zero-width non-joiner keeps both apart.
+    const text = words.replace(/f(?=[fil])/g, 'f\u200c');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     const size = Math.round(LABELS.size * this.scale);

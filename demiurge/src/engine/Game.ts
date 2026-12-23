@@ -24,6 +24,7 @@ import { freshSeed, type Seed } from './Seed';
 import { loadSettings, saveSettings, type Settings } from './Settings';
 import { Sim, type SimHooks } from './Sim';
 import { Publisher } from './Publisher';
+import { Quality } from './Quality';
 import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
@@ -50,6 +51,7 @@ export class Game implements LoopHost {
   readonly fx = new RngStreams(this.seed.value).fx;
   readonly loop = new Loop(this);
   readonly perf = new PerfMonitor();
+  readonly quality = new Quality();
   readonly crashTest = new CrashTest();
   readonly cmd = new Commands(this);
   readonly store: Store<UiSnapshot>;
@@ -198,6 +200,7 @@ export class Game implements LoopHost {
     // Faults of render layers are emitted outside of ticks, possibly while paused.
     this.sim?.events.flush();
     this.perf.record(frame);
+    if (this.sim && !this.forward.active && this.quality.update(frame.intervalMs)) this.useSettings();
     this.publisher.frame(frame.intervalMs);
     this.foley.update(this.store.get());
     this.audio.update(this.sim, { camera: this.stage.camera, paused: this.loop.paused, stroke: this.powers.noise }, frame.intervalMs);
@@ -299,6 +302,7 @@ export class Game implements LoopHost {
     this.stage.reduceMotion = this.settings.reduceMotion;
     this.stage.camera.pixelPerfect = this.settings.pixelPerfect;
     this.audio.setVolumes(this.settings.volume, this.settings.muted);
-    this.stage.fx.particles.density = DENSITY[this.settings.particles];
+    this.stage.fx.particles.density = DENSITY[this.settings.particles] * this.quality.particles;
+    this.stage.fx.decorated = this.quality.decoration;
   }
 }

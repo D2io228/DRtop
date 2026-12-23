@@ -10,6 +10,7 @@ interface Chunk {
   old: HTMLCanvasElement | null;
   foam: [HTMLCanvasElement | null, HTMLCanvasElement | null];
   ground: number;
+  grass: number;
   trees: number;
   /** Time (ms) the current image appeared; negative = shown at once. */
   bornMs: number;
@@ -19,6 +20,7 @@ interface Chunk {
 interface Job {
   key: number;
   ground: number;
+  grass: number;
   trees: number;
   work: Generator<void>;
 }
@@ -96,12 +98,14 @@ export class ChunkTier {
     }
     if (best < 0) return null;
     const work = this.baker.bake(world, best % world.chunksX, (best / world.chunksX) | 0);
-    return { key: best, ground: world.groundVersion[best], trees: world.treeVersion[best], work };
+    return { key: best, ground: world.groundVersion[best], grass: world.grassVersion[best], trees: world.treeVersion[best], work };
   }
 
   private isFresh(world: World, chunk: Chunk, nowMs: number): boolean {
     if (chunk.ground !== world.groundVersion[chunk.key]) return false;
-    return !this.finish || chunk.trees === world.treeVersion[chunk.key] || nowMs - chunk.bornMs < TIERS.treeDelayMs;
+    const age = nowMs - chunk.bornMs;
+    if (age > TIERS.grassDelayMs && chunk.grass !== world.grassVersion[chunk.key]) return false;
+    return !this.finish || chunk.trees === world.treeVersion[chunk.key] || age < TIERS.treeDelayMs;
   }
 
   private store(world: World, job: Job, nowMs: number): void {
@@ -118,7 +122,7 @@ export class ChunkTier {
     // Re-inserting keeps the map ordered from least to most recently used.
     this.chunks.delete(job.key);
     this.chunks.set(job.key, {
-      key: job.key, canvas, old: former?.canvas ?? null, foam, ground: job.ground, trees: job.trees,
+      key: job.key, canvas, old: former?.canvas ?? null, foam, ground: job.ground, grass: job.grass, trees: job.trees,
       bornMs: nowMs, usedFrame: this.frame,
     });
     this.evict();

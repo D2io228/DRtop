@@ -42,7 +42,7 @@ export class Ambient implements RenderLayer {
     ctx.globalAlpha = alpha;
     this.birds.update(sim.world, view, fx.dt);
     if (view.zoom >= BUTTERFLIES.zoom) {
-      this.butterflies.update(sim, view, fx.dt);
+      this.butterflies.update(sim, view, fx.dt, fx.decoration);
       this.butterflies.draw(ctx, view);
     }
     if (view.zoom >= LEAPS.zoom) {

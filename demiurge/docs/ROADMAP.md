@@ -2,7 +2,7 @@
 
 Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Phase 1 — Foundation and living nature (in progress)
+## Phase 1 — Foundation and living nature (complete)
 
 - [x] **1.1 Engine core & app shell** — loop at 60 FPS, speeds and pause, hotkeys on a Russian layout, error isolation
 - [x] **1.2 World generation** — L in < 2 s; every river reaches the sea or a lake; no islands or lakes under 3 tiles
@@ -14,7 +14,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.8 God powers & Inspector** — DoD 4, 6 and 7
 - [x] **1.9 UI completion** — DoD 8
 - [x] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
-- [ ] **1.11 Polish, performance, verification** — full Definition of Done, final report
+- [x] **1.11 Polish, performance, verification** — full Definition of Done, final report
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -102,12 +102,18 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.10 | A meteor whistles when it starts to move, so in a paused world it is silent until time goes on. | Sound and picture stay together. |
 | 1.10 | Choosing an animal makes it speak. | A small answer to every click. |
 | 1.10 | If sound fails it is suspended like a system, and the game goes on. | Same rule as for all parts. |
+| 1.11 | When frames take too long, the game thins out particles and decoration on its own and brings them back later, more patiently after each failed try. | Rule 19 asks for steady frames; the simulation itself is never reduced. |
+| 1.11 | Grass, ash and burn marks are repainted at most every 1.6 s, edits at once. | At 10× they change in every chunk all the time; repainting took a third of a close-up frame. |
+| 1.11 | While zoomed in, the far map is refreshed one chunk per frame, at full speed only for 3 s after an edit. | Only the minimap shows it then, and it has to follow the player's own changes. |
+| 1.11 | The date and the speeds use the system font as well (changes the choice made in 1.1). | 2, 5 and 8 of the pixel font could not be told apart: "25×" read as "2S×". |
+| 1.11 | Text in the world breaks the pixel font's "fi" ligature. | "Wildfire!" read as "WildAre!". |
 
 ## Known limitations
 
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
-- Performance was measured on a CPU-only machine: 60 FPS at rest, but about 45 FPS at 1280×720 with
-  four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.
+- Performance was measured on a CPU-only machine at 1280×720: 57 FPS close up and 60 FPS in wider views on 512² at 10×
+  with 2,300 animals, but about 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
+  drawn without a GPU there. To be confirmed on a real graphics card.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.
 - Sound was checked by measuring it (levels, clipping, voice limits, what plays when), not by ear, so the

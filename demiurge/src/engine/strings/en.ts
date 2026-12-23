@@ -237,6 +237,8 @@ export const en = {
   'perf.speed': 'Speed',
   'perf.ms': '{ms} ms',
   'perf.graph': 'Frame time of the last seconds; the line marks 60 FPS',
+  'perf.quality': 'Adaptive quality',
+  'perf.quality.value': '{level} of {max}',
   'perf.others': '{n} others',
   'perf.suspended': 'suspended',
 

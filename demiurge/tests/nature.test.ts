@@ -20,6 +20,17 @@ describe('wild nature', () => {
     expect(sim.world.treeStage.filter((stage, i) => stage !== STAGE.none && sim.world.water[i] !== WATER.none)).toHaveLength(0);
   }, 30_000);
 
+  it('tells growing grass apart from changed ground', () => {
+    const { world } = live('meadow', { kind: 'grassland' });
+    const i = 40 * world.w + 40;
+    const chunk = world.chunksX + 1;
+    const [ground, grass, version] = [world.groundVersion[chunk], world.grassVersion[chunk], world.version];
+    world.touchGrass(i);
+    expect([world.groundVersion[chunk], world.grassVersion[chunk], world.version]).toEqual([ground, grass + 1, version + 1]);
+    world.touch(i);
+    expect([world.groundVersion[chunk], world.grassVersion[chunk], world.version]).toEqual([ground + 1, grass + 1, version + 2]);
+  });
+
   it('repeats exactly with the same seed', () => {
     const [a, b] = [live('twin'), live('twin')];
     run(a, TICKS_PER_YEAR * 3);

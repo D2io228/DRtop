@@ -33,12 +33,12 @@ export class Breeze implements RenderLayer {
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, fx } = this;
     const alpha = this.terrain.nearAlpha(view.zoom);
-    if (!sim || alpha === 0 || (view.x1 - view.x0) * (view.y1 - view.y0) > TREE_DRAW.singleTiles) return;
+    if (!sim || alpha * fx.decoration < 0.05 || (view.x1 - view.x0) * (view.y1 - view.y0) > TREE_DRAW.singleTiles) return;
     const { world, wind } = sim;
     const { gusts } = fx;
     const p = Math.max(1, Math.round(view.ppt / 8));
     const lean = wind.x >= 0 ? p : -p;
-    ctx.globalAlpha = alpha * 0.5;
+    ctx.globalAlpha = alpha * fx.decoration * 0.5;
     for (let y = view.y0; y < view.y1; y++) {
       // One gust sample per two tiles is plenty: the wave is over forty tiles long.
       let gust = 0;

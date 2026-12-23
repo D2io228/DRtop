@@ -32,7 +32,7 @@ export class Grass implements System {
     const before = (world.ash[i] >> FADE_STEP) + (world.scorch[i] >> FADE_STEP);
     world.ash[i] = Math.max(0, world.ash[i] - FIRE.ashFade);
     world.scorch[i] = Math.max(0, world.scorch[i] - SCORCH_FADE);
-    if ((world.ash[i] >> FADE_STEP) + (world.scorch[i] >> FADE_STEP) !== before || world.ash[i] === 0) world.touch(i);
+    if ((world.ash[i] >> FADE_STEP) + (world.scorch[i] >> FADE_STEP) !== before || world.ash[i] === 0) world.touchGrass(i);
   }
 
   private grow(world: World, i: number, season: number): void {
@@ -50,6 +50,6 @@ export class Grass implements System {
     }
     const level = world.grassLevel(i);
     world.grass[i] = Math.max(0, Math.min(255, rate > 0 ? Math.min(limit, grass + rate) : Math.max(limit, grass + rate)));
-    if (world.grassLevel(i) !== level) world.touch(i);
+    if (world.grassLevel(i) !== level) world.touchGrass(i);
   }
 }

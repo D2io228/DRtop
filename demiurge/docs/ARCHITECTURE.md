@@ -36,7 +36,7 @@ src/engine/             no React, no drawing
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
   FastForward, EcoTest, WorldNews [built] undrawn jobs in slices (`ff`, `ecotest`); events → toasts and labels
-  Loop                  [built] fixed timestep, budget, tick dropping, effective speed
+  Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
   EventBus, Store, snapshot [built] typed events after each tick; external store with slice identity
@@ -99,8 +99,8 @@ or the effects queue (section 6).
 - Effective speed is measured over 500 ms and shown only below 95% of the requested speed.
 - `SimCommand`s and powers change the simulation from outside, always between ticks and also while paused: they
   run on real time, so editing a paused world works.
-- Terrain baking gets 3 ms per frame: first the far map, then the nearest missing chunk, then
-  outdated ones. Hit-stop (`Loop.freezeMs`) pauses step 2 without touching `paused`. During `ff`, `FastForward.update`
+- Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map (one chunk per frame
+  while only the minimap shows it, all of them for 3 s after an edit). Hit-stop (`Loop.freezeMs`) pauses step 2 without touching `paused`. During `ff`, `FastForward.update`
   runs 45 ms of ticks in step 1 and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
@@ -142,8 +142,8 @@ A layer that throws gets the context reset, so it cannot corrupt the layers afte
   all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
   shores follow in the same frame, loose earth slides, and 400 ms after the last change rivers, lakes, climate and
   landmasses are worked out in slices of 3 ms (`finish` does it at once).
-- **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, and `World.version` for whole-map readers.
-  Whoever changes a tile calls `touch`, `touchTree` or `touchRect`; renderers compare, nobody subscribes.
+- **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, `grassVersion` (slow changes: repainted at most every 1.6 s),
+  and `World.version` for whole-map readers. Whoever changes a tile calls `touch`, `touchTree`, `touchGrass` or `touchRect`.
   **Active lists** hold burning tiles and airborne bodies.
 - **Terrain tiers**: far < 4 ≤ mid < 8 ≤ near (CSS px per tile), 1 / 4 / 8 native pixels per tile, blended over ±0.5.
   A chunk is baked on a grid shifted by half a tile (dual grid): each cell takes the highest material whose

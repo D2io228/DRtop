@@ -90,7 +90,7 @@ export function bite(s: Sim, i: number): boolean {
   if (!diet.grass || world.grass[tile] < FEEDING.worthwhile * 0.6 || GRASSY[world.biome[tile]] === 0) return false;
   const level = world.grassLevel(tile);
   world.grass[tile] = Math.max(0, world.grass[tile] - diet.grass * 2);
-  if (world.grassLevel(tile) !== level) world.touch(tile);
+  if (world.grassLevel(tile) !== level) world.touchGrass(tile);
   return still(pool.hunger, i, FEEDING.grass);
 }
 

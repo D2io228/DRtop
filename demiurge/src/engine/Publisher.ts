@@ -1,5 +1,5 @@
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { ECOLOGY, SEASONS, SNAPSHOT_INTERVAL_MS, SPECIES, SPEEDS, STAGES } from './config';
+import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPECIES, SPEEDS, STAGES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, TimeSlice, UiSnapshot } from './snapshot';
@@ -142,6 +142,8 @@ export class Publisher {
       ticksPerFrame: perf.ticksPerFrame(),
       speed: loop.paused ? 0 : loop.speed,
       effectiveSpeed: loop.paused ? 0 : loop.effectiveSpeed,
+      quality: this.g.quality.level,
+      qualityMax: QUALITY.levels.length - 1,
       units: this.g.units().map((u) => ({ id: u.id, kind: u.kind, ms: u.averageMs, suspended: u.suspended })),
     };
   }

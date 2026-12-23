@@ -1,4 +1,4 @@
-import { CAMERA, FLASH, PUNCH, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
+import { CAMERA, FLASH, PUNCH, QUALITY, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
 import { BURSTS, EFFECT, SOUNDS, type SoundId } from '../engine/Effects';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
@@ -67,6 +67,9 @@ export class Fx implements RenderLayer {
   darkMs = 0;
   /** Pace of visual time: 0 while paused, a little faster at high game speeds. */
   pace = 1;
+  /** Wanted share of decoration, and the current one on its way there (0..1). */
+  decorated = 1;
+  decoration = 1;
   /** Seconds that passed for the effects in this frame. */
   dt = 0;
   /** A sound at a place in the world. */
@@ -105,6 +108,8 @@ export class Fx implements RenderLayer {
     // A hit-stop holds the particles as well as the world.
     this.stopMs = Math.max(0, this.stopMs - view.dtMs);
     this.dt = this.stopMs > 0 ? 0 : (Math.min(view.dtMs, 100) / 1000) * this.pace;
+    const step = view.dtMs / 1000 / QUALITY.fadeS;
+    this.decoration += Math.max(-step, Math.min(step, this.decorated - this.decoration));
     this.gusts.update(this.dt, view.reduceMotion);
     this.particles.update(this.dt, sim.wind);
     this.labels.update(view.dtMs);

@@ -24,10 +24,11 @@ export class Butterflies {
     this.count = 0;
   }
 
-  update(sim: Sim, view: FrameView, dt: number): void {
+  /** `share` 0..1 of them may be there; the others live out their time. */
+  update(sim: Sim, view: FrameView, dt: number, share: number): void {
     const season = seasonOf(sim.tick);
     const warm = season === 'spring' || season === 'summer';
-    if (warm && this.count < BUTTERFLIES.count && this.rng.float() < BUTTERFLIES.tries * dt) this.hatch(sim.world, view);
+    if (warm && this.count < BUTTERFLIES.count * share && this.rng.float() < BUTTERFLIES.tries * dt) this.hatch(sim.world, view);
     for (let i = this.count - 1; i >= 0; i--) {
       this.left[i] -= warm ? dt : dt * 6;
       const outside = this.x[i] < view.x0 - 2 || this.x[i] > view.x1 + 2 || this.y[i] < view.y0 - 2 || this.y[i] > view.y1 + 2;
@@ -113,7 +114,7 @@ export class Leaps {
       fx.onSound('splash', leap.x, leap.y, 0.25, 1.7);
       leaps.splice(k, 1);
     }
-    if (leaps.length < LEAPS.most) this.start(sim, view, dt);
+    if (leaps.length < LEAPS.most * fx.decoration) this.start(sim, view, dt);
     this.herds.hidden.length = 0;
     for (const { slot } of leaps) this.herds.hidden.push(slot);
   }

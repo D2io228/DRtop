@@ -90,6 +90,8 @@ export class World {
   readonly chunksY: number;
   readonly groundVersion: Uint32Array;
   readonly treeVersion: Uint32Array;
+  /** Changes that happen everywhere, little by little; views may lag behind them. */
+  readonly grassVersion: Uint32Array;
   /** Changes with any tile; cheap check for maps of the whole world. */
   version = 1;
 
@@ -129,6 +131,7 @@ export class World {
     this.chunksY = Math.ceil(side / CHUNK);
     this.groundVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);
     this.treeVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);
+    this.grassVersion = new Uint32Array(this.chunksX * this.chunksY).fill(1);
   }
 
   index(x: number, y: number): number {
@@ -180,6 +183,12 @@ export class World {
   touch(i: number): void {
     this.version++;
     this.bump(this.groundVersion, i % this.w, (i / this.w) | 0);
+  }
+
+  /** Grass has grown or was eaten; ash and burns have faded. */
+  touchGrass(i: number): void {
+    this.version++;
+    this.bump(this.grassVersion, i % this.w, (i / this.w) | 0);
   }
 
   touchTree(i: number): void {

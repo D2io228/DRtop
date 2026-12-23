@@ -55,6 +55,7 @@ function Body({ perf }: { perf: PerfSlice }) {
               : `${speed(perf.speed)} → ${speed(perf.effectiveSpeed)}`
           }
         />
+        <Row label={t('perf.quality')} value={t('perf.quality.value', { level: perf.quality, max: perf.qualityMax })} />
       </dl>
       <dl className="perf-rows perf-units">
         {costly.map((unit) => (

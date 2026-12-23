@@ -16,6 +16,8 @@ export class Terrain implements RenderLayer {
   readonly mid = new ChunkTier(NP_MID, paintMidTrees);
   readonly near = new ChunkTier(NP_NEAR);
   bakeMs = 0;
+  /** The player has just changed the land: the minimap shows it at once. */
+  hurry = false;
   private world: World | null = null;
   private nowMs = 0;
 
@@ -46,10 +48,11 @@ export class Terrain implements RenderLayer {
     this.nowMs = view.time * 1000;
     const start = performance.now();
     const deadline = start + TIERS.bakeBudgetMs;
-    this.far.update(world, deadline);
     const wantNear = view.zoom >= near - fade;
     if (wantNear) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
     else if (view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    // Under a finer tier only the minimap shows the far map: one chunk per frame keeps it fresh.
+    this.far.update(world, this.hurry || view.zoom < mid + fade ? deadline : start);
     this.bakeMs = performance.now() - start;
 
     const nearAlpha = ramp(view.zoom, near);

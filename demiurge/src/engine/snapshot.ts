@@ -146,5 +146,8 @@ export interface PerfSlice {
   ticksPerFrame: number;
   speed: number;
   effectiveSpeed: number;
+  /** Adaptive quality: level and the highest one. */
+  quality: number;
+  qualityMax: number;
   units: UnitCost[];
 }

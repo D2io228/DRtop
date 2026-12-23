@@ -20,6 +20,7 @@ export class FarTerrain {
   private readonly pixels = new Uint32Array(this.image.data.buffer);
   private ground = new Uint32Array(0);
   private trees = new Uint32Array(0);
+  private grass = new Uint32Array(0);
   private seen = 0;
   private next = 0;
 
@@ -28,6 +29,7 @@ export class FarTerrain {
     this.canvas.height = world.h;
     this.ground = new Uint32Array(world.groundVersion.length);
     this.trees = new Uint32Array(world.groundVersion.length);
+    this.grass = new Uint32Array(world.groundVersion.length);
     this.seen = 0;
     this.next = 0;
   }
@@ -40,9 +42,11 @@ export class FarTerrain {
     for (let n = 0; n < count; n++) {
       const c = this.next;
       this.next = (this.next + 1) % count;
-      if (this.ground[c] === world.groundVersion[c] && this.trees[c] === world.treeVersion[c]) continue;
+      const same = this.ground[c] === world.groundVersion[c] && this.trees[c] === world.treeVersion[c];
+      if (same && this.grass[c] === world.grassVersion[c]) continue;
       this.ground[c] = world.groundVersion[c];
       this.trees[c] = world.treeVersion[c];
+      this.grass[c] = world.grassVersion[c];
       this.paint(world, c % world.chunksX, (c / world.chunksX) | 0);
       if (performance.now() >= deadline) return false;
     }
