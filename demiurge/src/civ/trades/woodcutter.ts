@@ -1,8 +1,10 @@
 import { GOOD, STAGE, TRADE } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { passable } from '../../sim/Ground';
-import { uproot } from '../../sim/Trees';
-import { radiusOf, type City } from '../City';
+import { isBare } from '../../sim/Planting';
+import { setTree, uproot } from '../../sim/Trees';
+import { radiusOf, wayOf, type City } from '../City';
+import { wrong } from '../Grudges';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, middleX, middleY, type Trade } from './trade';
 
@@ -61,6 +63,32 @@ export function chop(s: Sim, i: number, tile: number): boolean {
   return true;
 }
 
+/** Neighbors of a stump where young trees may stand, the stump itself first. */
+const AROUND = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2]] as const;
+
+/** Puts young trees of the same kind into the ground where an old one stood. */
+function replant(s: Sim, i: number, tile: number, species: number, most: number): void {
+  const { world, effects } = s;
+  const { w } = world;
+  let left = most;
+  for (const [dx, dy] of AROUND) {
+    const x = (tile % w) + dx;
+    const y = ((tile / w) | 0) + dy;
+    if (left === 0) break;
+    if (!world.inside(x, y) || !isBare(world, y * w + x)) continue;
+    setTree(world, y * w + x, species, STAGE.sapling);
+    effects.burst('leaves', x + 0.5, y + 0.6, 0.5, 0.2);
+    left--;
+  }
+  effects.sound('dig', s.animals.pool.x[i], s.animals.pool.y[i], 0.7, 1.1);
+}
+
+/** Strangers with axes on the land of those who love their trees make enemies. */
+function offend(s: Sim, city: City, tile: number): void {
+  const owner = s.cities.get(s.world.owner[tile]);
+  if (owner && owner.realm !== city.realm && wayOf(owner).forest) wrong(s, s.kingdoms.get(owner.realm), s.kingdoms.get(city.realm), 'felling');
+}
+
 export const woodcutter: Trade = {
   begin(s, i, city) {
     if (city.goodsRoom > 0 && city.stock[GOOD.wood] >= city.goodsRoom * 0.6) return false;
@@ -69,8 +97,18 @@ export const woodcutter: Trade = {
     s.animals.pool.spot[i] = tile;
     return true;
   },
-  labor(s, i) {
-    if (chop(s, i, s.animals.pool.spot[i])) finish(s, i);
+  labor(s, i, city) {
+    const { pool } = s.animals;
+    const tile = pool.spot[i];
+    const before = s.world.treeStage[tile];
+    const species = s.world.treeSpecies[tile];
+    if (!chop(s, i, tile)) return;
+    if (before !== STAGE.none && s.world.treeStage[tile] === STAGE.none) {
+      offend(s, city, tile);
+      const { replant: most } = wayOf(city);
+      if (most > 0) replant(s, i, tile, species, most);
+    }
+    finish(s, i);
   },
 };
 

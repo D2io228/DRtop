@@ -4,7 +4,7 @@ import { STATE } from '../../sim/Creatures';
 import { leave } from '../../sim/Shelter';
 import { face } from '../../sim/Travel';
 import { STAND, type Building } from '../../world/Building';
-import { doorX, doorY, goodsOf, type City } from '../City';
+import { doorX, doorY, goodsOf, wayOf, type City } from '../City';
 import { enter } from '../Home';
 import { craftOf, isMetal, quarryYield, veinNear } from '../Supply';
 import { WAY, walkTo } from '../Walk';
@@ -34,7 +34,7 @@ export const miner: Trade = {
 };
 
 /** Good tools bring more out of the rock. */
-const skill = (city: City): number => 1 + craftOf(city);
+const skill = (city: City): number => (1 + craftOf(city)) * wayOf(city).mining;
 
 function hew(s: Sim, i: number, b: Building, city: City): void {
   const { effects, rng, world } = s;

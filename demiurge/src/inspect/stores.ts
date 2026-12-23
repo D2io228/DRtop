@@ -1,9 +1,9 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY } from '../engine/config';
+import { BUILDING, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
-import { foodOf, goodsOf, hungerOf, usedFood, wonFood, type City } from '../civ/City';
+import { foodOf, goodsOf, hungerOf, usedFood, wayOf, wonFood, type City } from '../civ/City';
 import { bestDeal, partners } from '../civ/Commerce';
-import { countOf, craftOf, forceOf, goalOf, knows, reasonOf } from '../civ/Supply';
+import { countOf, craftOf, eraFor, forceOf, goalOf, knows, reasonOf } from '../civ/Supply';
 import type { InspectorRow, Tone } from './model';
 import { percent, tone } from './tile';
 
@@ -64,7 +64,7 @@ export function lack(s: Sim, c: City, good: number): string {
   if (goodsOf(c) > c.goodsRoom * 0.95) return t('lack.room');
   const source = SOURCE[good];
   const building = source ? t(`building.${source}`).toLowerCase() : '';
-  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? DEMAND[source].from : 0, era: source ? t(`era.${ERAS[BUILDING_DEFS[BUILDING[source]].era].key}`) : '' });
+  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? Math.ceil(DEMAND[source].from / wayOf(c).earth) : 0, era: source ? t(`era.${ERAS[eraFor(c.race, BUILDING[source])].key}`) : '' });
 }
 
 /** Tools, weapons and trade: what industry does for the people. */
@@ -83,7 +83,7 @@ export function craftRows(s: Sim, c: City): InspectorRow[] {
 /** The best journey a trader could make right now, or what stands in the way. */
 function trade(s: Sim, c: City): string {
   if (countOf(c, BUILDING.market) === 0) {
-    if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), era: t(`era.${ERAS[BUILDING_DEFS[BUILDING.market].era].key}`) });
+    if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), era: t(`era.${ERAS[eraFor(c.race, BUILDING.market)].key}`) });
     return c.members.length < DEMAND.market.from ? t('inspect.city.trade.young', { n: DEMAND.market.from }) : countOf(c, BUILDING.market, true) > 0 ? t('inspect.city.trade.market') : t('lack.planned', { building: t(`building.${BUILDINGS[BUILDING.market].key}`).toLowerCase() });
   }
   if (partners(s, c).next().done) return t('inspect.city.trade.alone');

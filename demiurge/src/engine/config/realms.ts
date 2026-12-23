@@ -21,8 +21,8 @@ export const TERRITORY = {
 /** Crowded settlements send people out to found new ones. */
 export const EXPAND = {
   /** People from which each race feels crowded, and years between two treks of one city. */
-  crowd: { human: 42, elf: 26, dwarf: 40, orc: 34 },
-  years: { human: 4, elf: 8, dwarf: 5, orc: 3 },
+  crowd: { human: 42, elf: 26, dwarf: 52, orc: 34 },
+  years: { human: 4, elf: 8, dwarf: 6, orc: 3 },
   /** Settlers in a group, and what they take along. */
   party: 6,
   food: 30,

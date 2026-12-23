@@ -2,6 +2,7 @@ import { CITY, LESSONS, RANKS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from './City';
+import { fade, type Grudge } from './Grudges';
 import { realmName } from './Naming';
 
 /** Settlements of one race that belong together. */
@@ -28,6 +29,8 @@ export interface Kingdom {
   readonly yearly: Float32Array;
   /** Numbers of the kingdoms it has met. */
   readonly met: Set<number>;
+  /** What it holds against others, by their number. */
+  readonly grudges: Map<number, Grudge>;
   /** A camp becomes a kingdom in the eyes of the world once it has grown into a village. */
   proclaimed: boolean;
 }
@@ -38,10 +41,13 @@ export class Kingdoms implements System {
   readonly every = CITY.census;
   /** Living kingdoms, oldest first. */
   readonly list: Kingdom[] = [];
+  /** Is anybody angry with somebody? */
+  feuds = false;
   /** By number; 0 is never used. */
   private readonly byId: Array<Kingdom | null> = [null];
 
   init(): void {
+    this.feuds = false;
     this.list.length = 0;
     this.byId.length = 1;
   }
@@ -63,6 +69,9 @@ export class Kingdoms implements System {
       else if (!k.cities.some((c) => c.id === k.capital)) this.move(s, k);
       if (!k.proclaimed && k.people >= RANKS[1].people) this.proclaim(s, k);
     }
+    let feuds = false;
+    for (const k of this.list) if (k.grudges.size > 0 && fade(s, k)) feuds = true;
+    this.feuds = feuds;
   }
 
   get(id: number): Kingdom | null {
@@ -83,7 +92,7 @@ export class Kingdoms implements System {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
-      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), proclaimed: false,
+      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), proclaimed: false,
     };
     this.byId.push(k);
     this.list.push(k);

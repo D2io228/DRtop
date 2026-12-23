@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `planting` → `buildings` → `cities` → `kingdoms` → `treks` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -168,7 +168,6 @@ and rain needs the coast. `WorldKit` (world, climate, hydrology, landmass) stays
 
 Streams: `worldgen` (world generation, names), `sim` (everything inside a tick), `fx` (backdrop, particles, sound; never read by the simulation).
 Per-tile variation is `hash2(x, y, salt)` and consumes no stream. `Rng.getState` / `setState` are for saves [P6].
-
 ## 6. Events, effects, commands
 
 **Events** [built] are facts: `{ type, tick, importance 0–3, x?, y?, data? }`. They are queued and delivered after all
@@ -176,14 +175,13 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` · `raid.sent / struck / beaten / home` · `grudge.begun` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
-
 **Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more
 of that kind in `Commands`. Hotkeys call the same methods.
 
@@ -206,7 +204,6 @@ interface UiSnapshot {
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
 the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
-
 ## 8. Contracts for later steps
 
 - `System`: `id`, `every`, `init(sim)` when a world begins, `tick(sim)`, `onRegionEdited?(rect)`.
@@ -246,4 +243,7 @@ A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts
 `Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and
 counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.
 `Knowledge` adds up four lessons per season; an age (`ERAS`) opens buildings by `BuildingDef.era` and sets metal, harvest and look (`Planner.renew`).
+`WAYS` (config) holds what sets the four peoples apart, as factors on shared rules; no code asks for a race by name except to draw it.
+`Raids` leads bands (`gather → out → loot → home`; `pool.raid`), `Plunder` picks targets and loot, `Grudges` keeps wrongs between kingdoms: they end
+trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
 `Bill` prices new and renewed buildings alike. `Ring` draws a wall line as data, `Walls` has it built piece by piece; `variant` of a piece = its joints.

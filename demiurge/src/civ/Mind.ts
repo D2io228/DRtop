@@ -1,4 +1,4 @@
-import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, JOB, MIND, NOMADS, SETTLE, TOGETHER } from '../engine/config';
+import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -34,7 +34,8 @@ export class Mind {
     const child = pool.age[i] < MATURITY[pool.species[i]];
     if (lookout.threat !== NONE) {
       const near = 1 - lookout.threatAt / DEFS[pool.species[i]].vision;
-      if (!child && lookout.threatAt < COURAGE.chase && this.nerve(s, i) >= 0) scores[ACTION.fight] = 1.2 + 0.3 * near;
+      const chase = pool.job[i] === JOB.soldier ? SOLDIER.chase : COURAGE.chase;
+      if (!child && lookout.threatAt < chase && this.nerve(s, i) >= 0) scores[ACTION.fight] = 1.2 + 0.3 * near;
       else if (child || lookout.threatAt < COURAGE.chase || this.nerve(s, i) < 0) scores[ACTION.flee] = 1.25 + 0.4 * near;
     }
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));
@@ -69,6 +70,10 @@ export class Mind {
   private duties(s: Sim, i: number, city: City, away: boolean): void {
     const { pool } = s.animals;
     const { scores } = this;
+    if (pool.raid[i] !== 0) {
+      scores[ACTION.raid] = RAID.wish[s.raids.get(pool.raid[i])?.stage ?? 0];
+      return;
+    }
     if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);
     if (city.members.length > 1 && !away) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
   }
@@ -87,10 +92,12 @@ export class Mind {
     if (!child && s.tick - pool.arrivedAt[i] > RESTLESS) scores[ACTION.settle] = SETTLE.wish;
   }
 
-  /** Above 0 a person stands and fights: health, friends nearby, and the temper of the race. */
+  /** Above 0 a person stands and fights: health, friends and foes nearby, the trade, and the temper of the race. */
   nerve(s: Sim, i: number): number {
     const { pool } = s.animals;
+    const { friends, foes } = this.lookout;
     if (pool.health[i] < COURAGE.least) return -1;
-    return pool.health[i] - 1 + COURAGE.alone * 0.5 + this.lookout.friends * COURAGE.friend + VALOR[pool.species[i] - FIRST_RACE] - 0.2;
+    const trade = pool.job[i] === JOB.soldier ? NERVE.soldier : foes > 0 ? -NERVE.peasant : 0;
+    return pool.health[i] - 1 + COURAGE.alone * 0.5 + friends * COURAGE.friend - foes * NERVE.foe + trade + VALOR[pool.species[i] - FIRST_RACE] - 0.2;
   }
 }

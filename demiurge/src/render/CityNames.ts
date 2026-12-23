@@ -1,4 +1,4 @@
-import { CITY_NAMES, HIGHLIGHT, INK, RANKS } from '../engine/config';
+import { CITY_NAMES, HIGHLIGHT, INK, RANKS, type RampId } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { kingdomRamp, ramp } from './Palette';
@@ -18,6 +18,8 @@ interface Plate {
 const FADE_MS = 160;
 /** A crown for the seat of a kingdom, in units of a sixth of the letter size. */
 const CROWN = ['#..#..#', '##.#.##', '#######', '#######'];
+/** Crossed swords over a city that is under attack. */
+const SWORDS = ['#.....#', '##...##', '.##.##.', '..###..', '#.###.#', '.##.##.', '##...##'];
 
 /** Names of the settlements over their plazas. The larger ones come first; who has no room waits. */
 export class CityNames implements RenderLayer {
@@ -91,30 +93,31 @@ export class CityNames implements RenderLayer {
   private plate(sim: Sim, c: City, view: FrameView): Plate {
     const capital = sim.kingdoms.isCapital(c) && c.rank > 0;
     const old = this.plates.get(c.id);
-    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${view.scale}`;
+    const fight = sim.raids.under(c.id) !== null;
+    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${view.scale}`;
     if (old?.key === key) return old;
-    const plate: Plate = { picture: picture(c, capital, view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
+    const plate: Plate = { picture: picture(c, fight ? SWORDS : capital ? CROWN : null, fight ? 'danger' : 'gold', view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
     this.plates.set(c.id, plate);
     return plate;
   }
 }
 
-function picture(c: City, capital: boolean, scale: number): HTMLCanvasElement {
+function picture(c: City, sign: readonly string[] | null, color: RampId, scale: number): HTMLCanvasElement {
   const size = Math.round(CITY_NAMES.size[Math.min(c.rank, RANKS.length - 1)] * scale);
   const words = writeText(c.name, size, c.color === 0 ? HIGHLIGHT : kingdomRamp(c.color - 1).hex[4], scale);
-  if (!capital) return words;
+  if (!sign) return words;
   const dot = Math.max(1, Math.round(size / 8));
-  const wide = CROWN[0].length * dot;
+  const wide = sign[0].length * dot;
   const canvas = document.createElement('canvas');
   canvas.width = words.width;
-  canvas.height = words.height + CROWN.length * dot + dot;
+  canvas.height = words.height + sign.length * dot + dot;
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const left = Math.round((canvas.width - wide) / 2);
   for (let pass = 0; pass < 2; pass++) {
-    ctx.fillStyle = pass === 0 ? INK : ramp('gold').hex[3];
-    for (let y = 0; y < CROWN.length; y++) {
-      for (let x = 0; x < CROWN[y].length; x++) {
-        if (CROWN[y][x] !== '#') continue;
+    ctx.fillStyle = pass === 0 ? INK : ramp(color).hex[3];
+    for (let y = 0; y < sign.length; y++) {
+      for (let x = 0; x < sign[y].length; x++) {
+        if (sign[y][x] !== '#') continue;
         if (pass === 0) ctx.fillRect(left + (x - 1) * dot, y * dot, dot * 3, dot * 3);
         else ctx.fillRect(left + x * dot, (y + 1) * dot, dot, dot);
       }

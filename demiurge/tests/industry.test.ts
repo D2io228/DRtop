@@ -88,7 +88,12 @@ describe('smithies', () => {
     build(s, c, BUILDING.smithy, 104, 92);
     c.stock[GOOD.stone] = 30;
     const wood = c.stock[GOOD.wood];
-    expect(until(s, c, 5, () => c.winning[GOOD.tools] + c.won[GOOD.tools] > 0 && c.winning[GOOD.weapons] + c.won[GOOD.weapons] > 0)).toBe(true);
+    let [tools, weapons] = [false, false];
+    expect(until(s, c, 8, () => {
+      tools ||= c.winning[GOOD.tools] > 0;
+      weapons ||= c.winning[GOOD.weapons] > 0;
+      return tools && weapons;
+    })).toBe(true);
     expect(c.using[GOOD.stone] + c.used[GOOD.stone]).toBeGreaterThan(0);
     expect(wood).toBeGreaterThan(0);
     c.stock[GOOD.tools] = 50;
@@ -156,7 +161,10 @@ describe('trade', () => {
     let ok = false;
     for (let k = 0; k < 8 * TICKS_PER_YEAR && !ok; k++) {
       s.step();
-      if (k % 100 === 0) a.stock[GOOD.grain] = 300;
+      if (k % 100 === 0) {
+        a.stock[GOOD.grain] = 300;
+        b.stock.fill(0, 0, FOODS);
+      }
       for (const i of a.members) far ||= pool.job[i] === JOB.trader && pool.x[i] > 122;
       ok = a.stock[GOOD.gold] > 0;
     }

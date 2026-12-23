@@ -64,6 +64,8 @@ export class People {
         return city ? quench(s, i, city) : this.flee(s, i);
       case ACTION.settle:
         return pool.trek[i] !== 0 && s.treks.walk(s, i) ? undefined : settle(s, i);
+      case ACTION.raid:
+        return s.raids.march(s, i, city);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
       case ACTION.flee:

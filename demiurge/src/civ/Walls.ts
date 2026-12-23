@@ -1,10 +1,10 @@
-import { BUILDING, ERAS, GOOD, WALLS } from '../engine/config';
+import { BUILDING, GOOD, WALLS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import { billOf, inWork } from './Bill';
 import { store, type City } from './City';
 import { clearFields, drawRing, isRover, within } from './Ring';
-import { keepOf } from './Supply';
+import { keepOf, wallLook } from './Supply';
 
 /** Pieces of an old wall taken down per decision of the city. */
 const STRIP = 4;
@@ -12,7 +12,7 @@ const STRIP = 4;
 /** Why a city has no wall: its people do not know how, or it is too small. */
 export type Wallless = 'era' | 'rank' | 'room' | null;
 
-export const walllessOf = (c: City): Wallless => (ERAS[c.era].wall < 0 ? 'era' : c.rank < WALLS.rank ? 'rank' : c.ring === null ? 'room' : null);
+export const walllessOf = (c: City): Wallless => (wallLook(c) < 0 ? 'era' : c.rank < WALLS.rank ? 'rank' : c.ring === null ? 'room' : null);
 
 /** Houses give and take first: a wall only gets what is left over. */
 export const spares = (c: City, good: number): boolean => c.stock[good] >= 1 && c.stock[good] >= keepOf(c, good) * WALLS.spare;
@@ -23,7 +23,7 @@ export function wallState(s: Sim, c: City): { whole: number; done: number; all: 
   let done = 0;
   let all = 0;
   if (c.ring) {
-    const look = ERAS[c.era].wall;
+    const look = wallLook(c);
     for (const [k, i] of c.ring.tiles.entries()) {
       const b = s.buildings.at(s.world, i);
       if (b ? b.type < BUILDING.wall : !s.buildings.fitsWall(s.world, i)) continue;
@@ -45,7 +45,7 @@ function outgrown(c: City): boolean {
 
 /** A city thinks of its wall: draws the line, builds along it piece by piece, brings it up to date, and draws a larger one when it has grown. */
 export function fortify(s: Sim, c: City): void {
-  const look = ERAS[c.era].wall;
+  const look = wallLook(c);
   if (look < 0 || (c.rank < WALLS.rank && c.ring === null) || c.famine) return;
   const { world, buildings } = s;
   if (!c.ring && !redraw(s, c)) return;

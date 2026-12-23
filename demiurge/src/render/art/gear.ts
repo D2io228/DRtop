@@ -24,7 +24,7 @@ export interface ToolArt {
   readonly holds: readonly [carry: Grip, raise: Grip, strike: Grip, aim: Grip];
 }
 
-const grip = (x: number, y: number, ...rows: string[]): Grip => ({ rows, x, y });
+export const grip = (x: number, y: number, ...rows: string[]): Grip => ({ rows, x, y });
 
 const AXE_UP = grip(1, 5, '.B34.', '.B344', '.B.3.', '.B...', '.C...', '.C...');
 const HOE_UP = grip(0, 5, 'B343', 'B..3', 'B...', 'B...', 'C...', 'C...');

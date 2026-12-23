@@ -189,7 +189,7 @@ function settlers(s: Sim, c: City): number[] {
     let n = 0;
     for (const i of c.members) {
       if (n >= EXPAND.party / 2) break;
-      if (pool.alive[i] === 0 || pool.age[i] < MATURITY[kind] || pool.age[i] > pool.life[i] * EXPAND.oldest || pool.health[i] < 0.7) continue;
+      if (pool.alive[i] === 0 || pool.age[i] < MATURITY[kind] || pool.age[i] > pool.life[i] * EXPAND.oldest || pool.health[i] < 0.7 || pool.raid[i] !== 0) continue;
       if (((pool.flags[i] & FLAG.female) !== 0 ? 1 : 0) !== sex) continue;
       party.push(i);
       n++;

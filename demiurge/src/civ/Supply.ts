@@ -1,9 +1,9 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, INDUSTRY, JOB, KNOWLEDGE, RESOURCES, TRADE, WATER } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
-import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, type City } from './City';
+import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, wayOf, type City } from './City';
 
 /** Kinds of deposits by number of the resource: iron, copper, gold, gems. */
 const METAL = [false, true, true, false, false];
@@ -22,7 +22,10 @@ export function countOf(c: City, type: number, planned = false): number {
 }
 
 /** Do the people know how to build this? */
-export const knows = (c: City, type: number): boolean => c.era >= BUILDING_DEFS[type].era;
+export const knows = (c: City, type: number): boolean => c.era >= eraFor(c.race, type);
+
+/** The age in which a people learns to build it. */
+export const eraFor = (race: number, type: number): number => Math.max(0, BUILDING_DEFS[type].era - (type === BUILDING.barracks ? WAYS[race].drill : 0));
 
 /** Extra work that good tools allow in this city, as a share. */
 export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.era].craft * c.equipped;
@@ -31,15 +34,21 @@ export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.era].craft *
 export const forceOf = (c: City): number => INDUSTRY.weapons * ERAS[c.era].craft * c.armed;
 
 /** What a field gives compared with the first ones ever sown. */
-export const harvestOf = (c: City): number => ERAS[c.era].harvest;
+export const harvestOf = (c: City): number => ERAS[c.era].harvest * wayOf(c).farming;
+
+/** The style of the walls it would build now; -1 = none yet. Masons are ahead of their time. */
+export function wallLook(c: City): number {
+  const { wall } = ERAS[c.era];
+  return wall < 0 ? wall : Math.min(LOOKS_OF_BUILDINGS - 1, wall + wayOf(c).masonry);
+}
 
 /** Metal seen in the hands of its people: those without good tools use what their grandparents left. */
 export const metalOf = (c: City): number => (c.equipped >= KNOWLEDGE.shows ? c.era : Math.max(0, c.era - 1));
 
 /** Buildings of a kind that suit the number of people and their knowledge, before other conditions. */
-export function demandOf(c: City, kind: keyof typeof DEMAND): number {
-  const { from, each } = DEMAND[kind];
-  const people = c.members.length;
+export function demandOf(c: City, kind: keyof typeof DEMAND | 'barracks'): number {
+  const { from, each } = kind === 'barracks' ? wayOf(c).barracks : DEMAND[kind];
+  const people = c.members.length * (kind === 'quarry' || kind === 'mine' || kind === 'smithy' ? wayOf(c).earth : 1);
   return people < from || !knows(c, BUILDING[kind]) ? 0 : 1 + Math.floor((people - from) / each);
 }
 
@@ -52,17 +61,18 @@ export function goalOf(c: City, good: number): number {
 /** The reserve alone. Gold is never enough, but nobody waits for it. */
 export function keepOf(c: City, good: number): number {
   const people = c.members.length;
+  const { earth, arms } = wayOf(c);
   switch (good) {
     case GOOD.wood:
       return Math.min(c.goodsRoom * 0.5, GOALS.wood.base + people * GOALS.wood.perHead);
     case GOOD.stone:
-      return people < DEMAND.quarry.from ? 0 : Math.min(c.goodsRoom * 0.3, GOALS.stone.base + people * GOALS.stone.perHead);
+      return people * earth < DEMAND.quarry.from ? 0 : Math.min(c.goodsRoom * 0.3, GOALS.stone.base + people * GOALS.stone.perHead * earth);
     case GOOD.ore:
-      return countOf(c, BUILDING.smithy, true) * GOALS.ore;
+      return countOf(c, BUILDING.smithy, true) * GOALS.ore * earth;
     case GOOD.tools:
-      return people < GOALS.craft ? 0 : c.hands * GOALS.tools;
+      return people < GOALS.craft ? 0 : c.hands * GOALS.tools * earth;
     case GOOD.weapons:
-      return people < GOALS.craft ? 0 : c.hands * GOALS.weapons;
+      return people < GOALS.craft ? 0 : c.hands * GOALS.weapons * arms;
     default:
       return 0;
   }
@@ -95,7 +105,7 @@ export function reasonOf(world: World, c: City, good: number): Reason {
   if (good === GOOD.wood) return c.jobs[JOB.woodcutter] > 0 ? 'soon' : 'hands';
   if (!knows(c, source)) return 'era';
   if (source === BUILDING.mine && (good === GOOD.ore ? c.ore : c.gold) < 0 && !c.buildings.some((b) => b.type === source && digs(world, b, good))) return 'vein';
-  if (countOf(c, source) === 0) return countOf(c, source, true) > 0 ? 'site' : c.members.length < DEMAND[source === BUILDING.quarry ? 'quarry' : source === BUILDING.mine ? 'mine' : 'smithy'].from ? 'young' : 'planned';
+  if (countOf(c, source) === 0) return countOf(c, source, true) > 0 ? 'site' : c.members.length * wayOf(c).earth < DEMAND[source === BUILDING.quarry ? 'quarry' : source === BUILDING.mine ? 'mine' : 'smithy'].from ? 'young' : 'planned';
   if (source === BUILDING.smithy && c.stock[GOOD.ore] < INDUSTRY.smith.ore && c.stock[GOOD.stone] < INDUSTRY.smith.stone) return 'input';
   return c.jobs[source === BUILDING.smithy ? JOB.smith : JOB.miner] > 0 ? 'soon' : 'hands';
 }
@@ -128,7 +138,7 @@ const veins = new Float32Array(RESOURCES.length);
 
 /** Is there any use for what a vein holds? */
 export const wantsVein = (c: City, kind: number): boolean =>
-  isMetal(kind) ? c.stock[GOOD.ore] < Math.max(GOALS.ore, goalOf(c, GOOD.ore)) * 1.4 : c.stock[GOOD.gold] < c.goodsRoom * GOALS.gold;
+  isMetal(kind) ? c.stock[GOOD.ore] < Math.max(GOALS.ore, goalOf(c, GOOD.ore)) * 1.4 : c.stock[GOOD.gold] < c.goodsRoom * wayOf(c).gold;
 
 /** A tile near a mine with something the city can use, or -1. Metal and gold take turns by chance. */
 export function veinNear(s: Sim, c: City, b: Building): number {
@@ -213,6 +223,7 @@ export function wear(c: City): void {
   const { tools, weapons } = INDUSTRY.wear;
   c.equipped += (share(c, GOOD.tools, tools) - c.equipped) * 0.5;
   c.armed += (share(c, GOOD.weapons, weapons) - c.armed) * 0.5;
+  c.drill *= 1 - SOLDIER.forget;
 }
 
 function share(c: City, good: number, perYear: number): number {

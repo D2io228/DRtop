@@ -25,7 +25,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
 - [x] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
 - [x] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
-- [ ] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
+- [x] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
 - [ ] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
 - [ ] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
 - [ ] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
@@ -165,6 +165,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.7 | Doorsteps, the line of the wall and the lanes of its gates are kept free of everything else | The first walls locked people out of their own houses and stores |
 | 2.7 | Paved streets start in the Iron Age; mines, markets and temples in the Bronze Age | The first years stay simple, and every age brings something to look forward to |
 | 2.7 | Scholars go out, watch for a while, and write in the temple; a thought is lost when they are called away | Learning can be seen on the map and not only in a number |
+| 2.8 | What sets the four peoples apart is one table of factors on shared rules, never a special case in the code | Their histories differ because their numbers do, and every difference can be tuned in one place |
+| 2.8 | Raids belong to the peoples' way of life already in this phase, wars between kingdoms do not | Orcs without raids and dwarves without grudges would be the same people in other clothes; diplomacy and sieges stay in Phase 3 |
+| 2.8 | A band gathers, marches, loots stores and carries every load home on its back; a beaten band runs | Loot is goods that exist, so a raid can be watched, and stopped on the way back |
+| 2.8 | A grudge is a debt that fades; while it lasts there is no trade and the border is closed. Dwarves only march to collect one, and forgive once it is paid | Revenge has a reason that the Inspector can name, and feuds end |
+| 2.8 | Elves plant three saplings for every tree they fell, and take it badly when neighbors clear woods near them | Their land grows greener on its own, and the dislike of deforesters is visible |
+| 2.8 | Soldiers live by the city's drill, stand at gates and posts, and wear the metal of their age; everybody else defends their home with a tool | Guards can be seen, and a raid on a small village is still a fight |
+| 2.8 | Long journeys follow a flood field per city instead of a long search | The search gave up on ways around lakes; the field is exact and shared by traders and raiders |
 
 ## Known limitations
 

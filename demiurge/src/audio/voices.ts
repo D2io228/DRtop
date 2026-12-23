@@ -182,6 +182,24 @@ export const VOICES: Record<SoundId, Voice> = {
     s.tone(out, at + 0.07, { from: 3140 * p, to: 3130 * p, gain: 0.5, rise: 0.001, fall: 0.16 });
     return s.tone(out, at + 0.13, { from: 2790 * p, to: 2780 * p, gain: 0.3, rise: 0.001, fall: 0.14 });
   },
+  horn(s, out, at, p) {
+    // A cow horn: two long calls, a fifth apart, with breath in them.
+    let end = at;
+    for (const [k, f] of [98, 147].entries()) {
+      const from = at + k * 0.62;
+      const throat = { type: 'lowpass', f: 420 * p, to: 900 * p, q: 1.6 } as const;
+      s.hiss(out, from, { color: 'pink', filter: { type: 'bandpass', f: 700 * p, q: 0.8 }, gain: 0.18, rise: 0.08, hold: 0.3, fall: 0.3 });
+      s.tone(out, from, { wave: 'sawtooth', from: f * 0.96 * p, to: f * p, glide: 0.09, gain: 0.7, rise: 0.07, hold: 0.36, fall: 0.3 + k * 0.4, filter: throat });
+      end = s.tone(out, from, { wave: 'triangle', from: f * 1.92 * p, to: f * 2 * p, glide: 0.09, gain: 0.35, rise: 0.09, hold: 0.34, fall: 0.3 + k * 0.4 });
+    }
+    return end;
+  },
+  clash(s, out, at, p) {
+    // Blade on blade: a bright scrape and two rings that beat against each other.
+    s.hiss(out, at, { filter: { type: 'highpass', f: 4200 * p }, gain: 0.7, rise: 0.001, fall: 0.05 });
+    s.tone(out, at, { wave: 'triangle', from: 1890 * p, to: 1840 * p, gain: 0.5, rise: 0.001, fall: 0.16 });
+    return s.tone(out, at + 0.006, { from: 3170 * p, to: 3120 * p, gain: 0.35, rise: 0.001, fall: 0.22 });
+  },
 };
 
 /** Short syllables, each a vowel (the filter) and a step of the melody. Returns the end. */

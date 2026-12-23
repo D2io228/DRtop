@@ -5,8 +5,8 @@ import { WALK } from '../../sim/Kinds';
 import { stay } from '../../sim/Travel';
 import { STAND } from '../../world/Building';
 import { appetite, doorX, doorY, radiusOf, storageFor, take, type City } from '../City';
-import { bargain, bestDeal, dealWith, wayBetween } from '../Commerce';
-import { WAY, walkTo } from '../Walk';
+import { bargain, bestDeal, dealWith } from '../Commerce';
+import { travelTo, WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
 
 /** Stages of a journey, kept in `strokes`. */
@@ -16,9 +16,10 @@ const SNACK = secondsToTicks(CITY.table);
 /** Tiles beyond the last houses from which somebody is under way. */
 const OUTSIDE = 6;
 
-/** Is this a trader far from home? Then they eat from the bag and sleep by the road. */
+/** Is this a trader far from home, or a warrior on the march? Then they eat from the bag and sleep by the road. */
 export function onRoad(s: Sim, i: number, city: City): boolean {
   const { pool } = s.animals;
+  if (pool.raid[i] !== 0) return s.raids.marches(pool.raid[i]);
   return pool.task[i] === JOB.trader && pool.step[i] !== STEP.none && Math.hypot(pool.x[i] - city.x, pool.y[i] - city.y) > radiusOf(city) + OUTSIDE;
 }
 
@@ -58,7 +59,7 @@ export const trader: Trade = {
         return pack(s, i, city, other);
       case TRIP.away: {
         const to = storageFor(other, pool.load[i] > 0 ? pool.carry[i] : GOOD.wood, pool.x[i], pool.y[i]);
-        const way = walkTo(s, i, to ? doorX(s.world, to) : other.x, to ? doorY(s.world, to) : other.y + 0.8, 0.9, 1.1);
+        const way = travelTo(s, i, other, to ? doorX(s.world, to) : other.x, to ? doorY(s.world, to) : other.y + 0.8, 0.9, 1.1);
         if (way === WAY.blocked) return home(s, i);
         if (way === WAY.going) return;
         pool.strokes[i] = TRIP.stall;
@@ -98,10 +99,10 @@ function pack(s: Sim, i: number, city: City, other: City): void {
   if (way === WAY.blocked) return finish(s, i);
   if (way === WAY.going) return;
   // Things may have changed since the plan was made.
-  const deal = dealWith(city, other);
+  const deal = dealWith(s, city, other);
   if (!deal) return finish(s, i);
   if (deal.good >= 0) bag(s, i, deal.good, take(city, deal.good, deal.amount));
-  const years = (wayBetween(city, other) * 2 * TICKS_PER_SECOND) / WALK[pool.species[i]] / TICKS_PER_YEAR;
+  const years = (s.routes.between(s, city, other) * 2 * TICKS_PER_SECOND) / WALK[pool.species[i]] / TICKS_PER_YEAR;
   let need = years * appetite(city.race) * COMMERCE.ration - pool.rations[i];
   for (let g = 0; g < FOODS && need > 0; g++) {
     const got = take(city, g, need);

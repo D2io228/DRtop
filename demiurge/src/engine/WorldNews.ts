@@ -85,6 +85,32 @@ export function reportNews(g: Game, sim: Sim): void {
     g.toasts.push({ key: `era ${name}`, icon: 'book', tone: 'success', text: () => t('toast.era', { name, era }), action });
   });
 
+  sim.events.on('raid.sent', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) g.stage.fx.labels.add(t('label.raid.sent', { n: Number(data?.people), to: String(data?.to) }), x, y - 1, 'wool');
+  });
+  sim.events.on('raid.struck', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const from = String(data?.from);
+    const to = String(data?.to);
+    g.stage.fx.labels.add(t('label.raid.struck'), x, y - 1.6, 'ember');
+    g.toasts.push({ key: 'raid.struck', icon: 'swords', tone: 'danger', text: (n) => (n === 1 ? t('toast.raid.struck', { from, to }) : t('toast.raids.struck', { n, to })), action: { x, y } });
+  });
+  sim.events.on('raid.beaten', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const from = String(data?.from);
+    const to = String(data?.to);
+    g.toasts.push({ key: `raid.beaten ${to}`, icon: 'swords', tone: 'success', text: () => t('toast.raid.beaten', { from, to }), action: { x, y } });
+  });
+  sim.events.on('raid.home', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) g.stage.fx.labels.add(t('label.raid.home', { to: String(data?.to) }), x, y - 1, 'gold');
+  });
+  sim.events.on('grudge.begun', ({ data, x, y }) => {
+    if (quiet() || data?.why !== 'felling') return;
+    const name = String(data.name);
+    const other = String(data.other);
+    g.toasts.push({ key: `grudge ${name} ${other}`, icon: 'swords', tone: 'warning', text: () => t('toast.grudge.felling', { name, other }), action: x === undefined || y === undefined ? undefined : { x, y } });
+  });
+
   let burnt = 0;
   sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

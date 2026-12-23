@@ -8,7 +8,7 @@ export const SOUNDS = [
   'ignite', 'crackle', 'thunder', 'whistle', 'boom', 'splash', 'thud', 'whoosh', 'spawn', 'poof',
   'sheep', 'deer', 'rabbit', 'wolf', 'howl', 'bear', 'fish', 'hurt', 'hiss', 'chime', 'treefall', 'rumble', 'blip',
   'human', 'elf', 'dwarf', 'orc', 'hit',
-  'chop', 'hammer', 'dig', 'rustle', 'bow', 'pick', 'anvil', 'coin',
+  'chop', 'hammer', 'dig', 'rustle', 'bow', 'pick', 'anvil', 'coin', 'horn', 'clash',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
 const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;

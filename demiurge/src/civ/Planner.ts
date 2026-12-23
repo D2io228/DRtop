@@ -1,7 +1,7 @@
 import { BUILDING, BUILDING_DEFS, BUILDINGS, ERAS, RENEW, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
-import { foodOf, goodsOf, hungerOf, type City } from './City';
+import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
 import { findPlot, layField } from './Layout';
 import { demandOf, harvestOf } from './Supply';
 
@@ -35,10 +35,14 @@ export function nextBuilding(c: City, fire: boolean): number {
 
 /** What the land offers and the trades ask for, or -1. */
 function workshop(c: City): number {
+  const armed = counts[BUILDING.barracks] >= demandOf(c, 'barracks');
   if (counts[BUILDING.quarry] < demandOf(c, 'quarry')) return BUILDING.quarry;
+  // Warlike peoples arm before they do anything else.
+  if (!armed && wayOf(c).drill > 0) return BUILDING.barracks;
   if (c.shore >= 0 && counts[BUILDING.dock] < demandOf(c, 'dock')) return BUILDING.dock;
   if (counts[BUILDING.smithy] < demandOf(c, 'smithy')) return BUILDING.smithy;
   if ((c.ore >= 0 || c.gold >= 0) && counts[BUILDING.mine] < demandOf(c, 'mine')) return BUILDING.mine;
+  if (!armed) return BUILDING.barracks;
   if (counts[BUILDING.market] < demandOf(c, 'market')) return BUILDING.market;
   if (counts[BUILDING.temple] < demandOf(c, 'temple')) return BUILDING.temple;
   return -1;

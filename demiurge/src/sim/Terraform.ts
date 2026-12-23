@@ -269,6 +269,7 @@ export class Terraform {
       if ((i & SLICE) === SLICE) yield 0;
     }
     s.animals.paths.forget();
+    s.routes.forget();
     s.scheduler.regionEdited({ x0: 0, y0: 0, x1: world.w, y1: world.h });
   }
 

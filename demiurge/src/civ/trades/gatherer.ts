@@ -1,5 +1,5 @@
 import { GOOD, NOMADS, TRADE } from '../../engine/config';
-import { foodOf, radiusOf } from '../City';
+import { foodOf, radiusOf, wayOf } from '../City';
 import { findWildFood, pickWildFood } from '../Nomads';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, middleX, middleY, type Trade } from './trade';
@@ -16,7 +16,7 @@ export const gatherer: Trade = {
     pool.spot[i] = tile;
     return true;
   },
-  labor(s, i) {
+  labor(s, i, city) {
     const { pool } = s.animals;
     const tile = pool.spot[i];
     const way = walkTo(s, i, middleX(s, tile), middleY(s, tile), 0.6);
@@ -25,7 +25,7 @@ export const gatherer: Trade = {
     pool.strokes[i] = 0;
     const meal = pickWildFood(s, tile);
     if (meal > 0) {
-      bag(s, i, GOOD.berries, meal === NOMADS.berries ? TRADE.gather.berries : TRADE.gather.roots);
+      bag(s, i, GOOD.berries, (meal === NOMADS.berries ? TRADE.gather.berries : TRADE.gather.roots) * wayOf(city).gathering);
       s.effects.burst('leaves', pool.x[i], pool.y[i], 0.4, 0.3);
       s.effects.sound('rustle', pool.x[i], pool.y[i], 0.5);
     }

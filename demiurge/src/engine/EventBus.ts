@@ -5,7 +5,7 @@ export type EventType =
   | 'world.begun' | 'season.changed' | 'year.changed' | 'fault.suspended'
   | 'fire.started' | 'fire.ended' | 'species.extinct' | 'species.returned' | 'species.arrived' | 'lake.formed' | 'meteor.impact'
   | 'building.finished' | 'building.lost'
-  | 'city.founded' | 'city.grown' | 'city.abandoned' | 'city.famine' | 'trek.sent' | 'trade.made' | 'vein.exhausted'
+  | 'city.founded' | 'city.grown' | 'city.abandoned' | 'city.famine' | 'trek.sent' | 'trade.made' | 'raid.sent' | 'raid.struck' | 'raid.beaten' | 'raid.home' | 'grudge.begun' | 'vein.exhausted'
   | 'kingdom.founded' | 'kingdom.capital' | 'kingdom.fallen' | 'era.reached';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

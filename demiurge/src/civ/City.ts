@@ -1,4 +1,4 @@
-import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, RANKS } from '../engine/config';
+import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, RANKS, WAYS, type Way } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -60,6 +60,11 @@ export interface City {
   /** Share of the people with good tools, and with good weapons, 0..1. */
   equipped: number;
   armed: number;
+  /** How well its soldiers are trained, 0..1. */
+  drill: number;
+  /** Tick until which everybody is on their guard, and from which it may send out warriors again. */
+  alarm: number;
+  nextRaid: number;
   /** The nearest tile of ore, and of gold or gems, on its land; -1 = none is known. */
   ore: number;
   gold: number;
@@ -84,9 +89,12 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     past: new Float32Array(GOODS.length * 8), seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
-    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0,
+    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0,
   };
 }
+
+/** The way of life of its people. */
+export const wayOf = (c: City): Way => WAYS[c.race];
 
 /** Tiles around the plaza where people work. */
 export const radiusOf = (c: City): number => Math.min(CITY.radiusMost, CITY.radius + CITY.radiusPerHead * Math.sqrt(c.members.length));

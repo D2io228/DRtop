@@ -36,8 +36,6 @@ export const GOALS = {
   /** Share of the room that wood, or stone, may take while something is being built. */
   building: 0.5,
   ore: 10,
-  /** Share of the room for goods that may fill with gold. */
-  gold: 0.2,
   tools: 0.6,
   weapons: 0.3,
   /** People from which a settlement asks for tools and weapons; traders bring the first ones. */
@@ -54,6 +52,16 @@ export const DEMAND = {
   dock: { from: 16, each: 90 },
   market: { from: 34, each: 160 },
   temple: { from: 30, each: 120 },
+} as const;
+
+/** Long ways over land. */
+export const ROUTES = {
+  /** Farthest steps from a city, and years until the way is looked for anew. */
+  reach: 170,
+  years: 8,
+  /** From this ratio between way and distance on people walk from mark to mark, this many tiles apart. */
+  detour: 1.3,
+  stride: 24,
 } as const;
 
 /** Traders walk from market to market. */

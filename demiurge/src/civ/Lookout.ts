@@ -5,6 +5,7 @@ import { feelHeat, type Heat } from '../sim/Heat';
 import { DEFS } from '../sim/Kinds';
 import { HUNTS } from '../sim/Senses';
 import { DEAD } from '../sim/SpatialHash';
+import { hostile, minds, restless } from './Foes';
 
 const VISION = Float32Array.from(DEFS, (d) => d.vision);
 /** Others within this distance stand by each other. */
@@ -19,6 +20,8 @@ export class Lookout implements Heat {
   threatAt = Infinity;
   /** Armed or willing people within reach of a shout. */
   friends = 0;
+  /** Enemies among people within the same distance. */
+  foes = 0;
   /** The nearest person of the same race, for those who live without a settlement. */
   companion = NONE;
   companionAt = Infinity;
@@ -35,7 +38,8 @@ export class Lookout implements Heat {
     const vision = VISION[own];
     this.threat = this.companion = NONE;
     this.threatAt = this.companionAt = this.fireAt = Infinity;
-    this.friends = 0;
+    this.friends = this.foes = 0;
+    const wary = restless(s);
     const cx0 = hash.low(px, vision);
     const cx1 = hash.highX(px, vision);
     const cy1 = hash.highY(py, vision);
@@ -46,13 +50,24 @@ export class Lookout implements Heat {
         const kind = hash.kind[k];
         if (kind >= DEAD) continue;
         const kin = kind === own;
-        if (!kin && HUNTS[kind * KIND_COUNT + own] === 0) continue;
+        const beast = !isPerson(kind);
+        if (beast ? HUNTS[kind * KIND_COUNT + own] === 0 : !kin && !wary) continue;
         const dx = hash.x[k] - px;
         const dy = hash.y[k] - py;
         const d2 = dx * dx + dy * dy;
         if (d2 > vision * vision) continue;
         const j = hash.items[k];
         if (j === i) continue;
+        if (!beast && wary && hostile(s, i, j)) {
+          if (!minds(s, i, j) || state[j] === STATE.sleep) continue;
+          if (d2 < RALLY * RALLY) this.foes++;
+          if (d2 < this.threatAt) {
+            this.threat = j;
+            this.threatAt = d2;
+          }
+          continue;
+        }
+        if (!beast && !kin) continue;
         if (kin) {
           if (d2 < RALLY * RALLY) this.friends++;
           if (lonely && d2 < this.companionAt) {

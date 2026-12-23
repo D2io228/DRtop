@@ -6,6 +6,7 @@ import { hungerOf, wonFood, type City } from '../civ/City';
 import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
 import type { Building } from '../world/Building';
+import { guardRows } from './guard';
 import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
@@ -29,6 +30,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.lore'), rows: loreRows(s, c) },
+      { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],

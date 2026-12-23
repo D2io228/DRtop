@@ -1,11 +1,11 @@
 import { CELL, FIRST_RACE, GOOD, KIND_COUNT, TRADE } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { NONE, STATE } from '../../sim/Creatures';
-import { DEFS } from '../../sim/Kinds';
 import { HUNTS } from '../../sim/Senses';
 import { DEAD } from '../../sim/SpatialHash';
 import { face, stay } from '../../sim/Travel';
-import { foodOf, radiusOf, type City } from '../City';
+import { foodOf, radiusOf, wayOf, type City } from '../City';
+import { shoot } from '../Combat';
 import { forceOf } from '../Supply';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
@@ -38,19 +38,6 @@ export function findGame(s: Sim, i: number, x: number, y: number, reach: number)
   return best;
 }
 
-/** One arrow. */
-export function shoot(s: Sim, i: number, prey: number, harm: number): void {
-  const { rng, effects } = s;
-  const { pool } = s.animals;
-  const dx = pool.x[prey] - pool.x[i];
-  const dy = pool.y[prey] - pool.y[i];
-  effects.burst('arrow', pool.x[i], pool.y[i], 1, 0.7, dx / FLIGHT, dy / FLIGHT);
-  effects.sound('bow', pool.x[i], pool.y[i], 0.7, rng.range(0.94, 1.06));
-  if (rng.float() < TRADE.hunt.hit) s.animals.hurt(s, prey, harm / DEFS[pool.species[prey]].health, 'hunted');
-}
-/** Seconds an arrow is in the air. */
-const FLIGHT = 0.18;
-
 export const hunter: Trade = {
   begin(s, i, city: City) {
     if (city.foodRoom > 0 && foodOf(city) >= city.foodRoom * 0.95) return false;
@@ -73,7 +60,7 @@ export const hunter: Trade = {
       const way = walkTo(s, i, x, y, 0.7);
       if (way === WAY.going) return;
       if (way === WAY.there) {
-        bag(s, i, GOOD.meat, pool.food[game] * TRADE.hunt.meat);
+        bag(s, i, GOOD.meat, pool.food[game] * TRADE.hunt.meat * wayOf(city).hunting);
         pool.food[game] = 0;
       }
       pool.target[i] = NONE;
@@ -87,6 +74,6 @@ export const hunter: Trade = {
     }
     stay(s, i);
     face(s, i, x);
-    shoot(s, i, game, TRADE.hunt.harm * (1 + forceOf(city)));
+    shoot(s, i, game, TRADE.hunt.harm * (1 + forceOf(city)), 'hunted');
   },
 };

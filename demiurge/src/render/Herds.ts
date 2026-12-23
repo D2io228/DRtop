@@ -1,7 +1,8 @@
-import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, MARKER_COLORS, JOBS, KIND_COUNT, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, INK, JOB, KIND_COUNT, MARKER_COLORS, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
 import { metalOf } from '../civ/Supply';
+import { TRAINING } from '../civ/trades/soldier';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
@@ -17,8 +18,6 @@ const MARGIN = 3;
 const FISH = SWIMS.indexOf(1);
 const STAR = ramp('gold').hex[4];
 const DOTS = MARKER_COLORS.map(([id, shade]) => ramp(id).hex[shade]);
-/** Trades that hold their tool out instead of swinging it. */
-const AIMS = Uint8Array.from(JOBS, (key) => (key === 'hunter' || key === 'fisher' || key === 'scholar' ? 1 : 0));
 const CARCASS_TICKS = yearsToTicks(ECOLOGY.carcassYears);
 const GRAVE_TICKS = yearsToTicks(ECOLOGY.graveYears);
 
@@ -185,9 +184,10 @@ export class Herds {
     const age = ageOf(pool, i);
     const city = sim.cities.get(pool.city[i]);
     const metal = city ? metalOf(city) : 0;
-    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true);
+    const leads = pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
+    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true, leads);
     atlas.draw(ctx, view, id, x, y);
-    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, false);
+    gear.draw(ctx, view, pool, i, age, frame, metal, x, y, false, leads);
   }
 
   /** The picture of a creature at this moment. */
@@ -222,11 +222,14 @@ export class Herds {
       }
       case STATE.fight:
         if (pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
+        if (pool.species[i] >= FIRST_RACE && sprites().gear.aims(pool, i)) return WORK.aim;
         return time % CREATURE_LOOK.blow < CREATURE_LOOK.blow * 0.55 ? WORK.raise : WORK.strike;
       case STATE.work: {
         const busy = pool.step[i] === STEP.labor || pool.action[i] === ACTION.quench;
         if (!busy || pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
-        if (pool.action[i] !== ACTION.quench && AIMS[pool.task[i]] === 1) return WORK.aim;
+        // Guards at their post stand still.
+        if (pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.spot[i] !== TRAINING) break;
+        if (sprites().gear.aims(pool, i)) return WORK.aim;
         // The tool comes down in the moment when the work gets done.
         const since = (sim.tick + i) % THINK_EVERY;
         return since < CREATURE_LOOK.strokeTicks ? WORK.strike : WORK.raise;

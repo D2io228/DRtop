@@ -27,13 +27,13 @@ export const RACES: readonly RaceDef[] = [
   },
   {
     ...FOLK, key: 'elf', ramp: 'skinElf', habitat: ['forest', 'jungle', 'taiga', 'swamp', 'grassland', 'soil'],
-    walk: 1.75, run: 4, vision: 12, cooldown: 2.2, maturity: 17, life: [260, 340],
+    walk: 1.75, run: 4, vision: 12, cooldown: 3.2, maturity: 17, life: [260, 340],
     hungerYears: 2.4, stamina: 11, health: 50, bite: 8, meat: 1, stride: 1, mass: 0.9,
     skins: ['skinElf', 'skinDusk'], hairs: ['hairSilver', 'hairBlond', 'hairMoss', 'hairBlack'],
   },
   {
     ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil'],
-    walk: 1.35, run: 2.8, vision: 8, cooldown: 1.6, maturity: 14, life: [110, 150],
+    walk: 1.35, run: 2.8, vision: 8, cooldown: 1.3, maturity: 14, life: [110, 150],
     hungerYears: 2.1, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
     skins: ['skinDwarf', 'skinFair'], hairs: ['hairRed', 'hairBrown', 'hairBlack', 'hairSilver'],
   },

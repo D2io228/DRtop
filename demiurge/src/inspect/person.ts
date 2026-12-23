@@ -6,8 +6,10 @@ import { homeOf } from '../civ/Home';
 import { personName } from '../civ/Naming';
 import { nearestFlame } from '../civ/Quench';
 import { STUDY } from '../civ/trades/scholar';
+import { MARCH, PART } from '../civ/Raids';
+import { TRAINING } from '../civ/trades/soldier';
 import { onRoad, TRIP } from '../civ/trades/trader';
-import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
+import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
@@ -70,7 +72,7 @@ function thought(s: Sim, i: number, action: number): string {
   const city = s.cities.get(pool.city[i]);
   const inside = pool.state[i] === STATE.indoors;
   const near = (d: number): number => Math.max(1, Math.round(d));
-  const foe = (): string => t(`species.${DEFS[pool.species[lookout.threat]].key}`).toLowerCase();
+  const foe = (): string => foeName(pool, lookout.threat);
   switch (action) {
     case ACTION.eat:
       if (city && onRoad(s, i, city) && pool.rations[i] > 0.2) return pool.state[i] === STATE.dine ? t('mind.snack.now') : t('mind.snack', { n: Math.round(pool.hunger[i] * 100) });
@@ -92,6 +94,8 @@ function thought(s: Sim, i: number, action: number): string {
       return city ? task(s, i, city) : t('mind.work.none');
     case ACTION.talk:
       return pool.action[i] === ACTION.talk ? t('mind.talk.now') : t('mind.talk');
+    case ACTION.raid:
+      return march(s, i);
     case ACTION.settle: {
       const trek = s.treks.get(pool.trek[i]);
       if (!trek) return t('mind.settle');
@@ -151,9 +155,34 @@ function task(s: Sim, i: number, city: City): string {
       const stage = pool.strokes[i];
       return t(stage === STUDY.out ? 'mind.work.scholar' : stage === STUDY.watch ? 'mind.work.scholar.watch' : stage === STUDY.back ? 'mind.work.scholar.back' : 'mind.work.scholar.write');
     }
+    case JOB.soldier:
+      return s.raids.under(city.id) ? t('mind.work.soldier.alarm', { city: city.name })
+        : t(pool.spot[i] === TRAINING ? 'mind.work.soldier.train' : pool.strokes[i] > 0 ? 'mind.work.soldier.watch' : 'mind.work.soldier');
     default:
       return t('mind.work.gatherer', { city: city.name });
   }
+}
+
+/** Beasts by their name, people by what they are up to. */
+function foeName(pool: Creatures, i: number): string {
+  if (pool.species[i] < FIRST_RACE) return t(`species.${DEFS[pool.species[i]].key}`).toLowerCase();
+  return t(pool.raid[i] !== 0 ? 'foe.raider' : pool.job[i] === JOB.soldier ? 'foe.soldier' : 'foe.person');
+}
+
+/** Where a warrior stands on a raid. */
+function march(s: Sim, i: number): string {
+  const { pool } = s.animals;
+  const raid = s.raids.get(pool.raid[i]);
+  if (!raid) return t('mind.wander');
+  const city = raid.toName;
+  if (pool.strokes[i] === PART.back || raid.stage === MARCH.home) {
+    if (pool.load[i] > 0) return t('mind.raid.back', { good: t(`good.${GOODS[pool.carry[i]].key}`).toLowerCase(), city });
+    return t(raid.beaten ? 'mind.raid.beaten' : 'mind.raid.bare');
+  }
+  if (raid.stage === MARCH.gather) return t('mind.raid.gather', { city });
+  if (raid.stage === MARCH.loot) return t('mind.raid.loot');
+  const goal = s.cities.get(raid.to);
+  return t(raid.debt ? 'mind.raid.debt' : 'mind.raid.out', { city, n: goal ? Math.round(Math.hypot(goal.x - pool.x[i], goal.y - pool.y[i])) : 0 });
 }
 
 /** Where a trader stands on a journey. */

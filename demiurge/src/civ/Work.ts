@@ -12,17 +12,18 @@ import { hunter } from './trades/hunter';
 import { miner } from './trades/miner';
 import { scholar } from './trades/scholar';
 import { smith } from './trades/smith';
+import { soldier } from './trades/soldier';
 import { trader } from './trades/trader';
 import { craftOf } from './Supply';
 import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
 
-const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar };
+const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar, soldier };
 const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
 const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
 /** What somebody lends a hand with when there is nothing to do in their own trade. */
-const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter : key === 'none' || key === 'gatherer' ? JOB.none : JOB.gatherer));
+const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter : key === 'none' || key === 'gatherer' || key === 'soldier' ? JOB.none : JOB.gatherer));
 /** Trades whose strokes go faster with better tools. */
 const SWINGS = Uint8Array.from(JOBS, (key) => (key === 'woodcutter' || key === 'builder' || key === 'smith' || key === 'fisher' || key === 'gatherer' ? 1 : 0));
 const REST = secondsToTicks(TRADE.barren);

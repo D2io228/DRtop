@@ -1,4 +1,4 @@
-import { BODY, FIRST_RACE, HERD, PATHS, ROADS, TICKS_PER_SECOND } from '../engine/config';
+import { BODY, FIRST_RACE, HERD, PATHS, ROADS, TICKS_PER_SECOND, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { invites } from '../civ/Traffic';
@@ -252,7 +252,7 @@ export class Movement implements System {
     }
     if (before >= 0) {
       const tile = world.at(x[i], y[i]);
-      if (tile !== before) s.traffic.tread(s, tile, pool.load[i] > 0 ? ROADS.loaded : ROADS.step);
+      if (tile !== before) s.traffic.tread(s, tile, (pool.load[i] > 0 ? ROADS.loaded : ROADS.step) * WAYS[kind - FIRST_RACE].tread);
     }
     pool.animPhase[i] += (now * DT) / STRIDE[kind];
     if (pool.animPhase[i] > 1024) pool.animPhase[i] -= 1024;

@@ -210,6 +210,7 @@ export class Cities implements System {
     fortify(s, c);
     this.birth(s, c);
     s.treks.consider(s, c);
+    s.raids.consider(s, c);
   }
 
   /** Once per season the books are closed. */

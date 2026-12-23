@@ -49,6 +49,29 @@ export const crown: AsciiFrame = {
   ],
 };
 
+export const swords: AsciiFrame = {
+  primary: 'steel',
+  secondary: 'leather',
+  rows: [
+    '................',
+    '.55..........55.',
+    '.545........545.',
+    '..544......445..',
+    '...544....443...',
+    '....544..443....',
+    '.....544443.....',
+    '......4443......',
+    '......4444......',
+    '.D...443344...D.',
+    '.DD.443..344.DD.',
+    '..DD43....34DD..',
+    '..CDD......DDC..',
+    '.CC.DD....DD.CC.',
+    '.BC..........CB.',
+    '................',
+  ],
+};
+
 export const book: AsciiFrame = {
   primary: 'bone',
   secondary: 'danger',

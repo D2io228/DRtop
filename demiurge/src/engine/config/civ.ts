@@ -18,7 +18,7 @@ export const GOOD = Object.fromEntries(GOODS.map((g, i) => [g.key, i])) as Recor
 export const FOODS = 4;
 
 /** Trades. Order is part of the save format: only append. */
-export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar'] as const;
+export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier'] as const;
 export type JobKey = (typeof JOBS)[number];
 export const JOB = Object.fromEntries(JOBS.map((k, i) => [k, i])) as Record<JobKey, number>;
 
@@ -89,7 +89,7 @@ export const SETTLE = {
 /** What one pair of hands gets done. Times are strokes of half a second. */
 export const TRADE = {
   /** Most a person carries, by trade. */
-  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1 },
+  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1 },
   /** Food one of each brings home per year, for planning. */
   yields: { farmer: 26, fisher: 13, hunter: 13, gatherer: 9 },
   chop: { strokes: 5, mature: 5, old: 7, sapling: 1 },
@@ -98,7 +98,7 @@ export const TRADE = {
   /** Growth of a field per step of `every` ticks: ripe after a good half year. */
   crop: { every: 10, grow: 9.5, season: [1, 1.15, 0.85, 0], rot: 0.02 },
   fish: { strokes: 6, catch: 4, cost: 9, least: 26 },
-  hunt: { range: 4.8, reach: 26, meat: 7, hit: 0.75, harm: 17, spare: 10, giveUp: 16 },
+  hunt: { range: 4.8, reach: 26, meat: 7, harm: 17, spare: 10, giveUp: 16 },
   /** Seconds before somebody who found nothing to do looks again. */
   barren: 3,
   /** Hammering share of a repair, and the health from which one is due. */

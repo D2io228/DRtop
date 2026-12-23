@@ -135,6 +135,7 @@ export const inspect = {
   'action.talk': 'Meet others',
   'action.settle': 'Find a home',
   'action.quench': 'Fight the fire',
+  'action.raid': 'March to war',
 
   'inspect.person.subtitle': '{race} {sex}, {stage}',
   'sex.woman': 'woman',
