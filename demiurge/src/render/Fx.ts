@@ -1,5 +1,5 @@
 import { CAMERA, FLASH, PUNCH, SHAKE, SHOW, SPAWN, SWAY, type BurstId } from '../engine/config';
-import { BURSTS, EFFECT } from '../engine/Effects';
+import { BURSTS, EFFECT, SOUNDS, type SoundId } from '../engine/Effects';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Camera } from './Camera';
@@ -69,6 +69,8 @@ export class Fx implements RenderLayer {
   pace = 1;
   /** Seconds that passed for the effects in this frame. */
   dt = 0;
+  /** A sound at a place in the world. */
+  onSound: (id: SoundId, x: number, y: number, gain: number, pitch: number) => void = () => {};
   /** Something frightened all birds within a radius. */
   onScare: (x: number, y: number, radius: number) => void = () => {};
   private sim: Sim | null = null;
@@ -144,6 +146,9 @@ export class Fx implements RenderLayer {
       switch (fx.kind[i]) {
         case EFFECT.burst:
           if (this.sees(view, x, y) && view.zoom >= BURST_ZOOM[fx.id[i]]) this.burst(BURSTS[fx.id[i]], x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
+          break;
+        case EFFECT.sound:
+          this.onSound(SOUNDS[fx.id[i]], x, y, amount, fx.vx[i]);
           break;
         case EFFECT.shake:
           this.trauma = Math.min(1, this.trauma + amount * this.nearness(view, x, y));

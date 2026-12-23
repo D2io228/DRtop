@@ -44,15 +44,16 @@ export class Meteors implements System {
   }
 
   /** `pace` is the speed of the game: the fall takes the same real time at any speed. */
-  call(s: Sim, x: number, y: number, radius: number, pace: number): void {
+  call(x: number, y: number, radius: number, pace: number): void {
     const ticks = (seconds: number): number => Math.max(2, Math.round(seconds * TICKS_PER_SECOND * pace));
     this.falling.push({ x, y, radius, age: 0, warning: ticks(METEOR.warning), flight: ticks(METEOR.flight) });
-    s.effects.sound('whistle', x, y, 0.8 + radius / 20);
   }
 
   tick(s: Sim): void {
     for (let k = this.falling.length - 1; k >= 0; k--) {
       const meteor = this.falling[k];
+      // In a paused world it is heard only once it moves.
+      if (meteor.age === 0) s.effects.sound('whistle', meteor.x, meteor.y, 0.8 + meteor.radius / 20);
       if (++meteor.age < meteor.warning + meteor.flight) continue;
       this.falling.splice(k, 1);
       this.impact(s, meteor);

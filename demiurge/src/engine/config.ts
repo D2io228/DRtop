@@ -14,4 +14,5 @@ export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';
 export * from './config/ui';
+export * from './config/audio';
 export * from './config/powers';

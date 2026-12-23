@@ -1,4 +1,4 @@
-import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId } from './config';
+import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId, type VolumeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
 import type { InspectorActionId } from '../inspect/model';
 import type { BrushShape } from '../powers/Brush';
@@ -13,6 +13,9 @@ import { t } from './strings';
 import { defaultParams } from './WorldFlow';
 
 const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
+
+/** Keys whose effect is heard at once by itself, also while held down. */
+const SELF_SOUNDING = new Set<HotkeyAction['type']>(['brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
@@ -84,6 +87,10 @@ export class Commands {
   copyError(id: number): void {
     const text = this.g.diagnostics.format(id);
     if (text !== null) void this.copy(text, t('toast.errorCopied'));
+  }
+
+  setVolume(id: VolumeId, value: number): void {
+    this.changeSettings({ volume: { ...this.g.settings.volume, [id]: value } });
   }
 
   changeSettings(change: Partial<Settings>): void {
@@ -183,6 +190,7 @@ export class Commands {
     if (!sim) return;
     const { halo } = powers.preview;
     if (selection.slot(sim) < 0 && halo >= 0) selection.choose(sim, halo);
+    if (selection.slot(sim) < 0) return this.g.audio.ui('deny');
     selection.toggleFollow();
   }
 
@@ -245,6 +253,7 @@ export class Commands {
   hotkey(action: HotkeyAction): void {
     // Without a world only the tools around it work.
     if (!this.g.sim && !WORLDLESS.has(action.type)) return;
+    if (!SELF_SOUNDING.has(action.type)) this.g.audio.ui('click');
     switch (action.type) {
       case 'togglePause':
         return this.togglePause();

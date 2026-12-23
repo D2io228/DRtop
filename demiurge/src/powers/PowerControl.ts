@@ -1,4 +1,4 @@
-import { BRUSH, POWER_SLOTS, PRESS } from '../engine/config';
+import { BRUSH, POWER_SLOTS, PRESS, type StrokeSoundId } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { cursorStyle } from '../render/Cursors';
@@ -16,6 +16,8 @@ const PAN = 6;
 const PAN_ALL = 7;
 /** Seconds a resting hand waits between two pieces of work. */
 const REST = 0.05;
+/** Milliseconds after which a brush that finds nothing to do falls silent. */
+const QUIET_MS = 130;
 
 /**
  * Turns the pointer into strokes: which power is chosen, what it would do under the cursor, and
@@ -28,6 +30,8 @@ export class PowerControl {
   readonly preview: Preview = {
     shape: 'none', x: 0, y: 0, radius: 0, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
   };
+  /** What can be heard of the stroke: the material, where, and how hard the brush works. */
+  readonly noise: { sound: StrokeSoundId | null; x: number; level: number } = { sound: null, x: 0, level: 0 };
   /** Milliseconds since a power last did something. */
   idleMs = Infinity;
 
@@ -79,6 +83,7 @@ export class PowerControl {
   selectSlot(slot: number): void {
     const power = powersOf(this.category)[Math.min(slot, POWER_SLOTS.length)];
     if (power) this.select(power.id);
+    else this.g.audio.ui('deny');
   }
 
   setSize(size: number): void {
@@ -104,6 +109,7 @@ export class PowerControl {
     this.idleMs += dtMs;
     if (!ctx || this.g.forward.active) {
       this.end();
+      this.noise.sound = null;
       this.clearPreview();
       this.showCursor('pointer');
       return;
@@ -122,6 +128,9 @@ export class PowerControl {
     if ((gesture.buttons & PRIMARY) === 0) this.lift(ctx, x, y);
 
     camera.panButtons = this.panning || this.power.id === 'inspect' ? PAN_ALL : PAN;
+    this.noise.sound = this.active ? (this.power.sound ?? null) : null;
+    this.noise.x = x;
+    this.noise.level = this.idleMs < QUIET_MS ? 0.45 + (0.55 * this.brush.size) / BRUSH.max : 0;
     this.look(ctx, x, y);
   }
 

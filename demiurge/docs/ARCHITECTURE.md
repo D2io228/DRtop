@@ -71,14 +71,15 @@ src/render/
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
   MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
   Herds, Ambient, LifeMap [built] creatures in their rows, markers far out; birds, butterflies, leaps; heat map
-src/audio/              [1.10]
+src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
+                        limits), Strokes, Ambience (survey of the view), Music, Foley (page + snapshots → UI sounds)
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
                         Toasts, Tooltip, PowerBar, InspectorPanel, ControlsPanel, Button; theme.css holds every
                         token, responsive.css every breakpoint of panels; useDialog keeps focus in modals
 tests/                  Vitest, runs without a browser      scripts/audit.mjs   static quality gates
 ```
 
-Import direction: `ui → engine`, `engine/Game → render, world, sim, powers`, `render → world, engine/config`.
+Import direction: `ui → engine`, `engine/Game → render, audio, world, sim, powers`, `render → world, engine/config`.
 `world`, `sim` and `powers` import neither `render` nor `ui`; what they want shown goes through events
 or the effects queue (section 6).
 
@@ -194,14 +195,13 @@ systems of the tick; the last 512 are kept.
 
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
-`sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx` [built] and audio [1.10], muted in `ff`.
+`sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 
 **Commands** [built]: `setSpeed, togglePause, beginWorld, copySeed, copyError, changeSettings, togglePerf, toggleSettings,
 toggleConsole, toggleControls, toggleMapMenu, togglePopulation, visitSpecies, askNewWorld, newWorld, renameWorld, creator.*, setMapMode, cycleMapMode, home, minimapTo, attachMinimap, close, toggleFullscreen, runConsole, completeConsole, toastAction, dismissToast, hoverToasts`.
 `selectPower, selectCategory, setBrush, inspectorAction, closeInspector, follow`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
-
 ```ts
 interface UiSnapshot {
   time:         { year, season, seasonProgress, paused, speedIndex, effectiveSpeed | null }
@@ -214,7 +214,7 @@ interface UiSnapshot {
   power:        { category, power, size, shape, strength }
   inspector:    InspectorModel | null
   shell:        { settingsOpen, confirmOpen, controlsOpen, consoleOpen, mapMenuOpen, populationOpen, fullscreen, crashPanel }
-  settings:     { reduceMotion, pixelPerfect, particles, showPerf }   // each option arrives with its feature
+  settings:     { reduceMotion, pixelPerfect, particles, showPerf, volume, muted }
   forward:      { progress, note } | null      // `ff` and `ecotest`
   perf:         PerfSlice | null               // null while the overlay is closed
   toasts, consoleLines, errors                 // immutable arrays, replaced on change
@@ -232,13 +232,13 @@ Values are rounded before publishing, so an unchanged display never causes a ren
 - `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel,
   preview and stroke. Icon and words are the only other files. `InspectorModel`: any object of that shape is shown.
 - `ConsoleCommand`: one row in `console/commands.ts`. Icon: one ASCII map in `render/icons/`; its export name is the `IconId`.
+- Sound: one id in `engine/Effects`, one voice in `audio/voices.ts`, one rule (loudness, limits, range) in `config/audio.ts`.
 - Hotkey: one entry in `config/input.ts`, one case in `Commands.hotkey`. Keycaps in tooltips read the same entry.
 
 ## 9. Robustness
-
 | Failure | Handled by | Result |
 |---|---|---|
-| system or layer throws | `Scheduler`, `Renderer` | counted; third in a row suspends it, toast + console |
+| system, layer or sound throws | `Scheduler`, `Renderer`, `AudioEngine` | counted; third in a row suspends it, toast + console |
 | event handler throws | `EventBus` | reported, the other handlers still run |
 | panel throws | `ErrorBoundary` per panel | "Reload panel" card in its place |
 | anything uncaught (`crashtest` tries the paths above) | `Diagnostics.listen` | listed in the Dev Console |

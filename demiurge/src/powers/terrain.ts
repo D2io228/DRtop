@@ -73,6 +73,7 @@ const dryLand = (ctx: PowerCtx) => (i: number): boolean => !ctx.s.world.isDeep(i
 export const TERRAIN: readonly PowerDef[] = [
   define('deepOcean', {
     brush: ANY_BRUSH,
+    sound: 'water',
     preview: (ctx) => area(ctx, 'ocean'),
     apply(ctx, sample) {
       submerge(ctx, (_, weight) => SEA - P.deep.rim - (P.deep.depth - P.deep.rim) * weight, true);
@@ -81,6 +82,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('shallowWater', {
     brush: ANY_BRUSH,
+    sound: 'water',
     preview: (ctx) => area(ctx, 'shallow'),
     apply(ctx, sample) {
       const { w } = ctx.s.world;
@@ -91,6 +93,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('sand', {
     brush: ANY_BRUSH,
+    sound: 'sand',
     preview: (ctx) => area(ctx, 'beach'),
     apply(ctx, sample) {
       const { land, world } = ctx.s;
@@ -108,6 +111,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('grass', {
     brush: ANY_BRUSH,
+    sound: 'leaves',
     preview: (ctx) => area(ctx, 'grassland'),
     apply(ctx, sample) {
       const { land, world } = ctx.s;
@@ -124,6 +128,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('soil', {
     brush: ANY_BRUSH,
+    sound: 'earth',
     preview: (ctx) => area(ctx, 'soil'),
     apply(ctx, sample) {
       const { land, world } = ctx.s;
@@ -142,6 +147,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('hills', {
     brush: ANY_BRUSH,
+    sound: 'earth',
     steady: true,
     preview: (ctx) => area(ctx, 'hills'),
     apply(ctx, sample) {
@@ -152,6 +158,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('mountain', {
     brush: ANY_BRUSH,
+    sound: 'rock',
     steady: true,
     preview: (ctx) => area(ctx, 'rock'),
     apply(ctx, sample) {
@@ -162,6 +169,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('snow', {
     brush: ANY_BRUSH,
+    sound: 'snow',
     canApply: (ctx) => anyTile(ctx, dryLand(ctx)),
     preview: (ctx) => area(ctx, 'snow', dryLand(ctx)),
     apply(ctx, sample) {
@@ -201,6 +209,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('raise', {
     brush: STRONG_BRUSH,
+    sound: 'earth',
     steady: true,
     preview: (ctx) => area(ctx, 'gold'),
     apply(ctx, sample) {
@@ -210,6 +219,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('lower', {
     brush: STRONG_BRUSH,
+    sound: 'earth',
     steady: true,
     preview: (ctx) => area(ctx, 'soil'),
     apply(ctx, sample) {
@@ -219,6 +229,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('flatten', {
     brush: STRONG_BRUSH,
+    sound: 'earth',
     steady: true,
     preview: (ctx) => area(ctx, 'info'),
     apply(ctx, sample) {
@@ -234,6 +245,7 @@ export const TERRAIN: readonly PowerDef[] = [
   }),
   define('smooth', {
     brush: STRONG_BRUSH,
+    sound: 'earth',
     steady: true,
     preview: (ctx) => area(ctx, 'info'),
     apply(ctx, sample) {

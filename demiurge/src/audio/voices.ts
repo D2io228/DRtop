@@ -1,0 +1,173 @@
+import { METEOR, type UiSoundId } from '../engine/config';
+import type { SoundId } from '../engine/Effects';
+import type { Synth } from './Synth';
+
+/**
+ * How one sound is made: plays into `out` from `at` on, `p` times higher than normal, and returns
+ * when it has ended. Peaks are near 1; loudness, place and variation come from the rules.
+ */
+type Voice = (s: Synth, out: AudioNode, at: number, p: number) => number;
+
+const FLIGHT = METEOR.warning + METEOR.flight;
+
+export const VOICES: Record<SoundId, Voice> = {
+  ignite(s, out, at, p) {
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });
+    s.tone(out, at, { from: 130 * p, to: 58, gain: 0.45, rise: 0.02, fall: 0.22 });
+    return VOICES.crackle(s, out, at + 0.12, p);
+  },
+  crackle(s, out, at, p) {
+    let end = at;
+    for (let k = s.rng.int(1, 4); k > 0; k--) {
+      const snap = { type: 'bandpass', f: s.rng.range(1100, 4200) * p, q: 2.4 } as const;
+      end = s.hiss(out, at + s.rng.float() * 0.16, { filter: snap, gain: s.rng.range(0.5, 1.2), rise: 0.001, fall: s.rng.range(0.012, 0.05) });
+    }
+    return Math.max(end, at + 0.2);
+  },
+  thunder(s, out, at, p) {
+    for (let k = 0; k < 4; k++) {
+      const tear = { type: 'highpass', f: 900 - 150 * k } as const;
+      s.hiss(out, at + k * s.rng.range(0.03, 0.07), { filter: tear, gain: 0.8 - k * 0.14, rise: 0.001, fall: 0.09 + k * 0.03 });
+    }
+    s.tone(out, at, { from: 95 * p, to: 38, gain: 0.8, fall: 0.6 });
+    const roll = { type: 'lowpass', f: 420 * p, to: 90 } as const;
+    return s.hiss(out, at + 0.05, { color: 'brown', filter: roll, gain: 1.4, rise: 0.12, hold: 0.35, fall: 2.6, tremolo: [3.2, 0.5] });
+  },
+  whistle(s, out, at, p) {
+    s.tone(out, at, { from: 2100 * p, to: 330 * p, gain: 0.4, rise: 0.25, hold: FLIGHT - 0.4, fall: 0.15, vibrato: [11, 30] });
+    s.tone(out, at, { wave: 'triangle', from: 1050 * p, to: 160 * p, gain: 0.25, rise: 0.5, hold: FLIGHT - 0.65, fall: 0.15 });
+    const air = { type: 'bandpass', f: 2600 * p, to: 420, q: 1.2 } as const;
+    return s.hiss(out, at, { color: 'pink', filter: air, gain: 0.9, rise: FLIGHT - 0.12, fall: 0.14 });
+  },
+  boom(s, out, at, p) {
+    s.tone(out, at, { from: 135 * p, to: 45 * p, glide: 0.16, gain: 1.1, fall: 1.1 });
+    s.tone(out, at, { wave: 'triangle', from: 62 * p, to: 30, gain: 0.7, rise: 0.02, fall: 1.7 });
+    s.hiss(out, at, { filter: { type: 'lowpass', f: 5200, to: 240 }, gain: 1, rise: 0.002, fall: 0.5 });
+    const tail = { type: 'lowpass', f: 260 * p, to: 70 } as const;
+    return s.hiss(out, at + 0.12, { color: 'brown', filter: tail, gain: 1.5, rise: 0.15, hold: 0.5, fall: 3, tremolo: [5, 0.45] });
+  },
+  splash(s, out, at, p) {
+    s.tone(out, at, { from: 210 * p, to: 90, gain: 0.5, fall: 0.12 });
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 1900 * p, to: 620, q: 0.7 }, gain: 1.1, rise: 0.006, fall: 0.34 });
+    let end = at;
+    for (let k = 0; k < 3; k++) {
+      const f = s.rng.range(700, 1500) * p;
+      end = s.tone(out, at + 0.12 + k * s.rng.range(0.05, 0.1), { from: f, to: f * 1.7, gain: 0.13, fall: 0.06 });
+    }
+    return end + 0.1;
+  },
+  thud(s, out, at, p) {
+    s.hiss(out, at, { color: 'pink', filter: { type: 'lowpass', f: 900 * p }, gain: 0.8, rise: 0.002, fall: 0.09 });
+    return s.tone(out, at, { from: 150 * p, to: 48 * p, gain: 1, rise: 0.002, fall: 0.2 });
+  },
+  whoosh(s, out, at, p) {
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 380 * p, to: 1500 * p, q: 1.5 }, gain: 1.3, rise: 0.13, fall: 0.1 });
+    return s.hiss(out, at + 0.12, { color: 'pink', filter: { type: 'bandpass', f: 1500 * p, to: 300 * p, q: 1.3 }, gain: 1.2, rise: 0.05, fall: 0.32 });
+  },
+  spawn(s, out, at, p) {
+    s.tone(out, at, { from: 290 * p, to: 760 * p, glide: 0.08, gain: 0.75, fall: 0.13 });
+    s.tone(out, at + 0.07, { from: 1568 * p, gain: 0.16, fall: 0.3 });
+    return s.tone(out, at + 0.13, { from: 2093 * p, gain: 0.12, fall: 0.4 });
+  },
+  poof(s, out, at, p) {
+    s.tone(out, at, { from: 420 * p, to: 130 * p, gain: 0.3, fall: 0.14 });
+    return s.hiss(out, at, { color: 'pink', filter: { type: 'lowpass', f: 2600 * p, to: 260 }, gain: 1.2, rise: 0.012, fall: 0.3 });
+  },
+  sheep(s, out, at, p) {
+    const f = 345 * p;
+    const throat = { type: 'bandpass', f: 1050 * p, q: 1.4 } as const;
+    s.tone(out, at, { wave: 'sawtooth', from: f * 1.08, to: f * 0.9, gain: 1, rise: 0.05, hold: 0.32, fall: 0.2, tremolo: [8.5, 0.75], vibrato: [8.5, 55], filter: throat });
+    return s.tone(out, at, { wave: 'square', from: f * 1.08, to: f * 0.9, gain: 0.22, rise: 0.05, hold: 0.3, fall: 0.18, tremolo: [8.5, 0.7], filter: { type: 'bandpass', f: 2300 * p, q: 2 } });
+  },
+  deer(s, out, at, p) {
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 900 * p, q: 1.2 }, gain: 0.6, rise: 0.02, fall: 0.18 });
+    return s.tone(out, at, { wave: 'sawtooth', from: 255 * p, to: 165 * p, gain: 1, rise: 0.03, hold: 0.06, fall: 0.2, filter: { type: 'bandpass', f: 620 * p, q: 1.3 } });
+  },
+  rabbit(s, out, at, p) {
+    s.tone(out, at, { wave: 'triangle', from: 1500 * p, to: 2050 * p, gain: 0.8, rise: 0.012, fall: 0.07 });
+    return s.tone(out, at + 0.11, { wave: 'triangle', from: 1750 * p, to: 1350 * p, gain: 0.7, rise: 0.012, fall: 0.09 });
+  },
+  wolf(s, out, at, p) {
+    s.tone(out, at, { wave: 'sawtooth', from: 210 * p, to: 330 * p, glide: 0.05, gain: 1, rise: 0.012, hold: 0.03, fall: 0.13, filter: { type: 'bandpass', f: 760 * p, q: 1.1 } });
+    return s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 1100 * p, q: 0.8 }, gain: 0.7, rise: 0.012, fall: 0.15 });
+  },
+  howl(s, out, at, p) {
+    const rise = at + 0.6;
+    s.tone(out, at, { from: 255 * p, to: 520 * p, gain: 0.55, rise: 0.25, hold: 0.3, fall: 0.25 });
+    s.tone(out, rise, { from: 520 * p, to: 455 * p, gain: 0.7, rise: 0.2, hold: 1.1, fall: 1, vibrato: [4.6, 22] });
+    return s.tone(out, rise, { wave: 'triangle', from: 1040 * p, to: 910 * p, gain: 0.12, rise: 0.3, hold: 0.9, fall: 0.8, vibrato: [4.6, 22] });
+  },
+  bear(s, out, at, p) {
+    s.hiss(out, at, { color: 'brown', filter: { type: 'bandpass', f: 380 * p, q: 0.8 }, gain: 0.9, rise: 0.12, hold: 0.25, fall: 0.35 });
+    return s.tone(out, at, { wave: 'sawtooth', from: 96 * p, to: 68 * p, gain: 1, rise: 0.1, hold: 0.3, fall: 0.4, tremolo: [23, 0.7], filter: { type: 'lowpass', f: 620 * p, to: 260 } });
+  },
+  fish(s, out, at, p) {
+    s.tone(out, at, { from: 320 * p, to: 880 * p, gain: 0.8, fall: 0.07 });
+    return s.tone(out, at + 0.09, { from: 420 * p, to: 1150 * p, gain: 0.6, fall: 0.06 });
+  },
+  hurt(s, out, at, p) {
+    return s.tone(out, at, { wave: 'triangle', from: 720 * p, to: 350 * p, gain: 1, rise: 0.01, hold: 0.03, fall: 0.15, vibrato: [28, 40] });
+  },
+  hiss(s, out, at, p) {
+    return s.hiss(out, at, { filter: { type: 'highpass', f: 2400 * p, to: 5200 }, gain: 0.9, rise: 0.03, fall: 0.55 });
+  },
+  chime(s, out, at, p) {
+    s.tone(out, at, { from: 1046 * p, gain: 0.7, fall: 1.3 });
+    s.tone(out, at, { from: 1046 * 2.76 * p, gain: 0.16, fall: 0.5 });
+    return s.tone(out, at + 0.05, { from: 1568 * p, gain: 0.3, fall: 1.1 });
+  },
+  treefall(s, out, at, p) {
+    const creak = { type: 'bandpass', f: 720 * p, q: 3 } as const;
+    s.tone(out, at, { wave: 'sawtooth', from: 74 * p, to: 41 * p, gain: 1.2, rise: 0.05, hold: 0.12, fall: 0.25, tremolo: [19, 0.9], filter: creak });
+    s.hiss(out, at + 0.2, { filter: { type: 'bandpass', f: 2600, to: 900, q: 0.6 }, gain: 0.5, rise: 0.16, fall: 0.3 });
+    return VOICES.thud(s, out, at + 0.45, p * 0.8);
+  },
+  rumble(s, out, at, p) {
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 240 * p, to: 120 }, gain: 1.6, rise: 0.12, hold: 0.2, fall: 0.6, tremolo: [9, 0.6] });
+  },
+  blip(s, out, at, p) {
+    s.tone(out, at, { from: 196 * p, to: 175 * p, gain: 0.8, rise: 0.006, fall: 0.09 });
+    return s.tone(out, at + 0.09, { from: 147 * p, to: 131 * p, gain: 0.8, rise: 0.006, fall: 0.14 });
+  },
+};
+
+export const UI_VOICES: Record<UiSoundId, Voice> = {
+  hover: (s, out, at, p) => s.tone(out, at, { from: 1900 * p, to: 1500 * p, gain: 0.7, rise: 0.002, fall: 0.022 }),
+  click(s, out, at, p) {
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 2600 * p, q: 1 }, gain: 0.7, rise: 0.001, fall: 0.016 });
+    return s.tone(out, at, { from: 620 * p, to: 330 * p, gain: 0.8, rise: 0.001, fall: 0.05 });
+  },
+  tick: (s, out, at, p) => s.tone(out, at, { wave: 'triangle', from: 880 * p, gain: 0.9, rise: 0.001, fall: 0.04 }),
+  select(s, out, at, p) {
+    s.tone(out, at, { from: 784 * p, gain: 0.8, rise: 0.003, fall: 0.22 });
+    s.tone(out, at, { from: 2160 * p, gain: 0.12, rise: 0.003, fall: 0.1 });
+    return s.tone(out, at + 0.06, { from: 1175 * p, gain: 0.75, rise: 0.003, fall: 0.5 });
+  },
+  pick: (s, out, at, p) => s.tone(out, at, { from: 520 * p, to: 1040 * p, glide: 0.07, gain: 0.8, rise: 0.003, fall: 0.14 }),
+  pause(s, out, at, p) {
+    s.tone(out, at, { from: 587 * p, gain: 0.7, fall: 0.2 });
+    return s.tone(out, at + 0.09, { from: 392 * p, gain: 0.7, fall: 0.45 });
+  },
+  resume(s, out, at, p) {
+    s.tone(out, at, { from: 392 * p, gain: 0.7, fall: 0.2 });
+    return s.tone(out, at + 0.09, { from: 587 * p, gain: 0.7, fall: 0.45 });
+  },
+  open: (s, out, at, p) => s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 500 * p, to: 2200 * p, q: 1.2 }, gain: 1.4, rise: 0.06, fall: 0.1 }),
+  close: (s, out, at, p) => s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 1900 * p, to: 420 * p, q: 1.2 }, gain: 1.4, rise: 0.02, fall: 0.13 }),
+  note(s, out, at, p) {
+    s.tone(out, at, { from: 880 * p, gain: 0.7, fall: 0.35 });
+    return s.tone(out, at + 0.11, { from: 1175 * p, gain: 0.6, fall: 0.7 });
+  },
+  alert(s, out, at, p) {
+    s.tone(out, at, { wave: 'triangle', from: 440 * p, gain: 0.8, fall: 0.3 });
+    return s.tone(out, at + 0.16, { wave: 'triangle', from: 349 * p, gain: 0.8, fall: 0.8 });
+  },
+  deny: (s, out, at, p) => VOICES.blip(s, out, at, p),
+  begin(s, out, at, p) {
+    let end = at;
+    for (const [k, f] of [196, 294, 440, 587, 880].entries()) {
+      end = s.tone(out, at + k * 0.13, { from: f * p, gain: 0.42 - k * 0.04, rise: 0.05 + k * 0.02, fall: 2.2 });
+    }
+    return end;
+  },
+};

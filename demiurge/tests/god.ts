@@ -33,6 +33,7 @@ export function god(sim: Sim) {
     store: { patch: (_: string, change: object) => Object.assign(shell, change) },
     publishSoon: () => undefined,
     selection: null as unknown,
+    audio: { ui: () => undefined },
   };
   const canvas = { style: { cursor: '' } };
   const selection = new Selection(g as unknown as Game);

@@ -8,7 +8,7 @@ const rainRadius = (size: number): number => CLOUD.base + size * CLOUD.perSize;
 export const NATURE: readonly PowerDef[] = [
   {
     id: 'plantForest', category: 'nature', icon: 'plantForest', nameKey: 'power.plantForest', descKey: 'power.plantForest.desc',
-    input: 'paint', brush: ANY_BRUSH, cursor: 'paint',
+    input: 'paint', brush: ANY_BRUSH, cursor: 'paint', sound: 'leaves',
     canApply: (ctx) => anyTile(ctx, (i) => plantable(ctx.s.world, i) !== TREE.none),
     preview(ctx) {
       const { world } = ctx.s;
@@ -31,7 +31,7 @@ export const NATURE: readonly PowerDef[] = [
   },
   {
     id: 'bloom', category: 'nature', icon: 'bloom', nameKey: 'power.bloom', descKey: 'power.bloom.desc',
-    input: 'paint', brush: ANY_BRUSH, cursor: 'paint', steady: true,
+    input: 'paint', brush: ANY_BRUSH, cursor: 'paint', steady: true, sound: 'leaves',
     canApply: (ctx) => anyTile(ctx, (i) => !ctx.s.world.isDeep(i)),
     preview: (ctx) => area(ctx, 'blossom', (i) => !ctx.s.world.isDeep(i)),
     apply(ctx, sample) {

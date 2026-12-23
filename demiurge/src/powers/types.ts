@@ -1,4 +1,4 @@
-import type { RampId } from '../engine/config';
+import type { RampId, StrokeSoundId } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { StrKey } from '../engine/strings';
 import type { CursorId } from '../render/art/cursors';
@@ -82,6 +82,8 @@ export interface PowerDef {
   input: 'paint' | 'click' | 'hold' | 'grab';
   brush?: { min: number; max: number; shapes: ReadonlyArray<'circle' | 'square'>; strength?: boolean };
   cursor: CursorId;
+  /** What the brush sounds like while it works. */
+  sound?: StrokeSoundId;
   /** Works steadily while the hand rests. */
   steady?: boolean;
   /** Invalid targets get a red preview and a soft blip. */

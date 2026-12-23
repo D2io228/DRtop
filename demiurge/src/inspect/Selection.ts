@@ -3,6 +3,7 @@ import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
 import { NONE } from '../sim/Creatures';
+import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
@@ -49,12 +50,15 @@ export class Selection {
     if (handle !== this.creature) this.clear();
     this.creature = handle;
     this.tile = -1;
+    const { x, y, species } = s.animals.pool;
+    s.effects.sound(VOICE[species[slot]], x[slot], y[slot], 0.7);
     this.shown();
   }
 
   /** The panels on the right share one place. */
   private shown(): void {
     this.g.store.patch('shell', { settingsOpen: false, mapMenuOpen: false, populationOpen: false });
+    this.g.audio.ui('pick');
     this.g.publishSoon();
   }
 

@@ -13,7 +13,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **1.7 Animals, steering, bodies, ecology** — `ecotest` passes on 3 seeds
 - [x] **1.8 God powers & Inspector** — DoD 4, 6 and 7
 - [x] **1.9 UI completion** — DoD 8
-- [ ] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
+- [x] **1.10 Audio & music** — every action has a sound; the ambience follows the view; nothing clips or spams
 - [ ] **1.11 Polish, performance, verification** — full Definition of Done, final report
 
 ## Later phases (each starts on "Start Phase N")
@@ -94,6 +94,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 1.9 | From 3200 × 1500 CSS px on, the whole interface is drawn twice as large. | On an unscaled 4K screen 15 px text is too small; a whole factor keeps pixel art sharp. |
 | 1.9 | The performance overlay lists the seven most expensive parts and sums up the rest. | With 31 parts it had grown taller than a 720 px window. |
 | 1.9 | Interface controls use the game's own pointer instead of the browser's hand. | One cursor style everywhere, also over the canvas. |
+| 1.10 | Sound of the interface comes from watching the page and the snapshots. | A key, a button and a touch sound the same, and new buttons need no code. |
+| 1.10 | Each season has its own mode: Lydian spring, major summer, Dorian autumn, minor winter; every third round rests. | The music stays quiet and changes with the world instead of repeating. |
+| 1.10 | After the compressor a soft ceiling rounds off peaks. | Thirteen kinds of sound started thirty times a second at full volume peak at -0.3 dB; nothing clips. |
+| 1.10 | Sliders are squared into loudness. | The ear hears that as even steps. |
+| 1.10 | Creatures are heard from zoom 7-9 on, disasters from any height. | Close views feel alive while the world view stays calm. |
+| 1.10 | A meteor whistles when it starts to move, so in a paused world it is silent until time goes on. | Sound and picture stay together. |
+| 1.10 | Choosing an animal makes it speak. | A small answer to every click. |
+| 1.10 | If sound fails it is suspended like a system, and the game goes on. | Same rule as for all parts. |
 
 ## Known limitations
 
@@ -102,4 +110,6 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
   four blurred panels open, because the blur is computed without a GPU there. To be confirmed on a real graphics card.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.
+- Sound was checked by measuring it (levels, clipping, voice limits, what plays when), not by ear, so the
+  balance between music, ambience and effects may need a listener's correction in `config/audio.ts`.
 - The two lightest steps of the wool ramp almost coincide, because highlights stop at `#fff6e0`.

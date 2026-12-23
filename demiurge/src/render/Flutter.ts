@@ -110,6 +110,7 @@ export class Leaps {
       leap.age += dt;
       if (leap.age < LEAPS.seconds) continue;
       fx.burst('splash', leap.x + leap.side * LEAPS.reach, leap.y, 0, 0.6);
+      fx.onSound('splash', leap.x, leap.y, 0.25, 1.7);
       leaps.splice(k, 1);
     }
     if (leaps.length < LEAPS.most) this.start(sim, view, dt);

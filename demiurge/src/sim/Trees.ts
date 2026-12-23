@@ -22,6 +22,7 @@ export function clearTree(world: World, i: number): void {
 /** A trunk falls to one side and is gone. */
 export function uproot({ world, effects }: Sim, i: number, x: number, y: number, side: number): void {
   effects.fell(x, y, world.treeSpecies[i], world.treeStage[i], side);
+  effects.sound('treefall', x, y, 0.5 + world.treeStage[i] * 0.1);
   clearTree(world, i);
 }
 

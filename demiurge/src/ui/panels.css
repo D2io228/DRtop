@@ -81,6 +81,10 @@
 /* Settings */
 .settings {
   position: absolute;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* Ends above the power bar. */
+  max-height: calc(100% - var(--topbar) - 110px - 3 * var(--gutter));
   z-index: 8;
   top: calc(var(--topbar) + var(--gutter));
   right: var(--gutter);
@@ -100,6 +104,18 @@
 
 .settings .panel-group {
   margin-top: 12px;
+}
+
+.settings-body {
+  margin-right: -6px;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.settings-body > :first-child {
+  margin-top: 4px;
 }
 
 .settings-action {
@@ -450,4 +466,16 @@
   padding: 8px 10px;
   border-left: 3px solid var(--danger);
   animation: panel-up var(--ease-panel);
+}
+
+/* Volumes in Settings */
+.settings-volumes {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px 0;
+  transition: opacity var(--ease-hover);
+}
+
+.settings-volumes[data-muted] {
+  opacity: 0.5;
 }

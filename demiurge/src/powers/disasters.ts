@@ -82,7 +82,7 @@ export const DISASTERS: readonly PowerDef[] = [
       out.tint = 'danger';
     },
     apply({ s, brush, pace, paused, say }, { x, y }) {
-      s.meteors.call(s, x, y, meteorRadius(brush.size), pace);
+      s.meteors.call(x, y, meteorRadius(brush.size), pace);
       if (paused) say(t('label.paused'), x, y, 'gold');
     },
   },

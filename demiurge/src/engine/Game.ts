@@ -1,4 +1,5 @@
-import { DENSITY, PAUSED_FX_MS } from './config';
+import { AudioEngine } from '../audio/AudioEngine';
+import { Foley } from '../audio/Foley';
 import { Selection } from '../inspect/Selection';
 import { PowerControl } from '../powers/PowerControl';
 import { cursorStyle } from '../render/Cursors';
@@ -7,6 +8,7 @@ import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
 import { Commands } from './Commands';
+import { DENSITY, PAUSED_FX_MS } from './config';
 import { Creator } from './Creator';
 import { ConsoleLog } from './console/ConsoleLog';
 import { CrashTest } from './CrashTest';
@@ -64,11 +66,15 @@ export class Game implements LoopHost {
   readonly forward = new FastForward();
   readonly powers: PowerControl;
   readonly selection = new Selection(this);
+  readonly audio: AudioEngine;
 
+  private readonly foley: Foley;
   private readonly lifetime = new AbortController();
   private queue: SimCommand[] = [];
 
-  constructor(canvas: HTMLCanvasElement, root: HTMLElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly root: HTMLElement) {
+    this.audio = new AudioEngine(this.fx, this.onFault);
+    this.foley = new Foley(this.audio);
     this.powers = new PowerControl(this, canvas);
     root.style.setProperty('--cursor', cursorStyle('pointer'));
     this.console = new ConsoleLog((consoleLines) => this.store.publish({ consoleLines }));
@@ -99,6 +105,7 @@ export class Game implements LoopHost {
       (ms) => (this.loop.freezeMs = ms),
       this.powers, this.selection,
     );
+    this.stage.fx.onSound = (id, x, y, gain, pitch) => this.audio.play(id, x, y, gain, pitch);
     this.fullscreen = new Fullscreen(root, (fullscreen, refused) => {
       this.store.patch('shell', { fullscreen });
       if (refused) this.toastFullscreenRefused();
@@ -114,6 +121,8 @@ export class Game implements LoopHost {
     this.input.listen(signal);
     this.fullscreen.listen(signal);
     this.stage.renderer.observe(signal);
+    this.audio.listen(signal);
+    this.foley.listen(this.root, signal);
     document.addEventListener('visibilitychange', () => this.loop.resync(), { signal });
     this.useSettings();
     this.stage.begin(null);
@@ -137,7 +146,7 @@ export class Game implements LoopHost {
   }
 
   units(): Fault[] {
-    return [...(this.sim?.scheduler.faults() ?? []), ...this.stage.renderer.faults()];
+    return [...(this.sim?.scheduler.faults() ?? []), ...this.stage.renderer.faults(), this.audio.fault];
   }
 
   enqueue(command: SimCommand): void {
@@ -190,6 +199,8 @@ export class Game implements LoopHost {
     this.sim?.events.flush();
     this.perf.record(frame);
     this.publisher.frame(frame.intervalMs);
+    this.foley.update(this.store.get());
+    this.audio.update(this.sim, { camera: this.stage.camera, paused: this.loop.paused, stroke: this.powers.noise }, frame.intervalMs);
   }
 
   onLoopError(error: unknown): void {
@@ -287,6 +298,7 @@ export class Game implements LoopHost {
   private useSettings(): void {
     this.stage.reduceMotion = this.settings.reduceMotion;
     this.stage.camera.pixelPerfect = this.settings.pixelPerfect;
+    this.audio.setVolumes(this.settings.volume, this.settings.muted);
     this.stage.fx.particles.density = DENSITY[this.settings.particles];
   }
 }
