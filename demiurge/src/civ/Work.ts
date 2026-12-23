@@ -1,4 +1,4 @@
-import { JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { INDUSTRY, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
@@ -9,24 +9,35 @@ import { farmer } from './trades/farmer';
 import { fisher } from './trades/fisher';
 import { gatherer } from './trades/gatherer';
 import { hunter } from './trades/hunter';
+import { miner } from './trades/miner';
+import { smith } from './trades/smith';
+import { trader } from './trades/trader';
 import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
 
-const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher };
+const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader };
 const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
 const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
 /** What somebody lends a hand with when there is nothing to do in their own trade. */
 const SPARE = Uint8Array.from(JOBS, (key) => (key === 'builder' ? JOB.woodcutter : key === 'none' || key === 'gatherer' ? JOB.none : JOB.gatherer));
+/** Trades whose strokes go faster with better tools. */
+const SWINGS = Uint8Array.from(JOBS, (key) => (key === 'woodcutter' || key === 'builder' || key === 'smith' || key === 'fisher' || key === 'gatherer' ? 1 : 0));
 const REST = secondsToTicks(TRADE.barren);
 
 /** Half a second of work: look for something to do, do it, carry home what came of it. */
 export function work(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
+  // Underground nobody can be disturbed.
+  if (pool.state[i] === STATE.indoors && s.tick < pool.until[i]) return;
   pool.state[i] = STATE.work;
   switch (pool.step[i]) {
     case STEP.labor:
       BY_JOB[pool.task[i]]?.labor(s, i, city);
+      // Good tools: now and then a second stroke in the same time.
+      if (SWINGS[pool.task[i]] === 1 && pool.strokes[i] > 0 && pool.step[i] === STEP.labor && s.rng.float() < city.equipped * INDUSTRY.tools) {
+        BY_JOB[pool.task[i]]?.labor(s, i, city);
+      }
       break;
     case STEP.haul:
       haul(s, i, city);

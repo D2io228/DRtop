@@ -1,12 +1,15 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { radiusOf, type City } from './City';
+import { countOf, rockiness } from './Supply';
 import { invites } from './Traffic';
 
+/** Tiles beyond the last houses where some buildings go. */
+const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : 0));
 /** Places compared for one building. */
 const TRIES = 110;
 const SOWABLE = Uint8Array.from(BIOMES, (b) => (b.grass > 0.2 || b.key === 'soil' ? 1 : 0));
@@ -65,6 +68,10 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
     }
     case BUILDING.lumber:
       return taste + Math.min(14, count(world, x, y, 5, (i) => world.treeStage[i] !== STAGE.none)) * 0.5 - away * 0.4 - trees;
+    case BUILDING.quarry:
+      return taste + ways * 0.5 + rockiness(world, x, y) * 16 - away * 0.4 - trees;
+    case BUILDING.mine:
+      return taste - away * 0.5 - trees;
     default: {
       // Close to the plaza and to the neighbors, but not all in one line.
       const kin = Math.min(5, count(world, x, y, 4, (i) => world.building[i] !== 0));
@@ -77,17 +84,24 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
 export function findPlot(s: Sim, city: City, type: number): { x: number; y: number } | null {
   const { world, rng } = s;
   const { w, h } = BUILDING_DEFS[type];
-  const inner = CITY.plaza + Math.max(w, h) / 2;
-  const grown = inner + 2 + Math.sqrt(city.buildings.length) * 2.1;
-  const outer = Math.min(radiusOf(city), type === BUILDING.farm || type === BUILDING.lumber ? grown + 6 : grown);
+  if (type === BUILDING.dock) return pier(s, city);
+  // A mine is dug where the vein is, everything else stands around the plaza.
+  const vein = type === BUILDING.mine ? (city.ore >= 0 && (city.gold < 0 || countOf(city, type, true) % 2 === 0) ? city.ore : city.gold) : -1;
+  if (type === BUILDING.mine && vein < 0) return null;
+  const midX = vein < 0 ? city.x : (vein % world.w) + 0.5;
+  const midY = vein < 0 ? city.y : ((vein / world.w) | 0) + 0.5;
+  const inner = vein < 0 ? CITY.plaza + Math.max(w, h) / 2 : 0;
+  const grown = CITY.plaza + Math.max(w, h) / 2 + 2 + Math.sqrt(city.buildings.length) * 2.1;
+  const outer = vein < 0 ? Math.min(radiusOf(city), grown + OUTSKIRTS[type]) : INDUSTRY.mine.reach;
   const land = world.landmass[world.at(city.x, city.y)];
   let best: { x: number; y: number } | null = null;
   let most = -Infinity;
   for (let n = 0; n < TRIES; n++) {
     const angle = rng.range(0, Math.PI * 2);
     const away = inner + (outer - inner) * Math.sqrt(rng.float());
-    const x = Math.round(city.x + Math.cos(angle) * away - w / 2);
-    const y = Math.round(city.y + Math.sin(angle) * away - h / 2);
+    const x = Math.round(midX + Math.cos(angle) * away - w / 2);
+    const y = Math.round(midY + Math.sin(angle) * away - h / 2);
+    if (vein >= 0 && Math.hypot(x + w / 2 - city.x, y + h / 2 - city.y) < grown * 0.6) continue;
     if (!s.buildings.fits(world, type, x, y) || world.landmass[y * world.w + x] !== land || !hasGap(world, x, y, w, h)) continue;
     const worth = appeal(s, city, type, x, y);
     if (worth <= most) continue;
@@ -95,6 +109,19 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
     best = { x, y };
   }
   return best;
+}
+
+/** A pier begins at the shore tile the people have found, or right beside it. */
+function pier(s: Sim, city: City): { x: number; y: number } | null {
+  if (city.shore < 0) return null;
+  const { world } = s;
+  const { w, h } = BUILDING_DEFS[BUILDING.dock];
+  const y = ((city.shore / world.w) | 0) - h;
+  for (const dx of [0, -1, 1]) {
+    const x = (city.shore % world.w) - (w >> 1) + dx;
+    if (s.buildings.fits(world, BUILDING.dock, x, y)) return { x, y };
+  }
+  return null;
 }
 
 /** Claims tiles around a farm, the most fertile and nearest first, so that a field follows the land. */

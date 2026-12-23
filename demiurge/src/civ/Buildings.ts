@@ -1,4 +1,4 @@
-import { BUILDINGS, FIRE, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDINGS, FIRE, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
@@ -65,6 +65,7 @@ export class Buildings implements System {
   fits(world: World, type: number, x: number, y: number): boolean {
     const { w, h } = BUILDINGS[type];
     if (x < 1 || y < 1 || x + w >= world.w || y + h + 1 >= world.h) return false;
+    if (type === BUILDING.dock) return this.fitsPier(world, x, y);
     const land = world.landmass[y * world.w + x];
     if (land <= 0) return false;
     let low = Infinity;
@@ -79,6 +80,21 @@ export class Buildings implements System {
     }
     if (high - low > STRUCTURE.slope) return false;
     return passable(world, (y + h) * world.w + x + (w >> 1), false);
+  }
+
+  /** A pier stands on piles in the water; only its foot is on the shore. */
+  private fitsPier(world: World, x: number, y: number): boolean {
+    const { w, h } = BUILDINGS[BUILDING.dock];
+    let wet = 0;
+    for (let ty = y; ty < y + h; ty++) {
+      for (let tx = x; tx < x + w; tx++) {
+        const i = ty * world.w + tx;
+        if (world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] !== ROAD.none) return false;
+        if (world.water[i] !== WATER.none) wet++;
+      }
+    }
+    const foot = (y + h) * world.w + x + (w >> 1);
+    return wet >= w && world.landmass[foot] > 0 && world.water[foot] === WATER.none && passable(world, foot, false);
   }
 
   /** Marks out a building site. Trees must be gone from the plot before the work begins. */
@@ -172,13 +188,14 @@ export class Buildings implements System {
       if (b.x >= x1 || b.y >= y1 || b.x + b.w <= x0 || b.y + b.h <= y0) continue;
       let low = Infinity;
       let high = -Infinity;
-      let wet = false;
+      let wet = b.type === BUILDING.dock && (world.isDeep(b.door) || world.water[b.y * world.w + b.x] === WATER.none);
+      const piles = b.type === BUILDING.dock;
       this.eachTile(world, b, (i) => {
         low = Math.min(low, world.height[i]);
         high = Math.max(high, world.height[i]);
-        wet ||= world.isDeep(i);
+        wet ||= !piles && world.isDeep(i);
       });
-      if (wet || high - low > STRUCTURE.breaks) this.damage(s, b, 1e3, 'land');
+      if (wet || (!piles && high - low > STRUCTURE.breaks)) this.damage(s, b, 1e3, 'land');
     }
   }
 

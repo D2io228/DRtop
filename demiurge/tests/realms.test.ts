@@ -1,28 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CITY, EXPAND, GOOD } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
-import type { City } from '../src/civ/City';
 import { influenceOf } from '../src/civ/Territory';
 import { newLand } from '../src/civ/Treks';
 import { describeCity } from '../src/inspect/city';
 import { traceLoops } from '../src/render/Outline';
-import { FLAG } from '../src/sim/Creatures';
-import { flat, run } from './worlds';
-
-/** A city with `people` grown inhabitants and full stores. */
-function city(s: Sim, x: number, y: number, people: number, race = 0): City {
-  const { pool } = s.animals;
-  const c = s.cities.found(s, race, x, y);
-  for (let n = 0; n < people; n++) {
-    const i = s.animals.spawn(s, 6 + race, x + (n % 7) - 3, y + 3 + Math.floor(n / 7), 0);
-    pool.age[i] = 20;
-    pool.flags[i] = n % 2 === 0 ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
-    s.cities.join(s, i, c);
-  }
-  c.stock[GOOD.grain] = 200;
-  c.stock[GOOD.wood] = 60;
-  return c;
-}
+import { city, flat, run } from './worlds';
 
 /** Lets only the survey run. */
 function survey(s: Sim): void {

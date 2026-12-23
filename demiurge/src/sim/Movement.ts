@@ -3,7 +3,7 @@ import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { invites } from '../civ/Traffic';
 import type { World } from '../world/World';
-import { FLAG, STATE } from './Creatures';
+import { FLAG, STATE, type Creatures } from './Creatures';
 import { paceAt, passable } from './Ground';
 import { chase } from './Hunting';
 import { ACCEL, RUN, SOCIAL, STRIDE, SWIMS, TURN } from './Kinds';
@@ -17,6 +17,8 @@ const SLOW_AT = 0.9;
 const THERE = 0.22;
 /** A waypoint is passed when this near (lookahead). */
 const CORNER = 0.7;
+/** Slower than this along a wall (tiles per second) means running into it, not sliding past. */
+const PUSH = 0.12;
 
 /** Steering (Reynolds): every walking animal wishes for a velocity; its body follows as fast as it can. */
 export class Movement implements System {
@@ -173,6 +175,27 @@ export class Movement implements System {
     pool.y[i] = ny;
   }
 
+  /** Has run into the corner of something: walks along it toward its nearer end. False in front of a long wall. */
+  private stepAside(world: World, { x, y, vx, vy }: Creatures, i: number, nx: number, ny: number, swims: boolean): boolean {
+    const across = Math.abs(vx[i]) > Math.abs(vy[i]);
+    const tile = across ? world.at(nx, y[i]) : world.at(x[i], ny);
+    if (tile < 0) return false;
+    const step = across ? world.w : 1;
+    const at = across ? y[i] : x[i];
+    const low = passable(world, tile - step, swims);
+    const high = passable(world, tile + step, swims);
+    if (!low && !high) return false;
+    const side = low && (!high || at - Math.floor(at) <= 0.5) ? -1 : 1;
+    const pace = side * Math.max(0.6, Math.abs(across ? vx[i] : vy[i]));
+    const to = at + pace * DT;
+    if (!passable(world, across ? world.at(x[i], to) : world.at(to, y[i]), swims)) return false;
+    vx[i] = across ? 0 : pace;
+    vy[i] = across ? pace : 0;
+    if (across) y[i] = to;
+    else x[i] = to;
+    return true;
+  }
+
   /** Limited acceleration and turning, then one step; slides along what it cannot enter. */
   private advance(s: Sim, i: number): void {
     const { world, animals } = s;
@@ -215,15 +238,17 @@ export class Movement implements System {
     if (wet ? world.at(nx, ny) >= 0 : passable(world, world.at(nx, ny), swims)) {
       x[i] = nx;
       y[i] = ny;
-    } else if (passable(world, world.at(nx, y[i]), swims)) {
+    } else if (Math.abs(vx[i]) > PUSH && passable(world, world.at(nx, y[i]), swims)) {
       x[i] = nx;
       vy[i] = 0;
-    } else if (passable(world, world.at(x[i], ny), swims)) {
+    } else if (Math.abs(vy[i]) > PUSH && passable(world, world.at(x[i], ny), swims)) {
       y[i] = ny;
       vx[i] = 0;
-    } else {
+    } else if (!this.stepAside(world, pool, i, nx, ny, swims)) {
+      // Head-on into something, such as a house that was not there before: the way must be found anew.
       vx[i] = vy[i] = 0;
       flags[i] |= FLAG.arrived;
+      pool.pathLength[i] = 0;
     }
     if (before >= 0) {
       const tile = world.at(x[i], y[i]);

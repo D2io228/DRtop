@@ -88,6 +88,9 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   dig: rule(0.2, 3, 120, 8, 22, 0.04),
   rustle: rule(0.18, 3, 110, 8, 22, 0.03),
   bow: rule(0.24, 3, 100, 6, 18, 0.06),
+  pick: rule(0.24, 4, 90, 5, 18, 0.2),
+  anvil: rule(0.2, 3, 90, 5, 18, 0.24),
+  coin: rule(0.22, 2, 200, 7, 20, 0.12),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

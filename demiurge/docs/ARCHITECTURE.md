@@ -176,7 +176,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `kingdom.founded / capital / fallen` |
+| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` |
 | 2 | `era.reached` |
 | 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
@@ -240,6 +240,8 @@ One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure
 winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`.
 Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn;
 `Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that.
+`Supply` knows for every good its goal, what can be spared or bought, and why it is missing (`reasonOf`, read by Inspector and `Planner`);
+`Places` ties workers to buildings; `Commerce` compares journeys, `trades/trader.ts` walks them.
 A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
 
 `Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and

@@ -35,6 +35,10 @@ const BOW_DRAWN = grip(5, 3, '...CD.', '..4..D', '.4...C', '5AAAAC', '.4...C', '
 const ROD = grip(2, 5, 'C.....', '.C....', '..C...', '...C..', '....C.', '.....C');
 const ROD_OUT = grip(0, 6, '......D', '.....D4', '....C.4', '...C..4', '..C...4', '.B....4', 'B.....4', '......4', '......4', '......3');
 
+const PICK_UP = grip(2, 5, '.343.', '4.B.4', '..B..', '..B..', '..C..', '..C..');
+const STAFF = grip(0, 5, '4', '3', 'E', 'D', 'D', 'D', 'D', 'C');
+const SLEDGE_UP = grip(1, 4, '3444', '2333', '.B..', '.C..', '.C..');
+
 const BUCKET = grip(2, 0, '..C..', '.C.C.', 'D454D', 'BCCCB', '.BCB.');
 const POURING = grip(0, 1, '..BC.', 'CCCB4', '..CB5', '...43');
 
@@ -45,6 +49,9 @@ export const TOOL_ART: Partial<Record<JobKey | 'bucket', ToolArt>> = {
   woodcutter: { handle: 'bark', holds: [AXE_UP, AXE_UP, grip(0, 0, 'CCBB.', '..344', '..343', '...4.'), AXE_UP] },
   builder: { handle: 'bark', holds: [HAMMER_UP, HAMMER_UP, grip(0, 1, '...33', 'CCB34', '...44', '...3.'), HAMMER_UP] },
   hunter: { ramp: 'bone', handle: 'timber', slung: true, holds: [BOW, BOW, BOW, BOW_DRAWN] },
+  miner: { handle: 'bark', holds: [PICK_UP, PICK_UP, grip(0, 1, '...43', 'CCB34', '....3', '....4'), PICK_UP] },
+  smith: { ramp: 'iron', handle: 'timber', holds: [SLEDGE_UP, SLEDGE_UP, grip(0, 1, '...34', 'CCB34', '...34'), SLEDGE_UP] },
+  trader: { ramp: 'gold', handle: 'plank', holds: [STAFF, STAFF, STAFF, STAFF] },
   fisher: { ramp: 'foam', handle: 'plank', slung: true, holds: [ROD, ROD, ROD, ROD_OUT] },
 };
 
@@ -60,5 +67,9 @@ export const LOAD_ART: Partial<Record<GoodKey, LoadArt>> = {
   fish: { wrap: 'bark', rows: ['..BB..', '.3.4..', '.34.4.', '234.34', '23..34', '.2..3.'] },
   berries: { wrap: 'thatch', rows: ['.3.43.', '343434', 'CDCDCD', 'BCDCDC', '.BCBC.'] },
   wood: { wrap: 'plank', rows: ['.23333DE.', '122222CD.', '.23333DE.', '122222CD.', '.111111..'] },
+  ore: { wrap: 'bark', rows: ['..43..', '.34243', '243432', 'BCDCDB', 'ABCDCA', '.ABBA.'] },
+  gold: { wrap: 'linen', rows: ['..4...', '.4534.', '345454', 'BCDDCB', 'ABCDCB', '.ABBB.'] },
+  tools: { wrap: 'plank', rows: ['34..43', '3B..B3', '.C34C.', '.CB4C.', 'ABCCBA', '.ABBA.'] },
+  weapons: { wrap: 'bark', rows: ['.5..5.', '.4.54.', '.4.44.', '.3.43.', 'ABCBCA', '.BCBC.', '.ABBA.'] },
   stone: { wrap: 'linen', rows: ['.4443.', '344433', '343322', '333222', 'ABBBBA'] },
 };

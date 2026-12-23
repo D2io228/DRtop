@@ -23,7 +23,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.3 Settlements and work** — campfire, stock, jobs by shortage, carrying, fields with crop stages, houses, organic layout, growth, city Inspector with blockers. *Done when* two humans become a village of 40 within 30 years on 3 seeds
 - [x] **2.4 Desire paths** — traffic with decay → path → road → stone road, autotiled, faster to walk on. *Done when* roads appear between the places people really go to, and fade when nobody does
 - [x] **2.5 Kingdoms, territory, expansion** — influence, borders, capitals, city names, settlers, suitability and political map modes. *Done when* two humans hold ≥ 3 cities within 60 years on 3 seeds
-- [ ] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
+- [x] **2.6 Industry and trade** — quarry, mine, smithy, tools, weapons, gold, market and traders, famine. *Done when* every good has a source, a use and a visible carrier, and the Inspector explains each shortage
 - [ ] **2.7 Knowledge and eras** — Stone → Bronze → Iron → Medieval → Renaissance; scholars, equipment, walls and towers, new building looks. *Done when* a kingdom reaches the Renaissance on its own and looks the part
 - [ ] **2.8 Four ways of life** — archers and replanting, mines and smiths, raids, guards; arrows and melee. *Done when* the same start with each race ends in four measurably different histories
 - [ ] **2.9 Powers over peoples** — Fertility, Bless, Curse, Gift of Knowledge, visible auras. *Done when* each changes the numbers in the Inspector and can be seen on the map
@@ -149,6 +149,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.5 | Settlers who get stuck or walk for too long settle where they are and stay loyal. | Otherwise a river could split a kingdom by accident. |
 | 2.5 | The suitability map shows the taste of the people picked in the power bar last. | One map mode instead of four; the legend names the people. |
 | 2.5 | Tiles in the political map differ a little from city to city; the capital wears a crown. | Shows the inner order of a kingdom without more lines. |
+| 2.6 | Every trade that needs a place (farmers, miners, smiths, traders) is tied to a building by its staff; fishers work without a pier, but better with one. | The size of a town's industry can be read from its buildings. |
+| 2.6 | Smiths work with stone until there is ore; ore gives twice as many tools per piece. | A village without deposits still gets tools, and a mine is worth fighting and trading for. |
+| 2.6 | Tools and weapons wear out every season; the share of equipped people gives up to 40 % faster work and 80 % stronger blows. | Industry must run on, and its use can be read in the Inspector as one number each. |
+| 2.6 | Mines dig up real deposits tile by tile until they are gone; quarries stand on endless rock, but give little on soft ground. | Ore and gold become places on the map; nobody is ever left without any stone. |
+| 2.6 | Traders walk from market to market. Cities of one kingdom share, others pay with goods or gold; hungry cities come first. | Goods never jump between stores, and gold has a use from the first day. |
+| 2.6 | A pier is built over the water with its foot on the shore. | The dock was drawn as planks on piles, and fishers catch half as much again from it. |
+| 2.6 | Whoever runs head-on into the corner of a house steps around it, or looks for a new way. | People cut corners a little and then rubbed along walls for seconds; every trade lost time by it. |
 
 ## Known limitations
 

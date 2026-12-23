@@ -1,7 +1,8 @@
-import { GOOD, TRADE, WATER } from '../../engine/config';
+import { BUILDING, GOOD, INDUSTRY, TRADE, WATER } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { passable } from '../../sim/Ground';
 import { face } from '../../sim/Travel';
+import { STAND, type Building } from '../../world/Building';
 import { DX, DY } from '../../world/World';
 import { foodOf, radiusOf, type City } from '../City';
 import { WAY, walkTo } from '../Walk';
@@ -24,6 +25,29 @@ export function fishingWater(s: Sim, tile: number): number {
     best = j;
   }
   return best;
+}
+
+/** Water within a throw of a pier with the most fish in it, or -1. */
+function pierWater(s: Sim, b: Building): number {
+  const { world } = s;
+  const { cast } = INDUSTRY;
+  let best = -1;
+  let most: number = TRADE.fish.least;
+  for (let y = b.y - cast; y < b.y + b.h; y++) {
+    for (let x = b.x - cast; x < b.x + b.w + cast; x++) {
+      const j = y * world.w + x;
+      if (!world.inside(x, y) || world.water[j] === WATER.none || world.building[j] !== 0 || world.fish[j] <= most) continue;
+      most = world.fish[j];
+      best = j;
+    }
+  }
+  return best;
+}
+
+/** The pier somebody works on, if it stands. */
+function pierOf(s: Sim, i: number): Building | null {
+  const b = s.world.buildings[s.animals.pool.work[i]];
+  return b && b.type === BUILDING.dock && b.stand === STAND.whole ? b : null;
 }
 
 /** A dry place at the water's edge, or -1. */
@@ -58,6 +82,11 @@ export const fisher: Trade = {
     if (city.foodRoom > 0 && foodOf(city) >= city.foodRoom * 0.95) return false;
     const { pool } = s.animals;
     const land = s.world.landmass[s.world.at(city.x, city.y)];
+    const pier = pierOf(s, i);
+    if (pier && pierWater(s, pier) >= 0) {
+      pool.spot[i] = pier.door;
+      return true;
+    }
     const old = pool.spot[i];
     // A good place is used again.
     if (pool.load[i] === 0 && old > 0 && old < s.world.size && s.world.water[old] === WATER.none && fishingWater(s, old) >= 0 && passable(s.world, old, false)) {
@@ -72,17 +101,20 @@ export const fisher: Trade = {
     const { world, effects, rng } = s;
     const { pool } = s.animals;
     const tile = pool.spot[i];
-    const way = walkTo(s, i, middleX(s, tile), middleY(s, tile), 0.4);
+    const pier = pierOf(s, i);
+    const own = pier !== null && pier.door === tile;
+    // Several fishers share the planks.
+    const way = walkTo(s, i, middleX(s, tile) + (own ? ((i % 3) - 1) * 0.3 : 0), middleY(s, tile) - (own ? 0.2 : 0), 0.3);
     if (way === WAY.blocked) return finish(s, i);
     if (way === WAY.going) return;
-    const water = fishingWater(s, tile);
+    const water = own ? pierWater(s, pier) : fishingWater(s, tile);
     if (water < 0) return finish(s, i);
     face(s, i, middleX(s, water));
     if (pool.strokes[i]++ === 0) effects.burst('ring', middleX(s, water), middleY(s, water));
     if (pool.strokes[i] <= TRADE.fish.strokes) return;
     pool.strokes[i] = 0;
     world.fish[water] = Math.max(0, world.fish[water] - TRADE.fish.cost);
-    bag(s, i, GOOD.fish, TRADE.fish.catch * rng.range(0.5, 1.2));
+    bag(s, i, GOOD.fish, TRADE.fish.catch * rng.range(0.5, 1.2) * (own ? 1 + INDUSTRY.pier : 1));
     effects.burst('droplets', middleX(s, water), middleY(s, water), 1.2);
     effects.sound('fish', middleX(s, water), middleY(s, water), 0.5);
     finish(s, i);

@@ -6,6 +6,7 @@ import { foodOf, type City } from './City';
 import { Lookout } from './Lookout';
 import { nearestFlame } from './Quench';
 import { RESTLESS } from './Settling';
+import { onRoad } from './trades/trader';
 import { zeal } from './Work';
 
 const ramp = (v: number, from: number, span: number): number => (v <= from ? 0 : v >= from + span ? 1 : (v - from) / span);
@@ -52,9 +53,10 @@ export class Mind {
       ? (energy[i] < 0.97 ? (0.6 + 0.35 * tired) * (1 - hunger[i] * 0.4) : 0)
       : tired * tired * 0.95;
     // A laid table is worth a walk; without one people look for something wild a little later.
-    const laid = city !== null && foodOf(city) >= 1;
+    const away = city !== null && onRoad(s, i, city);
+    const laid = city !== null && (away ? pool.rations[i] > 0.2 : foodOf(city) >= 1);
     scores[ACTION.eat] = ramp(hunger[i], laid ? CITY.hungry : NOMADS.hungry - 0.12, 0.45) * (health[i] < 0.5 ? 1.15 : 1);
-    if (city) this.duties(s, i, city);
+    if (city) this.duties(s, i, city, away);
     else this.wanderlust(s, i, child);
 
     scores[action[i]] += scores[action[i]] > 0 ? MIND.hysteresis : 0;
@@ -64,11 +66,11 @@ export class Mind {
   }
 
   /** Life in a settlement: work, and a word with the others. */
-  private duties(s: Sim, i: number, city: City): void {
+  private duties(s: Sim, i: number, city: City, away: boolean): void {
     const { pool } = s.animals;
     const { scores } = this;
     if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);
-    if (city.members.length > 1) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
+    if (city.members.length > 1 && !away) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
   }
 
   /** Life on the road: stay together, and look for a place to stay. */

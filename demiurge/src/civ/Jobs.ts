@@ -1,19 +1,23 @@
-import { BUILDING_DEFS, CITY, GOOD, JOB, TRADE } from '../engine/config';
+import { BUILDING_DEFS, CITY, GOALS, GOOD, JOB, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
-import { foodOf, hungerOf, radiusOf, type City } from './City';
+import { foodOf, goodsOf, hungerOf, radiusOf, type City } from './City';
+import { keepsPlace, openPlaces, takesPlace } from './Places';
+import { goalOf } from './Supply';
 import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
 import { dropWork } from './Work';
 
 const { yields } = TRADE;
+/** Who picks a hand first. */
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.fisher, JOB.hunter, JOB.gatherer];
 
 /** How many of each trade a city needs, the most urgent first. */
 function want(s: Sim, c: City): void {
   const { wanted } = c;
   wanted.fill(0);
-  let hands = c.adults;
+  let hands = c.hands;
   const hire = (job: number, n: number): number => {
     const got = Math.max(0, Math.min(hands, Math.ceil(n)));
     wanted[job] += got;
@@ -44,7 +48,7 @@ function want(s: Sim, c: City): void {
   // Nobody eats boards: hungry cities feed themselves first, the others keep at least one hand for it.
   let food = need - hire(JOB.farmer, Math.min(fields, starving ? need / yields.farmer : 1)) * yields.farmer;
   if (wanted[JOB.farmer] === 0) food -= hire(JOB.gatherer, 1) * yields.gatherer;
-  if (!starving || hands > c.adults * 0.6) build();
+  if (!starving || hands > c.hands * 0.6) build();
   food -= hire(JOB.farmer, Math.min(fields - wanted[JOB.farmer], Math.max(0, food / yields.farmer))) * yields.farmer;
   const land = s.world.landmass[s.world.at(c.x, c.y)];
   if (food > 0 && findShore(s, c.x, c.y, radiusOf(c), land) >= 0) food -= hire(JOB.fisher, Math.min(1 + people / 12, food / yields.fisher)) * yields.fisher;
@@ -52,10 +56,23 @@ function want(s: Sim, c: City): void {
     food -= hire(JOB.hunter, Math.min(1 + people / 14, food / yields.hunter)) * yields.hunter;
   }
   if (food > 0) hire(JOB.gatherer, food / yields.gatherer);
+  if (!starving) industry(s, c, hire, 1);
   if (wanted[JOB.builder] + wanted[JOB.woodcutter] === 0) build();
-  if (sites > 0) hire(JOB.builder, people / 12);
+  // More than three only get in each other's way.
+  hire(JOB.builder, Math.min(people / 12, sites * 3 - wanted[JOB.builder]));
   if (c.stock[GOOD.wood] < c.goodsRoom * 0.6) hire(JOB.woodcutter, people / 10);
+  if (!starving) industry(s, c, hire, 1 + people / 40);
   hire(JOB.gatherer, hands * (years < CITY.birthFood ? 1 : 0.5));
+}
+
+/** Stone, ore, tools and trade: up to `most` people each, as long as there is a place and a need. */
+function industry(s: Sim, c: City, hire: (job: number, n: number) => number, most: number): void {
+  const { wanted, stock } = c;
+  const more = (job: number): number => Math.min(most, openPlaces(s, c, job) - wanted[job]);
+  const goods = goodsOf(c) < c.goodsRoom * 0.95;
+  if (goods && (stock[GOOD.tools] < goalOf(c, GOOD.tools) * GOALS.export || stock[GOOD.weapons] < goalOf(c, GOOD.weapons) * GOALS.export)) hire(JOB.smith, more(JOB.smith));
+  if (goods) hire(JOB.miner, more(JOB.miner));
+  hire(JOB.trader, more(JOB.trader));
 }
 
 const left = new Int16Array(32);
@@ -72,7 +89,7 @@ export function assign(s: Sim, c: City): void {
   for (const i of members) {
     const age = pool.age[i];
     const kind = pool.species[i];
-    if (age < MATURITY[kind]) {
+    if (age < MATURITY[kind] * CITY.worksFrom) {
       // Older children help to gather.
       const job = age >= MATURITY[kind] * CITY.helpsFrom ? JOB.gatherer : JOB.none;
       if (pool.job[i] !== job) {
@@ -88,7 +105,7 @@ export function assign(s: Sim, c: City): void {
     } else pool.job[i] = JOB.none;
   }
   for (const i of members) {
-    if (pool.job[i] !== JOB.none || pool.age[i] < MATURITY[pool.species[i]]) continue;
+    if (pool.job[i] !== JOB.none || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
     for (const job of ORDER) {
       if (left[job] <= 0 || !takesPlace(s, c, i, job)) continue;
       left[job]--;
@@ -97,26 +114,4 @@ export function assign(s: Sim, c: City): void {
       break;
     }
   }
-}
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.fisher, JOB.hunter, JOB.gatherer];
-
-/** Farmers belong to a farm. */
-function keepsPlace(s: Sim, c: City, i: number): boolean {
-  const { pool } = s.animals;
-  if (pool.job[i] !== JOB.farmer) return true;
-  const b = s.world.buildings[pool.work[i]];
-  if (!b || b.city !== c.id || b.stand !== STAND.whole || b.people >= BUILDING_DEFS[b.type].staff) return false;
-  b.people++;
-  return true;
-}
-
-function takesPlace(s: Sim, c: City, i: number, job: number): boolean {
-  if (job !== JOB.farmer) return true;
-  for (const b of c.buildings) {
-    if (b.stand !== STAND.whole || b.land.length === 0 || b.people >= BUILDING_DEFS[b.type].staff) continue;
-    b.people++;
-    s.animals.pool.work[i] = b.id;
-    return true;
-  }
-  return false;
 }

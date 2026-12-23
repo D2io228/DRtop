@@ -1,10 +1,11 @@
-import { BIOMES, BREEDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
+import { BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
 import { homeOf } from '../civ/Home';
 import { personName } from '../civ/Naming';
 import { nearestFlame } from '../civ/Quench';
+import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
@@ -71,6 +72,7 @@ function thought(s: Sim, i: number, action: number): string {
   const foe = (): string => t(`species.${DEFS[pool.species[lookout.threat]].key}`).toLowerCase();
   switch (action) {
     case ACTION.eat:
+      if (city && onRoad(s, i, city) && pool.rations[i] > 0.2) return pool.state[i] === STATE.dine ? t('mind.snack.now') : t('mind.snack', { n: Math.round(pool.hunger[i] * 100) });
       if (city && foodOf(city) >= 1) return pool.state[i] === STATE.dine || inside ? t('mind.dine.now') : t('mind.dine', { n: Math.round(pool.hunger[i] * 100) });
       return pool.state[i] === STATE.eat ? t('mind.eat.now') : t('mind.eat', { n: Math.round(pool.hunger[i] * 100) });
     case ACTION.fight: {
@@ -135,9 +137,30 @@ function task(s: Sim, i: number, city: City): string {
     }
     case JOB.fisher:
       return t('mind.work.fisher');
+    case JOB.miner: {
+      const b = s.world.buildings[pool.spot[i]];
+      if (!b || b.type === BUILDING.quarry) return t('mind.work.miner');
+      return t(pool.state[i] === STATE.indoors ? 'mind.work.miner.below' : 'mind.work.miner.way');
+    }
+    case JOB.smith:
+      return t(pool.load[i] === 0 && pool.strokes[i] === 0 ? 'mind.work.smith.fetch' : 'mind.work.smith');
+    case JOB.trader:
+      return journey(s, i);
     default:
       return t('mind.work.gatherer', { city: city.name });
   }
+}
+
+/** Where a trader stands on a journey. */
+function journey(s: Sim, i: number): string {
+  const { pool } = s.animals;
+  const other = s.cities.get(pool.spot[i]);
+  if (!other) return t('mind.work.none');
+  const { name } = other;
+  if (pool.strokes[i] === TRIP.pack) return t('mind.work.trader.pack', { city: name });
+  if (pool.strokes[i] === TRIP.stall) return t('mind.work.trader.stall', { city: name });
+  if (pool.load[i] === 0) return t('mind.work.trader.bare', { city: name });
+  return t('mind.work.trader', { city: name, n: Math.round(Math.hypot(other.x - pool.x[i], other.y - pool.y[i])) });
 }
 
 /** Trade, load and home of somebody who lives in a settlement. */

@@ -13,6 +13,7 @@ import { assign } from './Jobs';
 import { cityName } from './Naming';
 import { plan } from './Planner';
 import { spotFlames } from './Quench';
+import { famine, prospect, wear } from './Supply';
 import type { Trek } from './Treks';
 import { dropWork } from './Work';
 
@@ -114,7 +115,10 @@ export class Cities implements System {
     pool.home[i] = 0;
     pool.group[i] = 0;
     c.members.push(i);
-    if (pool.age[i] >= MATURITY[pool.species[i]]) c.adults++;
+    if (pool.age[i] >= MATURITY[pool.species[i]]) {
+      c.adults++;
+      c.hands++;
+    }
     c.emptySince = 0;
   }
 
@@ -124,7 +128,7 @@ export class Cities implements System {
     const { buildings } = s.world;
     for (const c of this.list) {
       c.members.length = c.buildings.length = 0;
-      c.adults = c.helpers = c.beds = 0;
+      c.adults = c.hands = c.helpers = c.beds = 0;
       c.foodRoom = c.goodsRoom = PILE;
     }
     for (const b of s.buildings.list) {
@@ -150,8 +154,10 @@ export class Cities implements System {
         continue;
       }
       c.members.push(i);
-      if (age[i] >= MATURITY[species[i]]) c.adults++;
-      else if (age[i] >= MATURITY[species[i]] * CITY.helpsFrom) c.helpers++;
+      const grown = age[i] / MATURITY[species[i]];
+      if (grown >= 1) c.adults++;
+      if (grown >= CITY.worksFrom) c.hands++;
+      else if (grown >= CITY.helpsFrom) c.helpers++;
     }
     for (const c of this.list) this.house(s, c);
   }
@@ -186,7 +192,12 @@ export class Cities implements System {
   private decide(s: Sim, c: City): void {
     if (c.members.length === 0) return this.fade(s, c);
     c.emptySince = 0;
-    if (s.tick % TICKS_PER_SEASON < CITY.decide) this.account(c);
+    if (s.tick % TICKS_PER_SEASON < CITY.decide) {
+      wear(c);
+      this.account(c);
+      prospect(s, c);
+    }
+    if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name }, c.x, c.y);
     this.promote(s, c);
     assign(s, c);
     plan(s, c);

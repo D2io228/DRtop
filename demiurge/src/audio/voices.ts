@@ -164,6 +164,24 @@ export const VOICES: Record<SoundId, Voice> = {
     s.tone(out, at, { wave: 'triangle', from: 330 * p, to: 250 * p, gain: 0.7, rise: 0.001, fall: 0.09, vibrato: [38, 60] });
     return s.hiss(out, at + 0.02, { color: 'pink', filter: { type: 'bandpass', f: 1200 * p, to: 2600 * p, q: 1.4 }, gain: 0.7, rise: 0.03, fall: 0.12 });
   },
+  pick(s, out, at, p) {
+    // Iron on rock: a short click with a stony ring and a trickle of gravel.
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 4200 * p, q: 2 }, gain: 0.8, rise: 0.001, fall: 0.02 });
+    s.tone(out, at, { wave: 'triangle', from: 1480 * p, to: 1390 * p, gain: 0.45, rise: 0.001, fall: 0.07 });
+    return s.hiss(out, at + 0.05, { color: 'pink', filter: { type: 'bandpass', f: 1500 * p, to: 900 * p, q: 1.2 }, gain: 0.35, rise: 0.01, fall: 0.1 });
+  },
+  anvil(s, out, at, p) {
+    // The bell of a struck anvil: partials that do not fit together.
+    s.hiss(out, at, { filter: { type: 'highpass', f: 5200 }, gain: 0.4, rise: 0.001, fall: 0.014 });
+    s.tone(out, at, { from: 1170 * p, to: 1165 * p, gain: 0.6, rise: 0.001, fall: 0.3 });
+    s.tone(out, at, { from: 2830 * p, to: 2820 * p, gain: 0.32, rise: 0.001, fall: 0.2 });
+    return s.tone(out, at, { from: 4410 * p, to: 4400 * p, gain: 0.16, rise: 0.001, fall: 0.11 });
+  },
+  coin(s, out, at, p) {
+    s.tone(out, at, { from: 2350 * p, to: 2340 * p, gain: 0.5, rise: 0.001, fall: 0.09 });
+    s.tone(out, at + 0.07, { from: 3140 * p, to: 3130 * p, gain: 0.5, rise: 0.001, fall: 0.16 });
+    return s.tone(out, at + 0.13, { from: 2790 * p, to: 2780 * p, gain: 0.3, rise: 0.001, fall: 0.14 });
+  },
 };
 
 /** Short syllables, each a vowel (the filter) and a step of the melody. Returns the end. */

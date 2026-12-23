@@ -5,7 +5,7 @@ import { WALK } from '../sim/Kinds';
 /** What has come of a walk. */
 export const WAY = { going: 0, there: 1, blocked: 2 } as const;
 /** Fruitless attempts before a place counts as out of reach. */
-const TRIES = 5;
+const TRIES = 8;
 
 /** Goes to a place and stops `close` to it, facing it. Call again with every thought. */
 export function walkTo(s: Sim, i: number, x: number, y: number, close: number, haste = 1): number {

@@ -1,19 +1,16 @@
-import { BUILDING_DEFS, BUILDINGS, CITY, EXPAND, FOODS, GOOD, GOODS, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING_DEFS, BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
-import { foodOf, hungerOf, usedFood, wonFood, type City } from '../civ/City';
+import { hungerOf, wonFood, type City } from '../civ/City';
 import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
 import { STAND, type Building } from '../world/Building';
-import type { InspectorModel, InspectorRow, Tone } from './model';
-import { percent, tone } from './tile';
+import type { InspectorModel, InspectorRow } from './model';
+import { craftRows, signed, storeRows } from './stores';
+import { percent } from './tile';
 
 /** Buildings shown while they are being built. */
 const SITES = 3;
-const round = (n: number): number => Math.round(n);
-/** "+12" or "−3": a real minus sign, so that the numbers line up. */
-const signed = (n: number): string => (n < 0 ? `\u2212${round(-n)}` : `+${round(n)}`);
-
 /** A settlement as its people see it: who lives here, what they eat, what they lack. */
 export function describeCity(s: Sim, c: City): InspectorModel {
   return {
@@ -27,7 +24,8 @@ export function describeCity(s: Sim, c: City): InspectorModel {
     icon: 'house',
     sections: [
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
-      { label: t('inspect.city.stores'), rows: storeRows(c) },
+      { label: t('inspect.city.stores'), rows: storeRows(s, c) },
+      { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],
@@ -78,44 +76,13 @@ function growthRow(c: City): InspectorRow {
   return { label: t('inspect.city.growth'), value: t('inspect.city.stalled'), why: reasons.join(' ') };
 }
 
-function storeRows(c: City): InspectorRow[] {
-  const food = foodOf(c);
-  const hunger = hungerOf(c);
-  const months = round((food / Math.max(0.1, hunger)) * 12);
-  const lasts: Tone = tone(food / Math.max(0.1, hunger * CITY.reserve));
-  const rows: InspectorRow[] = [
-    {
-      label: t('inspect.city.food'), value: t('inspect.city.of', { n: round(food), all: c.foodRoom }),
-      bar: Math.min(1, food / c.foodRoom), tone: lasts, why: t('inspect.city.food.why', { n: months }),
-    },
-  ];
-  if (c.seasons >= 4) {
-    rows.push({ label: t('inspect.city.balance'), value: t('inspect.city.perYear', { n: signed(wonFood(c) - usedFood(c)) }), why: ledger(c) });
-  }
-  for (let g = 0; g < GOODS.length; g++) {
-    if (c.stock[g] < 0.5) continue;
-    const row: InspectorRow = { label: t(`good.${GOODS[g].key}`), value: String(round(c.stock[g])) };
-    if (g >= FOODS && c.won[g] + c.used[g] >= 1) row.why = t('inspect.city.flow', { won: round(c.won[g]), used: round(c.used[g]) });
-    rows.push(row);
-  }
-  return rows;
-}
-
-/** Last year's food, item by item. */
-function ledger(c: City): string {
-  const parts: string[] = [];
-  for (let g = 0; g < FOODS; g++) if (c.won[g] >= 0.5) parts.push(t('inspect.city.item', { good: t(`good.${GOODS[g].key}`), n: signed(c.won[g]) }));
-  parts.push(t('inspect.city.item', { good: t('inspect.city.eaten'), n: signed(-usedFood(c)) }));
-  return parts.join(' · ');
-}
-
 function workRows(c: City): InspectorRow[] {
   const rows: InspectorRow[] = [];
   for (let job = 1; job < JOBS.length; job++) {
     if (c.jobs[job] === 0 && c.wanted[job] === 0) continue;
     rows.push({ label: t(`jobs.${JOBS[job]}`), value: String(c.jobs[job]), why: c.jobs[job] < c.wanted[job] ? t('inspect.city.short', { n: c.wanted[job] - c.jobs[job] }) : undefined });
   }
-  const idle = c.adults - c.jobs.reduce((sum, n) => sum + n, 0) + c.helpers;
+  const idle = c.hands - c.jobs.reduce((sum, n) => sum + n, 0) + c.helpers;
   if (idle > 0) rows.push({ label: t('jobs.none'), value: String(idle) });
   let shown = 0;
   for (const b of c.buildings) {

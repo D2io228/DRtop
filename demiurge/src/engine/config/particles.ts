@@ -92,6 +92,8 @@ export const BURST_PARTS = {
   clods: [part('clod', 7, [0.5, 2.2], [2, 5], 0.6)],
   chips: [part('chip', 5, [0.5, 2.2], [1.6, 4], 0.15)],
   hammer: [part('dust', 2, [0.2, 0.7], [0.2, 0.7], 0.1), part('chip', 2, [0.4, 1.4], [1, 2.6], 0.1)],
+  pick: [part('debris', 3, [0.6, 2.2], [1.4, 3.6], 0.1), part('spark', 2, [0.8, 2.6], [1, 3], 0.05)],
+  forge: [part('spark', 5, [0.8, 2.8], [1.6, 4], 0.08)],
   straw: [part('straw', 6, [0.4, 1.6], [1, 2.8], 0.4)],
   talk: [part('talk', 1, [0, 0.05], [0.15, 0.25], 0.05)],
   arrow: [part('arrow', 1, [0, 0], [0, 0], 0)],

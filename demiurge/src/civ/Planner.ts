@@ -3,6 +3,7 @@ import type { Sim } from '../engine/Sim';
 import { STAND } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, type City } from './City';
 import { findPlot, layField } from './Layout';
+import { demandOf } from './Supply';
 
 const counts = new Uint16Array(BUILDINGS.length);
 /** Beds kept free for the children to come. */
@@ -22,11 +23,23 @@ export function nextBuilding(c: City, fire: boolean): number {
   if (beds < Math.min(people, 4)) return BUILDING.house;
   const farmers = Math.ceil((hungerOf(c) * 0.75) / TRADE.yields.farmer);
   if (people >= 4 && counts[BUILDING.farm] * BUILDING_DEFS[BUILDING.farm].staff < farmers) return BUILDING.farm;
-  if (beds < wanted) return BUILDING.house;
+  // Nobody sleeps outside; beds for the children to come can wait a little.
+  if (beds < Math.min(wanted, people + 1)) return BUILDING.house;
   if (people >= 8 && counts[BUILDING.lumber] === 0) return BUILDING.lumber;
   if (people >= 10 && counts[BUILDING.hall] === 0) return BUILDING.hall;
   const full = foodOf(c) > c.foodRoom * 0.85 || goodsOf(c) > c.goodsRoom * 0.85;
   if (people >= 8 && (counts[BUILDING.store] + 1) * 45 < people + (full ? 45 : 0)) return BUILDING.store;
+  const craft = workshop(c);
+  return craft >= 0 ? craft : beds < wanted ? BUILDING.house : -1;
+}
+
+/** What the land offers and the trades ask for, or -1. */
+function workshop(c: City): number {
+  if (counts[BUILDING.quarry] < demandOf(c, 'quarry')) return BUILDING.quarry;
+  if (c.shore >= 0 && counts[BUILDING.dock] < demandOf(c, 'dock')) return BUILDING.dock;
+  if (counts[BUILDING.smithy] < demandOf(c, 'smithy')) return BUILDING.smithy;
+  if ((c.ore >= 0 || c.gold >= 0) && counts[BUILDING.mine] < demandOf(c, 'mine')) return BUILDING.mine;
+  if (counts[BUILDING.market] < demandOf(c, 'market')) return BUILDING.market;
   return -1;
 }
 

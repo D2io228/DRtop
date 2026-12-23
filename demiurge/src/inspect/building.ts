@@ -1,7 +1,8 @@
-import { BUILDING_DEFS, BUILDINGS, CROP, RACES, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CROP, RACES, RESOURCES, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { City } from '../civ/City';
+import { quarryYield, veinsOf } from '../civ/Supply';
 import { PHASE, phaseOf, STAND, type Building } from '../world/Building';
 import { shortage } from './city';
 import type { InspectorModel, InspectorRow } from './model';
@@ -49,8 +50,26 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     for (const i of city.members) if (s.animals.pool.home[i] === b.id) residents++;
     if (residents > 0) list.push({ label: t('inspect.building.residents'), value: t('inspect.city.of', { n: residents, all: def.beds }) });
   }
-  if (b.land.length > 0) list.push({ label: t('inspect.building.workers'), value: t('inspect.city.of', { n: b.people, all: def.staff }) }, fields(s, b));
+  if (def.staff > 0 && STAFFED.has(b.type)) list.push({ label: t('inspect.building.workers'), value: t('inspect.city.of', { n: b.people, all: def.staff }) });
+  if (b.land.length > 0) list.push(fields(s, b));
+  if (b.type === BUILDING.mine) list.push(veins(s, b));
+  if (b.type === BUILDING.quarry) {
+    const rock = quarryYield(s.world, b);
+    list.push({ label: t('inspect.building.rock'), value: percent(rock), bar: rock, tone: tone(rock), why: t('inspect.building.rock.why') });
+  }
   return belongs(list, city);
+}
+
+/** Buildings whose workers are counted. */
+const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock]);
+const left = new Float32Array(RESOURCES.length);
+
+/** What is left to dig for, by kind. */
+function veins(s: Sim, b: Building): InspectorRow {
+  veinsOf(s.world, b, left);
+  const parts: string[] = [];
+  for (let r = 1; r < left.length; r++) if (left[r] > 0) parts.push(t('inspect.building.vein', { name: t(`resource.${RESOURCES[r].key}`), n: Math.round(left[r]) }));
+  return { label: t('inspect.building.veins'), value: parts.length === 0 ? t('inspect.building.veins.none') : parts.join(' · ') };
 }
 
 function belongs(list: InspectorRow[], city: City | null): InspectorRow[] {

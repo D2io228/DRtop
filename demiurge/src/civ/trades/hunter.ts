@@ -1,4 +1,4 @@
-import { CELL, FIRST_RACE, GOOD, KIND_COUNT, TRADE } from '../../engine/config';
+import { CELL, FIRST_RACE, GOOD, INDUSTRY, KIND_COUNT, TRADE } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { NONE, STATE } from '../../sim/Creatures';
 import { DEFS } from '../../sim/Kinds';
@@ -59,7 +59,7 @@ export const hunter: Trade = {
     pool.target[i] = pool.handle(game);
     return true;
   },
-  labor(s, i) {
+  labor(s, i, city) {
     const { pool } = s.animals;
     const game = pool.resolve(pool.target[i]);
     if (game < 0 || pool.strokes[i] > TRADE.hunt.giveUp * 2) {
@@ -86,6 +86,6 @@ export const hunter: Trade = {
     }
     stay(s, i);
     face(s, i, x);
-    shoot(s, i, game, TRADE.hunt.harm);
+    shoot(s, i, game, TRADE.hunt.harm * (1 + INDUSTRY.weapons * city.armed));
   },
 };

@@ -35,8 +35,9 @@ export interface City {
   /** Counted anew with every census. Slots of the pool are only valid until the next birth. */
   readonly members: number[];
   readonly buildings: Building[];
-  /** Grown people, and children old enough to help. */
+  /** Grown people; everybody who can learn a trade; children old enough to help. */
   adults: number;
+  hands: number;
   helpers: number;
   /** People by trade, and how many of each are wanted. */
   readonly jobs: Uint16Array;
@@ -47,6 +48,18 @@ export interface City {
   goodsRoom: number;
   births: number;
   deaths: number;
+  /** Share of the people with good tools, and with good weapons, 0..1. */
+  equipped: number;
+  armed: number;
+  /** The nearest tile of ore, and of gold or gems, on its land; -1 = none is known. */
+  ore: number;
+  gold: number;
+  /** A dry tile at the water where a pier could stand, or -1. */
+  shore: number;
+  /** Everybody is starving. */
+  famine: boolean;
+  /** Visits of traders from other cities so far. */
+  visits: number;
   /** Burning tiles close to home. */
   readonly flames: number[];
   /** Tick since which nobody lives here; 0 = somebody does. */
@@ -60,9 +73,9 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
     past: new Float32Array(GOODS.length * 8), seasons: 0,
-    members: [], buildings: [], adults: 0, helpers: 0,
+    members: [], buildings: [], adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
-    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, flames: [], emptySince: 0,
+    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0,
   };
 }
 

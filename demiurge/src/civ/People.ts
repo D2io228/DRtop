@@ -11,6 +11,7 @@ import { Mind } from './Mind';
 import { forage } from './Nomads';
 import { quench } from './Quench';
 import { settle } from './Settling';
+import { onRoad, snack } from './trades/trader';
 import { work } from './Work';
 
 const HEAL_AFTER = secondsToTicks(NEEDS.healAfter);
@@ -53,6 +54,7 @@ export class People {
     const city = s.cities.get(pool.city[i]);
     switch (action) {
       case ACTION.eat:
+        if (city && onRoad(s, i, city)) return pool.rations[i] > 0.2 ? snack(s, i) : forage(s, i);
         return city && (foodOf(city) >= 1 || pool.state[i] === STATE.dine || pool.state[i] === STATE.indoors) ? dine(s, i, city) : forage(s, i);
       case ACTION.work:
         return city ? work(s, i, city) : this.stroll(s, i);
@@ -123,7 +125,8 @@ export class People {
 
   private sleep(s: Sim, i: number): void {
     const { pool } = s.animals;
-    if (pool.city[i] !== 0 && retire(s, i)) {
+    const city = s.cities.get(pool.city[i]);
+    if (city && !onRoad(s, i, city) && retire(s, i)) {
       if (pool.state[i] !== STATE.indoors) pool.state[i] = STATE.wander;
       return;
     }

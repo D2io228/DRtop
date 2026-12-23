@@ -38,7 +38,7 @@ export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [
   'x', 'y', 'z', 'prevX', 'prevY', 'prevZ', 'vx', 'vy', 'vz', 'hunger', 'energy', 'health', 'age', 'life',
-  'animPhase', 'goalX', 'goalY', 'pace', 'stamina', 'food', 'wishX', 'wishY', 'load', 'lonely',
+  'animPhase', 'goalX', 'goalY', 'pace', 'stamina', 'food', 'wishX', 'wishY', 'load', 'lonely', 'rations',
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
@@ -136,6 +136,8 @@ export class Creatures {
   home = new Int32Array(0);
   work = new Int32Array(0);
   inside = new Int32Array(0);
+  /** Food in the bag of somebody who travels. */
+  rations = new Float32Array(0);
   /** Tick since which they are here. */
   arrivedAt = new Int32Array(0);
   /** Group of settlers on their way to a new home; 0 = none. */
