@@ -10,6 +10,7 @@ import { ForwardOverlay } from './ForwardOverlay';
 import { GalleryPanel } from './GalleryPanel';
 import { GenerationOverlay } from './GenerationOverlay';
 import { InspectorPanel } from './InspectorPanel';
+import { KingdomsPanel } from './KingdomsPanel';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
 import { PopulationPanel } from './PopulationPanel';
@@ -66,7 +67,7 @@ export function App() {
 
 function Hud() {
   const { reduceMotion, showPerf } = useSlice('settings');
-  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, consoleOpen } = useSlice('shell');
+  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, consoleOpen } = useSlice('shell');
   const { screen } = useSlice('flow');
   const inspecting = useSlice('inspector') !== null;
   const menu = settingsOpen || mapMenuOpen || populationOpen;
@@ -76,7 +77,7 @@ function Hud() {
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
       data-screen={screen}
-      data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting ? 'inspector' : undefined}
+      data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting || kingdomsOpen ? 'inspector' : undefined}
       data-perf={showPerf || undefined}
       data-console={consoleOpen || undefined}
     >
@@ -132,6 +133,9 @@ function WorldHud() {
       </Guarded>
       <Guarded name="population">
         <PopulationPanel />
+      </Guarded>
+      <Guarded name="kingdoms">
+        <KingdomsPanel />
       </Guarded>
       <Guarded name="minimap">
         <MinimapPanel />

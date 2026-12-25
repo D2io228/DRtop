@@ -1,9 +1,11 @@
 import { BUILDING, CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
+import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
 import { rulerOf } from '../realm/Rulers';
 import type { City } from '../civ/City';
+import type { Kingdom } from '../civ/Kingdoms';
 import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
 import { describeCity } from './city';
@@ -54,6 +56,10 @@ export class Selection {
     const tile = s.world.at(x, y);
     this.clear();
     if (tile < 0) return;
+    // On the maps of kingdoms the land speaks for its owner.
+    const { mode } = this.g.stage.mapModes;
+    const realm = mode === 'political' || mode === 'relations' ? s.kingdoms.get(s.cities.get(s.world.owner[tile])?.realm ?? 0) : null;
+    if (realm?.proclaimed) return this.g.cmd.openKingdom(realm.id);
     // Roofs stand higher than the plot.
     this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
     if (!this.building) this.tile = tile;
@@ -81,7 +87,7 @@ export class Selection {
 
   /** The panels on the right share one place. */
   private shown(): void {
-    this.g.store.patch('shell', { settingsOpen: false, mapMenuOpen: false, populationOpen: false });
+    this.g.store.patch('shell', NO_PANEL);
     this.g.audio.ui('pick');
     this.g.publishSoon();
   }
@@ -98,15 +104,17 @@ export class Selection {
     const { sim } = this.g;
     if (!sim) return;
     if (id === 'follow') return this.toggleFollow();
-    if (id === 'ruler') return this.meetRuler(sim);
+    const realm = sim.kingdoms.get(this.city?.realm ?? 0);
+    if (id === 'ruler') return realm ? this.meetRuler(realm) : undefined;
+    if (id === 'realm') return realm ? this.g.cmd.openKingdom(realm.id) : undefined;
     if (this.locate(sim, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
   }
 
-  /** From a settlement to the one who rules over it. */
-  private meetRuler(s: Sim): void {
-    const realm = s.kingdoms.get(this.city?.realm ?? 0);
-    const i = realm ? rulerOf(s, realm) : -1;
-    if (i < 0) return;
+  /** Finds the one who rules a kingdom, wherever they are. */
+  meetRuler(realm: Kingdom): void {
+    const s = this.g.sim;
+    const i = s ? rulerOf(s, realm) : -1;
+    if (!s || i < 0) return;
     this.choose(s, i);
     if (this.locate(s, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
   }

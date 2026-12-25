@@ -218,3 +218,21 @@
     zoom: 2;
   }
 }
+
+/* In a narrow sheet the names need the first line for themselves, and the buttons go to the end. */
+@media (max-width: 640px) {
+  .inspector {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspector-actions {
+    grid-row: 3;
+    grid-column: 1;
+    padding: 8px 0 0;
+  }
+
+  .counter:has(+ .counter-trees) {
+    display: none;
+  }
+}

@@ -5,7 +5,6 @@ import { wrong } from '../src/civ/Grudges';
 import { bestTarget } from '../src/civ/Plunder';
 import { DEEDS, ENVOY, GOOD, JOB, KINSHIP, OPINION, PACTS, RELATION, TICKS_PER_YEAR } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
-import { describeCity } from '../src/inspect/city';
 import { describePerson } from '../src/inspect/person';
 import { COURT } from '../src/realm/Envoys';
 import { fadeDeeds, recall, remember } from '../src/realm/Memory';
@@ -192,14 +191,11 @@ describe('envoys', () => {
   });
 
   it('come from kingdoms that have heard of each other', () => {
-    const { s, a, from } = courts(HUMAN, DWARF);
+    const { s, a } = courts(HUMAN, DWARF);
     const third = realmOf(s, town(s, 14, 80, 150, DWARF));
     expect(a.met.has(third.id)).toBe(false);
     run(s, TICKS_PER_YEAR);
     expect(third.proclaimed).toBe(true);
     expect(a.met.has(third.id)).toBe(true);
-    const rows = describeCity(s, from).sections.find(({ label }) => label === 'Neighbors')?.rows ?? [];
-    expect(rows.map(({ label }) => label)).toContain(third.name);
-    expect(rows[0].why).toMatch(/[+−]\d/);
   });
 });

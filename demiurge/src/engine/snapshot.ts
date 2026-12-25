@@ -1,7 +1,9 @@
 import type { MapModeId, PresetId, Season, SliderId, StageId } from './config';
 import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
+import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { InspectorModel } from '../inspect/model';
+import type { RelationState } from '../inspect/relations';
 import type { BrushShape } from '../powers/Brush';
 import type { PowerCategory } from '../powers/types';
 import type { ErrorEntry } from './Diagnostics';
@@ -15,10 +17,12 @@ export interface UiSnapshot {
   world: WorldSlice;
   view: ViewSlice;
   life: LifeSlice;
-  /** Empty while no political map is shown. */
+  /** Empty while neither the map of kingdoms nor that of relations is shown. */
   realms: readonly RealmRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
+  /** null while the Kingdoms panel is closed. */
+  kingdoms: KingdomsSlice | null;
   power: PowerSlice;
   /** null while nothing is selected. */
   inspector: InspectorModel | null;
@@ -81,6 +85,9 @@ export interface ViewSlice {
   race: number;
 }
 
+/** How a kingdom stands to the one whose relations the map shows. */
+export type Stance = RelationState | 'own' | 'unknown';
+
 /** One kingdom in the legend of the political map, the largest first. */
 export interface RealmRow {
   id: number;
@@ -89,6 +96,14 @@ export interface RealmRow {
   cities: number;
   people: number;
   era: number;
+  /** On the map of relations; null on the map of kingdoms. */
+  stance: Stance | null;
+}
+
+export interface KingdomsSlice {
+  rows: readonly KingdomRow[];
+  /** The one the player has opened, or null for the list. */
+  open: KingdomView | null;
 }
 
 /** The power in hand and the brush it uses. */
@@ -130,6 +145,9 @@ export interface ShellSlice {
   confirmOpen: boolean;
   mapMenuOpen: boolean;
   populationOpen: boolean;
+  kingdomsOpen: boolean;
+  /** Number of the kingdom opened in the panel; 0 = the list. */
+  kingdom: number;
   consoleOpen: boolean;
   controlsOpen: boolean;
   galleryOpen: boolean;

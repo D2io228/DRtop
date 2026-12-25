@@ -5,7 +5,7 @@ import { mightOf } from './Might';
 import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
 
-export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'awe' | 'weak' | 'enough';
+export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough';
 /** What two kingdoms can agree on. */
 export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal'>;
 
@@ -39,7 +39,9 @@ export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boole
   add('caution', -(asks ? PACTS[pact].ask : PACTS[pact].accept));
   if (pact === 'trade') {
     add('trade', swayOf(k, 'trade') * traits.trade);
-    add('distance', s.envoys.way(s, k, o) * PACTS.distance);
+    const way = s.envoys.way(s, k, o);
+    if (way === Infinity) add('noWay', NEVER);
+    else add('distance', way * PACTS.distance);
     return list;
   }
   add('trust', swayOf(o, 'trust') * traits.trust);

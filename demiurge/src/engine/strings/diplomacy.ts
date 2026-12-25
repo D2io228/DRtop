@@ -33,16 +33,6 @@ export const diplomacy = {
   'opinion.bond.vassal': 'They protect us',
   'opinion.bond.lord': 'They serve us',
   'opinion.bond.truce': 'The truce',
-  'opinion.item': '{reason} {points}',
-  'opinion.none': 'They hardly know each other.',
-
-  'inspect.relations': 'Neighbors',
-  'inspect.relations.value': '{relation}, {points}',
-  'inspect.relations.none': 'Known kingdoms',
-  'inspect.relations.none.value': 'None',
-  'inspect.relations.none.why': 'Borders and traders make peoples known to each other.',
-  'inspect.relations.envoy': 'Envoy',
-
   'doing.errand': 'On an errand',
   'doing.raid': 'Marching',
   'action.errand': 'Carry a message',

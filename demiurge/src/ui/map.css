@@ -5,6 +5,10 @@
   top: calc(var(--topbar) + var(--gutter));
   right: var(--gutter);
   width: 268px;
+  max-height: calc(100% - var(--topbar) - 2 * var(--gutter));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
   padding: 10px;
   animation: panel-down var(--ease-panel);
 }
@@ -128,7 +132,7 @@
 }
 
 .legend-note {
-  max-width: 260px;
+  max-width: 240px;
   margin: 6px 0 0;
   color: var(--text-secondary);
   font-size: var(--size-12);

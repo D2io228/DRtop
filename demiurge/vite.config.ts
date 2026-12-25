@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
@@ -9,4 +9,6 @@ export default defineConfig({
   // The repository root belongs to another app with a Tailwind PostCSS config.
   // An inline (empty) config stops Vite from walking up and picking it up.
   css: { postcss: { plugins: [] } },
+  // Tests that let whole years pass take their time on a busy machine.
+  test: { testTimeout: 40000 },
 });

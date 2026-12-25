@@ -179,7 +179,7 @@ function Counters() {
         <Icon id="paw" />
         <Counter value={animals} />
       </Button>
-      <span className="counter" {...tipProps({ title: t('topbar.trees.tip'), desc: t('topbar.trees.desc') })}>
+      <span className="counter counter-trees" {...tipProps({ title: t('topbar.trees.tip'), desc: t('topbar.trees.desc') })}>
         <Icon id="tree" />
         <Counter value={trees} />
       </span>
@@ -188,12 +188,18 @@ function Counters() {
 }
 
 function ViewControls() {
-  const { settingsOpen, mapMenuOpen, controlsOpen, fullscreen } = useSlice('shell');
+  const { settingsOpen, mapMenuOpen, kingdomsOpen, controlsOpen, fullscreen } = useSlice('shell');
   const { mapMode } = useSlice('view');
   const { cmd } = useEngine();
   const expanded = fullscreen !== 'off';
   return (
     <>
+      <IconButton
+        icon="crown"
+        selected={kingdomsOpen}
+        tip={{ title: t('topbar.kingdoms.tip'), desc: t('topbar.kingdoms.desc'), cap: HOTKEYS.kingdoms.cap }}
+        onClick={() => cmd.toggleKingdoms()}
+      />
       <IconButton
         icon="map"
         selected={mapMenuOpen || mapMode !== 'terrain'}

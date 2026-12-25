@@ -1,0 +1,182 @@
+/* The Kingdoms panel shares its frame with the Inspector. Breakdowns look the same here and in tooltips. */
+.kingdoms-rows {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.kingdoms-row {
+  display: grid;
+  grid-template-columns: 4px 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 5px 6px;
+  text-align: left;
+}
+
+.kingdoms-row:not(:hover, [aria-pressed='true']) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.banner {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 1px;
+}
+
+.kingdoms-names {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kingdoms-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  font: 500 var(--size-15) / 1.2 var(--font-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kingdoms-note {
+  color: var(--text-secondary);
+  font: 400 var(--size-12) / 1.35 var(--font-body);
+}
+
+.kingdoms-war,
+.kingdoms-note[data-state='war'] {
+  color: var(--danger);
+}
+
+.kingdoms-war {
+  font: 600 var(--size-11) / 1 var(--font-body);
+  text-transform: uppercase;
+}
+
+.kingdoms-note[data-state='alliance'] {
+  color: var(--success);
+}
+
+.kingdoms-note[data-state='trade'] {
+  color: var(--info);
+}
+
+.kingdoms-might {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 600 var(--size-13) / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.kingdoms-none {
+  padding: 8px 0;
+  color: var(--text-secondary);
+}
+
+.kingdoms-head {
+  align-items: center;
+  padding-left: 0;
+}
+
+.kingdoms-head .panel-title {
+  display: flex;
+  gap: 8px;
+}
+
+.kingdoms-city {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+
+.kingdoms .inspector-actions .button-icon {
+  flex: none;
+  width: 40px;
+  padding: 0;
+}
+
+.relation-sums {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px;
+}
+
+.sum {
+  --tone: var(--gold);
+  display: inline-block;
+  min-width: 36px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: var(--panel-sunken);
+  color: var(--tone);
+  font: 600 var(--size-13) / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sum[data-tone='good'] {
+  --tone: var(--success);
+}
+
+.sum[data-tone='bad'] {
+  --tone: var(--danger);
+}
+
+.relation-why {
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 10px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  animation: fade-in 160ms ease-out;
+}
+
+.relation-open {
+  height: 32px;
+}
+
+.why-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font: 400 var(--size-12) / 1.4 var(--font-body);
+  list-style: none;
+}
+
+.tooltip .items {
+  margin-top: 6px;
+}
+
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.items-points {
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.items-points[data-good='true'] {
+  color: var(--success);
+}

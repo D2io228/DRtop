@@ -98,7 +98,7 @@ export const CAMERA = {
 
 export const MINIMAP = { size: 180, refreshMs: 100 } as const;
 
-export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political'] as const;
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations'] as const;
 export type MapModeId = (typeof MAP_MODE_IDS)[number];
 export const MAP_MODES = {
   fadeMs: 200,

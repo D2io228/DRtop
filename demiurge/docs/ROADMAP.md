@@ -34,7 +34,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 
 - [x] **3.1 Rulers** — a crowned person per kingdom with two or three traits, a reign, succession; shown on the map and in the Inspector. *Done when* every proclaimed kingdom is ruled by somebody who can be found, followed and killed, and a successor takes over
 - [x] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
-- [ ] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
+- [x] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
 - [ ] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
 - [ ] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
 - [ ] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
@@ -218,6 +218,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.2 | Pacts lift tolls (trips are worth 35 % more) and forbid raids; grudges still stop trade | Pacts must change what people do |
 | 3.2 | Religion as a reason comes with Phase 4 | There are no religions yet |
 | 3.2 | A raiding band no longer waits for scattered men, and one that breaks before the gates counts as beaten | A single warrior who had fled across the map held the others in place for years |
+| 3.3 | The Kingdoms panel shares the place and frame of the Inspector | One look, one drawer on small screens; the two never have to be read together |
+| 3.3 | The section Neighbors of a city moved into the panel, which a button in the Inspector opens | Relations belong to kingdoms, and the list grew too long for a city |
+| 3.3 | Rounded points always add up to the rounded sum (largest remainder) | A breakdown that is off by one looks like a bug |
+| 3.3 | A click on owned land in the maps Kingdoms and Relations opens that kingdom | There the land stands for its owner; buildings and people are still chosen on the other maps |
+| 3.3 | Below 1080 px the tree counter leaves the top bar, below 640 px the animal counter | The new button needs the room, and both numbers are one click away or on the map |
 
 ## Known limitations
 

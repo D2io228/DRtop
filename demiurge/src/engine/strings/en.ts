@@ -7,6 +7,7 @@ import { nature } from './nature';
 import { powers } from './powers';
 import { eras } from './eras';
 import { diplomacy } from './diplomacy';
+import { kingdoms } from './kingdoms';
 import { rulers } from './rulers';
 import { ways } from './ways';
 import { realms } from './realms';
@@ -23,6 +24,7 @@ export const en = {
   ...ways,
   ...rulers,
   ...diplomacy,
+  ...kingdoms,
   ...auras,
 
   'app.name': 'Demiurge',

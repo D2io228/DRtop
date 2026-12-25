@@ -2,6 +2,7 @@ import { JOB, SOLDIER } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { forceOf } from '../civ/Supply';
+import type { Reason } from './Opinions';
 
 /** What a grown person without training is worth in a fight, compared with a soldier. */
 const PEASANT = 0.12;
@@ -15,4 +16,20 @@ export function mightOf(k: Kingdom): number {
   let sum = 0;
   for (const c of k.cities) sum += strengthOf(c);
   return Math.max(0.5, sum);
+}
+
+export type MightKey = 'soldiers' | 'weapons' | 'training' | 'people';
+
+/** What the fighting strength of a kingdom consists of. */
+export function mightReasons(k: Kingdom): Array<Reason<MightKey>> {
+  let [soldiers, weapons, training, people] = [0, 0, 0, 0];
+  for (const c of k.cities) {
+    const bare = c.jobs[JOB.soldier] * SOLDIER.force;
+    const armed = bare * (1 + forceOf(c));
+    soldiers += bare;
+    weapons += armed - bare;
+    training += armed * c.drill * SOLDIER.drill;
+    people += c.adults * PEASANT;
+  }
+  return [{ key: 'soldiers', points: soldiers }, { key: 'weapons', points: weapons }, { key: 'training', points: training }, { key: 'people', points: people }];
 }

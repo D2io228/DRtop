@@ -29,7 +29,7 @@ export function god(sim: Sim) {
     input: { gesture },
     loop,
     forward: { active: false },
-    stage: { camera, fx: { labels: { add: (text: string) => labels.push(text) } } },
+    stage: { camera, mapModes: { mode: 'terrain' }, fx: { labels: { add: (text: string) => labels.push(text) } } },
     store: { patch: (_: string, change: object) => Object.assign(shell, change) },
     publishSoon: () => undefined,
     selection: null as unknown,

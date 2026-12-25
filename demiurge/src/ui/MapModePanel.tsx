@@ -1,7 +1,9 @@
 import { BIOMES, ERAS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
+import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
+import { STANCE_COLORS } from '../render/RelationMap';
 import { IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { tipProps } from './Tooltip';
@@ -92,6 +94,8 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Sites />;
     case 'political':
       return <Realms />;
+    case 'relations':
+      return <Relations />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -133,6 +137,23 @@ function Realms() {
         ))}
       </ul>
       {realms.length > NAMED && <p className="legend-note">{t('legend.political.more', { n: realms.length - NAMED })}</p>}
+    </>
+  );
+}
+
+/** Only what is on the map, in the order from friend to foe. */
+function Relations() {
+  const realms = useSlice('realms');
+  const seer = realms.find(({ stance }) => stance === 'own');
+  if (!seer) return <p className="legend-note">{t('kingdoms.none')}</p>;
+  return (
+    <>
+      <ul className="legend-swatches" data-dense>
+        {(Object.keys(STANCE_COLORS) as Stance[]).map(
+          (stance) => realms.some((r) => r.stance === stance) && <Swatch key={stance} color={STANCE_COLORS[stance]} label={t(`relation.${stance}`)} />,
+        )}
+      </ul>
+      <p className="legend-note">{t('legend.relations.for', { name: seer.name })}</p>
     </>
   );
 }

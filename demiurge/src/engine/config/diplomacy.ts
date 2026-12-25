@@ -1,8 +1,13 @@
+import type { RampId } from './palette';
 import { RACES, type RaceKey } from './races';
 
 /** How two kingdoms stand to each other. Order is part of the save format: only append. */
 export const RELATIONS = ['peace', 'trade', 'alliance', 'vassal', 'truce', 'war'] as const;
 export type RelationKey = (typeof RELATIONS)[number];
+/** Colors on the map of relations; the kingdom itself, and those it does not know. */
+export const RELATION_RAMPS: Record<RelationKey | 'own' | 'lord' | 'unknown', RampId> = {
+  own: 'gold', peace: 'linen', trade: 'info', alliance: 'success', vassal: 'copperOre', lord: 'gems', truce: 'blossom', war: 'danger', unknown: 'furGrey',
+};
 export const RELATION = Object.fromEntries(RELATIONS.map((k, i) => [k, i])) as Record<RelationKey, number>;
 
 /**

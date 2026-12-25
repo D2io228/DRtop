@@ -1,14 +1,18 @@
 import { DEFS } from '../sim/Kinds';
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES } from './config';
+import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES, type MapModeId } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { shallowEqual } from './Store';
-import type { FlowSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, TimeSlice, UiSnapshot } from './snapshot';
+import { kingdomRows, kingdomView } from '../inspect/kingdom';
+import { stanceTo } from '../inspect/relations';
+import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
 const NOBODY: readonly RealmRow[] = [];
+/** Maps whose legend names kingdoms. */
+const REALM_MAPS: ReadonlySet<MapModeId> = new Set(['political', 'relations']);
 
 /** Turns engine state into the compact snapshot React may see, ~5 times per second. */
 export class Publisher {
@@ -37,11 +41,12 @@ export class Publisher {
     g.store.publish({
       time: this.time(),
       view: { mapMode: g.stage.mapModes.mode, race: g.stage.mapModes.race },
-      realms: g.sim && g.stage.mapModes.mode === 'political' ? this.realms(g.sim) : NOBODY,
+      realms: g.sim && REALM_MAPS.has(g.stage.mapModes.mode) ? this.realms(g.sim) : NOBODY,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
       population: g.store.get().shell.populationOpen && g.sim ? this.population(g.sim) : null,
+      kingdoms: g.store.get().shell.kingdomsOpen && g.sim ? this.kingdoms(g.sim) : null,
       perf: g.settings.showPerf ? this.perf(this.sinceMs) : null,
     });
     this.due = false;
@@ -61,9 +66,10 @@ export class Publisher {
       power: this.power(),
       inspector: null,
       population: null,
+      kingdoms: null,
       shell: {
         settingsOpen: false, confirmOpen: false, consoleOpen: false, controlsOpen: false, galleryOpen: false,
-        mapMenuOpen: false, populationOpen: false, fullscreen: 'off', crashPanel: false,
+        mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, kingdom: 0, fullscreen: 'off', crashPanel: false,
       },
       settings: g.settings,
       perf: null,
@@ -103,12 +109,22 @@ export class Publisher {
     };
   }
 
+  private kingdoms(sim: Sim): KingdomsSlice {
+    const { shell } = this.g.store.get();
+    const open = sim.kingdoms.get(shell.kingdom);
+    // Nobody sees the list while a kingdom is open.
+    return open?.proclaimed ? { rows: [], open: kingdomView(sim, open) } : { rows: kingdomRows(sim), open: null };
+  }
+
   /** Rows that have not changed stay the same objects, so nothing is drawn twice. */
-  private realms({ kingdoms }: Sim): readonly RealmRow[] {
+  private realms(sim: Sim): readonly RealmRow[] {
     const former = this.g.store.get().realms;
-    return kingdoms.list
-      .map(({ id, name, color, cities, people, era }): RealmRow => {
-        const row = { id, name, color, cities: cities.length, people, era };
+    const { mapModes } = this.g.stage;
+    const seer = mapModes.mode === 'relations' ? mapModes.seer(sim) : null;
+    return sim.kingdoms.list
+      .map((k): RealmRow => {
+        const { id, name, color, cities, people, era } = k;
+        const row = { id, name, color, cities: cities.length, people, era, stance: seer && stanceTo(sim, seer, k) };
         const old = former.find((r) => r.id === id);
         return old && shallowEqual(old, row) ? old : row;
       })

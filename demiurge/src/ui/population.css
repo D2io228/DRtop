@@ -122,3 +122,10 @@
     padding-right: 6px;
   }
 }
+
+/* The name of the world needs the room more. */
+@media (max-width: 1080px) {
+  .counter-trees {
+    display: none;
+  }
+}

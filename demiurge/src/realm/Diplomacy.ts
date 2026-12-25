@@ -90,6 +90,11 @@ export class Diplomacy implements System {
     return n;
   }
 
+  /** How many kingdoms this one is at war with. */
+  wars(id: number): number {
+    return this.count(id, RELATION.war);
+  }
+
   /** The kingdom that protects another, or null. */
   lordOf(s: Sim, id: number): Kingdom | null {
     for (const { a, b, kind, lord } of this.bonds.values()) if (kind === RELATION.vassal && lord !== id && (a === id || b === id)) return s.kingdoms.get(lord);

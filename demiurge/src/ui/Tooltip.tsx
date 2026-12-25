@@ -1,16 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TOOLTIP_DELAY_MS, TOOLTIP_GAP_PX } from '../engine/config';
+import type { Item } from '../inspect/breakdown';
+import { Items } from './Items';
 
 export interface Tip {
   title: string;
   desc?: string;
   /** Hotkey shown as a keycap. */
   cap?: string;
+  /** What a number consists of, line by line. */
+  items?: readonly Item[];
 }
 
 /** Marks an element as having a tooltip. One layer serves the whole interface. */
 export function tipProps(tip: Tip): Record<`data-tip${string}`, string | undefined> {
-  return { 'data-tip': tip.title, 'data-tip-desc': tip.desc, 'data-tip-cap': tip.cap };
+  return { 'data-tip': tip.title, 'data-tip-desc': tip.desc, 'data-tip-cap': tip.cap, 'data-tip-items': tip.items && JSON.stringify(tip.items) };
 }
 
 interface Shown extends Tip {
@@ -40,10 +44,10 @@ export function TooltipLayer() {
       setShown(null);
     };
     const show = (element: HTMLElement): void => {
-      const { tip, tipDesc, tipCap } = element.dataset;
+      const { tip, tipDesc, tipCap, tipItems } = element.dataset;
       if (!tip || !element.isConnected) return;
       visible = true;
-      setShown({ title: tip, desc: tipDesc, cap: tipCap, anchor: element.getBoundingClientRect() });
+      setShown({ title: tip, desc: tipDesc, cap: tipCap, items: tipItems === undefined ? undefined : (JSON.parse(tipItems) as Item[]), anchor: element.getBoundingClientRect() });
     };
     const aim = (origin: EventTarget | null): void => {
       const next = origin instanceof Element ? origin.closest<HTMLElement>('[data-tip]') : null;
@@ -112,6 +116,7 @@ export function TooltipLayer() {
         {shown.cap && <kbd className="keycap">{shown.cap}</kbd>}
       </div>
       {shown.desc && <div className="tooltip-desc">{shown.desc}</div>}
+      {shown.items && <Items items={shown.items} />}
     </div>
   );
 }

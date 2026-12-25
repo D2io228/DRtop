@@ -11,8 +11,8 @@ import { usePresence } from './usePresence';
 /** Shows any InspectorModel: it knows nothing about tiles, animals or whatever comes later. */
 export function InspectorPanel() {
   const model = useSlice('inspector');
-  const { settingsOpen, mapMenuOpen, populationOpen } = useSlice('shell');
-  const { mounted, closing } = usePresence(model !== null && !settingsOpen && !mapMenuOpen && !populationOpen);
+  const { settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen } = useSlice('shell');
+  const { mounted, closing } = usePresence(model !== null && !settingsOpen && !mapMenuOpen && !populationOpen && !kingdomsOpen);
   // Its last contents stay while it slides out.
   const [last, setLast] = useState<InspectorModel | null>(null);
   if (model && model !== last) setLast(model);
@@ -20,7 +20,7 @@ export function InspectorPanel() {
   return mounted && shown ? <Inspector model={shown} closing={closing} /> : null;
 }
 
-const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown' };
+const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown', realm: 'globe' };
 
 function Inspector({ model, closing }: { model: InspectorModel; closing: boolean }) {
   const { cmd } = useEngine();
@@ -70,7 +70,7 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
   );
 }
 
-function Row({ row: { label, value, bar, tone, why } }: { row: InspectorRow }) {
+export function Row({ row: { label, value, bar, tone, why } }: { row: InspectorRow }) {
   return (
     <div className="inspector-row">
       <dt>{label}</dt>

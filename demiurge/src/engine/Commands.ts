@@ -18,6 +18,9 @@ const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 
 /** Keys whose effect is heard at once by itself, also while held down. */
 const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
+/** The panels on the right share one place: whoever opens one closes the others. */
+export const NO_PANEL = { settingsOpen: false, mapMenuOpen: false, populationOpen: false, kingdomsOpen: false } as const;
+
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
   /** Slot of the last animal visited from the Population popover. */
@@ -71,7 +74,7 @@ export class Commands {
   }
 
   newWorld(): void {
-    this.g.store.patch('shell', { confirmOpen: false, settingsOpen: false, mapMenuOpen: false, populationOpen: false });
+    this.g.store.patch('shell', { ...NO_PANEL, confirmOpen: false });
     this.g.enqueue({ type: 'leaveWorld' });
   }
 
@@ -104,18 +107,54 @@ export class Commands {
 
   toggleSettings(): void {
     const { store } = this.g;
-    store.patch('shell', { settingsOpen: !store.get().shell.settingsOpen, mapMenuOpen: false, populationOpen: false });
+    store.patch('shell', { ...NO_PANEL, settingsOpen: !store.get().shell.settingsOpen });
   }
 
   toggleMapMenu(): void {
     const { store } = this.g;
-    store.patch('shell', { mapMenuOpen: !store.get().shell.mapMenuOpen, populationOpen: false });
+    store.patch('shell', { ...NO_PANEL, mapMenuOpen: !store.get().shell.mapMenuOpen });
   }
 
   togglePopulation(): void {
     const { store } = this.g;
-    store.patch('shell', { populationOpen: !store.get().shell.populationOpen, mapMenuOpen: false, settingsOpen: false });
+    store.patch('shell', { ...NO_PANEL, populationOpen: !store.get().shell.populationOpen });
     this.g.publishSoon();
+  }
+
+  /** The kingdom opened last is still open when the panel comes back. */
+  toggleKingdoms(): void {
+    const { store } = this.g;
+    store.patch('shell', { ...NO_PANEL, kingdomsOpen: !store.get().shell.kingdomsOpen });
+    this.g.publishSoon();
+  }
+
+  /** Shows one kingdom in the panel, or with 0 all of them. The map of relations follows. */
+  openKingdom(id: number): void {
+    const { store, stage } = this.g;
+    store.patch('shell', { ...NO_PANEL, kingdomsOpen: true, kingdom: id });
+    if (id > 0) stage.mapModes.realm = id;
+    this.g.publishSoon();
+  }
+
+  toggleRelationsMap(): void {
+    this.setMapMode(this.g.stage.mapModes.mode === 'relations' ? 'terrain' : 'relations');
+  }
+
+  flyToKingdom(id: number): void {
+    const seat = this.g.sim?.cities.get(this.g.sim.kingdoms.get(id)?.capital ?? 0);
+    if (seat) this.flyTo(seat.x, seat.y);
+  }
+
+  visitCity(id: number): void {
+    const city = this.g.sim?.cities.get(id);
+    if (!city) return;
+    this.g.selection.visit(city);
+    this.flyTo(city.x, city.y);
+  }
+
+  visitRuler(id: number): void {
+    const realm = this.g.sim?.kingdoms.get(id);
+    if (realm) this.g.selection.meetRuler(realm);
   }
 
   /** Flies to one herd or loner of a species after the other. */
@@ -223,6 +262,7 @@ export class Commands {
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.populationOpen) this.togglePopulation();
     else if (shell.settingsOpen) this.toggleSettings();
+    else if (shell.kingdomsOpen) this.toggleKingdoms();
     else if (this.g.powers.power.id !== 'inspect') this.selectPower('inspect');
     else if (!this.g.selection.empty) this.closeInspector();
     else this.g.fullscreen.leaveMaximized();
@@ -298,6 +338,8 @@ export class Commands {
         return this.setBrush({ shape: this.g.powers.brush.shape === 'circle' ? 'square' : 'circle' });
       case 'follow':
         return this.follow();
+      case 'toggleKingdoms':
+        return this.toggleKingdoms();
       case 'close':
         return this.close();
     }
