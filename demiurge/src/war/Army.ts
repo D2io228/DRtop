@@ -1,7 +1,7 @@
 import { ARMY, BATTLE } from '../engine/config';
 
-/** What an army is doing. */
-export const STAGE = { muster: 0, march: 1, stand: 2, home: 3, disband: 4, rout: 5 } as const;
+/** What an army is doing. From `home` on it no longer takes part in the war. */
+export const STAGE = { muster: 0, march: 1, stand: 2, storm: 3, guard: 4, home: 5, disband: 6, rout: 7 } as const;
 
 /** People of one kingdom who march behind one banner. */
 export interface Army {
@@ -23,6 +23,8 @@ export interface Army {
   skill: number;
   stage: number;
   since: number;
+  /** Tick at which it gives up standing before a city, or has rested enough in it. */
+  until: number;
   /** People at the start, now, and those of them who are in their places. */
   readonly raised: number;
   people: number;
@@ -63,7 +65,7 @@ export interface Army {
 export const lengthOf = (army: Army): number => army.way.length / 2 - 1;
 
 /** A point on the way, `at` tiles from its beginning. */
-function markAt(way: Float32Array, at: number, out: { x: number; y: number }): void {
+export function markAt(way: Float32Array, at: number, out: { x: number; y: number }): void {
   const last = way.length / 2 - 1;
   const here = Math.max(0, Math.min(last, at));
   const n = Math.min(last - 1, Math.floor(here));
@@ -121,8 +123,11 @@ export function lineOf(army: Army, post: number, out: { x: number; y: number }):
   out.y = army.y - army.dy * deep + army.dx * off;
 }
 
+/** Do they stand side by side, or march one behind the other? */
+export const lined = (army: Army): boolean => army.battle !== 0 || army.stage === STAGE.stand || army.stage === STAGE.guard;
+
 /** Where somebody belongs now, in the column or in the line. */
-export const stationOf = (army: Army, post: number, ahead: number, out: { x: number; y: number }): void => (army.battle !== 0 ? lineOf(army, post, out) : placeOf(army, post, ahead, out));
+export const stationOf = (army: Army, post: number, ahead: number, out: { x: number; y: number }): void => (lined(army) ? lineOf(army, post, out) : placeOf(army, post, ahead, out));
 
 /** A place around the fire. */
 export function camping(army: Army, post: number, out: { x: number; y: number }): void {

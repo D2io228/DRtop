@@ -1,26 +1,24 @@
-import { ARM, ARMY, BATTLE, CITY, FIRST_RACE, HOSTS, JOB, MIND, secondsToTicks, THINK_EVERY, TICKS_PER_SEASON, TICKS_PER_SECOND, yearsToTicks } from '../engine/config';
+import { ARM, ARMY, BATTLE, FIRST_RACE, HOSTS, JOB, secondsToTicks, SIEGE, STEP, TICKS_PER_SEASON, TICKS_PER_SECOND, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import { radiusOf, type City } from '../civ/City';
+import { radiusOf, store, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { personName } from '../civ/Naming';
-import { travelTo, WAY } from '../civ/Walk';
-import { FLAG, NONE, STATE } from '../sim/Creatures';
+import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { paceAt } from '../sim/Ground';
-import { RUN, WALK } from '../sim/Kinds';
-import { face, go, goToward, idle, stay } from '../sim/Travel';
-import { camping, carry, lengthOf, placeOf, STAGE, stationOf, type Army } from './Army';
+import { WALK } from '../sim/Kinds';
+import { stay } from '../sim/Travel';
+import { carry, lengthOf, lined, placeOf, STAGE, stationOf, type Army } from './Army';
 import type { Battle } from './Battles';
 import { bestLeader, skillOf } from './Levy';
-import { muster } from './Muster';
-import { planOf, type Plan } from './Strategy';
+import { muster, rally } from './Muster';
+import { march } from './Ranks';
+import { planOf, settled, type Plan } from './Strategy';
 
 const GATHER = secondsToTicks(ARMY.gather);
-const STANDS = yearsToTicks(ARMY.stands);
+const STANDS = yearsToTicks(SIEGE.patience);
 /** Runs of this system between two looks at who could raise an army. */
 const PLANS = 24;
-/** Seconds from one thought to the place where the next one finds a marching person. */
-const AHEAD = (THINK_EVERY * 1.4) / TICKS_PER_SECOND;
 /** Ticks people have to find a place by the fire before they lie down. */
 const SETTLE = secondsToTicks(7);
 const SHOCK = secondsToTicks(BATTLE.shock);
@@ -28,8 +26,6 @@ const FLEES = secondsToTicks(BATTLE.flees);
 /** Tiles around the banner that count for the middle of an army. */
 const CROWD = 24;
 const NIGHT = secondsToTicks(ARMY.night);
-/** Tiles from which somebody walks from mark to mark instead of straight to their place. */
-const FAR = 26;
 /** Tiles from their place at which somebody has arrived. */
 const NEAR = 1.2;
 const place = { x: 0, y: 0 };
@@ -58,15 +54,21 @@ export class Armies implements System {
     return this.list.filter((army) => army.kingdom === kingdom);
   }
 
+  /** Has this kingdom an army in the field? */
+  private sent(kingdom: number): boolean {
+    return this.list.some((army) => army.kingdom === kingdom && army.stage !== STAGE.guard);
+  }
+
   /** Have they left their cities? Then they live on what they carry. */
   away(id: number): boolean {
-    return (this.byId[id]?.stage ?? STAGE.muster) !== STAGE.muster;
+    const stage = this.byId[id]?.stage ?? STAGE.muster;
+    return stage !== STAGE.muster && stage !== STAGE.guard;
   }
 
   /** Neither fighting as one nor running: then everybody defends themselves. */
   marching(id: number): boolean {
     const army = this.byId[id];
-    return !!army && army.battle === 0 && army.stage !== STAGE.rout;
+    return !!army && !lined(army) && army.stage !== STAGE.rout;
   }
 
   /** How much somebody wants to follow the banner now. */
@@ -75,6 +77,7 @@ export class Armies implements System {
     const army = this.get(pool.army[i]);
     if (!army) return 0;
     if (army.battle !== 0 || army.stage === STAGE.rout) return BATTLE.wish;
+    if (army.stage === STAGE.guard) return pool.energy[i] < (pool.action[i] === ACTION.sleep ? ARMY.rested : ARMY.tired) ? ARMY.camp : SIEGE.guard;
     // Whoever is among the first in the ranks can sleep until the others have come.
     if (army.stage === STAGE.muster && pool.energy[i] < ARMY.rested) {
       placeOf(army, pool.post[i], 0, place);
@@ -91,15 +94,25 @@ export class Armies implements System {
     if (s.wars.list.length > 0 && Math.floor(s.tick / this.every) % PLANS === 0) this.consider(s);
   }
 
-  /** Kingdoms at war raise armies, one each. */
+  /** Kingdoms at war raise armies, one each. Those on the wall of a city do not count. */
   private consider(s: Sim): void {
     for (const k of s.kingdoms.list) {
-      if (s.tick < (this.rest.get(k.id) ?? 0) || this.of(k.id).length > 0) continue;
+      if (s.tick < (this.rest.get(k.id) ?? 0) || this.sent(k.id)) continue;
       const plan = planOf(s, k);
       if (plan) this.raise(s, k, plan);
       // Nobody asks again for a while: looking for ways takes time.
-      if (this.of(k.id).length === 0) this.rest.set(k.id, s.tick + TICKS_PER_SEASON);
+      if (!this.sent(k.id)) this.rest.set(k.id, s.tick + TICKS_PER_SEASON);
     }
+  }
+
+  /** Everybody in a city who can hold a weapon stands up against those before its wall. Null = too few can. */
+  defend(s: Sim, war: number, c: City): Army | null {
+    const army = rally(s, this.byId.length, war, c);
+    if (!army) return null;
+    this.byId.push(army);
+    this.list.push(army);
+    s.effects.sound('horn', c.x, c.y, 1, 1.15);
+    return army;
   }
 
   /** Null = too few came, or there is no way. */
@@ -158,7 +171,7 @@ export class Armies implements System {
       return;
     }
     this.succession(s, army);
-    if (army.battle !== 0) return;
+    if (army.battle !== 0 || army.stage === STAGE.guard) return;
     if (army.stage < STAGE.home && this.pointless(s, army)) return this.turnBack(s, army);
     if (army.stage === STAGE.muster) {
       if (army.ready < army.people * ARMY.ready && waited < GATHER) return;
@@ -168,17 +181,19 @@ export class Armies implements System {
       return;
     }
     if (army.stage === STAGE.stand) {
-      if (waited > STANDS) this.turnBack(s, army);
+      if (s.tick > army.until) this.turnBack(s, army);
       else this.rests(s, army);
       return;
     }
-    if (this.rests(s, army)) return;
+    if (army.stage !== STAGE.storm && this.rests(s, army)) return;
     if (this.advance(s, army)) this.arrive(s, army);
   }
 
   /** Is there nothing left to march for? */
   private pointless(s: Sim, army: Army): boolean {
-    if (!s.wars.get(army.war) || !s.cities.get(army.goal) || army.hunger > ARMY.starves) return true;
+    const goal = s.cities.get(army.goal);
+    if (!s.wars.get(army.war) || !goal || (army.hunger > ARMY.starves && army.stage !== STAGE.storm)) return true;
+    if (army.foe === 0 && army.stage <= STAGE.march && settled(s, army, goal)) return true;
     return army.foe !== 0 && (this.get(army.foe)?.stage ?? STAGE.home) >= STAGE.home;
   }
 
@@ -210,7 +225,11 @@ export class Armies implements System {
 
   private arrive(s: Sim, army: Army): void {
     army.speed = 0;
-    if (army.stage === STAGE.march) return this.enter(s, army, STAGE.stand);
+    if (army.stage === STAGE.march) {
+      this.enter(s, army, STAGE.stand);
+      return s.sieges.begin(s, army);
+    }
+    if (army.stage === STAGE.storm) return s.sieges.take(s, army);
     this.enter(s, army, STAGE.disband);
     s.events.emit('army.home', 1, { army: army.id, kingdom: army.kingdom, name: army.name, people: army.people, raised: army.raised }, army.x, army.y);
   }
@@ -218,7 +237,29 @@ export class Armies implements System {
   private enter(s: Sim, army: Army, stage: number): void {
     army.stage = stage;
     army.since = s.tick;
+    army.until = s.tick + STANDS;
     army.camps = false;
+  }
+
+  /** Through the gap in the wall, along these marks. */
+  charge(s: Sim, army: Army, way: Float32Array): void {
+    this.enter(s, army, STAGE.storm);
+    army.way = way;
+    army.along = army.speed = 0;
+    carry(army);
+  }
+
+  /** The army stays where it is for so many years. */
+  halt(s: Sim, army: Army, years: number): void {
+    this.enter(s, army, STAGE.stand);
+    army.until = s.tick + yearsToTicks(years);
+    army.speed = 0;
+  }
+
+  /** Those who have stood on the wall go home. */
+  release(s: Sim, army: Army): void {
+    army.battle = 0;
+    this.enter(s, army, STAGE.disband);
   }
 
   /** The same way back, or to the capital if the city it came from is gone. */
@@ -294,8 +335,11 @@ export class Armies implements System {
   resume(s: Sim, army: Army): void {
     army.battle = 0;
     army.strength = army.people;
+    if (army.stage === STAGE.guard) return;
     const goal = s.cities.get(army.goal);
     if (army.foe !== 0 || !goal || army.people < army.raised * BATTLE.goesOn || !s.wars.get(army.war)) return this.turnBack(s, army);
+    // Back to the siege, if there is one.
+    if (s.sieges.laidBy(army)) return this.enter(s, army, STAGE.stand);
     const way = s.routes.march(s, army.x, army.y, goal, radiusOf(goal) + ARMY.halt);
     if (!way || way.length < 4) return this.enter(s, army, STAGE.stand);
     this.enter(s, army, STAGE.march);
@@ -309,77 +353,23 @@ export class Armies implements System {
     this.list.splice(this.list.indexOf(army), 1);
   }
 
-  /** Back to the plow. */
+  /** One thought of somebody in an army. */
+  follow(s: Sim, i: number, home: City | null): void {
+    march(s, i, home);
+  }
+
+  /** Back to the plow, with everything that was taken along. */
   dismiss(s: Sim, i: number): void {
     const { pool } = s.animals;
+    const home = s.cities.get(pool.city[i]);
+    if (home && pool.load[i] > 0) store(home, pool.carry[i], pool.load[i]);
+    pool.load[i] = 0;
+    pool.step[i] = STEP.none;
     const army = this.get(pool.army[i]);
     if (army) this.rest.set(army.kingdom, Math.max(this.rest.get(army.kingdom) ?? 0, s.tick + TICKS_PER_SEASON * ARMY.again));
     if ((pool.arm[i] & ARM.levy) !== 0) pool.job[i] = JOB.none;
     pool.army[i] = pool.post[i] = pool.arm[i] = 0;
     pool.tries[i] = 0;
     stay(s, i);
-  }
-
-  /** One thought of somebody in an army. */
-  follow(s: Sim, i: number, home: City | null): void {
-    const { pool } = s.animals;
-    const army = this.get(pool.army[i]);
-    if (!army || !home || home.realm !== army.kingdom) return this.dismiss(s, i);
-    pool.state[i] = STATE.wander;
-    if (pool.hunger[i] > ARMY.eats && pool.rations[i] > 0) this.eat(s, i);
-    if (pool.health[i] < ARMY.hurt) pool.post[i] = 0;
-    if (army.stage === STAGE.rout && s.tick - army.since < FLEES) return this.run(s, i, army);
-    if (pool.post[i] === 0 || army.stage === STAGE.disband) return this.goHome(s, i, home);
-    const battle = s.battles.get(army.battle);
-    if (battle) return s.battles.follow(s, i, army, battle);
-    if (army.camps) camping(army, pool.post[i], place);
-    else placeOf(army, pool.post[i], AHEAD, place);
-    const d = Math.hypot(place.x - pool.x[i], place.y - pool.y[i]);
-    if (army.speed === 0 && d < (army.camps ? 0.8 : 0.35)) return this.halt(s, i, army);
-    if (d > FAR) return this.catchUp(s, i, army);
-    const walk = WALK[pool.species[i]];
-    const pace = Math.min(walk * ARMY.catchUp, Math.max(walk * 0.3, d / AHEAD / paceAt(s.world, s.world.at(pool.x[i], pool.y[i]), pool.species[i])));
-    if (go(s, i, place.x, place.y, army.speed === 0 ? Math.min(walk, pace) : pace, 2 + (d * 2) / pace)) return;
-    // The place itself cannot be reached: under a tree, in a pond. The banner can.
-    if (idle(s, i)) go(s, i, army.x, army.y, walk, 6);
-  }
-
-  /** Away from here, each a little differently. */
-  private run(s: Sim, i: number, army: Army): void {
-    const { rng } = s;
-    const { pool } = s.animals;
-    pool.state[i] = STATE.flee;
-    if (!idle(s, i) && (pool.flags[i] & FLAG.still) === 0) return;
-    if (rng.float() < 0.4) s.effects.burst('sweat', pool.x[i], pool.y[i], 1, 0.9);
-    goToward(s, i, army.dx + rng.range(-0.35, 0.35), army.dy + rng.range(-0.35, 0.35), 7, RUN[pool.species[i]] * (pool.stamina[i] > 0 ? 0.92 : 0.7), MIND.panic);
-  }
-
-  /** A bite from the bag, without leaving the ranks. */
-  private eat(s: Sim, i: number): void {
-    const { pool } = s.animals;
-    const meal = Math.min(pool.rations[i], pool.hunger[i] / CITY.meal);
-    pool.rations[i] -= meal;
-    pool.hunger[i] = Math.max(0, pool.hunger[i] - meal * CITY.meal);
-  }
-
-  /** In line, with the eyes ahead. */
-  private halt(s: Sim, i: number, army: Army): void {
-    const { pool } = s.animals;
-    stay(s, i);
-    pool.tries[i] = 0;
-    face(s, i, army.camps ? army.x : pool.x[i] + army.dx);
-  }
-
-  /** From another city to the place of muster, or after the others on the road. */
-  private catchUp(s: Sim, i: number, army: Army): void {
-    const { pool } = s.animals;
-    const mark = s.cities.get(army.stage === STAGE.march ? army.goal : army.base);
-    if (!mark) return this.halt(s, i, army);
-    if (travelTo(s, i, mark, army.x, army.y, 2, ARMY.catchUp) === WAY.blocked) pool.post[i] = 0;
-  }
-
-  private goHome(s: Sim, i: number, home: City): void {
-    if (Math.hypot(home.x - s.animals.pool.x[i], home.y - s.animals.pool.y[i]) > radiusOf(home) && travelTo(s, i, home, home.x, home.y + 0.6, 3, 1.1) === WAY.going) return;
-    this.dismiss(s, i);
   }
 }

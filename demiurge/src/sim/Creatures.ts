@@ -15,7 +15,7 @@ export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Rec
 export const ACTION_KEYS = [
   'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
   // Only people do these.
-  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand', 'march',
+  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand', 'march', 'hide',
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;

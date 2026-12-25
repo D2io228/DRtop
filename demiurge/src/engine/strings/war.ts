@@ -40,6 +40,7 @@ export const war = {
   'standing.battle': 'Battles',
   'standing.fallen': 'Soldiers slain',
   'standing.raid': 'Raids',
+  'standing.razed': 'Cities burnt down',
   'standing.held': 'Cities held',
   'standing.capital': 'The capital taken',
 

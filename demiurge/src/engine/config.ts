@@ -23,6 +23,7 @@ export * from './config/diplomacy';
 export * from './config/war';
 export * from './config/army';
 export * from './config/battle';
+export * from './config/siege';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

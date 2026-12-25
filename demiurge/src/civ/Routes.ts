@@ -1,7 +1,7 @@
 import { FIRST_RACE, ROUTES, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import { paceAt, passable } from '../sim/Ground';
+import { paceAt, passable, walkable } from '../sim/Ground';
 import { DX, DY, type World } from '../world/World';
 import type { City } from './City';
 
@@ -27,7 +27,7 @@ const BUCKETS = 64;
 const SMOOTH = 2;
 
 /** The nearest dry tile to a place, or -1. */
-function footing(world: World, x: number, y: number): number {
+export function footing(world: World, x: number, y: number): number {
   let best = -1;
   let least = Infinity;
   for (let ty = Math.floor(y) - 3; ty <= y + 3; ty++) {
@@ -88,7 +88,7 @@ export class Routes implements System {
     if (this.length(world, field, start) < straight * ROUTES.detour) return -1;
     let tile = start;
     for (let k = 0; field.toward[tile] !== 0 && field.toward[tile] !== HOME; k++) {
-      if (k >= ROUTES.stride && passable(world, tile, false)) return tile;
+      if (k >= ROUTES.stride && walkable(world, tile)) return tile;
       tile = this.next(world, field, tile);
     }
     return -1;
@@ -144,8 +144,8 @@ export class Routes implements System {
           const ny = y + DY[d];
           if (!world.inside(nx, ny)) continue;
           const j = ny * w + nx;
-          if (!passable(world, j, false)) continue;
-          if ((d & 1) === 1 && !(passable(world, y * w + nx, false) && passable(world, ny * w + x, false))) continue;
+          if (!walkable(world, j)) continue;
+          if ((d & 1) === 1 && !(walkable(world, y * w + nx) && walkable(world, ny * w + x))) continue;
           const sum = cost + Math.max(1, Math.min(BUCKETS - 1, Math.round((d & 1) === 1 ? step * LONG : step)));
           if (sum >= least[j]) continue;
           least[j] = sum;
@@ -201,8 +201,8 @@ export class Routes implements System {
           const ny = y + DY[d];
           if (!world.inside(nx, ny)) continue;
           const j = ny * w + nx;
-          if (toward[j] !== 0 || !passable(world, j, false)) continue;
-          if (k >= 4 && !(passable(world, y * w + nx, false) && passable(world, ny * w + x, false))) continue;
+          if (toward[j] !== 0 || !walkable(world, j)) continue;
+          if (k >= 4 && !(walkable(world, y * w + nx) && walkable(world, ny * w + x))) continue;
           toward[j] = ((d + 4) & 7) + 1;
           queue[tail++] = j;
         }
@@ -213,7 +213,7 @@ export class Routes implements System {
 }
 
 /** Rounds off the corners of a way, and puts its marks exactly one tile apart. */
-function stride(world: World, marks: readonly number[]): Float32Array {
+export function stride(world: World, marks: readonly number[]): Float32Array {
   const count = marks.length / 2;
   const round = (n: number, axis: 0 | 1): number => {
     let sum = 0;
@@ -225,7 +225,7 @@ function stride(world: World, marks: readonly number[]): Float32Array {
   const out = [x, y];
   for (let n = 1; n < count; n++) {
     let [tx, ty] = [round(n, 0), round(n, 1)];
-    if (!passable(world, world.at(tx, ty), false)) [tx, ty] = [marks[n * 2], marks[n * 2 + 1]];
+    if (!walkable(world, world.at(tx, ty))) [tx, ty] = [marks[n * 2], marks[n * 2 + 1]];
     for (let left = Math.hypot(tx - x, ty - y); left >= 1; left--) {
       x += (tx - x) / left;
       y += (ty - y) / left;

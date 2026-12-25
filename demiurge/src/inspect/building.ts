@@ -14,7 +14,7 @@ import { percent, tone, years } from './tile';
 export function describeBuilding(s: Sim, b: Building): InspectorModel {
   const { key } = BUILDINGS[b.type];
   const phase = phaseOf(b);
-  const state = b.stand === STAND.site ? 'site' : phase === PHASE.ruin ? 'ruin' : phase === PHASE.worn ? 'worn' : phase === PHASE.renewed ? 'renewed' : 'whole';
+  const state = b.stand === STAND.site ? 'site' : phase === PHASE.ruin ? 'ruin' : b.shut ? 'shut' : phase === PHASE.worn ? 'worn' : phase === PHASE.renewed ? 'renewed' : 'whole';
   return {
     key: `building ${b.id} ${b.type} ${b.x} ${b.y}`,
     title: t(`building.${key}`),

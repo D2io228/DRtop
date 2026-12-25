@@ -93,6 +93,7 @@ export class Meteors implements System {
     this.kindle(s, meteor);
     this.fell(s, meteor);
     s.buildings.blast(s, x, y, radius, radius * METEOR.blast);
+    s.sieges.blast(s, x, y, radius * METEOR.blast * 0.6);
     const killed = this.strikeAnimals(s, meteor);
     this.craters.push(this.dig(s, meteor, meteor.warning + meteor.flight));
     s.events.emit('meteor.impact', 3, { killed, radius: Math.round(radius) }, x, y);

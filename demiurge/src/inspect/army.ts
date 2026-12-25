@@ -1,10 +1,12 @@
-import { ARM, BATTLE, JOB } from '../engine/config';
+import { ARM, BATTLE, ENGINE, ENGINES, JOB } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { sumOf } from '../realm/Opinions';
 import { lengthOf, STAGE, type Army } from '../war/Army';
 import { PHASE } from '../war/Battles';
 import { moraleOf } from '../war/Morale';
+import { seatOf, SIEGE_PHASE, type Siege } from '../war/Siege';
+import { fateOf } from '../war/Spoils';
 import { breakdown, type Breakdown } from './breakdown';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
@@ -18,7 +20,7 @@ export interface ArmyRow {
   readonly morale: Breakdown;
 }
 
-const WORDS = { [STAGE.muster]: 'armies.muster', [STAGE.march]: 'armies.march', [STAGE.stand]: 'armies.stand', [STAGE.home]: 'armies.home', [STAGE.disband]: 'armies.home', [STAGE.rout]: 'armies.rout' } as const;
+const WORDS = { [STAGE.muster]: 'armies.muster', [STAGE.march]: 'armies.march', [STAGE.stand]: 'armies.stand', [STAGE.storm]: 'armies.storm', [STAGE.guard]: 'armies.guard', [STAGE.home]: 'armies.home', [STAGE.disband]: 'armies.home', [STAGE.rout]: 'armies.rout' } as const;
 const FIGHTS = { [PHASE.deploy]: 'armies.battle.deploy', [PHASE.closing]: 'armies.battle.closing', [PHASE.melee]: 'armies.battle.melee', [PHASE.chase]: 'armies.battle.chase' } as const;
 
 const heart = (n: number): Tone => (n >= 55 ? 'good' : n >= BATTLE.morale.breaks + 12 ? 'fair' : 'bad');
@@ -29,10 +31,15 @@ export function moraleView(s: Sim, army: Army): Breakdown {
   return { ...breakdown(t('armies.morale', { n }), moraleOf(s, army), (key) => `morale.${key}`, heart), tone: heart(n) };
 }
 
+const LAYS = { [SIEGE_PHASE.works]: 'armies.works', [SIEGE_PHASE.batter]: 'armies.batter', [SIEGE_PHASE.storm]: 'armies.storm', [SIEGE_PHASE.sack]: 'armies.sack' } as const;
+
 /** What an army is doing, in a few words. */
 export function doingOf(s: Sim, army: Army): string {
   const battle = s.battles.get(army.battle);
   if (battle) return t(FIGHTS[battle.phase as keyof typeof FIGHTS]);
+  const siege = s.sieges.laidBy(army);
+  if (siege && army.stage < STAGE.guard) return t(siege.razed ? 'armies.raze' : LAYS[siege.phase as keyof typeof LAYS], { goal: army.goalName });
+  if (army.stage === STAGE.stand && s.cities.get(army.goal)?.held === army.kingdom) return t('armies.holds', { goal: army.goalName });
   const word = army.foe !== 0 && army.stage < STAGE.stand ? 'armies.relief' : army.camps && army.stage === STAGE.march ? 'armies.camp' : WORDS[army.stage as keyof typeof WORDS];
   return t(word, { goal: army.goalName, base: army.baseName });
 }
@@ -55,6 +62,18 @@ export function armySection(s: Sim, i: number): InspectorModel['sections'] {
     { label: t('inspect.army.goal'), value: army.goalName, why: doingOf(s, army) },
     { label: t('inspect.army.morale'), value: t('inspect.army.morale.of', { n }), bar: n / 100, tone: morale.tone, why: morale.items.slice(0, 3).map(({ label, points }) => `${label} ${points}`).join(', ') },
   ];
+  const siege = s.sieges.laidBy(army);
+  if (siege && siege.phase < SIEGE_PHASE.sack) {
+    const count = (kind: number): number => siege.engines.filter((engine) => engine.kind === kind && engine.built >= 1).length;
+    const [rams, catapults] = [count(ENGINE.ram), count(ENGINE.catapult)];
+    rows.push({ label: t('inspect.siege.engines'), value: `${rams + catapults}`, why: rams + catapults === 0 ? t('inspect.siege.engines.none') : t('inspect.siege.engines.why', { rams, catapults }) });
+    const c = s.cities.get(siege.city);
+    if (c && c.realm !== army.kingdom) {
+      const fate = breakdown('', fateOf(s, army, c), (key) => `fate.${key}`);
+      const burns = sumOf(fateOf(s, army, c)) >= 0;
+      rows.push({ label: t('inspect.siege.fate'), value: t(burns ? 'inspect.siege.fate.burn' : 'inspect.siege.fate.keep'), tone: burns ? 'bad' : 'plain', why: fate.items.slice(0, 4).map(({ label, points }) => `${label} ${points}`).join(', ') });
+    }
+  }
   if (pool.job[i] !== JOB.ruler) {
     rows.push({ label: t('inspect.army.rank'), value: t((pool.arm[i] & ARM.bow) !== 0 ? 'inspect.army.bow' : 'inspect.army.blade'), why: t((pool.arm[i] & ARM.levy) !== 0 ? 'inspect.army.levy' : 'inspect.army.drilled') });
   }
@@ -71,10 +90,24 @@ export function marching(s: Sim, i: number): string {
   if (pool.post[i] === 0) return t('mind.march.alone');
   if (army.stage === STAGE.rout) return t('mind.march.rout');
   if (army.battle !== 0) return t('mind.march.battle', { goal, n: Math.round(army.morale) });
+  if (army.stage === STAGE.guard) return t((pool.arm[i] & ARM.bow) !== 0 ? 'mind.guard.bow' : 'mind.guard', { city: goal });
+  const siege = s.sieges.laidBy(army);
+  if (siege && army.stage < STAGE.guard && !army.camps) return besieging(s, i, siege);
   if (army.stage === STAGE.muster) return t('mind.march.muster', { general, goal });
   if (army.stage >= STAGE.home) return t('mind.march.home');
-  if (army.stage === STAGE.stand) return t('mind.march.stand', { goal });
+  if (army.stage === STAGE.stand) return s.cities.get(army.goal)?.held === army.kingdom ? t('mind.siege.rest', { city: goal }) : t('mind.march.stand', { goal });
   if (army.camps) return t('mind.march.camp', { goal });
   const n = Math.max(1, Math.round(lengthOf(army) - army.along));
   return pool.post[i] === 1 ? t('mind.march.lead', { people: people - 1, goal, n }) : t('mind.march.out', { general, goal, n });
+}
+
+/** What somebody does before the wall of a city. */
+function besieging(s: Sim, i: number, siege: Siege): string {
+  const { pool } = s.animals;
+  const city = siege.name;
+  if (siege.phase === SIEGE_PHASE.sack) return t(siege.razed ? 'mind.siege.raze' : 'mind.siege.sack', { city });
+  if (siege.phase === SIEGE_PHASE.storm) return t('mind.siege.storm', { city });
+  const { engine } = seatOf(siege, pool.post[i]);
+  if (engine) return t(`mind.siege.${engine.built < 1 ? 'build' : 'serve'}.${ENGINES[engine.kind].key}` as const, { city });
+  return t(siege.phase === SIEGE_PHASE.batter && (pool.arm[i] & ARM.bow) !== 0 ? 'mind.siege.shoot' : 'mind.siege.wait', { city });
 }

@@ -35,6 +35,8 @@ export const kingdoms = {
   'kingdoms.city.tip': 'Go to {name}',
   'kingdoms.city.desc': 'Flies there and opens the city.',
   'kingdoms.city.capital': '{rank}, capital',
+  'kingdoms.city.held': 'held by {name}',
+  'kingdoms.city.siege': 'under siege',
   'kingdoms.city.row': '{rank} · {people}',
   'kingdoms.fly.desc': 'Flies to the capital.',
   'kingdoms.meet': 'Ruler',

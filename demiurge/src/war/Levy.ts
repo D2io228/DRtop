@@ -1,4 +1,4 @@
-import { ARM, ARMY, HOSTS, JOB } from '../engine/config';
+import { ARM, ARMY, HOSTS, JOB, SIEGE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -14,30 +14,30 @@ export interface Fighter {
   arm: number;
 }
 
-/** Can this person leave the city now? */
-function free(s: Sim, i: number): boolean {
+/** Can this person take up arms now? At home, before the own door, many more can. */
+function free(s: Sim, i: number, home: boolean): boolean {
   const { pool } = s.animals;
   return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0
-    && pool.health[i] > 0.7 && pool.hunger[i] < 0.7 && pool.job[i] !== JOB.ruler;
+    && pool.health[i] > (home ? 0.4 : 0.7) && pool.hunger[i] < (home ? 0.9 : 0.7) && pool.job[i] !== JOB.ruler;
 }
 
-/** Everybody who would come from one city: most of its soldiers, and people from the fields as their race has it. */
-export function callUp(s: Sim, c: City): Fighter[] {
-  if (c.famine) return [];
+/** Everybody who would come from one city: most of its soldiers, and people from the fields as their race has it. To its own wall come all of them, and more. */
+export function callUp(s: Sim, c: City, home = false): Fighter[] {
+  if (c.famine && !home) return [];
   const { pool } = s.animals;
   const host = HOSTS[c.race];
   const soldiers: Fighter[] = [];
   const others: Fighter[] = [];
   for (const i of c.members) {
-    if (!free(s, i)) continue;
+    if (!free(s, i, home)) continue;
     if (pool.job[i] === JOB.soldier) soldiers.push({ i, city: c, arm: 0 });
     else if (pool.age[i] >= MATURITY[pool.species[i]] && pool.age[i] < pool.life[i] * ARMY.oldest) others.push({ i, city: c, arm: ARM.levy });
   }
-  soldiers.length = Math.ceil(soldiers.length * (1 - ARMY.stay));
+  if (!home) soldiers.length = Math.ceil(soldiers.length * (1 - ARMY.stay));
   // The young ones go first; traders and scholars, smiths and masons are the last to be sent.
   const worth = ({ i }: Fighter): number => pool.age[i] / pool.life[i] + (pool.job[i] >= JOB.smith ? 1 : 0);
   others.sort((a, b) => worth(a) - worth(b) || a.i - b.i);
-  others.length = Math.min(others.length, Math.floor(c.adults * host.levy));
+  others.length = Math.min(others.length, Math.floor(c.adults * host.levy * (home ? SIEGE.arms : 1)));
   return [...soldiers, ...others];
 }
 

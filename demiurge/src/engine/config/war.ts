@@ -13,7 +13,7 @@ const READY: Record<RaceKey, number> = { human: 0, elf: -10, dwarf: -4, orc: 12 
 export const READINESS: readonly number[] = RACES.map(({ key }) => READY[key]);
 
 /** What makes up the score of a war, as points for the side of the attacker. Order is part of the save format: only append. */
-export const SCORES = ['battle', 'fallen', 'raid'] as const;
+export const SCORES = ['battle', 'fallen', 'raid', 'razed'] as const;
 export type ScoreKey = (typeof SCORES)[number];
 export const SCORE = Object.fromEntries(SCORES.map((k, i) => [k, i])) as Record<ScoreKey, number>;
 
@@ -48,8 +48,8 @@ export const WAR = {
   /** Points of an ally who is asked to come along. */
   call: { base: -8, opinion: 0.5, foe: -0.25, trust: 26, war: 16, vassal: 60, lord: 34, weary: -0.7, hunger: -20, attack: -14 },
 
-  /** Points of score for a won battle at most, for each fallen soldier, for a raid that struck; and the limits of each. */
-  score: { battle: 14, fallen: 1.6, raid: 5, most: { battle: 60, fallen: 30, raid: 15 } as const satisfies Record<ScoreKey, number>, held: 26, capital: 22 },
+  /** Points of score for a won battle at most, for each fallen soldier, for a raid that struck, for a city burnt down; and the limits of each. */
+  score: { battle: 14, fallen: 1.6, raid: 5, razed: 24, most: { battle: 60, fallen: 30, raid: 15, razed: 72 } as const satisfies Record<ScoreKey, number>, held: 26, capital: 22 },
   /** Weariness in points of 100: per year, for the share of the people that has fallen, for a city in enemy hands, for a famine. Per season so much of it is forgotten in peace. */
   exhaustion: { year: 5, fallen: 260, city: 14, famine: 12, rest: 0.94 },
 

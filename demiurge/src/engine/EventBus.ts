@@ -8,6 +8,7 @@ export type EventType =
   | 'city.founded' | 'city.grown' | 'city.abandoned' | 'city.famine' | 'trek.sent' | 'trade.made' | 'raid.sent' | 'raid.struck' | 'raid.beaten' | 'raid.home' | 'grudge.begun' | 'aura.faded' | 'vein.exhausted'
   | 'kingdom.founded' | 'kingdom.capital' | 'kingdom.fallen' | 'era.reached' | 'envoy.sent' | 'pact.signed' | 'pact.refused' | 'pact.ended' | 'court.gesture' | 'ruler.crowned' | 'ruler.died'
   | 'army.raised' | 'army.marches' | 'army.home' | 'army.routed' | 'battle.begun' | 'battle.ended' | 'general.fell'
+  | 'siege.begun' | 'siege.lifted' | 'wall.breached' | 'city.captured' | 'city.razed' | 'city.freed' | 'refugees.fled'
   | 'war.declared' | 'war.joined' | 'war.refused' | 'war.ended' | 'peace.refused' | 'city.ceded';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

@@ -205,10 +205,14 @@ export class Cities implements System {
     if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name }, c.x, c.y);
     this.promote(s, c);
     assign(s, c);
+    this.birth(s, c);
+    // Nobody builds while stones are falling.
+    if (s.sieges.of(c.id)) return;
     plan(s, c);
     renew(s, c);
+    // Whoever holds the city has the keys, and the guards.
+    if (c.held !== 0) return;
     fortify(s, c);
-    this.birth(s, c);
     s.treks.consider(s, c);
     s.raids.consider(s, c);
   }

@@ -11,7 +11,7 @@ import type { SpriteAtlas } from './SpriteAtlas';
 /** Different drawings of the same kind of building: houses come in a few, walls in one for every joint. */
 const HOUSES = 4;
 const VARIANTS = 16;
-const PHASES = 7;
+const PHASES = Object.keys(PHASE).length;
 
 export interface Picture {
   /** Number in the atlas; the next one is the same with a halo. */

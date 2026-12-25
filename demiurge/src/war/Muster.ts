@@ -1,4 +1,4 @@
-import { ARM, ARMY, FIRST_RACE, FOODS, HOSTS, JOB, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../engine/config';
+import { ARM, ARMY, FIRST_RACE, FOODS, HOSTS, JOB, SIEGE, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { appetite, foodOf, radiusOf, take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -41,7 +41,7 @@ export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null 
   const way = wayOf(s, plan);
   if (!way || way.length < 4) return null;
   let band: Fighter[] = [];
-  for (const c of k.cities) if (c.held === 0 && s.routes.between(s, c, base) <= ARMY.call) band.push(...callUp(s, c));
+  for (const c of k.cities) if (c.held === 0 && !s.sieges.shut(c.id) && s.routes.between(s, c, base) <= ARMY.call) band.push(...callUp(s, c));
   // Those who can shoot walk at the end of the column.
   arm(s, k.race, band);
   band = band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow)).slice(0, ARMY.most);
@@ -50,17 +50,37 @@ export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null 
   const seat = s.cities.get(k.capital);
   const first = bestLeader(s, band.map(({ i }) => i));
   band.unshift(lord >= 0 && seat ? { i: lord, city: seat, arm: 0 } : band.splice(first, 1)[0]);
-  const { pool } = s.animals;
   // An army that is needed at home gathers between the houses.
   const start = foe ? radiusOf(base) * 0.5 : radiusOf(base) + ARMY.out;
-  const army: Army = {
-    id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war: war.id, base: base.id, baseName: base.name, goal: goal.id, goalName: goal.name, foe: foe?.id ?? 0,
-    general: pool.handle(band[0].i), generalName: personName(s, band[0].i), skill: skillOf(s, band[0].i), stage: STAGE.muster, since: s.tick,
-    raised: band.length, people: band.length, ready: 0, fighting: 0, energy: 1, hunger: 0, camps: false, campedAt: 0, way, along: Math.min(way.length / 4, start), speed: 0, files: HOSTS[k.race].files,
-    battle: 0, strength: band.length, wide: 1, morale: HOSTS[k.race].spirit * 100, shaken: 0, midX: base.x, midY: base.y, x: base.x, y: base.y, dx: 1, dy: 0,
-  };
+  const army = form(s, id, k, war.id, base, goal, foe?.id ?? 0, band, way, STAGE.muster);
+  army.along = Math.min(way.length / 4, start);
   carry(army);
   supply(s, army, band);
+  return army;
+}
+
+/** Everybody in a city who can still hold a weapon. Null = too few. */
+export function rally(s: Sim, id: number, war: number, c: City): Army | null {
+  const k = s.kingdoms.get(c.realm);
+  const band = callUp(s, c, true);
+  if (!k || band.length < SIEGE.least) return null;
+  arm(s, c.race, band);
+  band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow));
+  band.unshift(...band.splice(bestLeader(s, band.map(({ i }) => i)), 1));
+  const army = form(s, id, k, war, c, c, 0, band, Float32Array.of(c.x, c.y, c.x, c.y + 1), STAGE.guard);
+  s.armies.close(s, army);
+  return army;
+}
+
+/** Puts people behind a banner, the first of them as their general. */
+function form(s: Sim, id: number, k: Kingdom, war: number, base: City, goal: City, foe: number, band: readonly Fighter[], way: Float32Array, stage: number): Army {
+  const { pool } = s.animals;
+  const army: Army = {
+    id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war, base: base.id, baseName: base.name, goal: goal.id, goalName: goal.name, foe,
+    general: pool.handle(band[0].i), generalName: personName(s, band[0].i), skill: skillOf(s, band[0].i), stage, since: s.tick, until: 0,
+    raised: band.length, people: band.length, ready: 0, fighting: 0, energy: 1, hunger: 0, camps: false, campedAt: 0, way, along: 0, speed: 0, files: HOSTS[k.race].files,
+    battle: 0, strength: band.length, wide: 1, morale: HOSTS[k.race].spirit * 100, shaken: 0, midX: base.x, midY: base.y, x: base.x, y: base.y, dx: 1, dy: 0,
+  };
   for (const [n, one] of band.entries()) enlist(s, army, one, n + 1);
   return army;
 }

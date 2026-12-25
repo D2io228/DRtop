@@ -107,6 +107,8 @@ function thought(s: Sim, i: number, action: number): string {
       return march(s, i);
     case ACTION.march:
       return marching(s, i);
+    case ACTION.hide:
+      return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
     case ACTION.errand: {
       const errand = s.envoys.get(pool.errand[i]);
       return errand ? mission(errand) : t('mind.wander');
@@ -115,6 +117,10 @@ function thought(s: Sim, i: number, action: number): string {
       const trek = s.treks.get(pool.trek[i]);
       if (!trek) return t('mind.settle');
       const left = Math.hypot(trek.x - pool.x[i], trek.y - pool.y[i]);
+      if (trek.flight) {
+        const to = s.cities.get(trek.city);
+        return to ? t('mind.flight.to', { city: to.name, n: near(left) }) : t('mind.flight');
+      }
       return left < EXPAND.join ? t('mind.trek.there') : t('mind.trek', { n: near(left) });
     }
     case ACTION.quench: {

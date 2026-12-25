@@ -153,6 +153,7 @@ function Detail({ view }: { view: KingdomView }) {
                 >
                   <span className="kingdoms-name">{city.name}</span>
                   <span className="kingdoms-note">{t('kingdoms.city.row', { rank: city.rank, people: people(city.people) })}</span>
+                  {city.trouble && <span className="kingdoms-note kingdoms-trouble">{city.trouble}</span>}
                 </Button>
               </li>
             ))}

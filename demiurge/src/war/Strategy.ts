@@ -1,4 +1,4 @@
-import { ARMY, WAR } from '../engine/config';
+import { ARMY, SIEGE, WAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -28,7 +28,7 @@ const forces = (s: Sim, war: War, side: number): number =>
 function basesOf(s: Sim, k: Kingdom): Array<{ base: City; far: number }> {
   const all: Array<{ base: City; far: number }> = [];
   for (const base of k.cities) {
-    if (base.famine || base.held !== 0) continue;
+    if (base.famine || base.held !== 0 || s.sieges.shut(base.id)) continue;
     let [sum, people] = [0, 0];
     for (const c of k.cities) {
       const d = c === base ? 0 : s.routes.between(s, c, base);
@@ -46,7 +46,7 @@ function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: numb
   let best: Plan | null = null;
   let least = Infinity;
   for (const foe of s.armies.list) {
-    if (foe.stage !== STAGE.march && foe.stage !== STAGE.stand) continue;
+    if (foe.stage !== STAGE.march && foe.stage !== STAGE.stand && foe.stage !== STAGE.storm) continue;
     const goal = s.cities.get(foe.goal);
     if (goal?.realm !== k.id || foe.battle !== 0 || foe.people * ARMY.dares > fightersOf(k)) continue;
     const war = s.wars.between(k.id, foe.kingdom);
@@ -64,31 +64,46 @@ function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: numb
   return best;
 }
 
+/** Is there no longer an enemy in this city whom the army could drive out? */
+export function settled(s: Sim, army: Army, c: City): boolean {
+  const war = s.wars.get(army.war);
+  const own = war && s.wars.party(war, army.kingdom);
+  if (!war || !own) return true;
+  const master = s.wars.party(war, c.held === 0 ? c.realm : c.held);
+  return !master || master.side === own.side;
+}
+
 /** What a kingdom would do with an army now, or null: stay behind the walls. */
 export function planOf(s: Sim, k: Kingdom): Plan | null {
   if (k.cities.length === 0 || fightersOf(k) < ARMY.least) return null;
   const bases = basesOf(s, k);
   const relief = rescue(s, k, bases);
   if (relief) return relief;
-  let best: Plan | null = null;
+  let best = null as Plan | null;
   let least = Infinity;
   for (const war of s.wars.of(k.id)) {
     const own = s.wars.party(war, k.id);
     if (!own || sumOf(weariness(s, war, k)) > ARMY.weary) continue;
     const other = own.side === 0 ? 1 : 0;
     if (forces(s, war, own.side) < forces(s, war, other) * ARMY.dares) continue;
+    const aim = (goal: City, share: number): void => {
+      for (const { base, far } of bases) {
+        const cost = (far + s.routes.between(s, base, goal)) * share;
+        if (cost >= least) continue;
+        least = cost;
+        best = { war, base, goal, foe: null };
+      }
+    };
+    // Own people under a foreign banner wait to be freed.
+    for (const c of k.cities) if (c.held !== 0 && s.wars.party(war, c.held)?.side === other) aim(c, SIEGE.frees);
     for (const party of war.parties) {
       const foe = party.side === other ? s.kingdoms.get(party.kingdom) : null;
       if (!foe) continue;
       for (const goal of foe.cities) {
-        if (goal.held === k.id) continue;
-        for (const { base, far } of bases) {
-          // What the war is about comes first, the seat of the enemy last.
-          const cost = (far + s.routes.between(s, base, goal)) * (goal.id === war.prize && own.side === 0 ? WAR.treaty.wanted * 0.6 : goal.id === foe.capital && foe.cities.length > 1 ? 1.5 : 1);
-          if (cost >= least) continue;
-          least = cost;
-          best = { war, base, goal, foe: null };
-        }
+        // Those who fight on the same side share what they hold.
+        if (goal.held !== 0 && s.wars.party(war, goal.held)?.side === own.side) continue;
+        // What the war is about comes first, the seat of the enemy last.
+        aim(goal, goal.id === war.prize && own.side === 0 ? WAR.treaty.wanted * 0.6 : goal.id === foe.capital && foe.cities.length > 1 ? 1.5 : 1);
       }
     }
   }

@@ -112,7 +112,7 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7), door: (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
+      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
     };
     world.buildings[id] = b;
     this.list.push(b);
@@ -245,6 +245,7 @@ export class Buildings implements System {
     const x = b.x + b.w / 2;
     const y = b.y + b.h / 2;
     b.health = 0;
+    b.shut = false;
     b.next = -1;
     b.stand = STAND.ruin;
     b.until = s.tick + yearsToTicks(STRUCTURE.ruinYears);
@@ -360,7 +361,7 @@ export class Buildings implements System {
   }
 
   /** Pictures of the land that show it are out of date. */
-  private redraw(world: World, b: Building): void {
+  redraw(world: World, b: Building): void {
     world.touchTree(b.y * world.w + b.x);
     world.touchTree((b.y + b.h - 1) * world.w + b.x + b.w - 1);
     // Roofs reach far up.

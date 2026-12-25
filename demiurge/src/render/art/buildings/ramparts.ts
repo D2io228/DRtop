@@ -234,6 +234,33 @@ export function tower(m: Mason, race: number, look: number, cloth: Ramp): readon
   return [4, 24];
 }
 
+/** Planks with iron bands, from post to post. */
+const DOOR: Stuff = {
+  half: 1,
+  high: () => 9,
+  front: (along, z, h) => (z === 2 || z === 6 ? ['steel', 2] : z === h - 1 ? ['plank', 4] : ['timber', along % 3 === 0 ? 1 : 3]),
+  top: (along) => ['plank', along % 3 === 0 ? 2 : 4],
+};
+
+/** The two wings of a door in an arch, barred from inside. `rammed` = with holes that grow around the middle. */
+function wings(m: Mason, look: number, rammed: boolean): void {
+  for (let x = 3; x < 13; x++) {
+    for (let y = 0; y < 11; y++) {
+      const seam = x === 7 || x === 8;
+      const away = Math.abs(x - 7.5) + Math.abs(y - 4) * 0.8;
+      if (rammed && away < 1.5 + roll(x, y, 941) * 3) {
+        m.dot(x, y, 'night', 1);
+        continue;
+      }
+      if (y === 2 || y === 8) m.dot(x, y, 'steel', x % 4 === 1 ? 4 : 2);
+      else if (look === 2 && !seam && (x + y) % 4 === 0) m.dot(x, y, 'gold', 2);
+      else m.dot(x, y, 'timber', seam ? 0 : x % 2 === 0 ? 3 : 2);
+    }
+  }
+  if (!rammed) m.rect(5, 5, 6, 1, 'plank', 4);
+  else for (const [x, y] of [[4, 6], [10, 3], [11, 7]] as const) m.dot(x, y, 'plank', 4);
+}
+
 /** Posts, lintel and what goes on top of a gate two tiles wide. The opening stays free. */
 function arch(m: Mason, race: number, look: number, cloth: Ramp): void {
   const post: RampId = race === HUMAN ? (look === 0 ? 'timber' : 'masonry') : race === ELF ? (look === 2 ? 'marble' : 'livingWood') : race === DWARF ? (look === 0 ? 'masonry' : 'peaks') : 'bark';
@@ -283,6 +310,11 @@ export function drawGate(race: number, look: number, joints: number, phase: numb
     const m = new Mason(8, 8, seed);
     const north = (joints & JOINT.north) !== 0;
     const wall = south ? JOINT.north : JOINT.south;
+    const shut = phase === PHASE.shut || phase === PHASE.rammed;
+    if (north && south && shut) {
+      raise(m, DOOR, JOINT.north | JOINT.south, phase === PHASE.rammed ? PHASE.worn : PHASE.whole, seed);
+      return trim(m, m.finish(true), JOINT.north | JOINT.south);
+    }
     if (north && south) {
       // Nothing but the worn sill in the middle.
       for (const x of [3, 4]) for (let d = 0; d < 8; d++) if (roll(x, d, 929) > 0.45) m.dot(x, d, 'peaks', 1 + Math.floor(roll(x, d, 937) * 2));
@@ -290,17 +322,21 @@ export function drawGate(race: number, look: number, joints: number, phase: numb
     }
     if (phase === PHASE.staked) mark(m, wall);
     else {
+      const door = (from: number, to: number): void => raise(m, DOOR, JOINT.north | JOINT.south, phase === PHASE.rammed ? PHASE.worn : PHASE.whole, seed, from, to);
+      if (shut && north) door(3, 7);
       raise(m, STUFF[race][look], wall, phase, seed, south ? 5 : 0, south ? 7 : 2);
-      const standing = phase === PHASE.whole || phase === PHASE.renewed || phase === PHASE.worn;
+      const standing = shut || phase === PHASE.whole || phase === PHASE.renewed || phase === PHASE.worn;
       if (standing) post(m, race, look, south ? 4 : 1, south ? 13 : 11, south ? cloth : null);
+      if (shut && south) door(0, 3);
     }
-    return trim(m, m.finish(phase !== PHASE.staked), wall);
+    return trim(m, m.finish(phase !== PHASE.staked), shut ? JOINT.north | JOINT.south : wall);
   }
   const m = new Mason(16, 8, seed);
   const west = (joints & JOINT.east) !== 0;
   if (phase === PHASE.staked) for (const x of [1, 14]) m.rect(x, 1, 1, 5, 'timber', 3);
   else {
     arch(m, race, look, cloth);
+    if (phase === PHASE.shut || phase === PHASE.rammed) wings(m, look, phase === PHASE.rammed);
     work(m);
   }
   const whole = m.finish(phase !== PHASE.staked);

@@ -38,7 +38,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
 - [x] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
 - [x] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
-- [ ] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
+- [x] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
 - [ ] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
 - [ ] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
 - [ ] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
@@ -239,6 +239,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.6 | Heart is a sum of reasons: spirit of the people, general, losses on both sides, numbers, tiredness, home | A rout can be explained, and seen coming, in the Kingdoms panel and the Inspector |
 | 3.6 | In the ranks most blows are parried, and the badly hurt go home on their own | Battles last long enough to be watched, and a lost one does not empty a town |
 | 3.6 | A city that sees an enemy coming raises an army that walks the enemy's own way backwards | They always meet, without a new search for every step |
+| 3.7 | Gates shut at 13 tiles and stop everybody, also the city's own people; the besieged live from their stores | a siege has to mean something to those inside |
+| 3.7 | Every army builds its engines on the spot: rams from the first age, catapults from the Iron Age, how many depends on the people | no supply train is needed, and each people breaks walls in its own way |
+| 3.7 | Towers shoot by themselves as long as somebody lives in the city, everybody with a weapon stands behind the threatened gate, the rest hides | the player reads the state of a city from its streets |
+| 3.7 | A fallen city is held, not owned: the banner changes, the treaty decides | wars stay about something until the last day |
+| 3.7 | Burning a city is an itemized decision (hatred, temper of the ruler, distance, people, the prize of the war), shown to the player before it happens | razing must never look random |
+| 3.7 | During a war nobody takes down standing pieces of a wall to rebuild them | tests showed cities open their own walls while the enemy marched |
+| 3.7 | An army gives up below half of its strength | otherwise the last ten died before a wall they could not break |
 
 ## Known limitations
 

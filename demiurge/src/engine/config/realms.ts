@@ -37,6 +37,8 @@ export const EXPAND = {
   /** Years after which a trek gives up, pace, and how much its people want to arrive. */
   giveUp: 4,
   haste: 1.15,
+  /** Those who run from an enemy do not look back. */
+  flight: 1.5,
   wish: 0.62,
   /** Tiles from the goal at which it is reached, and at which latecomers join. */
   there: 2.4,

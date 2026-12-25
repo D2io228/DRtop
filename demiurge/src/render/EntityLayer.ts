@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import { POSE } from './art/Easel';
 import { Board } from './Board';
+import { drawEngines } from './Engines';
 import { drawFlames } from './FireLayer';
 import type { FallingTree, Fx } from './Fx';
 import { Herds } from './Herds';
@@ -90,11 +91,13 @@ export class EntityLayer implements RenderLayer {
     structures.collect(sim, view);
     this.trees = 0;
     const burning = sim.fire.tiles.length > 0;
+    const sieges = sim.sieges.list.length > 0;
     const y1 = Math.min(world.h, view.y1 + REACH_UP);
     for (let y = view.y0; y < y1; y++) {
       herds.drawRow(ctx, sim, view, y * 2);
       this.drawTrees(ctx, world, view, y);
       structures.drawRow(ctx, sim, view, y);
+      if (sieges) drawEngines(ctx, sim, view, y);
       herds.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);

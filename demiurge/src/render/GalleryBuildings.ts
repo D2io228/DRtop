@@ -24,7 +24,7 @@ function sample(type: number, race: number, look: number, variant: number, chang
   const { w, h } = BUILDINGS[type];
   return {
     id: 0, type, race, look, color: COLORS[race], variant, x: 0, y: 0, w, h, door: 0, city: 0,
-    next: -1, stand: STAND.whole, progress: 1, wood: 0, stone: 0, health: 1, inside: 0, people: 0, land: [], busyAt: 0, until: 0, ...change,
+    next: -1, stand: STAND.whole, progress: 1, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: 0, until: 0, ...change,
   };
 }
 
@@ -122,6 +122,7 @@ export function buildingCells(): Cell[] {
     const wall = t(`building.${BUILDINGS[BUILDING.wall].key}`);
     for (let look = 0; look < LOOKS_OF_BUILDINGS; look++) cells.push(stretch(look === 0 ? `${t(`adjective.${key}`)} · ${wall}` : '', race, look));
     for (const [, change] of LIVES) cells.push(stretch('', race, 1, change));
+    for (const health of [1, 0.3]) cells.push(stretch(t(health === 1 ? 'gallery.shut' : 'gallery.rammed'), race, 1, { shut: true, health }));
     for (const type of [BUILDING.house, BUILDING.hall]) {
       for (const [phase, change] of LIVES) {
         const label = t(phase === PHASE.renewed ? 'gallery.renewed' : phase === PHASE.worn ? 'gallery.worn' : phase === PHASE.ruin ? 'gallery.ruin' : 'gallery.site');

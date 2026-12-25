@@ -12,17 +12,19 @@ export interface Host {
   spirit: number;
   /** Speed of the column compared with a walk. */
   pace: number;
+  /** Rams and catapults of an army that is large enough for them. */
+  engines: readonly [number, number];
 }
 
 const HOST: Record<RaceKey, Host> = {
   /** Every village sends a few, and a third of them have learned to shoot. */
-  human: { levy: 0.34, bows: 0.34, files: 2, spirit: 0.7, pace: 0.95 },
+  human: { levy: 0.34, bows: 0.34, files: 2, spirit: 0.7, pace: 0.95, engines: [1, 2] },
   /** Few, and all of them archers. */
-  elf: { levy: 0.26, bows: 1, files: 2, spirit: 0.66, pace: 1 },
+  elf: { levy: 0.26, bows: 1, files: 2, spirit: 0.66, pace: 1, engines: [1, 1] },
   /** A slow wall of iron that does not run. */
-  dwarf: { levy: 0.3, bows: 0.15, files: 3, spirit: 0.9, pace: 1 },
+  dwarf: { levy: 0.3, bows: 0.15, files: 3, spirit: 0.9, pace: 1, engines: [1, 3] },
   /** Everybody who can hold a club. */
-  orc: { levy: 0.5, bows: 0.12, files: 3, spirit: 0.74, pace: 1.05 },
+  orc: { levy: 0.5, bows: 0.12, files: 3, spirit: 0.74, pace: 1.05, engines: [2, 1] },
 };
 /** By number of the race, like RACES. */
 export const HOSTS: readonly Host[] = RACES.map(({ key }) => HOST[key]);
@@ -57,8 +59,9 @@ export const ARMY = {
   tired: 0.35,
   rested: 0.75,
   night: 22,
-  /** How quickly marching tires, compared with a day's work. */
+  /** How quickly marching tires, and standing in the ranks, compared with a day's work. */
   tires: 0.6,
+  stands: 0.3,
   /** How much people want to follow the banner, compared with eating and sleeping: on the way, and in camp. */
   wish: 0.98,
   camp: 0.2,
@@ -71,9 +74,8 @@ export const ARMY = {
   dares: 0.6,
   /** Food for the way and for this many years before the enemy. */
   food: 1.2,
-  stock: 1.2,
-  /** Years before the walls, and seasons until a kingdom raises the next army after the last one has come home. */
-  stands: 1.2,
+  stock: 3.2,
+  /** Seasons until a kingdom raises the next army after the last one has come home. */
   again: 3,
   /** They eat from the bag as they walk from this hunger on; an army that is this hungry on average goes home. */
   eats: 0.35,

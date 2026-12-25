@@ -9,7 +9,7 @@ import { rulerOf } from '../realm/Rulers';
 import type { Building } from '../world/Building';
 import { rulerRow } from './crown';
 import { cityFate } from './fate';
-import { guardRows } from './guard';
+import { guardRows, siegeRows } from './guard';
 import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
@@ -52,6 +52,7 @@ function peopleRows(s: Sim, c: City): InspectorRow[] {
   const crowded = c.beds === 0 ? 0 : 1 - people / c.beds;
   return [
     ...realmRow(s, c),
+    ...siegeRows(s, c),
     { label: t('inspect.city.count'), value: String(people), why: t('inspect.city.count.why', { adults: c.adults, children: people - c.adults, births: c.births, deaths: c.deaths }) },
     {
       label: t('inspect.city.beds'), value: t('inspect.city.of', { n: Math.min(people, c.beds), all: c.beds }),

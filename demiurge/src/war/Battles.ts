@@ -1,15 +1,13 @@
-import { ARM, BATTLE, FIRST_RACE, HOSTS, isPerson, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
+import { ARM, BATTLE, FIRST_RACE, HOSTS, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import { hash01 } from '../engine/Rng';
 import { fight, reachOf } from '../civ/Combat';
-import { hostile, minds } from '../civ/Foes';
+import { seek } from './Seek';
 import { sumOf } from '../realm/Opinions';
 import type { War } from '../realm/Wars';
-import { NONE, STATE } from '../sim/Creatures';
+import { STATE } from '../sim/Creatures';
 import { paceAt, passable } from '../sim/Ground';
 import { WALK } from '../sim/Kinds';
-import { DEAD } from '../sim/SpatialHash';
 import { face, go, stay } from '../sim/Travel';
 import { lineOf, STAGE, type Army } from './Army';
 import { moraleOf } from './Morale';
@@ -79,7 +77,8 @@ export class Battles implements System {
     for (let n = 0; n < list.length; n++) {
       for (let m = n + 1; m < list.length; m++) {
         const [a, b] = [list[n], list[m]];
-        if (a.stage >= STAGE.home || b.stage >= STAGE.home || (a.battle !== 0 && b.battle !== 0)) continue;
+        // Whoever stands behind a wall stays there.
+        if (a.stage >= STAGE.guard || b.stage >= STAGE.guard || (a.battle !== 0 && b.battle !== 0)) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d > BATTLE.sight || (d > BATTLE.surprise && !(gathered(a) && gathered(b)))) continue;
         const war = s.wars.between(a.kingdom, b.kingdom);
@@ -90,6 +89,14 @@ export class Battles implements System {
         this.enter(s, battle, war, b, a);
       }
     }
+  }
+
+  /** Two armies fall on each other at once, in the gap of a wall or between houses. */
+  clash(s: Sim, war: War, a: Army, b: Army): void {
+    const battle = this.begin(s, war, a, b);
+    this.enter(s, battle, war, a, b);
+    this.enter(s, battle, war, b, a);
+    this.turnTo(s, battle, PHASE.melee);
   }
 
   private begin(s: Sim, war: War, a: Army, b: Army): Battle {
@@ -287,7 +294,7 @@ export class Battles implements System {
     const bow = (pool.arm[i] & ARM.bow) !== 0;
     const reach = battle.phase === PHASE.deploy ? BATTLE.guard : bow ? Math.max(BATTLE.guard, reachOf(s, i)) : BATTLE.guard;
     const far = !turmoil ? reach : pool.post[i] === 1 ? BATTLE.general : battle.phase === PHASE.chase ? BATTLE.pursue : BATTLE.seeks;
-    const foe = this.pick(s, i, far);
+    const foe = seek(s, i, far);
     if (foe >= 0) {
       if (turmoil && s.rng.float() < BATTLE.dust) s.effects.burst('dust', pool.x[i], pool.y[i], 0.5);
       return fight(s, i, foe);
@@ -305,40 +312,6 @@ export class Battles implements System {
     }
     const walk = WALK[pool.species[i]];
     if (!go(s, i, place.x, place.y, Math.min(walk * 1.4, Math.max(walk * 0.4, d * 2)), 2 + d / walk)) stay(s, i);
-  }
-
-  /** The enemy to go for: the one already chosen, or the nearest, not everybody the same one. */
-  private pick(s: Sim, i: number, far: number): number {
-    const { pool, hash } = s.animals;
-    const px = pool.x[i];
-    const py = pool.y[i];
-    const old = pool.state[i] === STATE.fight ? pool.resolve(pool.target[i]) : NONE;
-    let best = NONE;
-    let least = far;
-    if (old >= 0 && pool.state[old] < STATE.indoors && hostile(s, i, old)) {
-      const d = Math.hypot(pool.x[old] - px, pool.y[old] - py);
-      if (d < far) [best, least] = [old, d * 0.7];
-    }
-    const cx0 = hash.low(px, far);
-    const cx1 = hash.highX(px, far);
-    const cy1 = hash.highY(py, far);
-    for (let cy = hash.low(py, far); cy <= cy1; cy++) {
-      const row = cy * hash.cols;
-      const end = hash.start[row + cx1 + 1];
-      for (let k = hash.start[row + cx0]; k < end; k++) {
-        const kind = hash.kind[k];
-        if (kind >= DEAD || !isPerson(kind)) continue;
-        const dx = hash.x[k] - px;
-        const dy = hash.y[k] - py;
-        if (dx * dx + dy * dy > far * far) continue;
-        const j = hash.items[k];
-        const d = Math.sqrt(dx * dx + dy * dy) * (0.8 + 0.4 * hash01(i, j, 7));
-        if (d >= least || !hostile(s, i, j) || !minds(s, i, j)) continue;
-        least = d;
-        best = j;
-      }
-    }
-    return best;
   }
 }
 

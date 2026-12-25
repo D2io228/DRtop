@@ -41,14 +41,15 @@ export class Structures {
     }
   }
 
-  drawRow(ctx: CanvasRenderingContext2D, { world, fire }: Sim, view: FrameView, y: number): void {
+  drawRow(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, y: number): void {
     const row = this.shown === 0 ? undefined : this.rows[y - this.top];
     if (!row) return;
+    const { world, fire } = sim;
     const { atlas, masonry } = sprites();
     for (const b of row) {
       const { id, smoke, flag } = masonry.picture(b);
       atlas.draw(ctx, view, b.id === this.halo ? id + 1 : id, b.x, b.y + b.h);
-      if (flag) this.drawFlag(ctx, view, b, b.x + flag[0], b.y + b.h - flag[1]);
+      if (flag) this.drawFlag(ctx, sim, view, b, b.x + flag[0], b.y + b.h - flag[1]);
       if (b.type === BUILDING.hearth && b.stand === STAND.whole) this.burn(ctx, view, b);
       if (smoke && b.inside > 0) this.smoke(b, b.x + smoke[0], b.y + b.h - smoke[1]);
       if (b.stand === STAND.whole && b.health < SMOKE.hurtBelow) this.smolder(b);
@@ -56,10 +57,13 @@ export class Structures {
     }
   }
 
-  private drawFlag(ctx: CanvasRenderingContext2D, view: FrameView, b: Building, x: number, y: number): void {
+  /** The banner of who rules here, or of who has taken the city. */
+  private drawFlag(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, b: Building, x: number, y: number): void {
     const { atlas } = sprites();
+    const holder = sim.cities.get(b.city)?.held ?? 0;
+    const color = (holder !== 0 && sim.kingdoms.get(holder)?.color) || b.color;
     const frame = Math.floor(view.time * 5 + b.id * 1.7) % FLAG_FRAMES;
-    atlas.draw(ctx, view, sprites().masonry.flag(b.color, frame), x + 1 / NP_NEAR, y);
+    atlas.draw(ctx, view, sprites().masonry.flag(color, frame), x + 1 / NP_NEAR, y);
   }
 
   /** The fire of a camp never goes out while somebody lives there. */

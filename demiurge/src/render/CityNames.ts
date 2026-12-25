@@ -1,7 +1,7 @@
-import { CITY_NAMES, HIGHLIGHT, INK, RANKS, type RampId } from '../engine/config';
+import { CITY_NAMES, HIGHLIGHT, INK, RANKS } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
-import { kingdomRamp, ramp } from './Palette';
+import { kingdomRamp, ramp, type Ramp } from './Palette';
 import { fontReady, writeText } from './PixelText';
 import type { FrameView, RenderLayer } from './Renderer';
 
@@ -20,6 +20,9 @@ const FADE_MS = 160;
 const CROWN = ['#..#..#', '##.#.##', '#######', '#######'];
 /** Crossed swords over a city that is under attack. */
 const SWORDS = ['#.....#', '##...##', '.##.##.', '..###..', '#.###.#', '.##.##.', '##...##'];
+
+/** The banner of an enemy over a city that they hold. */
+const PENNANT = ['#......', '####...', '#######', '####...', '#......', '#......'];
 
 /** Names of the settlements over their plazas. The larger ones come first; who has no room waits. */
 export class CityNames implements RenderLayer {
@@ -93,16 +96,17 @@ export class CityNames implements RenderLayer {
   private plate(sim: Sim, c: City, view: FrameView): Plate {
     const capital = sim.kingdoms.isCapital(c) && c.rank > 0;
     const old = this.plates.get(c.id);
-    const fight = sim.raids.under(c.id) !== null;
-    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${view.scale}`;
+    const fight = sim.raids.under(c.id) !== null || (sim.sieges.of(c.id)?.begun ?? 0) > 0;
+    const holder = c.held === 0 ? 0 : sim.kingdoms.get(c.held)?.color ?? 0;
+    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${holder} ${view.scale}`;
     if (old?.key === key) return old;
-    const plate: Plate = { picture: picture(c, fight ? SWORDS : capital ? CROWN : null, fight ? 'danger' : 'gold', view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
+    const plate: Plate = { picture: picture(c, fight ? SWORDS : holder ? PENNANT : capital ? CROWN : null, fight ? ramp('danger') : holder ? kingdomRamp(holder - 1) : ramp('gold'), view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
     this.plates.set(c.id, plate);
     return plate;
   }
 }
 
-function picture(c: City, sign: readonly string[] | null, color: RampId, scale: number): HTMLCanvasElement {
+function picture(c: City, sign: readonly string[] | null, color: Ramp, scale: number): HTMLCanvasElement {
   const size = Math.round(CITY_NAMES.size[Math.min(c.rank, RANKS.length - 1)] * scale);
   const words = writeText(c.name, size, c.color === 0 ? HIGHLIGHT : kingdomRamp(c.color - 1).hex[4], scale);
   if (!sign) return words;
@@ -114,7 +118,7 @@ function picture(c: City, sign: readonly string[] | null, color: RampId, scale: 
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const left = Math.round((canvas.width - wide) / 2);
   for (let pass = 0; pass < 2; pass++) {
-    ctx.fillStyle = pass === 0 ? INK : ramp(color).hex[3];
+    ctx.fillStyle = pass === 0 ? INK : color.hex[3];
     for (let y = 0; y < sign.length; y++) {
       for (let x = 0; x < sign[y].length; x++) {
         if (sign[y][x] !== '#') continue;

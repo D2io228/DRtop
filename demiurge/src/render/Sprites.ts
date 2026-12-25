@@ -11,6 +11,7 @@ import { Masonry } from './Masonry';
 import { ramp } from './Palette';
 import { SpriteAtlas } from './SpriteAtlas';
 import { Wardrobe } from './Wardrobe';
+import { Workshop } from './Workshop';
 
 export const COATS = 3;
 /** Per frame: facing right, facing left, then both again as a white flash and with a halo. */
@@ -35,6 +36,7 @@ class Sprites {
   readonly atlas = new SpriteAtlas();
   readonly wardrobe = new Wardrobe(this.atlas);
   readonly masonry = new Masonry(this.atlas);
+  readonly workshop = new Workshop(this.atlas);
   readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;

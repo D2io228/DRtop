@@ -16,7 +16,7 @@ const { yields } = TRADE;
 const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
 
 /** Hands that should carry weapons: more of them after an attack. */
-export const guardsOf = (s: Sim, c: City): number => c.hands * wayOf(c).guards * (s.tick < c.alarm || s.diplomacy.wars(c.realm) > 0 ? SOLDIER.called : 1);
+export const guardsOf = (s: Sim, c: City): number => c.held !== 0 ? 0 : c.hands * wayOf(c).guards * (s.tick < c.alarm || s.diplomacy.wars(c.realm) > 0 ? SOLDIER.called : 1);
 
 /** How many of each trade a city needs, the most urgent first. */
 function want(s: Sim, c: City): void {

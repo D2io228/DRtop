@@ -1,10 +1,11 @@
-import { BODY, FLYING, secondsToTicks, SHOTS, TICKS_PER_SECOND } from '../engine/config';
+import { BODY, FLYING, secondsToTicks, SHOT, SHOTS, TICKS_PER_SECOND } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { pierce } from '../civ/Combat';
 import { hostile } from '../civ/Foes';
 import { NONE, STATE, type Cause } from '../sim/Creatures';
 import { DEAD } from '../sim/SpatialHash';
+import { crash } from './Engines';
 
 const DT = 1 / TICKS_PER_SECOND;
 const floats = (): Float32Array => new Float32Array(FLYING.most);
@@ -39,24 +40,25 @@ export class Projectiles implements System {
     this.count = 0;
   }
 
-  /** Lets something fly from slot `i` so that it comes down at x, y, wherever it is then. */
-  fire(s: Sim, kind: number, i: number, x: number, y: number, target: number, force: number, cause: Cause): void {
+  /** Lets something fly from slot `i`, or from a tower or an engine they serve, so that it comes down at x, y. */
+  fire(s: Sim, kind: number, i: number, x: number, y: number, target: number, force: number, cause: Cause, from?: { readonly x: number; readonly y: number; readonly z?: number }): void {
     const { pool } = s.animals;
     const shot = SHOTS[kind];
     if (this.count >= FLYING.most) this.remove(0);
     const n = this.count++;
-    const dx = x - pool.x[i];
-    const dy = y - pool.y[i];
+    const [fx, fy, fz] = [from?.x ?? pool.x[i], from?.y ?? pool.y[i], from?.z ?? shot.from];
+    const dx = x - fx;
+    const dy = y - fy;
     const ticks = Math.max(3, Math.round((Math.hypot(dx, dy) / shot.speed) * TICKS_PER_SECOND));
     const time = ticks * DT;
     this.kind[n] = kind;
-    this.x[n] = this.prevX[n] = pool.x[i];
-    this.y[n] = this.prevY[n] = pool.y[i];
-    this.z[n] = this.prevZ[n] = shot.from;
+    this.x[n] = this.prevX[n] = fx;
+    this.y[n] = this.prevY[n] = fy;
+    this.z[n] = this.prevZ[n] = fz;
     this.vx[n] = dx / time;
     this.vy[n] = dy / time;
     // As much upward as gravity takes back on the way.
-    this.vz[n] = (shot.to - shot.from) / time + (BODY.gravity * (time + DT)) / 2;
+    this.vz[n] = (shot.to - fz) / time + (BODY.gravity * (time + DT)) / 2;
     this.left[n] = ticks;
     this.force[n] = force;
     this.owner[n] = pool.handle(i);
@@ -87,6 +89,10 @@ export class Projectiles implements System {
     const { x, y, z } = this;
     const shot = SHOTS[this.kind[n]];
     const owner = pool.resolve(this.owner[n]);
+    if (this.kind[n] === SHOT.stone) {
+      crash(s, owner, x[n], y[n], this.force[n]);
+      return this.remove(n);
+    }
     const hit = this.struck(s, n, owner);
     if (hit >= 0) {
       pierce(s, owner, hit, this.force[n], this.causes[n]);

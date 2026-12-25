@@ -11,11 +11,17 @@ for (let k = 0; k < KIND_COUNT; k++) {
   }
 }
 
+/** Mark in `World.solid` of a gate that is shut: no way for today, but one for tomorrow. */
+export const SHUT = 2;
+
 /** Two kinds of legs: land animals wade through rivers, fish never leave standing water. */
 export function passable(world: World, i: number, swims: boolean): boolean {
   if (i < 0) return false;
   return swims ? world.landmass[i] <= 0 : world.landmass[i] > 0 && world.solid[i] === 0;
 }
+
+/** Can one walk here in times of peace, when all gates are open? */
+export const walkable = (world: World, i: number): boolean => i >= 0 && world.landmass[i] > 0 && (world.solid[i] === 0 || world.solid[i] === SHUT);
 
 /** Speed factor of the ground. */
 export function paceAt(world: World, i: number, kind: number): number {

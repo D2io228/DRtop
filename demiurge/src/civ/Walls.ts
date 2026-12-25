@@ -51,6 +51,8 @@ export function fortify(s: Sim, c: City): void {
   if (!c.ring && !redraw(s, c)) return;
   const { ring } = c;
   if (!ring) return;
+  // While there is war, nobody takes down what already stands.
+  const war = s.diplomacy.wars(c.realm) > 0;
   let open = 0;
   let standing = 0;
   for (const b of c.walls) {
@@ -64,6 +66,7 @@ export function fortify(s: Sim, c: City): void {
     const i = ring.tiles[k];
     let b = buildings.at(world, i);
     if (b && b.type >= BUILDING.wall && b.stand !== STAND.ruin && b.type !== ring.types[k]) {
+      if (war && b.stand === STAND.whole) continue;
       salvage(s, c, b);
       b = null;
     }
@@ -78,7 +81,7 @@ export function fortify(s: Sim, c: City): void {
     open++;
     missing++;
   }
-  if (missing > 0) return;
+  if (missing > 0 || war) return;
   if (outgrown(c)) redraw(s, c);
   else strip(s, c);
 }

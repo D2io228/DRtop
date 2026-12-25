@@ -5,6 +5,7 @@ import { wayOf, type City } from '../civ/City';
 import { resents } from '../civ/Grudges';
 import { guardsOf } from '../civ/Jobs';
 import { MARCH, type Raid } from '../civ/Raids';
+import { SIEGE_PHASE } from '../war/Siege';
 import { countOf, eraFor, forceOf, knows } from '../civ/Supply';
 import { eraName } from './lore';
 import type { InspectorRow } from './model';
@@ -16,6 +17,21 @@ export function guardRows(s: Sim, c: City): InspectorRow[] {
   if (s.tick < c.alarm) rows.push({ label: t('inspect.guard.alarm'), value: t('inspect.guard.alarm.value', { years: lasting(s, c.alarm) }), why: t('inspect.guard.alarm.why') });
   if (wayOf(c).marches) rows.push(raidRow(s, c));
   return [...rows, ...grudgeRows(s, c)];
+}
+
+const SIEGE_WORDS = { [SIEGE_PHASE.coming]: 'coming', [SIEGE_PHASE.works]: 'works', [SIEGE_PHASE.batter]: 'batter', [SIEGE_PHASE.storm]: 'storm', [SIEGE_PHASE.sack]: 'sack' } as const;
+
+/** Who stands before the city, and whose banner flies over it. */
+export function siegeRows(s: Sim, c: City): InspectorRow[] {
+  const rows: InspectorRow[] = [];
+  const siege = s.sieges.of(c.id);
+  if (siege && c.held === 0) {
+    const n = s.armies.get(siege.garrison)?.people ?? 0;
+    rows.push({ label: t('inspect.city.siege'), value: n > 0 ? t('inspect.city.siege.guards', { n }) : t('inspect.city.siege.nobody'), tone: 'bad', why: t(`inspect.city.siege.${SIEGE_WORDS[siege.phase as keyof typeof SIEGE_WORDS]}`, { name: siege.by }) });
+  }
+  const holder = c.held === 0 ? null : s.kingdoms.get(c.held);
+  if (holder) rows.push({ label: t('inspect.city.held'), value: holder.name, tone: 'bad', why: t('inspect.city.held.why') });
+  return rows;
 }
 
 /** Time from now on, in words. */

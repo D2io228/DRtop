@@ -11,6 +11,7 @@ import { kingdoms } from './kingdoms';
 import { rulers } from './rulers';
 import { war } from './war';
 import { army } from './army';
+import { siege } from './siege';
 import { ways } from './ways';
 import { realms } from './realms';
 
@@ -29,6 +30,7 @@ export const en = {
   ...kingdoms,
   ...war,
   ...army,
+  ...siege,
   ...auras,
 
   'app.name': 'Demiurge',

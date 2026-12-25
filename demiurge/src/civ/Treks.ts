@@ -6,7 +6,7 @@ import { MATURITY } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { foodOf, hungerOf, take, type City } from './City';
 import { findSite, worthOf } from './Settling';
-import { WAY, walkTo } from './Walk';
+import { travelTo, WAY, walkTo } from './Walk';
 import { dropWork } from './Work';
 
 /** People on their way to found a new settlement. */
@@ -23,11 +23,13 @@ export interface Trek {
   food: number;
   wood: number;
   people: number;
-  readonly until: number;
+  until: number;
   /** They have given up their first goal and look for a place nearby. */
   weary: boolean;
-  /** The new city, once the first of them have arrived. */
+  /** The new city, once the first of them have arrived; refugees know theirs from the beginning. */
   city: number;
+  /** They run from an enemy, and look for shelter instead of land. */
+  readonly flight: boolean;
 }
 
 /** Tiles searched for another spot when the chosen one is taken on arrival. */
@@ -87,19 +89,34 @@ export class Treks implements System {
     const party = settlers(s, c);
     if (party.length < 4) return;
     c.nextTrek = s.tick + yearsToTicks(EXPAND.years[key]);
-    this.send(s, c, party, site.x, site.y);
+    const trek = this.send(c, party, site.x, site.y, 0, false);
+    this.leave(s, c, trek, party);
+    s.effects.sound(SIGNATURE[c.race], c.x, c.y, 0.7);
+    s.events.emit('trek.sent', 1, { from: c.name, people: party.length }, c.x, c.y);
   }
 
-  private send(s: Sim, c: City, party: number[], x: number, y: number): void {
-    const { pool } = s.animals;
+  /** People who have lost their city run to another one, or anywhere if nobody takes them in. */
+  flee(s: Sim, c: City, party: number[], to: City | null): void {
+    const site = to ?? newLand(s, c) ?? c;
+    this.leave(s, c, this.send(c, party, site.x, site.y, to?.id ?? 0, true), party);
+  }
+
+  private send(c: City, party: readonly number[], x: number, y: number, to: number, flight: boolean): Trek {
     let food = 0;
     for (let g = 0; g < GOOD.wood && food < EXPAND.food; g++) food += take(c, g, EXPAND.food - food);
     const trek: Trek = {
       id: this.byId.length, from: c.name, realm: c.realm, race: c.race, color: c.color, x, y,
-      food, wood: take(c, GOOD.wood, EXPAND.wood), people: party.length, until: s.tick + yearsToTicks(EXPAND.giveUp), weary: false, city: 0,
+      food, wood: take(c, GOOD.wood, EXPAND.wood), people: party.length, until: 0, weary: false, city: to, flight,
     };
     this.byId.push(trek);
     this.list.push(trek);
+    return trek;
+  }
+
+  /** They pack their things. */
+  private leave(s: Sim, c: City, trek: Trek, party: readonly number[]): void {
+    const { pool } = s.animals;
+    trek.until = s.tick + yearsToTicks(EXPAND.giveUp);
     for (const [n, i] of party.entries()) {
       leave(s, i);
       dropWork(s, i);
@@ -111,8 +128,6 @@ export class Treks implements System {
       pool.load[i] = LOAD;
       c.members.splice(c.members.indexOf(i), 1);
     }
-    s.effects.sound(SIGNATURE[c.race], c.x, c.y, 0.7);
-    s.events.emit('trek.sent', 1, { from: c.name, people: party.length }, c.x, c.y);
   }
 
   /** One thought on the road. Returns false when this person no longer belongs to a trek. */
@@ -135,7 +150,8 @@ export class Treks implements System {
       trek.weary = true;
       this.turn(s, i, trek, pool.x[i], pool.y[i], SETTLE.reach);
     }
-    const way = walkTo(s, i, trek.x, trek.y, EXPAND.there, EXPAND.haste);
+    const haste = trek.flight ? EXPAND.flight : EXPAND.haste;
+    const way = city ? travelTo(s, i, city, city.x, city.y, EXPAND.there, haste) : walkTo(s, i, trek.x, trek.y, EXPAND.there, haste);
     if (way === WAY.blocked) {
       if (city) pool.trek[i] = 0;
       else this.turn(s, i, trek, pool.x[i], pool.y[i], SETTLE.reach);

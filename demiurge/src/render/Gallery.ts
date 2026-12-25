@@ -1,7 +1,8 @@
-import { BASE_COLORS, HIGHLIGHT, INK, SPECIES, STAGE_KEYS, TREES, type RampId } from '../engine/config';
+import { BASE_COLORS, ENGINES, HIGHLIGHT, INK, SPECIES, STAGE_KEYS, TREES, type RampId } from '../engine/config';
 import { t } from '../engine/strings';
 import { bakeAscii } from './ascii';
 import { CURSORS } from './art/cursors';
+import { ENGINE_FRAME } from './art/engines';
 import { FRAME } from './art/poses';
 import { POSE } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
@@ -160,6 +161,10 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
     cells.push(sprite(t('gallery.perched'), 12, 12, () => store.bird(4, 0)));
     for (let k = 0; k < 3; k++) cells.push(sprite(t('gallery.butterfly'), 8, 8, (time) => store.butterfly(k, Math.floor(time * 7) % 2)));
     for (let size = 0; size < 3; size++) for (let v = 0; v < 4; v++) cells.push(sprite(v === 0 ? t('gallery.puff') : '', 26, 28, () => store.puff(size, v)));
+    for (const [kind, { key }] of ENGINES.entries()) {
+      for (const frame of [ENGINE_FRAME.beams, ENGINE_FRAME.frame]) cells.push(sprite('', 34, 26, () => store.workshop.engine(kind, frame, 1, 0)));
+      cells.push(sprite(t(`engine.${key}`), 34, 26, (time) => store.workshop.engine(kind, ENGINE_FRAME.rest + (Math.floor(time * 3) % 3), 1 + kind, 0)));
+    }
     cells.push(...cropCells());
     for (let size = 0; size < 3; size++) cells.push(sprite(t('gallery.shadow'), 18, 10, () => store.shadow(size)));
     return cells;

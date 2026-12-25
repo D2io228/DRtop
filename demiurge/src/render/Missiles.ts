@@ -1,4 +1,4 @@
-import { FLYING, NP_NEAR, secondsToTicks } from '../engine/config';
+import { FLYING, NP_NEAR, secondsToTicks, SHOT } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -6,7 +6,20 @@ import type { FrameView, RenderLayer } from './Renderer';
 const FADES = secondsToTicks(FLYING.fades);
 /** Dots of an arrow from its tip to its feathers, as [ramp, step]. */
 const SHAFT = [['steel', 4], ['timber', 3], ['timber', 4], ['timber', 3], ['wool', 4]] as const;
+/** Rows of a stone, as steps of its ramp; 0 = nothing there. */
+const STONE = [[0, 4, 4, 0], [4, 4, 3, 2], [3, 3, 2, 1], [0, 2, 1, 0]] as const;
 const SHADOW = 'rgba(10, 8, 24, 0.32)';
+
+function drawStone(ctx: CanvasRenderingContext2D, x: number, y: number, dot: number): void {
+  const { hex } = ramp('rock');
+  for (let row = 0; row < STONE.length; row++) {
+    for (let col = 0; col < STONE.length; col++) {
+      if (STONE[row][col] === 0) continue;
+      ctx.fillStyle = hex[STONE[row][col]];
+      ctx.fillRect(x + col * dot, y + row * dot, dot, dot);
+    }
+  }
+}
 
 const inView = (view: FrameView, x: number, y: number): boolean => x > view.x0 - 2 && x < view.x1 + 2 && y > view.y0 - 2 && y < view.y1 + 8;
 const dotOf = (view: FrameView): number => Math.max(1, Math.round(view.ppt / NP_NEAR));
@@ -24,14 +37,15 @@ export class ArrowsInGround implements RenderLayer {
     const { sim } = this;
     if (!sim || view.zoom < FLYING.zoom || sim.projectiles.count === 0) return;
     const { projectiles: p } = sim;
-    const { x, y, prevX, prevY, vx, left } = p;
+    const { kind, x, y, prevX, prevY, vx, left } = p;
     const dot = dotOf(view);
     ctx.fillStyle = SHADOW;
     for (let n = 0; n < p.count; n++) {
       if (left[n] <= 0 || !inView(view, x[n], y[n])) continue;
       const sx = view.ox + Math.round((prevX[n] + (x[n] - prevX[n]) * view.alpha) * view.ppt);
       const sy = view.oy + Math.round((prevY[n] + (y[n] - prevY[n]) * view.alpha) * view.ppt);
-      ctx.fillRect(sx - dot, sy, dot * 3, dot);
+      const wide = kind[n] === SHOT.stone ? 5 : 3;
+      ctx.fillRect(sx - (wide >> 1) * dot, sy, dot * wide, dot * (wide >> 1));
     }
     for (let n = 0; n < p.count; n++) {
       if (left[n] > 0 || !inView(view, x[n], y[n])) continue;
@@ -61,12 +75,16 @@ export class ArrowsInFlight implements RenderLayer {
     const { sim } = this;
     if (!sim || view.zoom < FLYING.zoom || sim.projectiles.count === 0) return;
     const { projectiles: p } = sim;
-    const { x, y, z, prevX, prevY, prevZ, vx, vy, vz, left } = p;
+    const { kind, x, y, z, prevX, prevY, prevZ, vx, vy, vz, left } = p;
     const dot = dotOf(view);
     for (let n = 0; n < p.count; n++) {
       if (left[n] <= 0 || !inView(view, x[n], y[n])) continue;
       const sx = view.ox + (prevX[n] + (x[n] - prevX[n]) * view.alpha) * view.ppt;
       const sy = view.oy + (prevY[n] + (y[n] - prevY[n]) * view.alpha - (prevZ[n] + (z[n] - prevZ[n]) * view.alpha)) * view.ppt;
+      if (kind[n] === SHOT.stone) {
+        drawStone(ctx, Math.round(sx) - dot * 2, Math.round(sy) - dot * 2, dot);
+        continue;
+      }
       // On the screen, height is a way up.
       const dx = vx[n];
       const dy = vy[n] - vz[n];

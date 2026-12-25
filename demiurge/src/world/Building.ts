@@ -34,6 +34,8 @@ export interface Building {
   stone: number;
   /** 0..1 */
   health: number;
+  /** A gate nobody comes through. */
+  shut: boolean;
   /** People inside right now, and those who live or work here. */
   inside: number;
   people: number;
@@ -45,10 +47,11 @@ export interface Building {
 }
 
 /** Pictures of a building over its life. */
-export const PHASE = { staked: 0, low: 1, high: 2, whole: 3, worn: 4, ruin: 5, renewed: 6 } as const;
+export const PHASE = { staked: 0, low: 1, high: 2, whole: 3, worn: 4, ruin: 5, renewed: 6, shut: 7, rammed: 8 } as const;
 
 export function phaseOf(b: Building): number {
   if (b.stand === STAND.ruin) return PHASE.ruin;
   if (b.stand === STAND.site) return b.progress < STRUCTURE.phases[0] ? PHASE.staked : b.progress < STRUCTURE.phases[1] ? PHASE.low : PHASE.high;
+  if (b.shut) return b.health < STRUCTURE.worn ? PHASE.rammed : PHASE.shut;
   return b.health < STRUCTURE.worn ? PHASE.worn : b.next >= 0 ? PHASE.renewed : PHASE.whole;
 }

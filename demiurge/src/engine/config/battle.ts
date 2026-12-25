@@ -1,5 +1,5 @@
 /** Things that are shot. Order is part of the save format: only append. */
-export const SHOT = { arrow: 0 } as const;
+export const SHOT = { arrow: 0, stone: 1 } as const;
 interface Shot {
   /** Tiles per second over the ground. */
   speed: number;
@@ -9,11 +9,14 @@ interface Shot {
   /** Tiles around the place of impact in which it hits whom it was meant for, and anybody else on that side. */
   meant: number;
   reach: number;
-  /** Seconds it stays in the ground. */
+  /** Seconds it stays in the ground; 0 = it breaks where it lands. */
   sticks: number;
 }
 /** By SHOT. They fly in the gravity of all bodies, so a far shot rises high. */
-export const SHOTS: readonly Shot[] = [{ speed: 12, from: 0.7, to: 0.4, meant: 0.95, reach: 0.45, sticks: 9 }];
+export const SHOTS: readonly Shot[] = [
+  { speed: 12, from: 0.7, to: 0.4, meant: 0.95, reach: 0.45, sticks: 9 },
+  { speed: 7.5, from: 1.4, to: 0.4, meant: 0, reach: 0, sticks: 0 },
+];
 export const FLYING = {
   /** Most things in the air or in the ground at the same time. */
   most: 900,

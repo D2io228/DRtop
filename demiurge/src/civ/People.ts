@@ -70,6 +70,8 @@ export class People {
         return s.envoys.walk(s, i, city);
       case ACTION.march:
         return s.armies.follow(s, i, city);
+      case ACTION.hide:
+        return this.hide(s, i);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
       case ACTION.flee:
@@ -138,6 +140,15 @@ export class People {
     dx += rng.range(-0.25, 0.25);
     dy += rng.range(-0.25, 0.25);
     goToward(s, i, dx, dy, 7, RUN[pool.species[i]] * (pool.stamina[i] > 0 ? 1 : 0.7), MIND.panic);
+  }
+
+  /** Behind the own door, or with the others on the plaza, until it is over. */
+  private hide(s: Sim, i: number): void {
+    const { pool } = s.animals;
+    const city = s.cities.get(pool.city[i]);
+    if (!city || retire(s, i)) return;
+    pool.state[i] = STATE.wander;
+    loiter(s, i, city.x, city.y, false);
   }
 
   private sleep(s: Sim, i: number): void {

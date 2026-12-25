@@ -1,6 +1,7 @@
 import { ERAS, GOOD, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
+import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { mightOf, mightReasons } from '../realm/Might';
 import { rulerOf } from '../realm/Rulers';
@@ -31,6 +32,8 @@ export interface CityRow {
   readonly name: string;
   readonly rank: string;
   readonly people: number;
+  /** An enemy before its walls, or in its streets. */
+  readonly trouble: string | null;
 }
 
 /** Everything about one kingdom. */
@@ -90,8 +93,14 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
     armies: armyRows(s, k.id),
     relations: relationsOf(s, k),
     cities: cities.map((c) => ({
-      id: c.id, name: c.name, people: c.members.length,
+      id: c.id, name: c.name, people: c.members.length, trouble: troubleOf(s, c),
       rank: c.id === k.capital ? t('kingdoms.city.capital', { rank: t(`rank.${RANKS[c.rank].key}`) }) : t(`rank.${RANKS[c.rank].key}`),
     })),
   };
+}
+
+function troubleOf(s: Sim, c: City): string | null {
+  const holder = c.held === 0 ? null : s.kingdoms.get(c.held);
+  if (holder) return t('kingdoms.city.held', { name: holder.name });
+  return (s.sieges.of(c.id)?.begun ?? 0) > 0 ? t('kingdoms.city.siege') : null;
 }

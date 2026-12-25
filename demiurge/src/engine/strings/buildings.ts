@@ -40,6 +40,7 @@ export const buildings = {
   'inspect.building.state.whole': 'in use',
   'inspect.building.state.renewed': 'being rebuilt',
   'inspect.building.state.worn': 'damaged',
+  'inspect.building.state.shut': 'barred',
   'inspect.building.state.ruin': 'in ruins',
   'inspect.building.condition': 'Condition',
   'inspect.building.progress': 'Progress',
@@ -61,4 +62,6 @@ export const buildings = {
   'gallery.worn': 'damaged',
   'gallery.renewed': 'rebuilt',
   'gallery.ruin': 'ruin',
+  'gallery.shut': 'barred',
+  'gallery.rammed': 'under the ram',
 } as const;
