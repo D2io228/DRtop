@@ -48,7 +48,6 @@ export function crownSection(s: Sim, i: number): InspectorModel['sections'] {
     rows: [
       { label: t('inspect.crown.rules'), value: k.name, why: t('inspect.crown.rules.why', { n: ruler.number }) },
       { label: t('inspect.crown.reign'), value: reignOf(s, ruler), why: t(`claim.${CLAIMS[ruler.claim]}`, { name: ruler.after }) },
-      ...traitRows(ruler),
     ],
   }];
 }

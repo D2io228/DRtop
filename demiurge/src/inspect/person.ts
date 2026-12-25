@@ -21,6 +21,7 @@ import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { fateSection } from './fate';
 import { heroSection, madnessRows } from './hero';
+import { birthRow, natureSection } from './nature';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
@@ -42,7 +43,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
     }),
     icon: key,
     sections: dead
-      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }]
+      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, natureSection(s, i)]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
           ...crownSection(s, i),
@@ -50,6 +51,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           ...armySection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
+          natureSection(s, i),
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],
     actions: followActions(following),
@@ -264,6 +266,7 @@ function lifeRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = city ? homeRows(s, i, city)
     : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
       : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
+  rows.push(birthRow(s, i));
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

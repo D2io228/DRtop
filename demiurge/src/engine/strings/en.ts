@@ -9,6 +9,7 @@ import { eras } from './eras';
 import { diplomacy } from './diplomacy';
 import { kingdoms } from './kingdoms';
 import { rulers } from './rulers';
+import { persons } from './persons';
 import { war } from './war';
 import { army } from './army';
 import { siege } from './siege';
@@ -31,6 +32,7 @@ export const en = {
   ...ways,
   ...tests,
   ...rulers,
+  ...persons,
   ...diplomacy,
   ...kingdoms,
   ...war,

@@ -126,13 +126,13 @@ export class Mind {
     if (!child && s.tick - pool.arrivedAt[i] > RESTLESS) scores[ACTION.settle] = SETTLE.wish;
   }
 
-  /** Above 0 a person stands and fights: health, friends and foes nearby, the trade, and the temper of the race. */
+  /** Above 0 a person stands and fights: health, friends and foes nearby, the trade, the temper of the race and their own. */
   nerve(s: Sim, i: number): number {
     const { pool } = s.animals;
     const { friends, foes } = this.lookout;
     if (pool.hero[i] !== 0) return 1;
     if (pool.health[i] < COURAGE.least) return -1;
     const trade = pool.job[i] === JOB.soldier ? NERVE.soldier : foes > 0 ? -NERVE.peasant : 0;
-    return pool.health[i] - 1 + COURAGE.alone * 0.5 + friends * COURAGE.friend - foes * NERVE.foe + trade + VALOR[pool.species[i] - FIRST_RACE] - 0.2;
+    return pool.health[i] - 1 + COURAGE.alone * 0.5 + friends * COURAGE.friend - foes * NERVE.foe + trade + VALOR[pool.species[i] - FIRST_RACE] + pool.heart[i] - 0.2;
   }
 }

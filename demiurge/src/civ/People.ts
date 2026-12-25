@@ -28,7 +28,7 @@ export class People {
   /** Half a second in the life of one person. The body has already grown older and hungrier. */
   think(s: Sim, i: number): void {
     const { pool } = s.animals;
-    pool.lonely[i] = Math.min(1, pool.lonely[i] + MISS);
+    pool.lonely[i] = Math.min(1, pool.lonely[i] + MISS * (1 + pool.social[i]));
     if (this.dozes(s, i)) return this.sleep(s, i);
     // Nobody gets up from the table halfway through.
     if (pool.state[i] === STATE.indoors && pool.action[i] === ACTION.eat && s.tick < pool.until[i]) return;

@@ -23,7 +23,7 @@ interface TraitDef {
   mercy?: number;
 }
 
-/** In pairs of opposites, and at the end those nobody is born with. Order is part of the save format: only append. */
+/** In pairs of opposites, and at the end those nobody is born with. What they do to anybody else is in `persons.ts`. */
 export const TRAITS = [
   { key: 'brave', war: 0.25, lead: 0.2 },
   { key: 'craven', war: -0.35, lead: -0.2, pride: -0.2 },
@@ -35,7 +35,7 @@ export const TRAITS = [
   { key: 'greedy', trade: 0.15, war: 0.15, charm: -3, rule: -5 },
   { key: 'proud', pride: 0.5, war: 0.1 },
   { key: 'humble', pride: -0.4, charm: 3, rule: 3 },
-  { key: 'wise', wit: 0.25, rule: 4 },
+  { key: 'clever', wit: 0.25, rule: 4 },
   { key: 'simple', wit: -0.2, rule: -3 },
   { key: 'calm', war: -0.15, mood: 3, rule: 3 },
   { key: 'wrathful', war: 0.25, mood: -6, charm: -3, rule: -2, mercy: -0.2 },
@@ -43,12 +43,26 @@ export const TRAITS = [
   { key: 'grim', mood: -4, lead: 0.1 },
   { key: 'diligent', wit: 0.05, rule: 5 },
   { key: 'lazy', war: -0.1, wit: -0.05, rule: -6 },
+  { key: 'strong', charm: 3, lead: 0.1 },
+  { key: 'weak', charm: -2, lead: -0.1 },
+  { key: 'hardy', rule: 3 },
+  { key: 'sickly', charm: -2, rule: -3 },
+  { key: 'charismatic', charm: 9, rule: 7 },
+  { key: 'awkward', charm: -5, rule: -3 },
+  { key: 'ambitious', war: 0.3, pride: 0.3, mood: -2 },
+  { key: 'content', war: -0.2, pride: -0.2, mood: 3 },
+  { key: 'pious', mood: 2, rule: 4, mercy: 0.2 },
+  { key: 'doubting', wit: 0.1, rule: -2 },
+  { key: 'lucky', lead: 0.1, rule: 2 },
+  { key: 'hapless', lead: -0.1, rule: -2 },
+  { key: 'paranoid', war: 0.1, trust: -0.3, mood: -8, rule: -4 },
+  { key: 'trusting', trust: 0.1, mood: 6 },
   { key: 'mad', war: 0.6, trust: -0.6, trade: -0.4, charm: -18, mood: -18, rule: -12, wit: -0.2, lead: -0.3, pride: 0.6, mercy: -0.8 },
   { key: 'heroic', war: 0.15, charm: 8, rule: 8, lead: 0.2 },
 ] as const satisfies readonly TraitDef[];
 export type TraitKey = (typeof TRAITS)[number]['key'];
 /** Traits before this one come in pairs. */
-export const INBORN = 18;
+export const INBORN = 32;
 export type TraitEffect = Exclude<keyof TraitDef, 'key'>;
 /** The same with every field present. */
 export const TRAIT_DEFS: ReadonlyArray<Required<TraitDef>> = TRAITS.map((trait) => ({
@@ -57,18 +71,15 @@ export const TRAIT_DEFS: ReadonlyArray<Required<TraitDef>> = TRAITS.map((trait) 
 
 /** How much more often a trait is found among a people; 1 = as often as among everybody else. */
 const LEANINGS: Record<RaceKey, Partial<Record<TraitKey, number>>> = {
-  human: { cheerful: 1.6, greedy: 1.4, generous: 1.3 },
-  elf: { wise: 1.9, calm: 1.8, proud: 1.5, wrathful: 0.5, simple: 0.5 },
-  dwarf: { honest: 1.8, greedy: 1.7, proud: 1.5, diligent: 1.6, grim: 1.4, lazy: 0.5 },
-  orc: { brave: 1.8, wrathful: 1.9, cruel: 1.6, craven: 0.4, calm: 0.5, kind: 0.6 },
+  human: { cheerful: 1.6, greedy: 1.4, generous: 1.3, ambitious: 1.5, charismatic: 1.3 },
+  elf: { clever: 1.9, calm: 1.8, proud: 1.5, wrathful: 0.5, simple: 0.5, strong: 0.6, lucky: 1.3 },
+  dwarf: { honest: 1.8, greedy: 1.7, proud: 1.5, diligent: 1.6, grim: 1.4, lazy: 0.5, hardy: 1.6, sickly: 0.6, paranoid: 1.3 },
+  orc: { brave: 1.8, wrathful: 1.9, cruel: 1.6, craven: 0.4, calm: 0.5, kind: 0.6, strong: 1.8, weak: 0.5, ambitious: 1.3 },
 };
 /** By number of the race, one weight per trait. */
 export const TRAIT_ODDS: ReadonlyArray<readonly number[]> = RACES.map(({ key }) => TRAITS.map((trait) => LEANINGS[key][trait.key] ?? 1));
 
 export const RULER = {
-  /** Traits of one person: at least two, and the chance of a third. */
-  traits: 2,
-  third: 0.6,
   /** Years a throne stays empty. */
   mourning: 0.15,
   /** Share of the adult age from which a child may be crowned. */

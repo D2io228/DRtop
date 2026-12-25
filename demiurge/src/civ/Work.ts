@@ -1,4 +1,4 @@
-import { FATE, GOODS, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { FATE, GOODS, JOB, JOBS, PERSON, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { zestOf } from '../realm/Touched';
 import { STATE } from '../sim/Creatures';
@@ -57,12 +57,12 @@ export function work(s: Sim, i: number, city: City): void {
   if (pool.step[i] === STEP.none) next(s, i, city);
 }
 
-/** One stroke, or none under a curse; with good tools or a blessing now and then two in the same time. */
+/** One stroke, or none under a curse or if somebody is slow; good tools, a blessing or quick hands now and then make it two. */
 function labor(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   const { rng } = s;
   const task = pool.task[i];
-  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(s.kingdoms.get(city.realm), 'toil');
+  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(s.kingdoms.get(city.realm), 'toil') * (1 + pool.toil[i]);
   if (toil < 1 && rng.float() > toil) return;
   BY_JOB[task]?.labor(s, i, city);
   if (pool.strokes[i] === 0 || pool.step[i] !== STEP.labor || pool.state[i] === STATE.indoors) return;
@@ -120,5 +120,5 @@ export function dropWork(s: Sim, i: number): void {
   pool.job[i] = JOB.none;
 }
 
-/** How much a person wants to work: more so with full hands. */
-export const zeal = (s: Sim, i: number): number => TOGETHER.work + (s.animals.pool.load[i] > 0 ? TOGETHER.carrying : 0);
+/** How much a person wants to work: more so with full hands, and by nature. */
+export const zeal = (s: Sim, i: number): number => TOGETHER.work + (s.animals.pool.load[i] > 0 ? TOGETHER.carrying : 0) + s.animals.pool.toil[i] * PERSON.zeal;

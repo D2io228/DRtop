@@ -10,6 +10,7 @@ import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
 import { Dragons } from '../dragon/Dragons';
+import { Folk } from '../folk/Folk';
 import { Diplomacy } from '../realm/Diplomacy';
 import { Fates } from '../realm/Fates';
 import { Unrest } from '../realm/Unrest';
@@ -63,6 +64,8 @@ export class Sim {
   readonly animals: Animals;
   /** Minds and deeds of the peoples; their bodies are in the pool of `animals`. */
   readonly people = new People();
+  /** Who everybody is, and was. */
+  readonly folk = new Folk();
   readonly buildings = new Buildings();
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
@@ -110,7 +113,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
+      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
     ]) {
       this.scheduler.add(system);
     }

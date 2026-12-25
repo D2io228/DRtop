@@ -53,7 +53,7 @@ describe('loyalty', () => {
     expect(o.era).toBe(bad.k.era);
     expect(broke.color).toBe(o.color);
 
-    const good = realm('kind', 'wise', 'diligent');
+    const good = realm('kind', 'clever', 'diligent');
     pass(good.s, 8);
     expect(good.heard).toEqual([]);
     expect(good.k.cities.length).toBeGreaterThanOrEqual(3);

@@ -41,6 +41,7 @@ export type Cause = (typeof CAUSES)[number];
 const FLOATS = [
   'x', 'y', 'z', 'prevX', 'prevY', 'prevZ', 'vx', 'vy', 'vz', 'hunger', 'energy', 'health', 'age', 'life',
   'animPhase', 'goalX', 'goalY', 'pace', 'stamina', 'food', 'wishX', 'wishY', 'load', 'lonely', 'rations',
+  'force', 'toil', 'frail', 'heart', 'wits', 'social', 'luck',
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
@@ -48,7 +49,7 @@ const BYTES = [
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad', 'who',
 ] as const;
 
 /** Nobody. */
@@ -100,6 +101,14 @@ export class Creatures {
   /** People: how much they carry, and how much they miss company, 0..1. */
   load = new Float32Array(0);
   lonely = new Float32Array(0);
+  /** People: what their nature adds to blows, work, harm taken, courage, learning, the wish for company, and the chance to get away (GIFTS). */
+  force = new Float32Array(0);
+  toil = new Float32Array(0);
+  frail = new Float32Array(0);
+  heart = new Float32Array(0);
+  wits = new Float32Array(0);
+  social = new Float32Array(0);
+  luck = new Float32Array(0);
   alive = new Uint8Array(0);
   species = new Uint8Array(0);
   state = new Uint8Array(0);
@@ -159,6 +168,8 @@ export class Creatures {
   errand = new Int32Array(0);
   /** Tick until which somebody is out of their mind; 0 = never was. */
   mad = new Int32Array(0);
+  /** Number of the record that tells who somebody is (`Folk`). */
+  who = new Int32Array(0);
   /** Tile or building the work in hand is about. */
   spot = new Int32Array(0);
   generation = new Uint16Array(0);

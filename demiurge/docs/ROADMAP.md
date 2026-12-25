@@ -45,9 +45,23 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.11 Sound and polish** — a course of events per war (running and past), one message per front instead of many, marks of battles, sieges and old battlefields on the map and the minimap, war drums and the din of battle, a key that flies to the news, banners that can be clicked. *Done when* a war can be followed from the news alone
 - [x] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
+## Phase 4 — Characters, culture and history (in progress)
+
+- [x] **4.1 Persons** — a record for everybody that outlives the body: name, age, sex, parents, traits with real effects on body, work and courage, inherited with mutation; "Character" in the Inspector. *Done when* everybody can be asked who they are and why they act so, and people with opposite traits fare measurably differently
+- [ ] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
+- [ ] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
+- [ ] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
+- [ ] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
+- [ ] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
+- [ ] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
+- [ ] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
+- [ ] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
+- [ ] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
+- [ ] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
+- [ ] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+
 ## Later phases (each starts on "Start Phase N")
 
-- [ ] **Phase 4 — Characters, culture and history**: families, languages, religions, plague, Chronicle, Legends
 - [ ] **Phase 5 — Living planet**: seasons, day and night, weather, climate, disasters, ships, trade routes
 - [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance
 
@@ -284,6 +298,10 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.12 | Vassals may go to war, but asking leave costs them 26 points, and never against a friend of their overlord | their wish for war was shown in the panel and could never come true |
 | 3.12 | On screens where a panel is a sheet, only as many messages are shown as fit above it; the others wait | four messages covered the name of the panel and its close button on a phone |
 | 3.12 | The neighbor search stays as it is; skipping cells by what they hold was built, measured and dropped | same results, but 3–5 % slower: the bookkeeping cost more than it saved |
+| 4.1 | The word for a good head is "Clever" now (it was "Wise"), and seven new pairs of opposites join the nine old ones | the design names Clever, Strong, Ambitious, Pious, Lucky, Sickly, Charismatic and Paranoid; every trait has an opposite, so nobody can be both |
+| 4.1 | The body carries the sum of what all traits do (`GIFTS`), the record carries the traits | rules that run every tick read one number instead of a list |
+| 4.1 | A lucky person survives one deadly blow in three with a last bit of health; nothing saves from old age or hunger | luck has to be seen to be believed, and it must not make anybody immortal |
+| 4.1 | A record is kept for the last 24,000 dead | several centuries of a full world; a body is only kept until its slot is needed again |
 
 ## Known limitations
 

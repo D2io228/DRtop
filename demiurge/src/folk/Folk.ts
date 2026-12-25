@@ -1,0 +1,95 @@
+import { FIRST_RACE, PERSON, TICKS_PER_YEAR } from '../engine/config';
+import { hash2 } from '../engine/Rng';
+import type { System } from '../engine/Scheduler';
+import type { Sim } from '../engine/Sim';
+import { givenName } from '../civ/Naming';
+import { FLAG, type Cause } from '../sim/Creatures';
+import { bestow, natureOf } from './Nature';
+import type { Person } from './Person';
+
+/** Everybody who lives and has lived. Bodies come and go in the creature pool; `pool.who` leads to these records. */
+export class Folk implements System {
+  readonly id = 'folk';
+  readonly every = 1;
+  /** By number; 0 is never used, null = forgotten. */
+  readonly all: Array<Person | null> = [null];
+  /** Bodies without a record: whoever makes one still has to say who they are. */
+  private readonly fresh: number[] = [];
+  /** Numbers of the dead in the order in which they died. */
+  private readonly dead: number[] = [];
+
+  init(): void {
+    this.all.length = 1;
+    this.fresh.length = this.dead.length = 0;
+  }
+
+  tick(s: Sim): void {
+    if (this.fresh.length > 0) this.greet(s);
+    if (this.dead.length > PERSON.remember) this.forget();
+  }
+
+  /** A new body has appeared. */
+  expect(handle: number): void {
+    this.fresh.push(handle);
+  }
+
+  get(id: number): Person | null {
+    return this.all[id] ?? null;
+  }
+
+  /** The record of a body. */
+  of(s: Sim, i: number): Person {
+    const { who } = s.animals.pool;
+    if (who[i] === 0) this.greet(s);
+    const person = this.all[who[i]];
+    if (!person) throw new Error(`nobody knows who ${i} is`);
+    return person;
+  }
+
+  /** The end of a life, not of the record. */
+  close(s: Sim, i: number, cause: Cause): void {
+    const person = this.of(s, i);
+    const home = s.cities.get(s.animals.pool.city[i]);
+    person.died = s.tick;
+    person.cause = cause;
+    if (home) person.home = home.name;
+    this.dead.push(person.id);
+  }
+
+  /** Gives a name, a nature and a place in their family to everybody who is new, in the order in which they came. */
+  private greet(s: Sim): void {
+    const { pool } = s.animals;
+    for (const handle of this.fresh) {
+      const i = pool.resolve(handle);
+      if (i < 0) continue;
+      const id = this.all.length;
+      const seed = hash2(id, 0, s.world.params.seed.value ^ 0x2c9b);
+      const race = pool.species[i] - FIRST_RACE;
+      const female = (pool.flags[i] & FLAG.female) !== 0;
+      const [mother, father] = [this.whose(s, pool.mother[i]), this.whose(s, pool.father[i])];
+      const { traits, roots } = natureOf(seed, race, mother, father);
+      const home = s.cities.get(pool.city[i])?.name ?? '';
+      this.all.push({
+        id, body: handle, name: givenName(race, female, seed), race, female, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], traits, roots, died: -1, cause: null, home,
+      });
+      mother?.children.push(id);
+      father?.children.push(id);
+      pool.who[i] = id;
+      bestow(s, i, traits);
+    }
+    this.fresh.length = 0;
+  }
+
+  private whose(s: Sim, handle: number): Person | null {
+    const { pool } = s.animals;
+    const i = pool.resolve(handle);
+    return i < 0 ? null : this.get(pool.who[i]);
+  }
+
+  /** The one who has been dead for longest makes room. */
+  private forget(): void {
+    const id = this.dead.shift();
+    if (id !== undefined) this.all[id] = null;
+  }
+}

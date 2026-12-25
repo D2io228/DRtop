@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Kingdom } from '../src/civ/Kingdoms';
 import { fromPeople } from '../src/civ/Knowledge';
-import { CITY, JOB, RACES, RULER, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
+import { CITY, JOB, PERSON, RACES, RULER, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
+import { t } from '../src/engine/strings';
 import { describeCity } from '../src/inspect/city';
 import { describePerson } from '../src/inspect/person';
 import { leaning, traitsOf } from '../src/realm/Character';
@@ -26,13 +27,13 @@ describe('character', () => {
         const i = s.animals.spawn(s, 6 + race, 60 + n, 60 + race, 0);
         const traits = traitsOf(s, i);
         expect(traitsOf(s, i)).toEqual(traits);
-        expect(traits.length).toBeGreaterThanOrEqual(RULER.traits);
+        expect(traits.length).toBeGreaterThanOrEqual(PERSON.traits);
         expect(new Set(traits.map((trait) => trait >> 1)).size).toBe(traits.length);
       }
     }
   });
 
-  it('leans the way of a people: more brave orcs than elves, more wise elves than orcs', () => {
+  it('leans the way of a people: more brave orcs than elves, more clever elves than orcs', () => {
     const s = flat();
     const count = (race: number, key: string): number => {
       let n = 0;
@@ -43,7 +44,7 @@ describe('character', () => {
       return n;
     };
     expect(count(3, 'brave')).toBeGreaterThan(count(1, 'brave') * 1.3);
-    expect(count(1, 'wise')).toBeGreaterThan(count(3, 'wise') * 1.3);
+    expect(count(1, 'clever')).toBeGreaterThan(count(3, 'clever') * 1.3);
   });
 });
 
@@ -140,7 +141,7 @@ describe('rulers', () => {
       if (k.ruler) k.ruler.traits = [TRAITS.findIndex((trait) => trait.key === key)];
       return fromPeople(k);
     };
-    expect(at('wise') / at('brave')).toBeCloseTo(1.25);
+    expect(at('clever') / at('brave')).toBeCloseTo(1.25);
     expect(at('simple')).toBeLessThan(at('brave'));
     expect(leaning([0, 0], 'war')).toBeCloseTo(0.5);
   });
@@ -155,7 +156,10 @@ describe('rulers', () => {
     expect(describeCity(s, c).actions.map(({ id }) => id)).toContain('ruler');
     const model = describePerson(s, i, false);
     expect(model.title).toMatch(/^(King|Queen) /);
-    expect(model.sections.find(({ label }) => label === 'Crown')?.rows.length).toBeGreaterThanOrEqual(4);
+    expect(model.sections.find(({ label }) => label === 'Crown')?.rows).toHaveLength(2);
+    const nature = model.sections.find(({ label }) => label === 'Character')?.rows ?? [];
+    expect(nature.map(({ label }) => label)).toEqual(traitsOf(s, i).map((n) => t(`trait.${TRAITS[n].key}`)));
+    for (const { why } of nature) expect(why).toMatch(/On the throne: /);
     mourn(s, i, 'age');
     expect(describeCity(s, c).sections[0].rows.find(({ label }) => label === 'Ruler')?.value).toBe('The throne is empty');
   });

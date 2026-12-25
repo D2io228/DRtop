@@ -149,7 +149,7 @@ creatures and landed dragons by foot row) → arrows in flight → `dragons` →
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
 - People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike.
-  `Animals.think` hands them to `People`. [P4] Persons are records keyed by unit handle (name, traits, family) and outlive the unit.
+  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`) into the body.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
 
@@ -233,7 +233,7 @@ trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Rou
 ## 12. Kingdoms and war [built as far as described]
 
 `Kingdom.ruler` is a record that outlives the person; `Rulers.reign` runs with every census: it brings the ruler to the capital, notices an empty
-throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` makes traits from a handle, like names;
+throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` adds what a god has done to the traits of the record;
 whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
 `Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that
 adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.

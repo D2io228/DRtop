@@ -41,11 +41,11 @@ export function fight(s: Sim, i: number, foe: number): void {
   }
 }
 
-/** What weapons, training, auras, courage and glory make of the strength of somebody. */
+/** What nature, weapons, training, auras, courage and glory make of the strength of somebody. */
 export function mightOf(s: Sim, i: number): number {
   const { pool } = s.animals;
   const city = s.cities.get(pool.city[i]);
-  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
+  const weapon = (1 + pool.force[i]) * (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
   return weapon * (pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1);
 }
 
