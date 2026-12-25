@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
-import type { InspectorModel, InspectorRow } from '../inspect/model';
+import type { InspectorActionId, InspectorModel, InspectorRow } from '../inspect/model';
+import type { IconId } from '../render/icons';
 import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
@@ -18,6 +19,8 @@ export function InspectorPanel() {
   const shown = model ?? last;
   return mounted && shown ? <Inspector model={shown} closing={closing} /> : null;
 }
+
+const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown' };
 
 function Inspector({ model, closing }: { model: InspectorModel; closing: boolean }) {
   const { cmd } = useEngine();
@@ -56,7 +59,7 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
           const cap = id === 'follow' ? HOTKEYS.follow.cap : undefined;
           return (
             <Button key={id} selected={active} tip={{ title: t(labelKey), desc: t(descKey), cap }} onClick={() => cmd.inspectorAction(id)}>
-              <Icon id={id === 'follow' ? 'follow' : 'goTo'} />
+              <Icon id={ACTION_ICONS[id]} />
               {t(labelKey)}
               {cap && <Keycap>{cap}</Keycap>}
             </Button>

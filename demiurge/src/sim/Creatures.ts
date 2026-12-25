@@ -47,7 +47,7 @@ const BYTES = [
   'job', 'task', 'step', 'strokes', 'tries', 'carry',
 ] as const;
 const INTS = [
-  'target', 'group', 'mate', 'mother', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
+  'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
   'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid',
 ] as const;
 
@@ -123,6 +123,8 @@ export class Creatures {
   group = new Int32Array(0);
   mate = new Int32Array(0);
   mother = new Int32Array(0);
+  /** People: handle of the father. */
+  father = new Int32Array(0);
   /** Tick from which it can breed again. */
   cooldown = new Int32Array(0);
   /** Tick until which the current business lasts at most. */
@@ -179,7 +181,7 @@ export class Creatures {
     for (const key of BYTES) this[key][i] = 0;
     for (const key of INTS) this[key][i] = 0;
     this.alive[i] = 1;
-    this.target[i] = this.mate[i] = this.mother[i] = NONE;
+    this.target[i] = this.mate[i] = this.mother[i] = this.father[i] = NONE;
     return i;
   }
 

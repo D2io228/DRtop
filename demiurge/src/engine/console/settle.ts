@@ -2,7 +2,7 @@ import { STAND } from '../../world/Building';
 import { STATE } from '../../sim/Creatures';
 import { MATURITY } from '../../sim/Kinds';
 import { enter } from '../../civ/Knowledge';
-import { BUILDINGS, ERAS, RACES, RAID } from '../config';
+import { BUILDINGS, ERAS, JOB, RACES, RAID } from '../config';
 import type { Game } from '../Game';
 import { t } from '../strings';
 
@@ -78,7 +78,7 @@ export function raid(g: Game, args: string[]): boolean {
     }
     if (!to) continue;
     const { pool } = sim.animals;
-    const band = from.members.filter((i) => pool.age[i] >= MATURITY[pool.species[i]] && pool.state[i] !== STATE.dead).slice(0, RAID.band[1]);
+    const band = from.members.filter((i) => pool.age[i] >= MATURITY[pool.species[i]] && pool.state[i] !== STATE.dead && pool.job[i] !== JOB.ruler).slice(0, RAID.band[1]);
     sim.raids.send(sim, from, to, band);
     log.print(t('cmd.raid.done', { n: band.length, from: from.name, to: to.name }), 'info');
     g.publishSoon();

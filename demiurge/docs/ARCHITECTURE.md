@@ -49,6 +49,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
+src/realm/              [built] section 12: Character (traits), Rulers …
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
 src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, settlements, creatures
@@ -186,21 +187,8 @@ Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births a
 of that kind in `Commands`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
-```ts
-interface UiSnapshot {
-  time, flow:   { year, season, paused, speedIndex, … }, { screen: creator | generating | playing, stage, … }
-  creator:      { seed, seedValid, name, size, preset, sliders, stats }
-  world:        { name, seed }
-  life:         { animals, people, trees }
-  population:   { rows, years } | null         // null while the popover is closed
-  view, realms: { mapMode, race }, [{ id, name, color, cities, people, era }]   // realms only on the political map
-  power:        { category, power, size, shape, strength }
-  inspector:    InspectorModel | null
-  shell:        { settingsOpen, consoleOpen, mapMenuOpen, …, fullscreen, crashPanel }
-  settings, forward (`ff`, `ecotest`, …), perf    // null while closed or not running
-  toasts, consoleLines, errors                 // immutable arrays, replaced on change
-}
-```
+Slices: `time, flow, creator, world, life, power, shell, settings` always; `population`, `inspector`, `perf`, `forward` are null and `realms` is empty
+while nobody looks at them; `toasts, consoleLines, errors` are immutable arrays, replaced on change. All shapes are in `engine/snapshot.ts`.
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
 the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
@@ -248,3 +236,9 @@ counts up `version`, on which `Borders`, the political map and the minimap wait.
 trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
 `Auras` keeps the gods' circles and draws them into `World.aura`; whoever needs a factor reads `FATE.toil[s.auras.at(…)]` (births, harm, soil …).
 `Bill` prices new and renewed buildings alike. `Ring` draws a wall line as data, `Walls` has it built piece by piece; `variant` of a piece = its joints.
+
+## 12. Kingdoms and war [built as far as described]
+
+`Kingdom.ruler` is a record that outlives the person; `Rulers.reign` runs with every census: it brings the ruler to the capital, notices an empty
+throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` makes traits from a handle, like names;
+whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.

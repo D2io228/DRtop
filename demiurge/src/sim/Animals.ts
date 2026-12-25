@@ -1,6 +1,7 @@
-import { AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { mourn } from '../realm/Rulers';
 import type { World } from '../world/World';
 import { perform, socialize } from './Behavior';
 import { Brain, winterSleeper } from './Brain';
@@ -301,6 +302,7 @@ export class Animals implements System {
     s.ecology.recordDeath(species, cause);
     const home = s.cities.get(pool.city[i]);
     if (home) home.deaths++;
+    if (pool.job[i] === JOB.ruler) mourn(s, i, cause);
     if (cause === 'erased') {
       pool.release(i);
       return;

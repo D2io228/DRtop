@@ -3,7 +3,7 @@ import type { Synth } from './Synth';
 type Voice = (s: Synth, out: AudioNode, at: number, pitch: number) => number;
 
 /** A cast bell: partials that are not quite in tune, the high ones gone first. */
-function bell(s: Synth, out: AudioNode, at: number, f: number, gain: number): number {
+export function bell(s: Synth, out: AudioNode, at: number, f: number, gain: number): number {
   s.tone(out, at, { from: f * 2.74, gain: gain * 0.2, rise: 0.001, fall: 0.25 });
   s.tone(out, at, { from: f * 2.01, gain: gain * 0.32, rise: 0.001, fall: 0.7 });
   s.tone(out, at, { from: f * 1.19, gain: gain * 0.3, rise: 0.001, fall: 1 });
@@ -18,7 +18,7 @@ function horn(s: Synth, out: AudioNode, at: number, f: number, hold: number, gai
   return s.tone(out, at, { wave: 'triangle', from: f * 1.503, gain: gain * 0.45, rise: 0.2, hold, fall: 0.5, vibrato: [4.6, 8] });
 }
 
-function drum(s: Synth, out: AudioNode, at: number, f: number, gain: number): number {
+export function drum(s: Synth, out: AudioNode, at: number, f: number, gain: number): number {
   s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 900, to: 160 }, gain: gain * 0.7, rise: 0.001, fall: 0.09 });
   return s.tone(out, at, { from: f * 1.9, to: f, glide: 0.05, gain, rise: 0.001, fall: 0.38 });
 }

@@ -14,7 +14,7 @@ const SIZE = 18;
 /** What each trade brings home, for the pictures. */
 const HARVEST: Record<JobKey, GoodKey | null> = {
   none: null, gatherer: 'berries', farmer: 'grain', woodcutter: 'wood', builder: 'stone', hunter: 'meat', fisher: 'fish',
-  miner: 'ore', smith: 'tools', trader: 'gold', scholar: null, soldier: null,
+  miner: 'ore', smith: 'tools', trader: 'gold', scholar: null, soldier: null, ruler: null,
 };
 
 /** Somebody at work, who carries the harvest home every few seconds. */
@@ -43,6 +43,7 @@ function trade(kind: number, job: number, metal = 0, label = t(`job.${JOBS[job]}
       if (aims && hauls) tool();
       atlas.stamp(ctx, wardrobe.person(kind, 0, 0, 0, 0, frame, 0, LOOK.plain), x, y, scale);
       if (armed) atlas.stamp(ctx, gear.helmet(kind - FIRST_RACE, metal), x + head[0], y + head[1], scale);
+      if (key === 'ruler') atlas.stamp(ctx, gear.crown(kind - FIRST_RACE), x + head[0], y + head[1], scale);
       if (!aims || !hauls) tool();
       ctx.restore();
     },

@@ -5,7 +5,9 @@ import { billOf, inWork } from '../civ/Bill';
 import { hungerOf, wonFood, type City } from '../civ/City';
 import { crowdOf, outlook } from '../civ/Treks';
 import { BLOCKER, blockersOf } from '../civ/Growth';
+import { rulerOf } from '../realm/Rulers';
 import type { Building } from '../world/Building';
+import { rulerRow } from './crown';
 import { cityFate } from './fate';
 import { guardRows } from './guard';
 import { loreRows } from './lore';
@@ -17,6 +19,8 @@ import { percent } from './tile';
 const SITES = 3;
 /** A settlement as its people see it: who lives here, what they eat, what they lack. */
 export function describeCity(s: Sim, c: City): InspectorModel {
+  const realm = s.kingdoms.get(c.realm);
+  const crowned = realm !== null && rulerOf(s, realm) >= 0;
   return {
     key: `city ${c.id}`,
     title: c.name,
@@ -35,7 +39,10 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],
-    actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],
+    actions: [
+      { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },
+      ...(crowned ? [{ id: 'ruler', labelKey: 'inspect.crown.visit', descKey: 'inspect.crown.visit.desc' } as const] : []),
+    ],
   };
 }
 
@@ -60,7 +67,7 @@ function realmRow(s: Sim, c: City): InspectorRow[] {
   if (!realm) return [];
   const seat = s.cities.get(realm.capital);
   const why = seat === c || !seat ? t('inspect.realm.capital') : t('inspect.realm.seat', { city: seat.name });
-  return [{ label: t('inspect.realm'), value: realm.name, why }];
+  return [{ label: t('inspect.realm'), value: realm.name, why }, rulerRow(s, realm)];
 }
 
 /** Whether people leave to found new settlements, and why not. */

@@ -1,13 +1,14 @@
 import { ERAS, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { swayOf } from '../realm/Rulers';
 import type { Kingdom } from './Kingdoms';
 
 /** Share of a year's sum that a season keeps: the sum of the last year, about. */
 const FADE = 0.75;
 
-/** How quickly the people of a kingdom learn. */
-export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key];
+/** How quickly the people of a kingdom learn, led by the ruler they have. */
+export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit'));
 
 /** What living together teaches in a year. */
 export const fromPeople = (k: Kingdom): number => Math.sqrt(k.people) * KNOWLEDGE.perHead * witOf(k);

@@ -1,4 +1,4 @@
-import type { RaceKey } from '../../engine/config';
+import type { RaceKey, RampId } from '../../engine/config';
 import { grip, type ToolArt } from './gear';
 
 const SWORD = grip(1, 5, '.5.', '.4.', '.4.', '.3.', 'DCD', '.B.');
@@ -27,6 +27,14 @@ export const STANDARD_ART: Record<RaceKey, ToolArt> = {
   elf: { ramp: 'gold', handle: 'success', slung: true, holds: held(DISC) },
   dwarf: { ramp: 'gold', handle: 'info', slung: true, holds: held(DISC) },
   orc: { ramp: 'bone', handle: 'danger', slung: true, holds: held(TOTEM) },
+};
+
+/** Crowns over the head of a ruler, whatever their age: '1'-'5' gold, 'A'-'E' jewels. */
+export const CROWN_ART: Record<RaceKey, { readonly ramp: RampId; readonly jewels: RampId; readonly grip: ReturnType<typeof grip> }> = {
+  human: { ramp: 'gold', jewels: 'danger', grip: grip(0, 1, '5.5.5', '4D4D4') },
+  elf: { ramp: 'gold', jewels: 'success', grip: grip(0, 2, '..D..', '4.C.4', '.454.') },
+  dwarf: { ramp: 'gold', jewels: 'info', grip: grip(-1, 1, '5.55.5', '44DD44') },
+  orc: { ramp: 'bone', jewels: 'iron', grip: grip(-2, 1, '5.5.5', 'CDCDC') },
 };
 
 /** Helmets over the head of a grown person: '1'-'5' the metal of the age. The grip is the upper left corner of the head. */

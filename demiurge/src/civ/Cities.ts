@@ -259,6 +259,7 @@ export class Cities implements System {
     if (luck < 1 && rng.float() > luck) return;
     pool.cooldown[mother] = s.tick + yearsToTicks((DEFS[kind].cooldown * rng.range(0.85, 1.2)) / luck);
     const handle = pool.handle(mother);
+    const his = pool.handle(father);
     const looks = inherit(rng, c.race, pool.variant[mother], pool.variant[father]);
     const child = animals.spawn(s, kind, pool.x[mother], pool.y[mother]);
     if (child < 0) return;
@@ -266,6 +267,7 @@ export class Cities implements System {
     pool.age[child] = 0;
     pool.hunger[child] = 0.1;
     pool.mother[child] = handle;
+    pool.father[child] = his;
     pool.variant[child] = looks;
     pool.city[child] = c.id;
     pool.home[child] = pool.home[pool.resolve(handle)];

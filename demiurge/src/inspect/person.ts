@@ -12,6 +12,7 @@ import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
+import { crownSection, titled } from './crown';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { fateSection } from './fate';
 import type { InspectorModel, InspectorRow } from './model';
@@ -27,7 +28,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
   const stage = dead ? 'dead' : young ? 'young' : pool.age[i] > pool.life[i] * BREEDING.tooOld ? 'old' : 'grown';
   return {
     key: `creature ${pool.handle(i)}`,
-    title: personName(s, i),
+    title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, personName(s, i), female) : personName(s, i),
     subtitle: t('inspect.person.subtitle', {
       race: t(`adjective.${key}`),
       sex: t(female ? (young ? 'sex.girl' : 'sex.woman') : young ? 'sex.boy' : 'sex.man'),
@@ -38,6 +39,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
       ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
+          ...crownSection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i]),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
@@ -119,6 +121,8 @@ function thought(s: Sim, i: number, action: number): string {
   }
 }
 
+const ROUND_WORDS = ['', '.court', '.sits', '', '.listens'] as const;
+
 /** What a working person has in hand right now. */
 function task(s: Sim, i: number, city: City): string {
   const { pool } = s.animals;
@@ -157,6 +161,8 @@ function task(s: Sim, i: number, city: City): string {
       const stage = pool.strokes[i];
       return t(stage === STUDY.out ? 'mind.work.scholar' : stage === STUDY.watch ? 'mind.work.scholar.watch' : stage === STUDY.back ? 'mind.work.scholar.back' : 'mind.work.scholar.write');
     }
+    case JOB.ruler:
+      return t(`mind.work.ruler${pool.spot[i] === 0 ? '.home' : ROUND_WORDS[pool.strokes[i]]}` as const);
     case JOB.soldier:
       return s.raids.under(city.id) ? t('mind.work.soldier.alarm', { city: city.name })
         : t(pool.spot[i] === TRAINING ? 'mind.work.soldier.train' : pool.strokes[i] > 0 ? 'mind.work.soldier.watch' : 'mind.work.soldier');

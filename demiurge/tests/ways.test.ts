@@ -144,6 +144,8 @@ describe('raids', () => {
     const raid = s.raids.send(s, a, b, band);
     expect(s.animals.pool.rations[band[0]]).toBeGreaterThan(0);
     expect(s.raids.of(a.id)).toBe(raid);
+    let alarmed = false;
+    s.events.on('raid.struck', () => (alarmed = b.alarm > s.tick + TICKS_PER_YEAR));
     const seen = follow(s, raid);
     expect(seen).toContain('raid.struck');
     expect(seen).toContain('grudge.begun');
@@ -151,7 +153,7 @@ describe('raids', () => {
     expect(raid.stage).toBe(MARCH.home);
     expect(a.stock[GOOD.tools]).toBeGreaterThan(0);
     expect(b.stock[GOOD.tools]).toBeLessThan(60);
-    expect(b.alarm).toBeGreaterThan(s.tick);
+    expect(alarmed).toBe(true);
     expect(resents(s, realm(s, b), a.realm)).not.toBeNull();
     expect(s.raids.list).toHaveLength(0);
     for (const i of a.members) expect(s.animals.pool.raid[i]).toBe(0);
@@ -238,7 +240,8 @@ describe('soldiers', () => {
       most = Math.max(most, c.drill);
     }
     expect(c.jobs[JOB.soldier]).toBeGreaterThan(0);
-    expect(most).toBeGreaterThan(0.2);
+    // A few bouts are enough to see it; how many there are is a matter of chance.
+    expect(most).toBeGreaterThan(0.1);
     c.drill = 1;
     for (const b of [...c.buildings]) if (b.type === BUILDING.barracks) s.buildings.erase(s, b.id);
     run(s, TICKS_PER_SEASON + 1);

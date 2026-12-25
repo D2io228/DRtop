@@ -16,11 +16,12 @@ const SNACK = secondsToTicks(CITY.table);
 /** Tiles beyond the last houses from which somebody is under way. */
 const OUTSIDE = 6;
 
-/** Is this a trader far from home, or a warrior on the march? Then they eat from the bag and sleep by the road. */
+/** Is this a trader far from home, a ruler on the way to the throne, or a warrior on the march? Then they eat from the bag and sleep by the road. */
 export function onRoad(s: Sim, i: number, city: City): boolean {
   const { pool } = s.animals;
   if (pool.raid[i] !== 0) return s.raids.marches(pool.raid[i]);
-  return pool.task[i] === JOB.trader && pool.step[i] !== STEP.none && Math.hypot(pool.x[i] - city.x, pool.y[i] - city.y) > radiusOf(city) + OUTSIDE;
+  if (pool.job[i] !== JOB.ruler && (pool.task[i] !== JOB.trader || pool.step[i] === STEP.none)) return false;
+  return Math.hypot(pool.x[i] - city.x, pool.y[i] - city.y) > radiusOf(city) + OUTSIDE;
 }
 
 /** A rest by the wayside. */

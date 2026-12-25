@@ -30,9 +30,23 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
 - [x] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
+## Phase 3 — Kingdoms, diplomacy and war (in progress)
+
+- [x] **3.1 Rulers** — a crowned person per kingdom with two or three traits, a reign, succession; shown on the map and in the Inspector. *Done when* every proclaimed kingdom is ruled by somebody who can be found, followed and killed, and a successor takes over
+- [ ] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
+- [ ] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
+- [ ] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
+- [ ] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
+- [ ] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
+- [ ] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
+- [ ] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
+- [ ] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
+- [ ] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
+- [ ] **3.11 Sound and polish** — voices of war, news, battle marks on the map, controls. *Done when* a war can be followed from the news alone
+- [ ] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+
 ## Later phases (each starts on "Start Phase N")
 
-- [ ] **Phase 3 — Kingdoms, diplomacy and war**: rulers, opinions, armies, sieges, treaties, dragon
 - [ ] **Phase 4 — Characters, culture and history**: families, languages, religions, plague, Chronicle, Legends
 - [ ] **Phase 5 — Living planet**: seasons, day and night, weather, climate, disasters, ships, trade routes
 - [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance
@@ -190,6 +204,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 2.11 | Hungry land animals swim to other land when it feeds them better, and males to find a partner | Islands used to be traps: wolves ate them bare and starved. This revises the decision of 1.7 |
 | 2.11 | Every hunter smells only what it eats, and only on its own land | Packs were lured to shores by prey beyond a strait, and bears by rabbits that they do not hunt |
 | 2.11 | The last ones of a species get hungry more slowly, and the missing sex is born more often; bears dig for roots in a famine | Chance alone wiped out small populations. 20 of 20 worlds now keep all species for 100 years |
+| 3.1 | Traits are made from a person's handle, as names are | Everybody has a character from birth without storing it; Phase 4 can show it for all people |
+| 3.1 | 18 traits in pairs of opposites, each with numbers for war, trust, trade, charm, mood, rule, wit, leadership, pride and mercy | One table feeds opinions, wars, loyalty and battles; no code asks for a trait by name |
+| 3.1 | The oldest grown child of the last ruler follows; without one the people choose by age, deeds, an honored trade and charm | Dynasties appear by themselves, and every people has its own idea of who is worthy |
+| 3.1 | Fathers are remembered as well as mothers | A crown has to pass on in the male line too |
+| 3.1 | The throne stays empty for two months, and a ruler lives in the capital with the trade 'ruler' | A death has a consequence that can be seen, and a ruler can be found, followed and killed like anybody |
+| 3.1 | Crowns and a gold dot from above instead of a permanent marker over the head | It belongs to the world, not to the interface |
 
 ## Known limitations
 

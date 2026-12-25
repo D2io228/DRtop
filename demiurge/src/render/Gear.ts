@@ -1,7 +1,7 @@
 import { ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
-import { HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
+import { CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
 import { HOLD, LOAD_ART, TOOL_ART, type Grip, type ToolArt } from './art/gear';
 import { AGES, jointsOf, PERSON_FRAMES, WORK } from './art/people';
 import { mirrored } from './art/poses';
@@ -32,6 +32,8 @@ export class Gear {
   private readonly loads = new Int32Array(GOODS.length).fill(-1);
   /** First helmet per race. */
   private readonly helmets = new Int32Array(RACES.length);
+  /** Crown per race. */
+  private readonly crowns = new Int32Array(RACES.length);
   private readonly slung: Uint8Array;
   /** Tools that look different in every age. */
   private readonly forged: Uint8Array;
@@ -57,6 +59,8 @@ export class Gear {
     for (const [race, { key }] of RACES.entries()) {
       this.helmets[race] = atlas.count;
       for (const metal of METALS) this.add(metal, HELMET_ART[key].handle, HELMET_ART[key].rows);
+      this.crowns[race] = atlas.count;
+      this.add(CROWN_ART[key].ramp, CROWN_ART[key].jewels, CROWN_ART[key].grip);
     }
     this.joints = new Float32Array(RACES.length * AGES * 2 * PERSON_FRAMES * SPOTS);
     let at = 0;
@@ -87,7 +91,8 @@ export class Gear {
     const state = pool.state[i];
     if (pool.action[i] === ACTION.quench) return BUCKET;
     if (state === STATE.dine || state === STATE.eat) return JOB.none;
-    if (pool.job[i] === JOB.soldier) return WEAPONS + pool.species[i] - FIRST_RACE;
+    if (pool.job[i] === JOB.soldier || (pool.job[i] === JOB.ruler && state === STATE.fight)) return WEAPONS + pool.species[i] - FIRST_RACE;
+    if (pool.job[i] === JOB.ruler && state !== STATE.sleep) return JOB.ruler;
     return state === STATE.fight ? pool.job[i] : state === STATE.work ? pool.task[i] : JOB.none;
   }
 
@@ -113,6 +118,7 @@ export class Gear {
     if (!behind && pool.job[i] === JOB.soldier && age !== 1) {
       atlas.draw(ctx, view, this.helmets[race] + metal * 2 + left, x + side * joints[at + 4], y + joints[at + 5]);
     }
+    if (!behind && pool.job[i] === JOB.ruler) atlas.draw(ctx, view, this.crowns[race] + left, x + side * joints[at + 4], y + joints[at + 5]);
     if (tool === JOB.none || this.tools[tool] < 0) return;
     const hold = frame === WORK.raise ? HOLD.raise : frame === WORK.strike ? HOLD.strike : frame === WORK.aim ? HOLD.aim : HOLD.carry;
     const slung = this.slung[tool] === 1 && hold !== HOLD.aim;
@@ -132,6 +138,10 @@ export class Gear {
 
   helmet(race: number, metal: number): number {
     return this.helmets[race] + metal * 2;
+  }
+
+  crown(race: number): number {
+    return this.crowns[race];
   }
 
   holdsOut(tool: number): boolean {

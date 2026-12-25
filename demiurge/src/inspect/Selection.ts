@@ -2,6 +2,7 @@ import { BUILDING, CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { creatureAt } from '../powers/Hand';
+import { rulerOf } from '../realm/Rulers';
 import type { City } from '../civ/City';
 import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
@@ -97,7 +98,17 @@ export class Selection {
     const { sim } = this.g;
     if (!sim) return;
     if (id === 'follow') return this.toggleFollow();
+    if (id === 'ruler') return this.meetRuler(sim);
     if (this.locate(sim, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
+  }
+
+  /** From a settlement to the one who rules over it. */
+  private meetRuler(s: Sim): void {
+    const realm = s.kingdoms.get(this.city?.realm ?? 0);
+    const i = realm ? rulerOf(s, realm) : -1;
+    if (i < 0) return;
+    this.choose(s, i);
+    if (this.locate(s, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
   }
 
   /** For the Inspector; null when nothing is chosen or it no longer exists. */

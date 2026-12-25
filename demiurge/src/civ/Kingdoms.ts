@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import type { City } from './City';
 import { fade, type Grudge } from './Grudges';
 import { realmName } from './Naming';
+import { reign, retire, type Ruler } from '../realm/Rulers';
 
 /** Settlements of one race that belong together. */
 export interface Kingdom {
@@ -33,6 +34,9 @@ export interface Kingdom {
   readonly grudges: Map<number, Grudge>;
   /** A camp becomes a kingdom in the eyes of the world once it has grown into a village. */
   proclaimed: boolean;
+  /** Who rules, or ruled last; and the tick from which an empty throne may be filled, 0 = it is not empty. */
+  ruler: Ruler | null;
+  vacant: number;
 }
 
 /** All kingdoms. The first city of a people without a crown founds one; its settlers stay loyal. */
@@ -68,6 +72,7 @@ export class Kingdoms implements System {
       if (k.cities.length === 0) this.fall(s, k);
       else if (!k.cities.some((c) => c.id === k.capital)) this.move(s, k);
       if (!k.proclaimed && k.people >= RANKS[1].people) this.proclaim(s, k);
+      if (this.byId[k.id]) reign(s, k);
     }
     let feuds = false;
     for (const k of this.list) if (k.grudges.size > 0 && fade(s, k)) feuds = true;
@@ -92,7 +97,7 @@ export class Kingdoms implements System {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
-      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), proclaimed: false,
+      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), proclaimed: false, ruler: null, vacant: 0,
     };
     this.byId.push(k);
     this.list.push(k);
@@ -123,6 +128,7 @@ export class Kingdoms implements System {
   }
 
   private fall(s: Sim, k: Kingdom): void {
+    retire(s, k);
     this.byId[k.id] = null;
     this.list.splice(this.list.indexOf(k), 1);
     if (k.proclaimed) s.events.emit('kingdom.fallen', 2, { kingdom: k.id, name: k.name });

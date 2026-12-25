@@ -1,4 +1,4 @@
-import { BUILDING, EXPAND, FIRST_RACE, GOOD, RACES, SETTLE, SIGNATURE, STEP, yearsToTicks } from '../engine/config';
+import { BUILDING, EXPAND, FIRST_RACE, GOOD, JOB, RACES, SETTLE, SIGNATURE, STEP, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
@@ -190,7 +190,7 @@ function settlers(s: Sim, c: City): number[] {
     let n = 0;
     for (const i of c.members) {
       if (n >= EXPAND.party / 2) break;
-      if (pool.alive[i] === 0 || pool.age[i] < MATURITY[kind] || pool.age[i] > pool.life[i] * EXPAND.oldest || pool.health[i] < 0.7 || pool.raid[i] !== 0) continue;
+      if (pool.alive[i] === 0 || pool.age[i] < MATURITY[kind] || pool.age[i] > pool.life[i] * EXPAND.oldest || pool.health[i] < 0.7 || pool.raid[i] !== 0 || pool.job[i] === JOB.ruler) continue;
       if (((pool.flags[i] & FLAG.female) !== 0 ? 1 : 0) !== sex) continue;
       party.push(i);
       n++;

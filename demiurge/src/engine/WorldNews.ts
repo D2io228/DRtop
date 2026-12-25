@@ -1,4 +1,6 @@
 import { AURAS, ERAS, RANKS } from './config';
+import { titled } from '../inspect/crown';
+import type { Cause } from '../sim/Creatures';
 import { DEFS } from '../sim/Kinds';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -75,6 +77,22 @@ export function reportNews(g: Game, sim: Sim): void {
       });
     });
   }
+
+  sim.events.on('ruler.crowned', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const realm = String(data?.realm);
+    g.stage.fx.labels.add(t('label.ruler.crowned', { ruler }), x, y - 1.8, 'gold');
+    // The news of a new kingdom says enough about its first ruler.
+    if (data?.claim !== 'founder') g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => t('toast.ruler.crowned', { ruler, realm }), action: { x, y } });
+  });
+  sim.events.on('ruler.died', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const realm = String(data?.realm);
+    const cause = t(`end.${String(data?.cause) as Cause}`);
+    g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'warning', text: () => t('toast.ruler.died', { ruler, realm, cause, age: Number(data?.age) }), action: { x, y } });
+  });
 
   sim.events.on('era.reached', ({ data, x, y }) => {
     if (quiet()) return;

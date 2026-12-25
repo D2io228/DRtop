@@ -116,6 +116,10 @@ export function assign(s: Sim, c: City): void {
   for (let j = 0; j < wanted.length; j++) left[j] = wanted[j];
   for (const b of c.buildings) b.people = 0;
   for (const i of members) {
+    if (pool.job[i] === JOB.ruler) {
+      jobs[JOB.ruler]++;
+      continue;
+    }
     // Whoever is on the march stays a soldier until they are home.
     if (pool.raid[i] !== 0) {
       keepsPlace(s, c, i);

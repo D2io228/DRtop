@@ -18,6 +18,7 @@ export * from './config/industry';
 export * from './config/roads';
 export * from './config/realms';
 export * from './config/ways';
+export * from './config/rulers';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

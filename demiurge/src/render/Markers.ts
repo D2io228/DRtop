@@ -1,6 +1,7 @@
 import { FIRST_RACE, INK, KIND_COUNT, MARKER_COLORS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
+import { rulerOf } from '../realm/Rulers';
 import { STATE } from '../sim/Creatures';
 import { kingdomRamp, ramp } from './Palette';
 import type { FrameView } from './Renderer';
@@ -49,6 +50,20 @@ export function drawMarkers(ctx: CanvasRenderingContext2D, sim: Sim, view: Frame
       }
       ctx.fillRect(snap(ox, px[k], ppt), snap(oy, py[k], ppt) - size, size, size);
     }
+  }
+  drawCrowns(ctx, sim, view, size, edge);
+}
+
+/** Rulers wear a spot of gold that can be found from far away. */
+function drawCrowns(ctx: CanvasRenderingContext2D, sim: Sim, { ppt, ox, oy, alpha }: FrameView, size: number, edge: number): void {
+  const { x, y, prevX, prevY, state } = sim.animals.pool;
+  ctx.fillStyle = ramp('gold').hex[3];
+  for (const k of sim.kingdoms.list) {
+    const i = rulerOf(sim, k);
+    if (i < 0 || state[i] === STATE.indoors) continue;
+    const sx = snap(ox, prevX[i] + (x[i] - prevX[i]) * alpha, ppt);
+    const sy = snap(oy, prevY[i] + (y[i] - prevY[i]) * alpha, ppt) - size * 2;
+    ctx.fillRect(sx, sy, size, Math.max(1, size - edge));
   }
 }
 

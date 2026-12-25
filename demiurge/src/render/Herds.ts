@@ -230,8 +230,8 @@ export class Herds {
       case STATE.work: {
         const busy = pool.step[i] === STEP.labor || pool.action[i] === ACTION.quench;
         if (!busy || pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
-        // Guards at their post stand still.
-        if (pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.spot[i] !== TRAINING) break;
+        // Guards at their post stand still, and so do those who only listen.
+        if (pool.job[i] === JOB.ruler || (pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.spot[i] !== TRAINING)) break;
         if (sprites().gear.aims(pool, i)) return WORK.aim;
         // The tool comes down in the moment when the work gets done.
         const since = (sim.tick + i) % THINK_EVERY;

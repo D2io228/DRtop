@@ -15,7 +15,7 @@ export interface InspectorRow {
 }
 
 /** Actions the interface can offer; `Commands.inspectorAction` carries them out. */
-export type InspectorActionId = 'follow' | 'flyTo';
+export type InspectorActionId = 'follow' | 'flyTo' | 'ruler';
 
 /** Whatever can be looked at describes itself like this; the Inspector shows any of them. */
 export interface InspectorModel {
