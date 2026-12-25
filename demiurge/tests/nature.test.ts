@@ -70,6 +70,24 @@ describe('fire', () => {
     if (sim.fire.largest > 60) expect(news).toEqual(['started', 'ended']);
   });
 
+  it('becomes one fire where many meet, and all of them end', () => {
+    const sim = prairie();
+    const started: number[] = [];
+    let ended = 0;
+    sim.events.on('fire.started', ({ data }) => started.push(Number(data?.tiles)));
+    sim.events.on('fire.ended', () => ended++);
+    const i = middle(sim);
+    const { w } = sim.world;
+    // Every one of them is a fire of its own at first.
+    for (let y = -6; y <= 6; y += 2) for (let x = -6; x <= 6; x += 2) sim.fire.ignite(sim, i + y * w + x);
+    for (let guard = 0; sim.fire.tiles.length > 0 && guard < 40; guard++) run(sim, 200);
+    expect(sim.fire.tiles).toHaveLength(0);
+    run(sim, 1);
+    expect(ended).toBe(started.length);
+    expect(sim.fire.largest).toBeGreaterThan(20);
+    expect(sim.fire.largest).toBeLessThanOrEqual(sim.fire.burnt);
+  });
+
   it('is put out by rain, which then keeps the ground from burning', () => {
     const sim = prairie();
     const i = middle(sim);

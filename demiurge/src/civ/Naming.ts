@@ -1,6 +1,7 @@
 import { FIRST_RACE, RACES } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import { DRAGON_NAMES } from '../engine/strings/dragon';
 import { TONGUES } from '../engine/strings/names';
 import type { City } from './City';
 import { FLAG } from '../sim/Creatures';
@@ -20,6 +21,17 @@ export function personName(s: Sim, i: number): string {
 export function realmName(s: Sim, race: number, place: string): string {
   const { realm } = TONGUES[RACES[race].key];
   return realm[s.rng.int(0, realm.length - 1)].replace('{name}', place);
+}
+
+/** A name no other dragon has. */
+export function dragonName({ rng }: Sim, others: ReadonlyArray<{ readonly name: string }>): string {
+  const { start, end } = DRAGON_NAMES;
+  let name = '';
+  for (let n = 0; n < 12; n++) {
+    name = start[rng.int(0, start.length - 1)] + end[rng.int(0, end.length - 1)];
+    if (!others.some((d) => d.name === name)) break;
+  }
+  return name;
 }
 
 /** A name no other settlement has. */

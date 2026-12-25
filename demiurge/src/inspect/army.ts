@@ -37,6 +37,7 @@ const LAYS = { [SIEGE_PHASE.works]: 'armies.works', [SIEGE_PHASE.batter]: 'armie
 export function doingOf(s: Sim, army: Army): string {
   const battle = s.battles.get(army.battle);
   if (battle) return t(FIGHTS[battle.phase as keyof typeof FIGHTS]);
+  if (army.prey !== 0 && !army.camps && (army.stage === STAGE.march || army.stage === STAGE.stand)) return t(army.stage === STAGE.march ? 'armies.hunt' : 'armies.lair', { goal: army.goalName });
   const siege = s.sieges.laidBy(army);
   if (siege && army.stage < STAGE.guard) return t(siege.razed ? 'armies.raze' : LAYS[siege.phase as keyof typeof LAYS], { goal: army.goalName });
   if (army.stage === STAGE.stand && s.cities.get(army.goal)?.held === army.kingdom) return t('armies.holds', { goal: army.goalName });
@@ -95,6 +96,7 @@ export function marching(s: Sim, i: number): string {
   if (siege && army.stage < STAGE.guard && !army.camps) return besieging(s, i, siege);
   if (army.stage === STAGE.muster) return t('mind.march.muster', { general, goal });
   if (army.stage >= STAGE.home) return t('mind.march.home');
+  if (army.stage === STAGE.stand && army.prey !== 0) return t('mind.march.lair', { goal });
   if (army.stage === STAGE.stand) return s.cities.get(army.goal)?.held === army.kingdom ? t('mind.siege.rest', { city: goal }) : t('mind.march.stand', { goal });
   if (army.camps) return t('mind.march.camp', { goal });
   const n = Math.max(1, Math.round(lengthOf(army) - army.along));

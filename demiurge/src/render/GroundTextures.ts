@@ -167,7 +167,7 @@ export const textureIndex = (id: TextureId): number => ORDER.indexOf(id);
 const BIOME_TEXTURE: Record<BiomeKey, TextureId> = {
   none: 'soil', deepOcean: 'sand', ocean: 'sand', shallows: 'sand', lake: 'sand', beach: 'sand',
   desert: 'dunes', savanna: 'dryGrass', grassland: 'grass', forest: 'litter', jungle: 'litter', swamp: 'marsh',
-  taiga: 'litter', tundra: 'grass', snow: 'snow', hills: 'grass', mountains: 'rock', peaks: 'snow', soil: 'soil', crater: 'rock',
+  taiga: 'litter', tundra: 'grass', snow: 'snow', hills: 'grass', mountains: 'rock', peaks: 'snow', soil: 'soil', crater: 'rock', ashland: 'soil',
 };
 export const BIOME_TEX = Uint8Array.from(BIOMES, (b) => textureIndex(BIOME_TEXTURE[b.key]));
 

@@ -53,6 +53,7 @@ export class Senses {
   /** Nearest burning tile. */
   fireAt = Infinity;
   fireX = 0;
+  dragon = 0;
   fireY = 0;
   /** Own kind within sight. */
   kin = 0;
@@ -145,6 +146,8 @@ export class Senses {
     this.preyAt = Math.sqrt(this.preyAt);
     this.carcassAt = Math.sqrt(this.carcassAt);
     this.partnerAt = Math.sqrt(this.partnerAt);
+    this.dragon = 0;
     if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
+    if (s.dragons.list.length > 0) s.dragons.scare(px, py, this);
   }
 }

@@ -1,6 +1,7 @@
 import { AURAS, ERAS, RANKS } from './config';
 import { DEFS } from '../sim/Kinds';
 import { reportCourts } from './CourtNews';
+import { reportDragons } from './DragonNews';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
@@ -17,6 +18,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportSieges(g, sim);
   reportUnrest(g, sim);
   reportFates(g, sim);
+  reportDragons(g, sim);
 
   sim.events.on('fire.started', ({ x = 0, y = 0 }) => {
     if (quiet()) return;

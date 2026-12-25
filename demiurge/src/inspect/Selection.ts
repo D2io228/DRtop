@@ -2,6 +2,7 @@ import { ARMY_BANNER, BUILDING, CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
+import { dragonAt, isAlive, MOOD, type Dragon } from '../dragon/Dragon';
 import { creatureAt } from '../powers/Hand';
 import { rulerOf } from '../realm/Rulers';
 import type { City } from '../civ/City';
@@ -12,6 +13,7 @@ import { describeCity } from './city';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
+import { describeDragon } from './dragon';
 import { describePerson } from './person';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
@@ -26,12 +28,13 @@ export class Selection {
   private creature: number = NONE;
   building: Building | null = null;
   city: City | null = null;
+  dragon: Dragon | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.building === null && this.city === null;
+    return this.tile < 0 && this.creature === NONE && this.building === null && this.city === null && this.dragon === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -41,16 +44,20 @@ export class Selection {
 
   clear(): void {
     if (this.empty) return;
-    if (this.creature !== NONE) this.g.stage.camera.stopFollow();
+    if (this.creature !== NONE || this.dragon) this.g.stage.camera.stopFollow();
     this.tile = -1;
     this.creature = NONE;
     this.building = null;
     this.city = null;
+    this.dragon = null;
     this.g.publishSoon();
   }
 
   /** The creature at a place, or else the building, or else the ground there. */
   pick(s: Sim, x: number, y: number, zoom: number): void {
+    // A dragon hides everybody below it.
+    const dragon = s.dragons.list.length > 0 ? dragonAt(s.dragons.list, x, y, zoom) : null;
+    if (dragon) return this.behold(s, dragon);
     const slot = creatureAt(s, x, y, zoom);
     if (slot >= 0) return this.choose(s, slot);
     const general = this.bannerAt(s, x, y, zoom);
@@ -97,6 +104,15 @@ export class Selection {
     this.shown();
   }
 
+  /** Looks at a dragon, or at its bones. */
+  behold(s: Sim, dragon: Dragon): void {
+    if (dragon !== this.dragon) this.clear();
+    this.dragon = dragon;
+    if (dragon.mood === MOOD.rest) s.effects.sound('snore', dragon.x, dragon.y, 0.9);
+    else if (isAlive(dragon)) s.effects.sound('roar', dragon.x, dragon.y, 0.45, 1.3);
+    this.shown();
+  }
+
   /** The panels on the right share one place. */
   private shown(): void {
     this.g.store.patch('shell', NO_PANEL);
@@ -108,7 +124,7 @@ export class Selection {
   toggleFollow(): void {
     const { camera } = this.g.stage;
     if (camera.following) camera.stopFollow();
-    else if (this.creature !== NONE) camera.startFollow(this.track, Math.max(camera.zoom, CAMERA.revealZoom));
+    else if (this.creature !== NONE || this.dragon) camera.startFollow(this.track, Math.max(camera.zoom, CAMERA.revealZoom));
     this.g.publishSoon();
   }
 
@@ -143,6 +159,7 @@ export class Selection {
     if (this.tile >= 0) return describeTile(s, this.tile);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
+    if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
     const slot = this.slot(s);
     if (slot >= 0) {
       const describe = isPerson(s.animals.pool.species[slot]) ? describePerson : describeCreature;
@@ -169,10 +186,16 @@ export class Selection {
       out.y = this.building.y + this.building.h / 2;
       return true;
     }
+    const { alpha } = this.g.loop;
+    if (this.dragon) {
+      const d = this.dragon;
+      out.x = d.prevX + (d.x - d.prevX) * alpha;
+      out.y = d.prevY + (d.y - d.prevY) * alpha - (d.prevZ + (d.z - d.prevZ) * alpha);
+      return true;
+    }
     const i = this.slot(s);
     if (i < 0) return false;
     const { x, y, prevX, prevY } = s.animals.pool;
-    const { alpha } = this.g.loop;
     out.x = prevX[i] + (x[i] - prevX[i]) * alpha;
     out.y = prevY[i] + (y[i] - prevY[i]) * alpha - 0.4;
     return true;

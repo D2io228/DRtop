@@ -2,6 +2,8 @@ import { ARM, ARMY, FIRST_RACE, FOODS, HOSTS, JOB, SIEGE, STEP, TICKS_PER_SECOND
 import type { Sim } from '../engine/Sim';
 import { appetite, foodOf, radiusOf, take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import type { Dragon } from '../dragon/Dragon';
+import { wayToLair } from '../dragon/Hunt';
 import { personName } from '../civ/Naming';
 import { dropWork } from '../civ/Work';
 import { WALK } from '../sim/Kinds';
@@ -21,7 +23,8 @@ function straight(marks: number[], x: number, y: number): void {
 }
 
 /** The way of an army: on a city, or against another army on its own road, from its end back to where it is now. */
-function wayOf(s: Sim, { base, goal, foe }: Plan): Float32Array | null {
+function wayOf(s: Sim, { base, goal, foe, prey }: Plan): Float32Array | null {
+  if (prey) return wayToLair(s, base, prey);
   if (!foe) {
     // Neighbors meet halfway between their houses.
     const stop = Math.min(radiusOf(goal) + ARMY.halt, Math.hypot(goal.x - base.x, goal.y - base.y) * 0.4);
@@ -37,7 +40,7 @@ function wayOf(s: Sim, { base, goal, foe }: Plan): Float32Array | null {
 
 /** Calls the people of all cities nearby to arms, and puts them behind a banner. Null = too few came. */
 export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null {
-  const { war, base, goal, foe } = plan;
+  const { war, base, goal, foe, prey } = plan;
   const way = wayOf(s, plan);
   if (!way || way.length < 4) return null;
   let band: Fighter[] = [];
@@ -54,7 +57,7 @@ export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null 
   band.unshift(lord >= 0 && seat && !hero ? { i: lord, city: seat, arm: 0 } : band.splice(first, 1)[0]);
   // An army that is needed at home gathers between the houses.
   const start = foe ? radiusOf(base) * 0.5 : radiusOf(base) + ARMY.out;
-  const army = form(s, id, k, war.id, base, goal, foe?.id ?? 0, band, way, STAGE.muster);
+  const army = form(s, id, k, war?.id ?? 0, base, goal, foe?.id ?? 0, prey, band, way, STAGE.muster);
   army.along = Math.min(way.length / 4, start);
   carry(army);
   supply(s, army, band);
@@ -69,16 +72,16 @@ export function rally(s: Sim, id: number, war: number, c: City): Army | null {
   arm(s, c.race, band);
   band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow));
   band.unshift(...band.splice(bestLeader(s, band.map(({ i }) => i)), 1));
-  const army = form(s, id, k, war, c, c, 0, band, Float32Array.of(c.x, c.y, c.x, c.y + 1), STAGE.guard);
+  const army = form(s, id, k, war, c, c, 0, null, band, Float32Array.of(c.x, c.y, c.x, c.y + 1), STAGE.guard);
   s.armies.close(s, army);
   return army;
 }
 
 /** Puts people behind a banner, the first of them as their general. */
-function form(s: Sim, id: number, k: Kingdom, war: number, base: City, goal: City, foe: number, band: readonly Fighter[], way: Float32Array, stage: number): Army {
+function form(s: Sim, id: number, k: Kingdom, war: number, base: City, goal: City, foe: number, prey: Dragon | null, band: readonly Fighter[], way: Float32Array, stage: number): Army {
   const { pool } = s.animals;
   const army: Army = {
-    id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war, base: base.id, baseName: base.name, goal: goal.id, goalName: goal.name, foe,
+    id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war, base: base.id, baseName: base.name, goal: goal.id, goalName: prey?.name ?? goal.name, foe, prey: prey?.id ?? 0,
     general: pool.handle(band[0].i), generalName: personName(s, band[0].i), skill: skillOf(s, band[0].i), stage, since: s.tick, until: 0,
     raised: band.length, people: band.length, ready: 0, fighting: 0, energy: 1, hunger: 0, camps: false, campedAt: 0, way, along: 0, speed: 0, files: HOSTS[k.race].files,
     battle: 0, strength: band.length, wide: 1, morale: HOSTS[k.race].spirit * 100, shaken: 0, midX: base.x, midY: base.y, x: base.x, y: base.y, dx: 1, dy: 0,

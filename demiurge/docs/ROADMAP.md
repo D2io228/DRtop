@@ -41,7 +41,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
 - [x] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
 - [x] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
-- [ ] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
+- [x] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
 - [ ] **3.11 Sound and polish** — voices of war, news, battle marks on the map, controls. *Done when* a war can be followed from the news alone
 - [ ] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
@@ -259,6 +259,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.9 | Force War takes two clicks: attacker, then victim, with an arrow between the capitals; a second click on the attacker takes it back | the player always sees who will march against whom |
 | 3.9 | Force Peace ends every war of a kingdom without a winner; held cities go back | a god who wants peace does not hand out prizes |
 | 3.9 | At most three heroes per kingdom; they lead its armies, keep their courage, and may claim the crown | a hero stays an event, and shows up in war without extra orders |
+| 3.10 | A dragon is an own being beside the creature pool, with a record that outlives it as bones | it flies, hoards and remembers cities; none of that fits a pool made for thousands |
+| 3.10 | It is feared like a fire, only from farther away; soldiers and heroes dare to face it, everybody else runs | one rule of fear for all beings, and courage has a job |
+| 3.10 | Around its lair the land turns to ash, farther out every season; after its death it heals | the dragon must reshape a region even between its raids |
+| 3.10 | Which city it flies to is a sum of reasons: people, gold, way, archers, towers, old wounds, hunger, and ashes from last time | every raid can be explained in the Inspector |
+| 3.10 | A hunt is an army with a prey instead of a war, raised out of itemized anger and only with 22 fighters or more (a hero counts for nine) | small bands only fed the dragon; the same marching, banners and morale serve both |
+| 3.10 | At its lair a dragon is fought only by those who came for it; in the air by every archer near | soldiers used to die one by one while their army was still gathering |
+| 3.10 | The hoard stays in the lair, and whoever slays the dragon carries it home; without a slayer a kingdom comes for it later | gold leaves the cities and can come back |
+| 3.10 | Three dragons at most; lightning, falling stars and the eraser work on them | four are a plague, not an event, and the god stays the master |
+| 3.10 | Fires that touch are merged through their roots, and each tile knows its place in the list | three fires meeting at once could tie the bookkeeping into a loop that stopped the game; found by a hunt in a test world |
 
 ## Known limitations
 

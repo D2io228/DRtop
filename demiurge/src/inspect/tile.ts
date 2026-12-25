@@ -7,6 +7,7 @@ import { FRUIT } from '../sim/Vegetation';
 import { landHeight, toMeters, type World } from '../world/World';
 import { stageVisits } from '../world/Woods';
 import { fateSection } from './fate';
+import { inLair } from '../dragon/Dragon';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
 const STAGES = Object.entries(STAGE) as Array<[keyof typeof STAGE, number]>;
@@ -15,7 +16,7 @@ const stageKey = (stage: number): keyof typeof STAGE => STAGES.find(([, value]) 
 const ICONS: Record<(typeof BIOMES)[number]['key'], IconId> = {
   none: 'inspect', deepOcean: 'deepOcean', ocean: 'deepOcean', shallows: 'shallowWater', lake: 'shallowWater', beach: 'sand',
   desert: 'sand', savanna: 'grass', grassland: 'grass', forest: 'tree', jungle: 'tree', swamp: 'plantForest', taiga: 'plantForest',
-  tundra: 'snow', snow: 'snow', hills: 'hills', mountains: 'mountain', peaks: 'mountain', soil: 'soil', crater: 'meteor',
+  tundra: 'snow', snow: 'snow', hills: 'hills', mountains: 'mountain', peaks: 'mountain', soil: 'soil', crater: 'meteor', ashland: 'dragon',
 };
 
 export const percent = (share: number): string => t('inspect.percent', { n: Math.round(share * 100) });
@@ -40,7 +41,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
   return {
     key: `tile ${i}`,
     title: t(`biome.${BIOMES[world.biome[i]].key}`),
-    subtitle: biomeReason(world, i),
+    subtitle: biomeReason(s, i),
     icon: ICONS[BIOMES[world.biome[i]].key],
     sections,
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],
@@ -48,11 +49,14 @@ export function describeTile(s: Sim, i: number): InspectorModel {
 }
 
 /** Why is it what it is? The same order in which `classify` decides. */
-export function biomeReason(world: World, i: number): string {
+export function biomeReason({ world, dragons }: Sim, i: number): string {
   const kind = world.water[i];
   if (kind === WATER.ocean) return t('why.sea');
   if (kind === WATER.lake) return t('why.lake');
-  if (world.biomeOverride[i] !== 0) return t(world.biomeOverride[i] === BIOME.crater ? 'why.crater' : 'why.painted');
+  const painted = world.biomeOverride[i];
+  if (painted === BIOME.ashland) return t('why.ashland');
+  if (painted === BIOME.crater) return t(inLair(dragons.list, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5) ? 'why.lair' : 'why.crater');
+  if (painted !== 0) return t('why.painted');
   const biome = world.biome[i];
   if (biome === BIOME.beach) return t('why.beach');
   const meters = whole(toMeters(world.height[i]));

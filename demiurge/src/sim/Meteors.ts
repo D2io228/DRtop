@@ -1,4 +1,5 @@
-import { BIOME, METEOR, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { BIOME, DRAGON, METEOR, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { wound } from '../dragon/Wounds';
 import { wipeTraces } from '../civ/Traffic';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -95,6 +96,8 @@ export class Meteors implements System {
     s.buildings.blast(s, x, y, radius, radius * METEOR.blast);
     s.sieges.blast(s, x, y, radius * METEOR.blast * 0.6);
     const killed = this.strikeAnimals(s, meteor);
+    const d = s.dragons.near(x, y, radius * METEOR.blast, true);
+    if (d) wound(s, d, DRAGON.star, -1);
     this.craters.push(this.dig(s, meteor, meteor.warning + meteor.flight));
     s.events.emit('meteor.impact', 3, { killed, radius: Math.round(radius) }, x, y);
   }

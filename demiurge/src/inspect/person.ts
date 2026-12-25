@@ -69,7 +69,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
   const { [i]: action } = pool.action;
-  const busy = action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : raves(pool, i, s.tick) ? 'doing.mad' : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
+  const busy = action === ACTION.slay ? 'doing.slay' : action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : raves(pool, i, s.tick) ? 'doing.mad' : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
   const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
@@ -111,6 +111,7 @@ function thought(s: Sim, i: number, action: number): string {
     }
     case ACTION.flee:
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('mind.flee.burning');
+      if (lookout.dragon !== 0) return t('mind.flee.dragon');
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });
       return t('mind.flee.shock');
@@ -124,6 +125,8 @@ function thought(s: Sim, i: number, action: number): string {
       return marching(s, i);
     case ACTION.protest:
       return city ? outrage(s, city) : t('mind.wander');
+    case ACTION.slay:
+      return t('mind.slay');
     case ACTION.hide:
       return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
     case ACTION.errand: {

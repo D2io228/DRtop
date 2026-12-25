@@ -9,6 +9,7 @@ import { Territory } from '../civ/Territory';
 import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
+import { Dragons } from '../dragon/Dragons';
 import { Diplomacy } from '../realm/Diplomacy';
 import { Fates } from '../realm/Fates';
 import { Unrest } from '../realm/Unrest';
@@ -92,6 +93,7 @@ export class Sim {
   /** Blessings, curses and other gifts that lie over the land. */
   readonly auras = new Auras();
   readonly meteors = new Meteors();
+  readonly dragons = new Dragons();
   /** The only way to change heights, waters and painted biomes. */
   readonly land: Terraform;
   readonly ecology = new Ecology();
@@ -108,7 +110,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
+      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
     ]) {
       this.scheduler.add(system);
     }

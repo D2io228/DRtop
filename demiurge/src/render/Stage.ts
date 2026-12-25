@@ -16,6 +16,7 @@ import { Camera } from './Camera';
 import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
+import { DragonLayer } from './DragonLayer';
 import { EntityLayer } from './EntityLayer';
 import { FireLayer } from './FireLayer';
 import { Fx } from './Fx';
@@ -67,6 +68,7 @@ export class Stage {
     this.renderer.add(new ArrowsInGround());
     this.renderer.add(this.entities);
     this.renderer.add(new ArrowsInFlight());
+    this.renderer.add(new DragonLayer(this.fx, this.terrain));
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
     this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
     this.renderer.add(new MeteorLayer(this.fx));

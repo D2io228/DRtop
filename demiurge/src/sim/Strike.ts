@@ -1,4 +1,5 @@
-import { LIGHTNING } from '../engine/config';
+import { DRAGON, LIGHTNING } from '../engine/config';
+import { wound } from '../dragon/Wounds';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import { isTall } from './Trees';
@@ -25,6 +26,8 @@ export function strike(s: Sim, x: number, y: number): void {
     effects.burst('splash', x, y);
   }
   shock(s, x, y);
+  const d = s.dragons.near(x, y, DRAGON.near, true);
+  if (d) wound(s, d, DRAGON.bolt, -1);
 }
 
 /** Kills or badly hurts whoever stood there. */

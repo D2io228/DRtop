@@ -28,7 +28,7 @@ export class PowerControl {
   category: PowerCategory = 'terrain';
   readonly brush = new Brush();
   readonly preview: Preview = {
-    shape: 'none', x: 0, y: 0, radius: 0, realm: 0, from: 0, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
+    shape: 'none', x: 0, y: 0, radius: 0, realm: 0, from: 0, toX: NaN, toY: NaN, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
   };
   /** What can be heard of the stroke: the material, where, and how hard the brush works. */
   readonly noise: { sound: StrokeSoundId | null; x: number; level: number } = { sound: null, x: 0, level: 0 };
@@ -274,6 +274,7 @@ export class PowerControl {
     preview.ghost = null;
     preview.halo = preview.held = -1;
     preview.realm = preview.from = 0;
+    preview.toX = preview.toY = NaN;
     preview.valid = true;
   }
 

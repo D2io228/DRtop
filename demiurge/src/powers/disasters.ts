@@ -1,4 +1,5 @@
-import { METEOR, STRIKE } from '../engine/config';
+import { METEOR, NP_NEAR, STRIKE } from '../engine/config';
+import { dragonAt } from '../dragon/Dragon';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { STATE } from '../sim/Creatures';
@@ -9,10 +10,12 @@ import type { PowerDef } from './types';
 
 const meteorRadius = (size: number): number => Math.min(METEOR.max, METEOR.base + METEOR.perSize * size);
 
-/** Lightning takes the highest way down: a tree, else a creature, else the bare ground. */
+/** Lightning takes the highest way down: a dragon, else a tree, else a creature, else the bare ground. */
 function highest(s: Sim, x: number, y: number): [x: number, y: number] {
   const { world, animals } = s;
   const { reach } = STRIKE;
+  const dragon = dragonAt(s.dragons.list, x, y, NP_NEAR * 2);
+  if (dragon) return [dragon.x, dragon.y];
   let best = Infinity;
   let spot: [number, number] = [x, y];
   for (let ty = Math.floor(y - reach); ty <= y + reach; ty++) {

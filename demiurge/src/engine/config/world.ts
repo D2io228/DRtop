@@ -165,6 +165,7 @@ export const BIOMES = [
   { key: 'peaks', ramp: 'snow', material: 'snow', grass: 0, flammable: 0, speed: 0.4 },
   { key: 'soil', ramp: 'soil', material: 'soil', grass: 1, flammable: 0.7, speed: 1 },
   { key: 'crater', ramp: 'rock', material: 'rock', grass: 0.2, flammable: 0, speed: 0.75 },
+  { key: 'ashland', ramp: 'ash', material: 'soil', grass: 0.06, flammable: 0, speed: 0.9 },
 ] as const satisfies readonly BiomeDef[];
 
 export type BiomeKey = (typeof BIOMES)[number]['key'];

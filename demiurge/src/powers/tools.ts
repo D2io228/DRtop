@@ -62,6 +62,7 @@ export const TOOLS: readonly PowerDef[] = [
         if (pool.state[i] === STATE.dead) pool.release(i);
         else animals.kill(s, i, 'erased');
       }
+      puffs -= s.dragons.erase(s, (x, y) => Math.abs(x - brush.x) < half + 1 && Math.abs(y - brush.y) < half + 1);
       eachTile(ctx, (i) => {
         if (world.building[i] !== 0) s.buildings.erase(s, world.building[i]);
         if (world.treeStage[i] === STAGE.none) return;

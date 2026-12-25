@@ -1,4 +1,4 @@
-import { INK, NP_NEAR, OVERLAY, STAGE, TREE } from '../engine/config';
+import { DRAGON, INK, NP_NEAR, OVERLAY, STAGE, TREE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Selection } from '../inspect/Selection';
 import { outline } from '../powers/Brush';
@@ -10,7 +10,7 @@ import type { Herds } from './Herds';
 import { ramp } from './Palette';
 import { drawRealm } from './RealmPreview';
 import type { FrameView, RenderLayer } from './Renderer';
-import { brackets, ring } from './Rings';
+import { arrow, brackets, ring } from './Rings';
 import { sprites } from './Sprites';
 import { spotX, spotY, variantAt } from './TreeSpot';
 
@@ -49,7 +49,11 @@ export class Overlays implements RenderLayer {
         this.drawOutline(ctx, view);
         break;
       case 'target':
-        ring(ctx, view, preview.x, preview.y, preview.radius, color);
+        if (Number.isNaN(preview.toX)) ring(ctx, view, preview.x, preview.y, preview.radius, color);
+        else {
+          arrow(ctx, view, preview.x, preview.y, preview.toX, preview.toY, color);
+          ring(ctx, view, preview.toX, preview.toY, preview.radius, color);
+        }
         brackets(ctx, view, preview.x, preview.y, 1, ramp(color).hex[3], 0);
         break;
       case 'pick':
@@ -147,6 +151,7 @@ export class Overlays implements RenderLayer {
     const slot = selection.slot(sim);
     const breath = view.reduceMotion ? 0 : Math.sin(view.time * 4) * OVERLAY.breathe * view.scale;
     if (selection.building) return brackets(ctx, view, at.x, at.y - 0.3, Math.max(selection.building.w, selection.building.h) + 0.6, GOLD, breath);
+    if (selection.dragon) return brackets(ctx, view, at.x, at.y, DRAGON.body * 3, GOLD, breath);
     if (slot < 0) return brackets(ctx, view, at.x, at.y, 1, GOLD, breath);
     const { atlas } = sprites();
     const id = this.herds.look(sim, view, slot);

@@ -119,6 +119,13 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   calm: rule(0.42, 1, 600, 0, 5, 0.8, { carry: 2 }),
   inspire: rule(0.42, 1, 600, 0, 5, 0.7, { carry: 2 }),
   heroic: rule(0.42, 1, 900, 0, 5, 0.7, { carry: 2 }),
+  roar: rule(0.6, 2, 500, 0, 6, 0.7, { carry: 3 }),
+  wingbeat: rule(0.5, 3, 200, 2, 14, 0.3, { carry: 1.5 }),
+  dragonfire: rule(0.4, 2, 260, 1, 11, 0.3, { carry: 2 }),
+  snore: rule(0.75, 1, 2400, 6, 18, 0.3),
+  chomp: rule(0.26, 2, 160, 5, 17, 0.15),
+  scales: rule(0.26, 3, 90, 4, 16, 0.2),
+  impact: rule(0.6, 1, 600, 0, 6, 0.6, { carry: 2 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

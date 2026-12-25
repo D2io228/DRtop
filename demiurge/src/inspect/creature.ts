@@ -119,6 +119,7 @@ function thought(s: Sim, i: number, action: number): string {
       return senses.prey === NONE ? t('thought.hunt.none') : t('thought.hunt.prey', { prey: kind(senses.prey), n: near(senses.preyAt) });
     case ACTION.flee:
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('thought.flee.burning');
+      if (senses.dragon !== 0) return t('thought.flee.dragon');
       if (senses.fireAt <= FIRE.fearRadius) return t('thought.flee.fire', { n: near(senses.fireAt) });
       if (senses.threat !== NONE) return t('thought.flee.threat', { hunter: kind(senses.threat), n: near(senses.threatAt) });
       return t(senses.alarm === NONE ? 'thought.flee.shock' : 'thought.flee.alarm');

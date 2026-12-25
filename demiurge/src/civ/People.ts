@@ -1,6 +1,7 @@
 import { COURAGE, FIRE, FIRST_RACE, isPerson, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
+import { slay } from '../dragon/Slayers';
 import { MATURITY, RUN, WALK } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { go, goToward, idle, stay } from '../sim/Travel';
@@ -77,6 +78,8 @@ export class People {
         return this.hide(s, i);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
+      case ACTION.slay:
+        return slay(s, i);
       case ACTION.flee:
         return this.flee(s, i);
       case ACTION.sleep:

@@ -10,6 +10,8 @@ export interface Heat {
   fireAt: number;
   fireX: number;
   fireY: number;
+  /** Number of the dragon that spreads this fear, or 0 = real flames. */
+  dragon: number;
 }
 
 /** Finds the nearest flames within a few tiles. `out.fireAt` must be reset by the caller. */
@@ -26,6 +28,7 @@ export function feelHeat(s: Sim, px: number, py: number, out: Heat): void {
       out.fireAt = d;
       out.fireX = x + 0.5;
       out.fireY = y + 0.5;
+      out.dragon = 0;
     }
   }
 }

@@ -1,6 +1,7 @@
 import { COURAGE, isPerson, KIND_COUNT, MIND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, NONE, STATE } from '../sim/Creatures';
+import { dares } from '../dragon/Slayers';
 import { feelHeat, type Heat } from '../sim/Heat';
 import { DEFS } from '../sim/Kinds';
 import { HUNTS } from '../sim/Senses';
@@ -38,6 +39,7 @@ export class Lookout implements Heat {
   fireAt = Infinity;
   fireX = 0;
   fireY = 0;
+  dragon = 0;
 
   look(s: Sim, i: number, lonely: boolean): void {
     const { pool, hash } = s.animals;
@@ -48,7 +50,7 @@ export class Lookout implements Heat {
     const vision = VISION[own];
     this.threat = this.companion = NONE;
     this.threatAt = this.companionAt = this.fireAt = Infinity;
-    this.friends = this.foes = 0;
+    this.friends = this.foes = this.dragon = 0;
     const wary = restless(s);
     const wall = wary && pool.army[i] === 0 ? shelter(s, i) : null;
     const cx0 = hash.low(px, vision);
@@ -100,6 +102,7 @@ export class Lookout implements Heat {
     this.threatAt = Math.sqrt(this.threatAt);
     this.companionAt = Math.sqrt(this.companionAt);
     if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
+    if (s.dragons.list.length > 0 && !dares(s, i)) s.dragons.scare(px, py, this);
   }
 }
 

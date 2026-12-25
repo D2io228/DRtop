@@ -13,6 +13,7 @@ import { war } from './war';
 import { army } from './army';
 import { siege } from './siege';
 import { unrest } from './unrest';
+import { dragon } from './dragon';
 import { fates } from './fates';
 import { ways } from './ways';
 import { realms } from './realms';
@@ -35,6 +36,7 @@ export const en = {
   ...siege,
   ...unrest,
   ...fates,
+  ...dragon,
   ...auras,
 
   'app.name': 'Demiurge',
@@ -212,6 +214,7 @@ export const en = {
   'biome.peaks': 'Snowy peaks',
   'biome.soil': 'Bare soil',
   'biome.crater': 'Crater',
+  'biome.ashland': 'Ashland',
   'resource.none': 'None',
   'resource.iron': 'Iron',
   'resource.copper': 'Copper',

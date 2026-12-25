@@ -1,4 +1,6 @@
 import { ARMY, SIEGE, WAR } from '../engine/config';
+import type { Dragon } from '../dragon/Dragon';
+import { huntOf } from '../dragon/Hunt';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -10,12 +12,14 @@ import { STAGE, type Army } from './Army';
 
 /** Where an army should go, and from where. */
 export interface Plan {
-  readonly war: War;
+  /** Null for those who go after a dragon. */
+  readonly war: War | null;
   readonly base: City;
   /** The city it marches on, or the own one that needs help. */
   readonly goal: City;
   /** The army it is raised against. */
   readonly foe: Army | null;
+  readonly prey: Dragon | null;
 }
 
 const forces = (s: Sim, war: War, side: number): number =>
@@ -58,7 +62,7 @@ function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: numb
       if (way >= near || way > ARMY.alarm) continue;
       near = way;
       least = d;
-      best = { war, base, goal, foe };
+      best = { war, base, goal, foe, prey: null };
     }
   }
   return best;
@@ -91,7 +95,7 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
         const cost = (far + s.routes.between(s, base, goal)) * share;
         if (cost >= least) continue;
         least = cost;
-        best = { war, base, goal, foe: null };
+        best = { war, base, goal, foe: null, prey: null };
       }
     };
     // Own people under a foreign banner wait to be freed.
@@ -107,5 +111,6 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
       }
     }
   }
-  return best;
+  // Dragons come after wars.
+  return best ?? (s.dragons.list.length > 0 ? huntOf(s, k, bases) : null);
 }

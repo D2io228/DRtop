@@ -38,7 +38,7 @@ export function nearestFlame(s: Sim, i: number, c: City): number {
   return best;
 }
 
-const heat: Heat = { fireAt: 0, fireX: 0, fireY: 0 };
+const heat: Heat = { fireAt: 0, fireX: 0, fireY: 0, dragon: 0 };
 
 /** Runs toward the nearest flame with a bucket, pours from a safe distance and steps back from the heat. */
 export function quench(s: Sim, i: number, c: City): void {

@@ -2,7 +2,8 @@ import { INK, HIGHLIGHT, MINIMAP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Camera } from './Camera';
 import type { FarTerrain } from './FarTerrain';
-import { kingdomRamp } from './Palette';
+import { isAlive } from '../dragon/Dragon';
+import { kingdomRamp, ramp } from './Palette';
 
 /** Draws the whole world and the current view into a canvas that belongs to the interface. */
 export class Minimap {
@@ -14,6 +15,7 @@ export class Minimap {
   private sinceMs = Infinity;
   /** Survey of the land whose cities are shown. */
   private realms = -1;
+  private beasts = 0;
   /** Last drawn view, to skip frames in which nothing moved. */
   private readonly drawn = new Float64Array(4);
 
@@ -56,6 +58,13 @@ export class Minimap {
       dirty = true;
     }
     const k = side / world.w;
+    // A dragon that has moved by a pixel.
+    let beasts = 0;
+    for (const d of sim.dragons.list) if (isAlive(d)) beasts = beasts * 31 + Math.round(d.x * k) * 4096 + Math.round(d.y * k) + 1;
+    if (this.beasts !== beasts) {
+      this.beasts = beasts;
+      dirty = true;
+    }
     const w = camera.tilesWide() * k;
     const h = camera.tilesHigh() * k;
     const x = camera.x * k - w / 2;
@@ -67,6 +76,7 @@ export class Minimap {
     drawn[3] = h;
     ctx.drawImage(base, 0, 0);
     this.drawCities(ctx, sim, k, side);
+    this.drawDragons(ctx, sim, k, side);
     this.drawFrame(ctx, side, x, y, w, h);
   }
 
@@ -81,6 +91,20 @@ export class Minimap {
       ctx.fillRect(x - unit, y - unit, wide + unit * 2, wide + unit * 2);
       ctx.fillStyle = kingdomRamp(c.color - 1).hex[3];
       ctx.fillRect(x, y, wide, wide);
+    }
+  }
+
+  /** A burning cross where a dragon is. */
+  private drawDragons(ctx: CanvasRenderingContext2D, { dragons }: Sim, k: number, side: number): void {
+    const unit = Math.max(1, Math.round(side / MINIMAP.size));
+    for (const d of dragons.list) {
+      if (!isAlive(d)) continue;
+      const [x, y] = [Math.round(d.x * k), Math.round(d.y * k)];
+      for (const [grow, color] of [[unit, INK], [0, ramp('ember').hex[2]]] as const) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x - unit * 3 - grow, y - grow, unit * 7 + grow * 2, unit + grow * 2);
+        ctx.fillRect(x - grow, y - unit * 2 - grow, unit + grow * 2, unit * 5 + grow * 2);
+      }
     }
   }
 

@@ -2,6 +2,8 @@ import { BODY, FLYING, secondsToTicks, SHOT, SHOTS, TICKS_PER_SECOND } from '../
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { pierce } from '../civ/Combat';
+import type { Dragon } from '../dragon/Dragon';
+import { pierced } from '../dragon/Wounds';
 import { hostile } from '../civ/Foes';
 import { NONE, STATE, type Cause } from '../sim/Creatures';
 import { DEAD } from '../sim/SpatialHash';
@@ -34,14 +36,16 @@ export class Projectiles implements System {
   /** Handles of the one who shot and the one who is meant. */
   private readonly owner = ints();
   private readonly target = ints();
+  /** The dragon it is meant for, or 0. */
+  private readonly prey = ints();
   private readonly causes: Cause[] = [];
 
   init(): void {
     this.count = 0;
   }
 
-  /** Lets something fly from slot `i`, or from a tower or an engine they serve, so that it comes down at x, y. */
-  fire(s: Sim, kind: number, i: number, x: number, y: number, target: number, force: number, cause: Cause, from?: { readonly x: number; readonly y: number; readonly z?: number }): void {
+  /** Lets something fly from slot `i`, or from a tower or an engine they serve, so that it comes down at x, y, or meets a dragon above that place. */
+  fire(s: Sim, kind: number, i: number, x: number, y: number, target: number, force: number, cause: Cause, from?: { readonly x: number; readonly y: number; readonly z?: number }, prey?: Dragon): void {
     const { pool } = s.animals;
     const shot = SHOTS[kind];
     if (this.count >= FLYING.most) this.remove(0);
@@ -58,11 +62,12 @@ export class Projectiles implements System {
     this.vx[n] = dx / time;
     this.vy[n] = dy / time;
     // As much upward as gravity takes back on the way.
-    this.vz[n] = (shot.to - fz) / time + (BODY.gravity * (time + DT)) / 2;
+    this.vz[n] = ((prey ? prey.z + 0.6 : shot.to) - fz) / time + (BODY.gravity * (time + DT)) / 2;
     this.left[n] = ticks;
     this.force[n] = force;
     this.owner[n] = pool.handle(i);
     this.target[n] = target < 0 ? NONE : pool.handle(target);
+    this.prey[n] = prey?.id ?? 0;
     this.causes[n] = cause;
   }
 
@@ -92,6 +97,16 @@ export class Projectiles implements System {
     if (this.kind[n] === SHOT.stone) {
       crash(s, owner, x[n], y[n], this.force[n]);
       return this.remove(n);
+    }
+    if (this.prey[n] !== 0) {
+      if (pierced(s, this.prey[n], x[n], y[n], z[n], this.force[n], owner)) return this.remove(n);
+      // Past the dragon, and down again somewhere behind it.
+      this.prey[n] = 0;
+      if (z[n] > 0.5) {
+        const v = this.vz[n];
+        this.left[n] = Math.max(1, Math.round(((v + Math.sqrt(v * v + 2 * BODY.gravity * z[n])) / BODY.gravity) * TICKS_PER_SECOND));
+        return;
+      }
     }
     const hit = this.struck(s, n, owner);
     if (hit >= 0) {
@@ -139,7 +154,7 @@ export class Projectiles implements System {
   private remove(n: number): void {
     const last = --this.count;
     if (n === last) return;
-    const { kind, x, y, z, prevX, prevY, prevZ, vx, vy, vz, left, force, owner, target, causes } = this;
+    const { kind, x, y, z, prevX, prevY, prevZ, vx, vy, vz, left, force, owner, target, prey, causes } = this;
     kind[n] = kind[last];
     x[n] = x[last];
     y[n] = y[last];
@@ -154,6 +169,7 @@ export class Projectiles implements System {
     force[n] = force[last];
     owner[n] = owner[last];
     target[n] = target[last];
+    prey[n] = prey[last];
     causes[n] = causes[last];
   }
 }

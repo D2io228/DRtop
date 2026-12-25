@@ -1,7 +1,8 @@
-import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
+import { dares, quarry } from '../dragon/Slayers';
 import { raves } from '../realm/Touched';
 import { foodOf, type City } from './City';
 import { Lookout } from './Lookout';
@@ -45,11 +46,17 @@ export class Mind {
       else if (child || lookout.threatAt < COURAGE.chase || this.nerve(s, i) < 0) scores[ACTION.flee] = 1.25 + 0.4 * near;
     }
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));
-    // Who has a home to lose runs toward the fire.
-    if (city && city.flames.length > 0 && !child && health[i] > (city.adults < BRIGADE.few ? BRIGADE.careful : COURAGE.least) && nearestFlame(s, i, city) >= 0) scores[ACTION.quench] = 1.95;
+    // Who has a home to lose runs toward the fire, once the dragon is farther away.
+    if (city && lookout.dragon === 0 && city.flames.length > 0 && !child && health[i] > (city.adults < BRIGADE.few ? BRIGADE.careful : COURAGE.least) && nearestFlame(s, i, city) >= 0) scores[ACTION.quench] = 1.95;
     if ((pool.flags[i] & FLAG.burning) !== 0) {
       scores[ACTION.flee] = 1.9;
       scores[ACTION.quench] = 0;
+    }
+    if (s.dragons.list.length > 0 && dares(s, i) && quarry(s, i)) {
+      scores[ACTION.slay] = DRAGON.wish;
+      scores[ACTION.quench] = 0;
+      // Whoever fights a dragon only steps back from flames at their feet.
+      if (lookout.fireAt > DRAGON.singes && (pool.flags[i] & FLAG.burning) === 0) scores[ACTION.flee] = 0;
     }
     // A fright lasts a little longer than what caused it.
     if (scores[ACTION.flee] === 0 && action[i] === ACTION.flee && s.tick < pool.until[i]) scores[ACTION.flee] = 0.9;

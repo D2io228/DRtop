@@ -1,8 +1,9 @@
-import { ARM, ARMY, BATTLE, FIRST_RACE, HOSTS, JOB, secondsToTicks, SIEGE, STEP, TICKS_PER_SEASON, TICKS_PER_SECOND, yearsToTicks } from '../engine/config';
+import { ARM, ARMY, BATTLE, DRAGON, FIRST_RACE, HOSTS, JOB, secondsToTicks, SIEGE, STEP, TICKS_PER_SEASON, TICKS_PER_SECOND, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, store, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import { atLair, starved, worthwhile } from '../dragon/Hunt';
 import { personName } from '../civ/Naming';
 import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { paceAt } from '../sim/Ground';
@@ -91,10 +92,10 @@ export class Armies implements System {
       this.count(s);
       for (let n = this.list.length - 1; n >= 0; n--) this.lead(s, this.list[n]);
     }
-    if (s.wars.list.length > 0 && Math.floor(s.tick / this.every) % PLANS === 0) this.consider(s);
+    if ((s.wars.list.length > 0 || s.dragons.list.length > 0) && Math.floor(s.tick / this.every) % PLANS === 0) this.consider(s);
   }
 
-  /** Kingdoms at war raise armies, one each. Those on the wall of a city do not count. */
+  /** Kingdoms at war, or haunted by a dragon, raise armies, one each. Those on the wall of a city do not count. */
   private consider(s: Sim): void {
     for (const k of s.kingdoms.list) {
       if (s.tick < (this.rest.get(k.id) ?? 0) || this.sent(k.id)) continue;
@@ -177,11 +178,11 @@ export class Armies implements System {
       if (army.ready < army.people * ARMY.ready && waited < GATHER) return;
       this.enter(s, army, STAGE.march);
       s.effects.sound('warhorn', army.x, army.y, 0.8, 1.1);
-      s.events.emit('army.marches', 2, { army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, people: army.people, general: army.generalName }, army.x, army.y);
+      s.events.emit('army.marches', 2, { army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, prey: army.prey, people: army.people, general: army.generalName }, army.x, army.y);
       return;
     }
     if (army.stage === STAGE.stand) {
-      if (s.tick > army.until) this.turnBack(s, army);
+      if (army.prey !== 0 ? atLair(s, army) : s.tick > army.until) this.turnBack(s, army);
       else this.rests(s, army);
       return;
     }
@@ -191,6 +192,7 @@ export class Armies implements System {
 
   /** Is there nothing left to march for? */
   private pointless(s: Sim, army: Army): boolean {
+    if (army.prey !== 0) return starved(army) || (army.stage < STAGE.stand && !worthwhile(s.dragons.get(army.prey)));
     const goal = s.cities.get(army.goal);
     if (!s.wars.get(army.war) || !goal || (army.hunger > ARMY.starves && army.stage !== STAGE.storm)) return true;
     if (army.foe === 0 && army.stage <= STAGE.march && settled(s, army, goal)) return true;
@@ -227,7 +229,9 @@ export class Armies implements System {
     army.speed = 0;
     if (army.stage === STAGE.march) {
       this.enter(s, army, STAGE.stand);
-      return s.sieges.begin(s, army);
+      if (army.prey === 0) return s.sieges.begin(s, army);
+      army.until = s.tick + secondsToTicks(DRAGON.hunt.stays);
+      return this.close(s, army);
     }
     if (army.stage === STAGE.storm) return s.sieges.take(s, army);
     this.enter(s, army, STAGE.disband);
@@ -362,10 +366,14 @@ export class Armies implements System {
   dismiss(s: Sim, i: number): void {
     const { pool } = s.animals;
     const home = s.cities.get(pool.city[i]);
-    if (home && pool.load[i] > 0) store(home, pool.carry[i], pool.load[i]);
+    const army = this.get(pool.army[i]);
+    if (home && pool.load[i] > 0) {
+      // The hoard of a dragon always finds a place, however full the stores are.
+      if (army && army.prey !== 0) home.stock[pool.carry[i]] += pool.load[i];
+      else store(home, pool.carry[i], pool.load[i]);
+    }
     pool.load[i] = 0;
     pool.step[i] = STEP.none;
-    const army = this.get(pool.army[i]);
     if (army) this.rest.set(army.kingdom, Math.max(this.rest.get(army.kingdom) ?? 0, s.tick + TICKS_PER_SEASON * ARMY.again));
     if ((pool.arm[i] & ARM.levy) !== 0) pool.job[i] = JOB.none;
     pool.army[i] = pool.post[i] = pool.arm[i] = 0;

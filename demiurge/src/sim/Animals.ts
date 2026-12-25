@@ -299,6 +299,7 @@ export class Animals implements System {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return;
     const species = pool.species[i];
+    if (s.dragons.list.length > 0) cause = s.dragons.blame(s, i, cause);
     pool.living--;
     s.ecology.recordDeath(species, cause);
     const home = s.cities.get(pool.city[i]);

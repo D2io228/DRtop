@@ -32,23 +32,31 @@ export function fight(s: Sim, i: number, foe: number): void {
   stay(s, i);
   face(s, i, pool.x[foe]);
   if (s.tick < pool.breathAt[i]) return;
-  const city = s.cities.get(pool.city[i]);
-  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
-  const skill = pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1;
   if (shoots) {
     pool.breathAt[i] = s.tick + ARROW_TICKS;
-    shoot(s, i, foe, SOLDIER.arrow * weapon * skill, 'slain');
+    shoot(s, i, foe, SOLDIER.arrow * mightOf(s, i), 'slain');
   } else {
     pool.breathAt[i] = s.tick + BLOW_TICKS;
-    strike(s, i, foe, DEFS[pool.species[i]].bite * weapon * skill * forceIn(pool, i));
+    strike(s, i, foe, bladeOf(s, i));
   }
 }
+
+/** What weapons, training, auras, courage and glory make of the strength of somebody. */
+export function mightOf(s: Sim, i: number): number {
+  const { pool } = s.animals;
+  const city = s.cities.get(pool.city[i]);
+  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
+  return weapon * (pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1);
+}
+
+/** Harm of one blow. */
+export const bladeOf = (s: Sim, i: number): number => DEFS[s.animals.pool.species[i]].bite * mightOf(s, i) * forceIn(s.animals.pool, i);
 
 /** Weight of a blow: soldiers know how to strike, people from the fields a little. */
 const forceIn = ({ job, arm }: Creatures, i: number): number => (job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.force : SOLDIER.force);
 
 /** Share of a blow that reaches the skin. */
-function softness(s: Sim, i: number): number {
+export function softness(s: Sim, i: number): number {
   const { species, job, arm, army } = s.animals.pool;
   if (!isPerson(species[i])) return 1;
   const shield = army[i] !== 0 && !s.armies.marching(army[i]) ? BATTLE.parry : 1;

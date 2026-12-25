@@ -44,6 +44,8 @@ export interface Army {
   readonly files: number;
   /** The army it was raised against, or 0: then it marches on a city. */
   readonly foe: number;
+  /** The dragon it has come to slay, or 0. Such an army fights in no war, and its goal is its own base. */
+  readonly prey: number;
   /** The battle it fights in, or 0; people when that began, and people per rank of its line. */
   battle: number;
   strength: number;

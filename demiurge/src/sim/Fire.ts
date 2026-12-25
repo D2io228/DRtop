@@ -23,6 +23,13 @@ export interface Blaze {
   into: Blaze | null;
 }
 
+/** The fire that this one has become a part of. */
+function root(blaze: Blaze): Blaze {
+  let b = blaze;
+  while (b.into) b = b.into;
+  return b;
+}
+
 /**
  * Cellular automaton over a list of burning tiles (section 5.10). Each run every burning tile
  * tries its eight neighbors; fuel, moisture, season, wind and slope decide.
@@ -38,11 +45,14 @@ export class Fire implements System {
   private readonly blazes = new Map<number, Blaze>();
   /** Blaze of each entry in `tiles`. */
   private readonly owners: Blaze[] = [];
+  /** Place of each tile of the world in `tiles`, plus 1. */
+  private places = new Int32Array(0);
   private nextId = 1;
 
   init(): void {
     this.tiles.length = 0;
     this.owners.length = 0;
+    this.places.fill(0);
     this.blazes.clear();
     this.burnt = 0;
     this.largest = 0;
@@ -70,14 +80,15 @@ export class Fire implements System {
     const wood = stage === STAGE.none ? 0 : TREES[world.treeSpecies[i]].fuel * (stage === STAGE.sapling ? 0.35 : 1);
     world.fire[i] = 40;
     world.fuel[i] = Math.min(255, Math.round((FIRE.grassFuel + FIRE.treeFuel * Math.max(wood, (world.timber[i] / 255) * FIRE.houseFuel)) * s.rng.range(0.85, 1.2)));
-    const owner = blaze ?? this.open();
+    const owner = blaze ? root(blaze) : this.open();
+    if (this.places.length !== world.fire.length) this.places = new Int32Array(world.fire.length);
     const x = i % world.w;
     const y = (i / world.w) | 0;
     owner.tiles++;
     owner.burning++;
     owner.sumX += x;
     owner.sumY += y;
-    this.tiles.push(i);
+    this.places[i] = this.tiles.push(i);
     this.owners.push(owner);
     this.burnt++;
     if (!blaze) s.effects.sound('ignite', x + 0.5, y + 0.5);
@@ -86,6 +97,13 @@ export class Fire implements System {
       s.events.emit('fire.started', 2, { tiles: owner.tiles }, owner.sumX / owner.tiles, owner.sumY / owner.tiles);
     }
     return true;
+  }
+
+  /** Sets a tile on fire as part of `blaze`, if that still burns. Returns the fire that whoever does it goes on with. */
+  feed(s: Sim, i: number, blaze: Blaze | null): Blaze | null {
+    const whole = blaze ? root(blaze) : null;
+    if (!this.ignite(s, i, whole && whole.burning > 0 ? whole : undefined)) return whole;
+    return this.owners[this.owners.length - 1];
   }
 
   tick(s: Sim): void {
@@ -108,7 +126,7 @@ export class Fire implements System {
       // Flames rise quickly and sink with the last of the fuel.
       world.fire[i] = fuel < 12 ? 40 + fuel * 14 : Math.min(255, world.fire[i] + 20);
       if (world.building[i] !== 0) s.buildings.scorch(s, world.building[i]);
-      this.spread(s, i, this.root(this.owners[k]), season);
+      this.spread(s, i, this.owners[k], season);
     }
   }
 
@@ -178,9 +196,12 @@ export class Fire implements System {
 
   /** Removes entry k of the active list; the last tile of a blaze ends it. */
   private drop(s: Sim, k: number): void {
-    const blaze = this.root(this.owners[k]);
+    const blaze = root(this.owners[k]);
     const last = this.tiles.length - 1;
-    this.tiles[k] = this.tiles[last];
+    const { places, tiles } = this;
+    if (places[tiles[k]] === k + 1) places[tiles[k]] = 0;
+    if (places[tiles[last]] === last + 1) places[tiles[last]] = k + 1;
+    tiles[k] = tiles[last];
     this.owners[k] = this.owners[last];
     this.tiles.length = last;
     this.owners.length = last;
@@ -199,17 +220,12 @@ export class Fire implements System {
     return blaze;
   }
 
-  private root(blaze: Blaze): Blaze {
-    let b = blaze;
-    while (b.into) b = b.into;
-    return b;
-  }
-
-  /** Two fires touch: they are one from now on. Rare, so the search through the list is fine. */
+  /** Two fires touch: they are one from now on. */
   private meet(j: number, blaze: Blaze): void {
-    const other = this.root(this.owners[this.tiles.indexOf(j)] ?? blaze);
-    if (other === blaze) return;
-    const [big, small] = other.tiles > blaze.tiles ? [other, blaze] : [blaze, other];
+    const one = root(blaze);
+    const other = root(this.owners[this.places[j] - 1] ?? blaze);
+    if (other === one) return;
+    const [big, small] = other.tiles > one.tiles ? [other, one] : [one, other];
     big.tiles += small.tiles;
     big.burning += small.burning;
     big.sumX += small.sumX;

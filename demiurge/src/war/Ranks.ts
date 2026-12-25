@@ -70,6 +70,11 @@ function halt(s: Sim, i: number, army: Army): void {
 /** From another city to the place of muster, or after the others on the road. */
 function catchUp(s: Sim, i: number, army: Army): void {
   const { pool } = s.animals;
+  // There are no roads to a dragon: who falls behind goes home.
+  if (army.prey !== 0 && army.stage === STAGE.march) {
+    pool.post[i] = 0;
+    return;
+  }
   const mark = s.cities.get(army.stage === STAGE.muster || army.stage === STAGE.home ? army.base : army.goal);
   if (!mark) return halt(s, i, army);
   if (travelTo(s, i, mark, army.x, army.y, 2, ARMY.catchUp) === WAY.blocked) pool.post[i] = 0;

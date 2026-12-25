@@ -62,6 +62,9 @@ export interface Preview {
   /** Number of the kingdom under the cursor, and of the one from whose capital an arrow leads there; 0 = none. */
   realm: number;
   from: number;
+  /** Where an arrow from the cursor leads, if `radius` is that of a place somewhere else; NaN = nowhere. */
+  toX: number;
+  toY: number;
   tint: RampId;
   valid: boolean;
   /** Tiles that will change; the others under the brush stay clear. */

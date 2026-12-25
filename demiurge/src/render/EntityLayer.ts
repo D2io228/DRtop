@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import { POSE } from './art/Easel';
 import { Board } from './Board';
+import { drawGrounded, drawLairs } from './DragonLayer';
 import { drawEngines } from './Engines';
 import { drawFlames } from './FireLayer';
 import type { FallingTree, Fx } from './Fx';
@@ -87,6 +88,8 @@ export class EntityLayer implements RenderLayer {
   private drawAll(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
     const { herds, structures } = this;
     const { world } = sim;
+    const dragons = sim.dragons.list.length > 0;
+    if (dragons) drawLairs(ctx, sim, view, 0);
     herds.drawGround(ctx, sim, view);
     structures.collect(sim, view);
     this.trees = 0;
@@ -98,6 +101,7 @@ export class EntityLayer implements RenderLayer {
       this.drawTrees(ctx, world, view, y);
       structures.drawRow(ctx, sim, view, y);
       if (sieges) drawEngines(ctx, sim, view, y);
+      if (dragons) drawGrounded(ctx, sim, view, y);
       herds.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);

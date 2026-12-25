@@ -1,8 +1,9 @@
-import { FATES, WAR } from '../engine/config';
+import { DRAGON, FATES, WAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { Kingdom } from '../civ/Kingdoms';
 import { personName } from '../civ/Naming';
+import { lairNear } from '../dragon/Lair';
 import { nameOf } from '../inspect/crown';
 import { fightersOf } from '../realm/Causes';
 import { patronOf, summon } from '../realm/Heroes';
@@ -173,6 +174,25 @@ export const KINGDOMS: readonly PowerDef[] = [
       s.effects.born(i, pool.x[i], pool.y[i]);
       s.effects.sound('heroic', x, y);
       say(t('label.hero', { name: personName(s, i) }), pool.x[i], pool.y[i] - 2, 'gold');
+    },
+  },
+  {
+    id: 'dragon', category: 'kingdoms', icon: 'dragon', nameKey: 'power.dragon', descKey: 'power.dragon.desc',
+    input: 'click', cursor: 'paint',
+    canApply: ({ s }, x, y) => s.world.at(x, y) >= 0 && !s.dragons.full && lairNear(s, x, y) !== null,
+    preview({ s, x, y, out }) {
+      const lair = s.dragons.full ? null : lairNear(s, x, y);
+      out.shape = 'target';
+      out.radius = DRAGON.lair.radius;
+      out.tint = 'ember';
+      if (lair) [out.toX, out.toY] = [lair.x, lair.y];
+    },
+    apply({ s, say }, { x, y }) {
+      const lair = lairNear(s, x, y);
+      if (!lair) return;
+      const { name } = s.dragons.call(s, x, y, lair);
+      s.effects.darken(420, x, y);
+      say(t('label.dragon', { name }), x, y - 2, 'danger');
     },
   },
 ];

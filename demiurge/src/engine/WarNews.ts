@@ -1,3 +1,4 @@
+import { isAlive } from '../dragon/Dragon';
 import { CAUSES } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -29,8 +30,10 @@ export function reportWars(g: Game, sim: Sim): void {
   });
   sim.events.on('army.marches', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
-    const [name, goal, general] = [String(data?.name), String(data?.goal), String(data?.general)];
-    g.toasts.push({ key: `army ${name}`, icon: 'swords', tone: 'warning', text: () => t('toast.army.marches', { name, goal, general, people: Number(data?.people) }), action: { x, y } });
+    const [name, goal, general, people, prey] = [String(data?.name), String(data?.goal), String(data?.general), Number(data?.people), Number(data?.prey)];
+    const dragon = sim.dragons.get(prey);
+    const key = prey === 0 ? 'toast.army.marches' : dragon && isAlive(dragon) ? 'toast.dragon.hunt' : 'toast.dragon.fetch';
+    g.toasts.push({ key: `army ${name}`, icon: prey === 0 ? 'swords' : 'dragon', tone: 'warning', text: () => t(key, { name, goal, general, people }), action: { x, y } });
   });
   sim.events.on('battle.begun', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
