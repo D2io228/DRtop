@@ -25,6 +25,7 @@ export const DEEDS = [
   { key: 'rescued', points: 18, most: 30, years: 12 },
   { key: 'deserted', points: -24, most: -36, years: 10 },
   { key: 'seceded', points: -34, most: -34, years: 14 },
+  { key: 'discord', points: -34, most: -48, years: 5 },
 ] as const satisfies ReadonlyArray<{ key: string; points: number; most: number; years: number }>;
 export type DeedKey = (typeof DEEDS)[number]['key'];
 export const DEED = Object.fromEntries(DEEDS.map((d, i) => [d.key, i])) as Record<DeedKey, number>;

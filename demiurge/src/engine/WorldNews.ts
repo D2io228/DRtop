@@ -5,6 +5,7 @@ import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
 import { reportSieges } from './SiegeNews';
+import { reportFates } from './FateNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
 
@@ -15,6 +16,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportWars(g, sim);
   reportSieges(g, sim);
   reportUnrest(g, sim);
+  reportFates(g, sim);
 
   sim.events.on('fire.started', ({ x = 0, y = 0 }) => {
     if (quiet()) return;

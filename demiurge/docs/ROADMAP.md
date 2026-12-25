@@ -40,7 +40,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
 - [x] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
 - [x] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
-- [ ] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
+- [x] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
 - [ ] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
 - [ ] **3.11 Sound and polish** — voices of war, news, battle marks on the map, controls. *Done when* a war can be followed from the news alone
 - [ ] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
@@ -253,6 +253,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.8 | Kingdoms unite through the same envoys as every pact, only with the same people and after eight years of friendship | merging is the end of a long story, not an accident |
 | 3.8 | Children of the two halves share age, knowledge and acquaintances | a new kingdom does not fall back into the Stone Age |
 | 3.8 | Enemies outside a shut wall frighten nobody inside it | people ran from what could not reach them |
+| 3.9 | Madness lasts most of a year, but six years for a ruler, who gets the trait Mad instead of running through the streets | a mad ruler should be felt in diplomacy and war, not die in the first brawl |
+| 3.9 | Children are spared, and a blessing heals the mad | the power stays playful, and the player can take it back |
+| 3.9 | Discord and Inspire are reasons like all others: they stand in the sums of opinion, loyalty, might and morale with their own line and fade by themselves | no second set of rules, and every effect can be read in the panel |
+| 3.9 | Force War takes two clicks: attacker, then victim, with an arrow between the capitals; a second click on the attacker takes it back | the player always sees who will march against whom |
+| 3.9 | Force Peace ends every war of a kingdom without a winner; held cities go back | a god who wants peace does not hand out prizes |
+| 3.9 | At most three heroes per kingdom; they lead its armies, keep their courage, and may claim the crown | a hero stays an event, and shows up in war without extra orders |
 
 ## Known limitations
 

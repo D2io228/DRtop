@@ -12,6 +12,7 @@ export const CATEGORIES = [
   { id: 'nature', icon: 'tree' },
   { id: 'life', icon: 'paw' },
   { id: 'peoples', icon: 'human' },
+  { id: 'kingdoms', icon: 'crown' },
   { id: 'disasters', icon: 'fire' },
   { id: 'tools', icon: 'hand' },
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconId }>;
@@ -28,6 +29,8 @@ export interface PowerCtx {
   /** Time stands still, and how many times faster than normal it runs otherwise. */
   paused: boolean;
   pace: number;
+  /** The first of two choices, for powers that need both; 0 = none yet. Forgotten when another power is taken up. */
+  pick: number;
   /** Words that rise from a place on the map. */
   say(text: string, x: number, y: number, color?: RampId): void;
   /** Does something after a moment of real time. */
@@ -50,12 +53,15 @@ export interface StrokeSample {
 
 /** What the overlay draws under the cursor. */
 export interface Preview {
-  /** `area`: outlined and tinted tiles. `target`: a ring. `pick`: brackets around one spot. */
-  shape: 'none' | 'area' | 'target' | 'pick';
+  /** `area`: outlined and tinted tiles. `target`: a ring. `pick`: brackets around one spot. `realm`: all cities of a kingdom. */
+  shape: 'none' | 'area' | 'target' | 'pick' | 'realm';
   x: number;
   y: number;
   /** Of a ring, in tiles. */
   radius: number;
+  /** Number of the kingdom under the cursor, and of the one from whose capital an arrow leads there; 0 = none. */
+  realm: number;
+  from: number;
   tint: RampId;
   valid: boolean;
   /** Tiles that will change; the others under the brush stay clear. */

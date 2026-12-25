@@ -1,5 +1,6 @@
 import { FATE, GOODS, JOB, JOBS, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { zestOf } from '../realm/Touched';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
 import { doorX, doorY, storageFor, store, type City } from './City';
@@ -61,7 +62,7 @@ function labor(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   const { rng } = s;
   const task = pool.task[i];
-  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])];
+  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(s.kingdoms.get(city.realm), 'toil');
   if (toil < 1 && rng.float() > toil) return;
   BY_JOB[task]?.labor(s, i, city);
   if (pool.strokes[i] === 0 || pool.step[i] !== STEP.labor || pool.state[i] === STATE.indoors) return;

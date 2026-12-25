@@ -158,6 +158,11 @@ export class Commands {
     if (army) this.g.selection.meet(army.general);
   }
 
+  /** Shows somebody and flies there. */
+  visitPerson(handle: number): void {
+    this.g.selection.meet(handle);
+  }
+
   visitRuler(id: number): void {
     const realm = this.g.sim?.kingdoms.get(id);
     if (realm) this.g.selection.meetRuler(realm);

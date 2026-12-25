@@ -1,6 +1,7 @@
-import { ARMY, AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { ARMY, AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FATES, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { lament } from '../realm/Heroes';
 import { mourn } from '../realm/Rulers';
 import type { World } from '../world/World';
 import { perform, socialize } from './Behavior';
@@ -269,7 +270,7 @@ export class Animals implements System {
   hurt(s: Sim, i: number, share: number, cause: Cause): void {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return;
-    pool.health[i] -= share * FATE.harm[s.auras.at(s.world, pool.x[i], pool.y[i])];
+    pool.health[i] -= share * FATE.harm[s.auras.at(s.world, pool.x[i], pool.y[i])] * (pool.hero[i] !== 0 ? FATES.hero.harm : 1);
     // Burning and drowning go on for a while: one wince a second is enough.
     const lingering = cause === 'fire' || cause === 'drowned';
     if (!lingering || s.tick - pool.hurtAt[i] >= TICKS_PER_SECOND) {
@@ -303,6 +304,7 @@ export class Animals implements System {
     const home = s.cities.get(pool.city[i]);
     if (home) home.deaths++;
     if (pool.job[i] === JOB.ruler) mourn(s, i, cause);
+    if (pool.hero[i] !== 0) lament(s, i, cause);
     if (cause === 'erased') {
       pool.release(i);
       return;

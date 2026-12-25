@@ -37,6 +37,12 @@ export const CROWN_ART: Record<RaceKey, { readonly ramp: RampId; readonly jewels
   orc: { ramp: 'bone', jewels: 'iron', grip: grip(-2, 1, '5.5.5', 'CDCDC') },
 };
 
+/** What a hero wears on the back, at rest and in the wind. The grip lies between the shoulders. */
+export const CAPE_ART = [
+  grip(3, 0, '..44', '.443', '.443', '3443', '3433', '3332', '232.'),
+  grip(4, 0, '...44', '..443', '.4443', '34433', '3433.', '332..', '.2...'),
+] as const;
+
 /** Helmets over the head of a grown person: '1'-'5' the metal of the age. The grip is the upper left corner of the head. */
 export const HELMET_ART: Record<RaceKey, Pick<ToolArt, 'handle'> & { readonly rows: ReturnType<typeof grip> }> = {
   human: { handle: 'leather', rows: grip(0, 0, '.3443.', '344443', '2.....') },

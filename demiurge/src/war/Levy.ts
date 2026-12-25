@@ -1,4 +1,4 @@
-import { ARM, ARMY, HOSTS, JOB, SIEGE } from '../engine/config';
+import { ARM, ARMY, FATES, HOSTS, JOB, SIEGE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -18,7 +18,7 @@ export interface Fighter {
 function free(s: Sim, i: number, home: boolean): boolean {
   const { pool } = s.animals;
   return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0
-    && pool.health[i] > (home ? 0.4 : 0.7) && pool.hunger[i] < (home ? 0.9 : 0.7) && pool.job[i] !== JOB.ruler;
+    && pool.mad[i] <= s.tick && pool.health[i] > (home ? 0.4 : 0.7) && pool.hunger[i] < (home ? 0.9 : 0.7) && pool.job[i] !== JOB.ruler;
 }
 
 /** Everybody who would come from one city: most of its soldiers, and people from the fields as their race has it. To its own wall come all of them, and more. */
@@ -33,6 +33,8 @@ export function callUp(s: Sim, c: City, home = false): Fighter[] {
     if (pool.job[i] === JOB.soldier) soldiers.push({ i, city: c, arm: 0 });
     else if (pool.age[i] >= MATURITY[pool.species[i]] && pool.age[i] < pool.life[i] * ARMY.oldest) others.push({ i, city: c, arm: ARM.levy });
   }
+  // Heroes are never the ones who stay behind.
+  soldiers.sort((a, b) => pool.hero[b.i] - pool.hero[a.i]);
   if (!home) soldiers.length = Math.ceil(soldiers.length * (1 - ARMY.stay));
   // The young ones go first; traders and scholars, smiths and masons are the last to be sent.
   const worth = ({ i }: Fighter): number => pool.age[i] / pool.life[i] + (pool.job[i] >= JOB.smith ? 1 : 0);
@@ -67,16 +69,16 @@ export function skillOf(s: Sim, i: number): number {
   const { skill } = ARMY;
   const { pool } = s.animals;
   const ruler = pool.job[i] === JOB.ruler ? s.kingdoms.get(s.cities.get(pool.city[i])?.realm ?? 0)?.ruler : null;
-  return skill.base + Math.min(skill.kills, pool.kills[i] * skill.kill) + Math.max(-0.1, leaning(ruler ? ruler.traits : traitsOf(s, i), 'war') * skill.war) + (ruler ? skill.crown : 0);
+  return skill.base + Math.min(skill.kills, pool.kills[i] * skill.kill) + Math.max(-0.1, leaning(ruler ? ruler.traits : traitsOf(s, i), 'war') * skill.war) + (ruler ? skill.crown : 0) + (pool.hero[i] !== 0 ? FATES.hero.lead : 0);
 }
 
-/** The best leader among these, by number in the list. */
+/** The best leader among these, by number in the list. A hero comes before everybody else. */
 export function bestLeader(s: Sim, band: readonly number[]): number {
   const { pool } = s.animals;
   let best = 0;
   let most = -1;
   for (const [n, i] of band.entries()) {
-    const worth = skillOf(s, i) + (pool.job[i] === JOB.soldier && (pool.arm[i] & ARM.levy) === 0 ? 0.3 : 0) + (pool.age[i] / pool.life[i]) * 0.2;
+    const worth = skillOf(s, i) + (pool.job[i] === JOB.soldier && (pool.arm[i] & ARM.levy) === 0 ? 0.3 : 0) + (pool.age[i] / pool.life[i]) * 0.2 + pool.hero[i] * 4;
     if (worth <= most) continue;
     most = worth;
     best = n;

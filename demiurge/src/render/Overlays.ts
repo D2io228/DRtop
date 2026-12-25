@@ -1,4 +1,4 @@
-import { INK, NP_NEAR, OVERLAY, STAGE, TREE, type RampId } from '../engine/config';
+import { INK, NP_NEAR, OVERLAY, STAGE, TREE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Selection } from '../inspect/Selection';
 import { outline } from '../powers/Brush';
@@ -8,15 +8,14 @@ import { POSE } from './art/Easel';
 import { FRAME } from './art/poses';
 import type { Herds } from './Herds';
 import { ramp } from './Palette';
+import { drawRealm } from './RealmPreview';
 import type { FrameView, RenderLayer } from './Renderer';
+import { brackets, ring } from './Rings';
 import { sprites } from './Sprites';
 import { spotX, spotY, variantAt } from './TreeSpot';
 
 const LIGHT = ramp('wool').hex[4];
 const REFUSED = ramp('danger').hex[2];
-/** Dots of a target ring: drawn and left out in turn. */
-const RING_DASH = 6;
-const RING_GAP = 4;
 
 /** What the player points at, and what is selected: drawn over the world and its maps. */
 export class Overlays implements RenderLayer {
@@ -50,10 +49,14 @@ export class Overlays implements RenderLayer {
         this.drawOutline(ctx, view);
         break;
       case 'target':
-        this.drawRing(ctx, view, preview.x, preview.y, preview.radius, color);
+        ring(ctx, view, preview.x, preview.y, preview.radius, color);
+        brackets(ctx, view, preview.x, preview.y, 1, ramp(color).hex[3], 0);
         break;
       case 'pick':
         brackets(ctx, view, preview.x, preview.y, 1, ramp(color).hex[3], 0);
+        break;
+      case 'realm':
+        drawRealm(ctx, sim, view, preview);
         break;
       default:
     }
@@ -138,27 +141,6 @@ export class Overlays implements RenderLayer {
     ctx.setLineDash([]);
   }
 
-  /** A turning ring of square dots. */
-  private drawRing(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, color: RampId): void {
-    const dot = Math.max(2, Math.round(2 * view.scale));
-    const beat = RING_DASH + RING_GAP;
-    const n = Math.max(2, Math.round((radius * view.ppt * Math.PI * 2) / dot / beat)) * beat;
-    const turn = view.reduceMotion ? 0 : (view.time * OVERLAY.walk * view.scale) / dot;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.fillStyle = pass === 0 ? INK : ramp(color).hex[3];
-      ctx.globalAlpha = pass === 0 ? 0.6 : 1;
-      const s = pass === 0 ? dot * 2 : dot;
-      for (let k = 0; k < n; k++) {
-        if (k % beat >= RING_DASH) continue;
-        const a = ((k + turn) / n) * Math.PI * 2;
-        const px = view.ox + (x + Math.cos(a) * radius) * view.ppt;
-        const py = view.oy + (y + Math.sin(a) * radius) * view.ppt;
-        ctx.fillRect(Math.round((px - s / 2) / dot) * dot, Math.round((py - s / 2) / dot) * dot, s, s);
-      }
-    }
-    brackets(ctx, view, x, y, 1, ramp(color).hex[3], 0);
-  }
-
   private drawSelection(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
     const { selection, at } = this;
     if (!selection.locate(sim, at)) return;
@@ -179,28 +161,3 @@ const GOLD = ramp('gold').hex[3];
 
 /** Device pixel of a tile border. */
 const edge = (origin: number, tile: number, ppt: number): number => Math.round(origin + tile * ppt);
-
-/** Four corners around a square of `side` tiles, with a dark edge. */
-function brackets(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, side: number, color: string, grow: number): void {
-  const px = Math.max(1, Math.round(view.scale)) * 2;
-  const half = Math.max(side * view.ppt, OVERLAY.smallest * view.scale) / 2 + px + grow;
-  const cx = view.ox + x * view.ppt;
-  const cy = view.oy + y * view.ppt;
-  const x0 = Math.round(cx - half);
-  const y0 = Math.round(cy - half);
-  const x1 = Math.round(cx + half);
-  const y1 = Math.round(cy + half);
-  const arm = Math.max(px * 2, Math.round(half * 2 * OVERLAY.arm));
-  for (let pass = 0; pass < 2; pass++) {
-    const o = pass === 0 ? Math.round(px / 2) : 0;
-    ctx.fillStyle = pass === 0 ? INK : color;
-    ctx.globalAlpha = pass === 0 ? 0.7 : 1;
-    for (let k = 0; k < 4; k++) {
-      const right = (k & 1) === 1;
-      const low = k > 1;
-      ctx.fillRect((right ? x1 - arm : x0) - o, (low ? y1 - px : y0) - o, arm + o * 2, px + o * 2);
-      ctx.fillRect((right ? x1 - px : x0) - o, (low ? y1 - arm : y0) - o, px + o * 2, arm + o * 2);
-    }
-  }
-  ctx.globalAlpha = 1;
-}

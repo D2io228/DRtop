@@ -88,6 +88,12 @@ export function aimOf(s: Sim, k: Kingdom, o: Kingdom): { cause: CauseKey; goal: 
   return { cause, goal: goal === 'land' && !prize ? 'tribute' : goal, prize };
 }
 
+/** A war nobody asked for, except a god: about the land that is nearest. */
+export function divineAim(s: Sim, k: Kingdom, o: Kingdom): ReturnType<typeof aimOf> {
+  const prize = nearestCity(s, k, o);
+  return { cause: 'divine', goal: prize ? 'land' : 'tribute', prize };
+}
+
 /** The city of `o` that is easiest to reach from the land of `k`; its capital only if there is no other. */
 function nearestCity(s: Sim, k: Kingdom, o: Kingdom): City | null {
   let best: City | null = null;

@@ -133,6 +133,21 @@ function Detail({ view }: { view: KingdomView }) {
             ))}
           </dl>
         </section>
+        {view.heroes.length > 0 && (
+          <section>
+            <h3 className="panel-group">{t('kingdoms.heroes')}</h3>
+            <ul className="kingdoms-rows">
+              {view.heroes.map(({ handle, name, note }) => (
+                <li key={handle}>
+                  <Button className="kingdoms-row kingdoms-city" tip={{ title: t('kingdoms.heroes.tip', { name }), desc: t('kingdoms.heroes.desc') }} onClick={() => cmd.visitPerson(handle)}>
+                    <span className="kingdoms-name">{name}</span>
+                    <span className="kingdoms-note">{note}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section>
           <h3 className="panel-group">{t('kingdoms.relations')}</h3>
           {view.relations.length === 0 && <p className="kingdoms-none">{t('kingdoms.relations.none')}</p>}

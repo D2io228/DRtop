@@ -1,4 +1,4 @@
-import { CLAIMS, JOB, RACES, RULER, TICKS_PER_YEAR, yearsToTicks, type ClaimKey } from '../engine/config';
+import { CLAIMS, FATES, JOB, RACES, RULER, TICKS_PER_YEAR, yearsToTicks, type ClaimKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -58,7 +58,7 @@ export function claimants(s: Sim, k: Kingdom): Claimant[] {
       const adult = MATURITY[pool.species[i]];
       const heir = k.ruler !== null && (pool.mother[i] === k.ruler.handle || pool.father[i] === k.ruler.handle);
       if (age < adult * (heir ? RULER.heirFrom : 1) || age > pool.life[i] * RULER.oldest) continue;
-      const points = (heir ? claim.child : 0) + Math.min(age, 50) * claim.year + pool.kills[i] * claim.kill + (pool.job[i] === HONORED[k.race] ? claim.honored : 0) + leaning(traitsOf(s, i), 'charm') * claim.charm;
+      const points = (heir ? claim.child : 0) + Math.min(age, 50) * claim.year + pool.kills[i] * claim.kill + (pool.job[i] === HONORED[k.race] ? claim.honored : 0) + leaning(traitsOf(s, i), 'charm') * claim.charm + (pool.hero[i] !== 0 ? FATES.hero.claim : 0);
       list.push({ i, points, heir, age });
     }
   }

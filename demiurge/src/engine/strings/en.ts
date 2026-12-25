@@ -13,6 +13,7 @@ import { war } from './war';
 import { army } from './army';
 import { siege } from './siege';
 import { unrest } from './unrest';
+import { fates } from './fates';
 import { ways } from './ways';
 import { realms } from './realms';
 
@@ -33,6 +34,7 @@ export const en = {
   ...army,
   ...siege,
   ...unrest,
+  ...fates,
   ...auras,
 
   'app.name': 'Demiurge',

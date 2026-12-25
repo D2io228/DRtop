@@ -23,16 +23,16 @@ function effectOf(kind: number): string {
 const left = (s: Sim, aura: Aura): string => years(Math.max(1, Math.ceil((aura.until - s.tick) / TICKS_PER_YEAR)));
 
 /** What lies over one place. Nothing to say where no god has touched the land. */
-export function fateSection(s: Sim, x: number, y: number): Section[] {
+export function fateSection(s: Sim, x: number, y: number, more: readonly InspectorRow[] = []): Section[] {
   const over = s.auras.over(x, y);
-  if (over.length === 0) return [];
+  if (over.length === 0 && more.length === 0) return [];
   const mask = s.auras.at(s.world, x, y);
   const rows = over.map((aura): InspectorRow => ({
     label: t(`aura.${AURAS[aura.kind].key}`),
     value: t('inspect.fate.years', { years: left(s, aura) }),
     why: (mask & (1 << aura.kind)) === 0 ? t('aura.cancelled') : effectOf(aura.kind),
   }));
-  return [{ label: t('inspect.fate'), rows }];
+  return [{ label: t('inspect.fate'), rows: [...more, ...rows] }];
 }
 
 /** How many people of a city live under each kind. */

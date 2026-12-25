@@ -49,7 +49,9 @@ export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null 
   const lord = warlord(s, k);
   const seat = s.cities.get(k.capital);
   const first = bestLeader(s, band.map(({ i }) => i));
-  band.unshift(lord >= 0 && seat ? { i: lord, city: seat, arm: 0 } : band.splice(first, 1)[0]);
+  // Even a brave ruler follows a hero.
+  const hero = s.animals.pool.hero[band[first].i] !== 0;
+  band.unshift(lord >= 0 && seat && !hero ? { i: lord, city: seat, arm: 0 } : band.splice(first, 1)[0]);
   // An army that is needed at home gathers between the houses.
   const start = foe ? radiusOf(base) * 0.5 : radiusOf(base) + ARMY.out;
   const army = form(s, id, k, war.id, base, goal, foe?.id ?? 0, band, way, STAGE.muster);

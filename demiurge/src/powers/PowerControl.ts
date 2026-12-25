@@ -28,7 +28,7 @@ export class PowerControl {
   category: PowerCategory = 'terrain';
   readonly brush = new Brush();
   readonly preview: Preview = {
-    shape: 'none', x: 0, y: 0, radius: 0, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
+    shape: 'none', x: 0, y: 0, radius: 0, realm: 0, from: 0, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
   };
   /** What can be heard of the stroke: the material, where, and how hard the brush works. */
   readonly noise: { sound: StrokeSoundId | null; x: number; level: number } = { sound: null, x: 0, level: 0 };
@@ -67,6 +67,7 @@ export class PowerControl {
     if (this.power.id === id) return;
     this.end();
     this.power = powerById(id);
+    if (this.ctx) this.ctx.pick = 0;
     this.g.publishSoon();
   }
 
@@ -272,6 +273,7 @@ export class PowerControl {
     preview.affects = null;
     preview.ghost = null;
     preview.halo = preview.held = -1;
+    preview.realm = preview.from = 0;
     preview.valid = true;
   }
 
@@ -300,6 +302,7 @@ export class PowerControl {
       zoom: 1,
       paused: false,
       pace: 1,
+      pick: 0,
       say: (text, x, y, color = 'foam') => this.g.stage.fx.labels.add(text, x, y, color),
       later: (ms, run) => this.delayed.push({ ms, run }),
       inspect: (x, y) => this.g.selection.pick(s, x, y, this.g.stage.camera.zoom),

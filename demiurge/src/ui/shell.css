@@ -48,7 +48,11 @@
 }
 
 .world-name {
+  display: block;
+  overflow: hidden;
   min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0 8px;
   color: var(--gold);
   font: 600 var(--size-18) / 1.2 var(--font-title);
@@ -242,7 +246,7 @@
 
   .topbar,
   .hud[data-view='maximized'] .topbar {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 8px;
     align-content: center;
   }

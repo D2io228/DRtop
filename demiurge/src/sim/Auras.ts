@@ -111,7 +111,10 @@ export class Auras implements System {
     const { pool } = s.animals;
     for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0 || pool.state[i] === STATE.dead || Math.hypot(pool.x[i] - x, pool.y[i] - y) > radius) continue;
-      if (kind === BLESS) pool.health[i] = Math.min(1, pool.health[i] + AURA.relief);
+      if (kind === BLESS) {
+        pool.health[i] = Math.min(1, pool.health[i] + AURA.relief);
+        s.fates.heal(s, i);
+      }
       else if (kind === FERTILITY && pool.cooldown[i] > s.tick) pool.cooldown[i] = s.tick + Math.round((pool.cooldown[i] - s.tick) * AURA.soon);
       if (pool.inside[i] !== 0) continue;
       if (kind === FERTILITY && (pool.flags[i] & FLAG.female) === 0) continue;

@@ -19,6 +19,9 @@ export interface Treaty {
   readonly terms: readonly Term[];
 }
 
+/** Swords are put away, and everybody goes home as they came. */
+export const TRUCE: Treaty = { winner: null, terms: [] };
+
 export const priceOf = ({ terms }: Treaty): number => terms.reduce((sum, { price }) => sum + price, 0);
 
 /** Does a treaty give the attacker what the war is about? */
@@ -66,9 +69,8 @@ export function treatyOf(s: Sim, war: War): Treaty {
 }
 
 /** Peace is sworn, and everything that was agreed on happens. */
-export function settle(s: Sim, war: War): void {
+export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
   const { diplomacy } = s;
-  const treaty = treatyOf(s, war);
   const [first, second] = [s.wars.leader(s, war, 0), s.wars.leader(s, war, 1)];
   if (!first || !second) return;
   const [winner, loser] = treaty.winner === 1 ? [second, first] : [first, second];

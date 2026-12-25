@@ -3,6 +3,7 @@ import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { forceOf } from '../civ/Supply';
 import type { Reason } from './Opinions';
+import { zestOf } from './Touched';
 
 /** What a grown person without training is worth in a fight, compared with a soldier. */
 const PEASANT = 0.12;
@@ -15,10 +16,10 @@ export const strengthOf = (c: City): number =>
 export function mightOf(k: Kingdom): number {
   let sum = 0;
   for (const c of k.cities) sum += strengthOf(c);
-  return Math.max(0.5, sum);
+  return Math.max(0.5, sum * zestOf(k, 'might'));
 }
 
-export type MightKey = 'soldiers' | 'weapons' | 'training' | 'people';
+export type MightKey = 'soldiers' | 'weapons' | 'training' | 'people' | 'inspired';
 
 /** What the fighting strength of a kingdom consists of. */
 export function mightReasons(k: Kingdom): Array<Reason<MightKey>> {
@@ -31,5 +32,6 @@ export function mightReasons(k: Kingdom): Array<Reason<MightKey>> {
     training += armed * c.drill * SOLDIER.drill;
     people += c.adults * PEASANT;
   }
-  return [{ key: 'soldiers', points: soldiers }, { key: 'weapons', points: weapons }, { key: 'training', points: training }, { key: 'people', points: people }];
+  const inspired = (soldiers + weapons + training + people) * (zestOf(k, 'might') - 1);
+  return [{ key: 'soldiers', points: soldiers }, { key: 'weapons', points: weapons }, { key: 'training', points: training }, { key: 'people', points: people }, { key: 'inspired', points: inspired }];
 }

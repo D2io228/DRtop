@@ -52,6 +52,7 @@ export function drawMarkers(ctx: CanvasRenderingContext2D, sim: Sim, view: Frame
     }
   }
   drawCrowns(ctx, sim, view, size, edge);
+  drawFates(ctx, sim, view, size);
 }
 
 /** Rulers wear a spot of gold that can be found from far away. */
@@ -64,6 +65,23 @@ function drawCrowns(ctx: CanvasRenderingContext2D, sim: Sim, { ppt, ox, oy, alph
     const sx = snap(ox, prevX[i] + (x[i] - prevX[i]) * alpha, ppt);
     const sy = snap(oy, prevY[i] + (y[i] - prevY[i]) * alpha, ppt) - size * 2;
     ctx.fillRect(sx, sy, size, Math.max(1, size - edge));
+  }
+}
+
+/** Heroes are golden crosses, and a cloud hangs over everybody who is out of their mind. */
+function drawFates(ctx: CanvasRenderingContext2D, sim: Sim, { ppt, ox, oy, alpha }: FrameView, size: number): void {
+  const { pool } = sim.animals;
+  const { x, y, prevX, prevY, state } = pool;
+  for (const [list, color] of [[sim.fates.mad, ramp('gems').hex[3]], [sim.fates.heroes, ramp('gold').hex[4]]] as const) {
+    ctx.fillStyle = color;
+    for (const handle of list) {
+      const i = pool.resolve(handle);
+      if (i < 0 || state[i] === STATE.indoors || state[i] === STATE.dead) continue;
+      const sx = snap(ox, prevX[i] + (x[i] - prevX[i]) * alpha, ppt);
+      const sy = snap(oy, prevY[i] + (y[i] - prevY[i]) * alpha, ppt) - size;
+      ctx.fillRect(sx - size, sy - (list === sim.fates.mad ? size : 0), size * 3, size);
+      if (list === sim.fates.heroes) ctx.fillRect(sx, sy - size, size, size * 3);
+    }
   }
 }
 

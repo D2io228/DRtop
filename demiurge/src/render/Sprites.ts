@@ -1,5 +1,5 @@
 import { isPerson, SPECIES, STAGE, TREE, TREES } from '../engine/config';
-import { bakeAscii } from './ascii';
+import { bakeAscii, type PixelImage } from './ascii';
 import { PUFF_SIZES, PUFF_VARIANTS, shapePuff } from './art/clouds';
 import { FLAME_FRAMES, FLAME_SIZES, shapeFlame } from './art/flames';
 import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
@@ -19,17 +19,38 @@ const LOOKS = 6;
 export const LOOK = { plain: 0, flash: 2, halo: 4 } as const;
 /** Half widths of the round shadows under creatures, in native pixels. */
 const SHADOW_SIZES = [2, 3.4, 5] as const;
-/** Single glowing pixels: on burnt trunks, and the stars around a dazed head, small and large. */
-export const SPARK = { ember: 0, lava: 1, star: 2, bigStar: 3 } as const;
+/** Single glowing pixels: on burnt trunks, the stars around a dazed head, and what a mad one sees, small and large. */
+export const SPARK = { ember: 0, lava: 1, star: 2, bigStar: 3, haze: 4, bigHaze: 5 } as const;
 const SPARKS = [
   { color: ramp('ember').pixels[2], w: 1 },
   { color: ramp('lava').pixels[2], w: 1 },
   { color: ramp('gold').pixels[4], w: 1 },
   { color: ramp('gold').pixels[4], w: 3 },
+  { color: ramp('gems').pixels[3], w: 1 },
+  { color: ramp('gems').pixels[2], w: 2 },
 ] as const;
 const BUTTERFLY_RAMPS = ['blossom', 'gold', 'info'] as const;
 const BIRD_FRAMES = BIRD_ROWS.length;
 const BUTTERFLY_FRAMES = BUTTERFLY_ROWS.length;
+
+/** Half axes of the ring of light around a hero, in native pixels. */
+const GLORY = { w: 7, h: 3.5 } as const;
+
+/** A thin ring of light on the ground, full of loose dots. */
+function shapeGlory(): PixelImage {
+  const { w, h } = GLORY;
+  const image = { w: w * 2, h: h * 2, pixels: new Uint32Array(w * h * 4) };
+  const { pixels: gold } = ramp('gold');
+  for (let y = 0; y < image.h; y++) {
+    for (let x = 0; x < image.w; x++) {
+      const d = Math.hypot((x + 0.5 - w) / w, (y + 0.5 - h) / h);
+      if (d > 1) continue;
+      if (d > 0.74) image.pixels[y * image.w + x] = gold[d > 0.88 ? 3 : 4];
+      else if ((x + y) % 2 === 0) image.pixels[y * image.w + x] = (gold[4] & 0xffffff) | 0x70000000;
+    }
+  }
+  return image;
+}
 
 /** Every sprite of the game and how to find it. Baked once per page. */
 class Sprites {
@@ -47,6 +68,8 @@ class Sprites {
   private readonly flames: number;
   private readonly shadows: number;
   private readonly sparks: number;
+  /** Light on the ground around a hero. */
+  readonly glory: number;
 
   constructor() {
     const start = performance.now();
@@ -87,6 +110,7 @@ class Sprites {
     }
     this.sparks = this.atlas.count;
     for (const { color, w } of SPARKS) this.atlas.add({ w, h: 1, pixels: new Uint32Array(w).fill(color) }, w >> 1, 0);
+    this.glory = this.atlas.add(shapeGlory(), GLORY.w, GLORY.h);
     this.gear = new Gear(this.atlas);
     this.atlas.pack();
     this.bakeMs = performance.now() - start;

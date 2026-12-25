@@ -9,6 +9,7 @@ import { drawFlameAt } from './FireLayer';
 import type { Newborn } from './Fx';
 import { WORK } from './art/people';
 import { FRAME } from './art/poses';
+import { GOLDEN } from './Gear';
 import { drawMarkers } from './Markers';
 import type { FrameView } from './Renderer';
 import { LOOK, SPARK, sprites } from './Sprites';
@@ -101,6 +102,7 @@ export class Herds {
       if (size < 0 || pool.state[i] === STATE.swim) continue;
       const young = pool.age[i] < MATURITY[kind] ? 1 : 0;
       if (z > 0.05) ctx.globalAlpha = solid * Math.max(0.25, 1 - z / CREATURE_LOOK.shadowFade);
+      if (pool.hero[i] !== 0) atlas.draw(ctx, view, sprites().glory, px[k], py[k]);
       atlas.draw(ctx, view, sprites().shadow(Math.max(0, size - young - (z > 2 ? 1 : 0))), px[k], py[k]);
       ctx.globalAlpha = solid;
     }
@@ -175,6 +177,7 @@ export class Herds {
     else if (water !== WATER.none) atlas.drawSunk(ctx, view, id, x, y, CREATURE_LOOK.wadeDepth);
     else if (pool.species[i] < FIRST_RACE || state === STATE.sleep) atlas.draw(ctx, view, id, x, y);
     else this.drawPerson(ctx, sim, view, i, x, y, id);
+    if (pool.mad[i] > sim.tick) this.drawHaze(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
     if (state === STATE.dizzy) this.drawStars(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
     if ((pool.flags[i] & FLAG.burning) !== 0) drawFlameAt(ctx, view, x, y, i);
   }
@@ -186,7 +189,7 @@ export class Herds {
     const frame = this.frame(sim, view, i);
     const age = ageOf(pool, i);
     const city = sim.cities.get(pool.city[i]);
-    const metal = city ? metalOf(city) : 0;
+    const metal = pool.hero[i] !== 0 ? GOLDEN : city ? metalOf(city) : 0;
     // Envoys carry the colors of their kingdom.
     const leads = pool.errand[i] !== 0 || pool.post[i] === 1 || pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true, leads);
@@ -247,6 +250,16 @@ export class Herds {
     if (speed > RUN[pool.species[i]] * runFrom) return FRAME.run + (Math.floor(pool.animPhase[i] * steps * runCadence) & (steps - 1));
     if (speed > 0.12 || pool.species[i] === FISH) return FRAME.walk + (Math.floor(pool.animPhase[i] * steps) & (steps - 1));
     return Math.floor((time / breath) * 2) & 1 ? FRAME.breathe : FRAME.idle;
+  }
+
+  /** A spiral that turns over the head of somebody who has lost their mind. */
+  private drawHaze(ctx: CanvasRenderingContext2D, view: FrameView, i: number, x: number, y: number): void {
+    const store = sprites();
+    for (let k = 0; k < 7; k++) {
+      const a = k * 1.15 - view.time * 5 + i;
+      const r = 0.07 + k * 0.075;
+      store.atlas.draw(ctx, view, store.spark(k > 3 ? SPARK.bigHaze : SPARK.haze), x + Math.cos(a) * r, y - 0.2 + Math.sin(a) * r * 0.55);
+    }
   }
 
   /** Three stars circling above a dazed head. */

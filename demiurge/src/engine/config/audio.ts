@@ -114,6 +114,11 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   accord: rule(0.3, 1, 1200, 2, 13, 0.6),
   warhorn: rule(0.42, 2, 2200, 0, 14, 0.8, { carry: 3 }),
   spurn: rule(0.28, 1, 1200, 2, 13, 0.35),
+  madness: rule(0.42, 2, 200, 0, 5, 0.6),
+  discord: rule(0.44, 2, 200, 0, 5, 0.6),
+  calm: rule(0.42, 1, 600, 0, 5, 0.8, { carry: 2 }),
+  inspire: rule(0.42, 1, 600, 0, 5, 0.7, { carry: 2 }),
+  heroic: rule(0.42, 1, 900, 0, 5, 0.7, { carry: 2 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

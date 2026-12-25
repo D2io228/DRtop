@@ -44,11 +44,11 @@ const FLOATS = [
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
-  'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm',
+  'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm', 'hero',
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad',
 ] as const;
 
 /** Nobody. */
@@ -120,6 +120,8 @@ export class Creatures {
   carry = new Uint8Array(0);
   /** Weapons of somebody in an army: bits of ARM. */
   arm = new Uint8Array(0);
+  /** 1 = a hero a god has sent. */
+  hero = new Uint8Array(0);
   /** Handles of prey, carcass or threat, of the partner and of the mother. */
   target = new Int32Array(0);
   group = new Int32Array(0);
@@ -155,6 +157,8 @@ export class Creatures {
   post = new Int32Array(0);
   /** Word they carry to another throne; 0 = none. */
   errand = new Int32Array(0);
+  /** Tick until which somebody is out of their mind; 0 = never was. */
+  mad = new Int32Array(0);
   /** Tile or building the work in hand is about. */
   spot = new Int32Array(0);
   generation = new Uint16Array(0);

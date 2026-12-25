@@ -5,8 +5,9 @@ import type { Kingdom } from '../civ/Kingdoms';
 import { sumOf, type Reason } from './Opinions';
 import { weariness } from './Peace';
 import { rulerOf, swayOf } from './Rulers';
+import { fervorOf, quarrelOf } from './Touched';
 
-export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse';
+export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -44,6 +45,8 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   const over = s.auras.list.length === 0 ? 0 : s.auras.at(s.world, c.x, c.y);
   if (over & (1 << AURA_KIND.bless)) add('blessing', LOYALTY.blessing);
   if (over & (1 << AURA_KIND.curse)) add('curse', LOYALTY.curse);
+  add('discord', quarrelOf(k));
+  add('inspired', fervorOf(k));
   return list;
 }
 

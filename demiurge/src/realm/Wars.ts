@@ -7,7 +7,7 @@ import { meet } from '../civ/Knowledge';
 import { aimOf, goesAlong, weighWar } from './Causes';
 import { remember } from './Memory';
 import { sumOf } from './Opinions';
-import { settle } from './Treaty';
+import { settle, TRUCE, type Treaty } from './Treaty';
 import { weariness, weighPeace } from './Peace';
 import { rulerOf } from './Rulers';
 
@@ -215,11 +215,18 @@ export class Wars implements System {
     return true;
   }
 
-  /** Peace, on the terms the war has earned. */
-  end(s: Sim, war: War): void {
+  /** Peace, on the terms the war has earned, or on others. */
+  end(s: Sim, war: War, treaty?: Treaty): void {
     this.tire(s, war);
     this.list.splice(this.list.indexOf(war), 1);
-    settle(s, war);
+    settle(s, war, treaty);
+  }
+
+  /** A god has seen enough: all wars of a kingdom are over, and nobody has won anything. Returns how many. */
+  still(s: Sim, k: Kingdom): number {
+    const wars = this.of(k.id);
+    for (const war of wars) this.end(s, war, TRUCE);
+    return wars.length;
   }
 
   /** There is nobody left to fight against. */

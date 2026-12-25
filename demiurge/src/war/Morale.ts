@@ -1,9 +1,9 @@
-import { BATTLE, HOSTS } from '../engine/config';
+import { BATTLE, FATES, HOSTS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Reason } from '../realm/Opinions';
 import type { Army } from './Army';
 
-export type MoraleKey = 'spirit' | 'general' | 'poor' | 'fallen' | 'gains' | 'fewer' | 'more' | 'tired' | 'home' | 'leaderless' | 'alone';
+export type MoraleKey = 'spirit' | 'general' | 'poor' | 'fallen' | 'gains' | 'fewer' | 'more' | 'tired' | 'home' | 'leaderless' | 'alone' | 'inspired';
 
 /** What holds an army together, in points of 100. */
 export function moraleOf(s: Sim, army: Army): Array<Reason<MoraleKey>> {
@@ -16,6 +16,7 @@ export function moraleOf(s: Sim, army: Army): Array<Reason<MoraleKey>> {
   if (s.tick < army.shaken) add('leaderless', morale.leaderless);
   if (army.energy < 0.25) add('tired', morale.tired);
   if (army.foe !== 0) add('home', morale.home);
+  if ((s.kingdoms.get(army.kingdom)?.inspired ?? 0) > 0) add('inspired', FATES.inspire.morale);
   const battle = s.battles.get(army.battle);
   add('fallen', (1 - army.people / Math.max(1, battle ? army.strength : army.raised)) * morale.fallen * (battle ? 1 : 0.4));
   if (!battle) return list;

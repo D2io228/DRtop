@@ -15,10 +15,12 @@ import { STAND } from '../world/Building';
 import { armySection, marching } from './army';
 import { weighLoyalty } from '../realm/Loyalty';
 import { rulerOf } from '../realm/Rulers';
+import { raves } from '../realm/Touched';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { fateSection } from './fate';
+import { heroSection, madnessRows } from './hero';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
 
@@ -32,7 +34,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
   const stage = dead ? 'dead' : young ? 'young' : pool.age[i] > pool.life[i] * BREEDING.tooOld ? 'old' : 'grown';
   return {
     key: `creature ${pool.handle(i)}`,
-    title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, personName(s, i), female) : personName(s, i),
+    title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, personName(s, i), female) : pool.hero[i] !== 0 ? t('hero.title', { name: personName(s, i) }) : personName(s, i),
     subtitle: t('inspect.person.subtitle', {
       race: t(`adjective.${key}`),
       sex: t(female ? (young ? 'sex.girl' : 'sex.woman') : young ? 'sex.boy' : 'sex.man'),
@@ -44,8 +46,9 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
           ...crownSection(s, i),
+          ...heroSection(s, i),
           ...armySection(s, i),
-          ...fateSection(s, pool.x[i], pool.y[i]),
+          ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],
@@ -66,7 +69,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
   const { [i]: action } = pool.action;
-  const busy = action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
+  const busy = action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : raves(pool, i, s.tick) ? 'doing.mad' : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
   const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
@@ -93,6 +96,7 @@ function thought(s: Sim, i: number, action: number): string {
   const inside = pool.state[i] === STATE.indoors;
   const near = (d: number): number => Math.max(1, Math.round(d));
   const foe = (): string => foeName(pool, lookout.threat);
+  if (raves(pool, i, s.tick) && action !== ACTION.flee) return t(action === ACTION.fight ? 'mind.mad.fight' : 'mind.mad');
   switch (action) {
     case ACTION.eat:
       if (city && onRoad(s, i, city) && pool.rations[i] > 0.2) return pool.state[i] === STATE.dine ? t('mind.snack.now') : t('mind.snack', { n: Math.round(pool.hunger[i] * 100) });

@@ -10,6 +10,7 @@ import { stabilityOf, weighLoyalty, weighStability } from '../src/realm/Loyalty'
 import { causesOf } from '../src/realm/Causes';
 import { remember } from '../src/realm/Memory';
 import { sumOf } from '../src/realm/Opinions';
+import { rebel } from '../src/realm/Secession';
 import { claimants, rulerOf } from '../src/realm/Rulers';
 import { weigh } from '../src/realm/Terms';
 import { ACTION } from '../src/sim/Creatures';
@@ -139,10 +140,8 @@ describe('unrest', () => {
     run(s, 20);
     const heard: unknown[] = [];
     s.events.on('city.returned', ({ data }) => heard.push(data?.to));
-    for (let n = 0; n < 30 && heard.length === 0; n++) {
-      to.loyalty = 3;
-      run(s, TICKS_PER_SEASON / 2);
-    }
+    rebel(s, a, to);
+    run(s, 1);
     expect(heard).toEqual([b.name]);
     expect(to.realm).toBe(b.id);
     expect(to.before).toBe(0);

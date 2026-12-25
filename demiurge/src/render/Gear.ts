@@ -1,15 +1,16 @@
 import { ARM, ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
-import { CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
+import { CAPE_ART, CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
 import { HOLD, LOAD_ART, TOOL_ART, type Grip, type ToolArt } from './art/gear';
 import { AGES, jointsOf, PERSON_FRAMES, WORK } from './art/people';
 import { mirrored } from './art/poses';
 import type { FrameView } from './Renderer';
 import type { SpriteAtlas } from './SpriteAtlas';
 
-/** What the working end of a tool is made of in each age. */
-const METALS = ERAS.map(({ metal }) => metal);
+/** What the working end of a tool is made of in each age, and what heroes carry. */
+const METALS: readonly RampId[] = [...ERAS.map(({ metal }) => metal), 'gold'];
+export const GOLDEN = ERAS.length;
 const HOLDS = 4;
 /** Numbers per frame in `joints`. */
 const SPOTS = 6;
@@ -36,6 +37,8 @@ export class Gear {
   private readonly helmets = new Int32Array(RACES.length);
   /** Crown per race. */
   private readonly crowns = new Int32Array(RACES.length);
+  /** First cape. */
+  private readonly capes: number;
   private readonly slung: Uint8Array;
   /** Tools that look different in every age. */
   private readonly forged: Uint8Array;
@@ -64,6 +67,8 @@ export class Gear {
       this.crowns[race] = atlas.count;
       this.add(CROWN_ART[key].ramp, CROWN_ART[key].jewels, CROWN_ART[key].grip);
     }
+    this.capes = atlas.count;
+    for (const cape of CAPE_ART) this.add('danger', 'danger', cape);
     this.joints = new Float32Array(RACES.length * AGES * 2 * PERSON_FRAMES * SPOTS);
     let at = 0;
     for (const { key } of RACES) {
@@ -108,17 +113,21 @@ export class Gear {
   draw(ctx: CanvasRenderingContext2D, view: FrameView, pool: Creatures, i: number, age: number, frame: number, metal: number, x: number, y: number, behind: boolean, leads: boolean): void {
     const tool = this.inHand(pool, i);
     const good = pool.load[i] > 0 ? pool.carry[i] : -1;
-    if (tool === JOB.none && good < 0) return;
+    if (tool === JOB.none && good < 0 && metal !== GOLDEN) return;
     const race = pool.species[i] - FIRST_RACE;
     const left = (pool.flags[i] & FLAG.left) !== 0 ? 1 : 0;
     const at = (((race * AGES + age) * 2 + (pool.flags[i] & FLAG.female)) * PERSON_FRAMES + frame) * SPOTS;
     const side = left === 1 ? -1 : 1;
     const { atlas, joints } = this;
+    if (behind && metal === GOLDEN) {
+      const waves = pool.vx[i] !== 0 || pool.vy[i] !== 0 || Math.floor(view.time * 1.6 + i) % 3 === 0 ? 1 : 0;
+      atlas.draw(ctx, view, this.capes + waves * 2 + left, x + side * joints[at + 2], y + joints[at + 3]);
+    }
     if (behind && leads) atlas.draw(ctx, view, this.tools[STANDARDS + race] + HOLD.carry * 2 + left, x + side * joints[at + 2], y + joints[at + 3]);
     if (behind && good >= 0 && this.loads[good] >= 0) {
       atlas.draw(ctx, view, this.loads[good] + left, x + side * (joints[at + 2] + HANG.x / NP_NEAR), y + joints[at + 3] + HANG.y / NP_NEAR);
     }
-    if (!behind && pool.job[i] === JOB.soldier && (pool.arm[i] & ARM.levy) === 0 && age !== 1) {
+    if (!behind && (pool.job[i] === JOB.soldier || metal === GOLDEN) && pool.job[i] !== JOB.ruler && (pool.arm[i] & ARM.levy) === 0 && age !== 1) {
       atlas.draw(ctx, view, this.helmets[race] + metal * 2 + left, x + side * joints[at + 4], y + joints[at + 5]);
     }
     if (!behind && pool.job[i] === JOB.ruler) atlas.draw(ctx, view, this.crowns[race] + left, x + side * joints[at + 4], y + joints[at + 5]);

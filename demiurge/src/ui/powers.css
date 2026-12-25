@@ -322,3 +322,14 @@
     display: none;
   }
 }
+
+/* Seven tabs have to fit on a phone. */
+@media (max-width: 480px) {
+  .powers-tabs {
+    gap: 0;
+  }
+
+  .powers-tab {
+    padding: 0 3px;
+  }
+}

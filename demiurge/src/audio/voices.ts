@@ -1,6 +1,7 @@
 import { METEOR, type UiSoundId } from '../engine/config';
 import type { SoundId } from '../engine/Effects';
 import { COURT_VOICES } from './courtVoices';
+import { FATE_VOICES } from './fateVoices';
 import type { Synth } from './Synth';
 import { TOWN_VOICES } from './townVoices';
 
@@ -15,6 +16,7 @@ const FLIGHT = METEOR.warning + METEOR.flight;
 export const VOICES: Record<SoundId, Voice> = {
   ...TOWN_VOICES,
   ...COURT_VOICES,
+  ...FATE_VOICES,
   ignite(s, out, at, p) {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });
     s.tone(out, at, { from: 130 * p, to: 58, gain: 0.45, rise: 0.02, fall: 0.22 });

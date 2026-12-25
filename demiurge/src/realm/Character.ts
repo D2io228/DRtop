@@ -1,8 +1,10 @@
-import { FIRST_RACE, RULER, TRAIT_DEFS, TRAIT_ODDS, TRAITS, type TraitEffect } from '../engine/config';
+import { FIRST_RACE, INBORN, RULER, TRAIT_DEFS, TRAIT_ODDS, TRAITS, type TraitEffect } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 
-/** The traits of a person, made from who they are: the same person always has the same ones. */
+const [MAD, HEROIC] = (['mad', 'heroic'] as const).map((key) => TRAITS.findIndex((trait) => trait.key === key));
+
+/** The traits of a person, made from who they are: the same person always has the same ones, and what a god has made of them. */
 export function traitsOf(s: Sim, i: number): number[] {
   const { pool } = s.animals;
   const handle = pool.handle(i);
@@ -11,12 +13,15 @@ export function traitsOf(s: Sim, i: number): number[] {
   const wanted = RULER.traits + (hash01(seed, 1, 3301) < RULER.third ? 1 : 0);
   // One side of every pair, and the pairs in which somebody is most unlike the others.
   const sides: Array<{ trait: number; weight: number }> = [];
-  for (let k = 0; k < TRAITS.length; k += 2) {
+  for (let k = 0; k < INBORN; k += 2) {
     const [a, b] = [odds[k], odds[k + 1]];
     const trait = hash01(seed, k, 3307) * (a + b) < a ? k : k + 1;
     sides.push({ trait, weight: hash01(seed, k, 3313) * odds[trait] });
   }
-  return sides.sort((a, b) => b.weight - a.weight).slice(0, wanted).map(({ trait }) => trait).sort((a, b) => a - b);
+  const traits = sides.sort((a, b) => b.weight - a.weight).slice(0, wanted).map(({ trait }) => trait).sort((a, b) => a - b);
+  if (pool.mad[i] > s.tick) traits.push(MAD);
+  if (pool.hero[i] !== 0) traits.push(HEROIC);
+  return traits;
 }
 
 /** What all traits together add to one side of a character. */

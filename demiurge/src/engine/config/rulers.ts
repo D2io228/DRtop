@@ -23,7 +23,7 @@ interface TraitDef {
   mercy?: number;
 }
 
-/** In pairs of opposites. Order is part of the save format: only append. */
+/** In pairs of opposites, and at the end those nobody is born with. Order is part of the save format: only append. */
 export const TRAITS = [
   { key: 'brave', war: 0.25, lead: 0.2 },
   { key: 'craven', war: -0.35, lead: -0.2, pride: -0.2 },
@@ -43,8 +43,12 @@ export const TRAITS = [
   { key: 'grim', mood: -4, lead: 0.1 },
   { key: 'diligent', wit: 0.05, rule: 5 },
   { key: 'lazy', war: -0.1, wit: -0.05, rule: -6 },
+  { key: 'mad', war: 0.6, trust: -0.6, trade: -0.4, charm: -18, mood: -18, rule: -12, wit: -0.2, lead: -0.3, pride: 0.6, mercy: -0.8 },
+  { key: 'heroic', war: 0.15, charm: 8, rule: 8, lead: 0.2 },
 ] as const satisfies readonly TraitDef[];
 export type TraitKey = (typeof TRAITS)[number]['key'];
+/** Traits before this one come in pairs. */
+export const INBORN = 18;
 export type TraitEffect = Exclude<keyof TraitDef, 'key'>;
 /** The same with every field present. */
 export const TRAIT_DEFS: ReadonlyArray<Required<TraitDef>> = TRAITS.map((trait) => ({

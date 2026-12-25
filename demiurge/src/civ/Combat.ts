@@ -1,8 +1,9 @@
-import { ARM, ARMY, BATTLE, COURAGE, FATE, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { ARM, ARMY, BATTLE, COURAGE, FATE, FATES, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE, type Cause, type Creatures } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
 import { face, go, stay } from '../sim/Travel';
+import { zestOf } from '../realm/Touched';
 import { forceOf } from './Supply';
 
 const BLOW_TICKS = secondsToTicks(COURAGE.blowEvery);
@@ -32,7 +33,7 @@ export function fight(s: Sim, i: number, foe: number): void {
   face(s, i, pool.x[foe]);
   if (s.tick < pool.breathAt[i]) return;
   const city = s.cities.get(pool.city[i]);
-  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])];
+  const weapon = (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
   const skill = pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1;
   if (shoots) {
     pool.breathAt[i] = s.tick + ARROW_TICKS;

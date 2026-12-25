@@ -1,7 +1,8 @@
-import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
+import { raves } from '../realm/Touched';
 import { foodOf, type City } from './City';
 import { Lookout } from './Lookout';
 import { nearestFlame } from './Quench';
@@ -30,6 +31,7 @@ export class Mind {
     lookout.look(s, i, city === null);
     scores.fill(0);
     scores[ACTION.wander] = MIND.idle;
+    if (raves(pool, i, s.tick)) return this.rave(s, i);
 
     const child = pool.age[i] < MATURITY[pool.species[i]];
     if (lookout.threat !== NONE) {
@@ -68,6 +70,14 @@ export class Mind {
     let best = 0;
     for (let a = 1; a < scores.length; a++) if (scores[a] > scores[best]) best = a;
     return best;
+  }
+
+  /** Out of their mind: they know nobody any more, and strike at whoever is near. Only fire still frightens them. */
+  private rave(s: Sim, i: number): number {
+    const { lookout, scores } = this;
+    if ((s.animals.pool.flags[i] & FLAG.burning) !== 0 || lookout.fireAt <= 1.5) scores[ACTION.flee] = 1.9;
+    if (lookout.threat !== NONE && lookout.threatAt < FATES.madness.chase) scores[ACTION.fight] = 1.6;
+    return scores[ACTION.flee] > 0 ? ACTION.flee : scores[ACTION.fight] > 0 ? ACTION.fight : ACTION.wander;
   }
 
   /** Life in a settlement: work, and a word with the others. */
@@ -113,6 +123,7 @@ export class Mind {
   nerve(s: Sim, i: number): number {
     const { pool } = s.animals;
     const { friends, foes } = this.lookout;
+    if (pool.hero[i] !== 0) return 1;
     if (pool.health[i] < COURAGE.least) return -1;
     const trade = pool.job[i] === JOB.soldier ? NERVE.soldier : foes > 0 ? -NERVE.peasant : 0;
     return pool.health[i] - 1 + COURAGE.alone * 0.5 + friends * COURAGE.friend - foes * NERVE.foe + trade + VALOR[pool.species[i] - FIRST_RACE] - 0.2;

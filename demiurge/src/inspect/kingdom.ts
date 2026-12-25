@@ -11,6 +11,7 @@ import { armyRows, type ArmyRow } from './army';
 import { breakdown, type Breakdown } from './breakdown';
 import { nameOf, rulerRow, traitRows } from './crown';
 import type { InspectorRow } from './model';
+import { heroRows, realmFates, type HeroRow } from './hero';
 import { mission, relationsOf, type RelationView } from './relations';
 import { years } from './tile';
 import { warViews, type WarView } from './war';
@@ -54,6 +55,7 @@ export interface KingdomView {
   readonly might: Breakdown;
   readonly stability: Breakdown;
   readonly ruler: readonly InspectorRow[];
+  readonly heroes: readonly HeroRow[];
   readonly wars: readonly WarView[];
   readonly armies: readonly ArmyRow[];
   readonly relations: readonly RelationView[];
@@ -111,9 +113,11 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
       { label: t('kingdoms.era'), value: t(`era.${ERAS[k.era].key}`) },
       { label: t('kingdoms.gold'), value: String(Math.round(gold)) },
       { label: t('kingdoms.stability'), value: t('inspect.city.loyalty.of', { n: Math.round(firm) }), bar: firm / 100, tone: firmness(firm), why: t(`kingdoms.stability.${FIRMNESS[firmness(firm)]}`) },
+      ...realmFates(k),
       ...(errand ? [{ label: t('kingdoms.envoy'), value: '', why: mission(errand) }] : []),
     ],
     ruler: [rulerRow(s, k), ...(crowned ? traitRows(ruler) : [])],
+    heroes: heroRows(s, k),
     wars: warViews(s, k.id),
     armies: armyRows(s, k.id),
     relations: relationsOf(s, k),

@@ -128,6 +128,15 @@ export function assign(s: Sim, c: City): void {
       jobs[JOB.soldier]++;
       continue;
     }
+    // Heroes know one trade only.
+    if (pool.hero[i] !== 0) {
+      if (pool.job[i] !== JOB.soldier) dropWork(s, i);
+      pool.job[i] = JOB.soldier;
+      if (!keepsPlace(s, c, i)) takesPlace(s, c, i, JOB.soldier);
+      left[JOB.soldier]--;
+      jobs[JOB.soldier]++;
+      continue;
+    }
     const age = pool.age[i];
     const kind = pool.species[i];
     if (age < MATURITY[kind] * CITY.worksFrom) {

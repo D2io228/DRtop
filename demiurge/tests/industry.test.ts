@@ -90,7 +90,11 @@ describe('smithies', () => {
     const wood = c.stock[GOOD.wood];
     let [tools, weapons] = [false, false];
     expect(until(s, c, 8, () => {
+      // Builders must not take the last wood and stone from the smiths.
+      for (const good of [GOOD.wood, GOOD.stone]) c.stock[good] = Math.max(c.stock[good], 40);
       tools ||= c.winning[GOOD.tools] > 0;
+      // Tools come first: weapons are made once everybody has some.
+      if (tools) c.stock[GOOD.tools] = 50;
       weapons ||= c.winning[GOOD.weapons] > 0;
       return tools && weapons;
     })).toBe(true);

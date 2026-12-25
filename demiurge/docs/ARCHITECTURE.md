@@ -71,7 +71,7 @@ src/render/
   Fx                    [built] drains the effects ring: shake, flash, hit-stop, bolts, falling trees, labels
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
-  MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection
+  MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection (Rings, RealmPreview)
   Herds, Markers, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
 src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
                         limits), Strokes, Ambience (survey of the view, crowd and signature of a town), Music, Foley (page + snapshots → UI sounds)
@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -247,3 +247,4 @@ how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.tr
 `Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets
 anything fly in the gravity of `Bodies`; it hits where it lands (`Combat.pierce`), and `render/Missiles` draws it.
 `Sieges` keeps one `Siege` per city (`SIEGE_PHASE`s: coming, works, batter, storm, sack): `Gates.bar` shuts the gates (`world.solid` = `SHUT`), `Scout` finds ways that do not leave a city, a garrison is an `Army` in `STAGE.guard`. A taken city is `City.held` until the treaty.
+`Fates` holds what the powers over kingdoms begin (`pool.mad`, `pool.hero`, `Kingdom.discord / inspired`); whoever needs a factor asks the pure helpers in `Touched`. `Heroes` sends and mourns them. A power with two clicks keeps the first in `PowerCtx.pick`.
