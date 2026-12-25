@@ -33,7 +33,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 ## Phase 3 — Kingdoms, diplomacy and war (in progress)
 
 - [x] **3.1 Rulers** — a crowned person per kingdom with two or three traits, a reign, succession; shown on the map and in the Inspector. *Done when* every proclaimed kingdom is ruled by somebody who can be found, followed and killed, and a successor takes over
-- [ ] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
+- [x] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
 - [ ] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
 - [ ] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
 - [ ] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
@@ -210,6 +210,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.1 | Fathers are remembered as well as mothers | A crown has to pass on in the male line too |
 | 3.1 | The throne stays empty for two months, and a ruler lives in the capital with the trade 'ruler' | A death has a consequence that can be seen, and a ruler can be found, followed and killed like anybody |
 | 3.1 | Crowns and a gold dot from above instead of a permanent marker over the head | It belongs to the world, not to the interface |
+| 3.2 | An opinion is a list of reasons that is added up on demand, never a stored number | What a tooltip shows can then not differ from what a ruler acts on |
+| 3.2 | Diplomacy travels on foot: an envoy with a banner walks to the other throne, and nothing holds before they were heard | Politics can be watched on the map, and a dead envoy or an empty throne has consequences |
+| 3.2 | One move per ruler and season: alliance, protection, trade pact, gift, insult, tribute, or the end of a pact | Few and readable events instead of noise; a refusal is not asked again for six years |
+| 3.2 | Kingdoms whose towns lie within 95 steps hear of each other, besides borders and traders | In young worlds nobody would ever meet otherwise |
+| 3.2 | Vassals keep their ruler and lands, pay tribute once a year and cannot be raided by their lord | The smallest form of dependence that can be seen and undone |
+| 3.2 | Pacts lift tolls (trips are worth 35 % more) and forbid raids; grudges still stop trade | Pacts must change what people do |
+| 3.2 | Religion as a reason comes with Phase 4 | There are no religions yet |
+| 3.2 | A raiding band no longer waits for scattered men, and one that breaks before the gates counts as beaten | A single warrior who had fled across the map held the others in place for years |
 
 ## Known limitations
 

@@ -9,14 +9,16 @@ export const restless = (s: Sim): boolean => s.raids.list.length > 0 || s.kingdo
 
 /** Do these two fight when they meet: raiders and those they march against, guards and trespassers? */
 export function hostile(s: Sim, i: number, j: number): boolean {
-  const { city, raid } = s.animals.pool;
+  const { city, raid, errand } = s.animals.pool;
   if (city[i] === city[j]) return false;
   const a = s.cities.get(city[i]);
   const b = s.cities.get(city[j]);
   if (!a || !b || a.realm === b.realm) return false;
+  // Nobody lays hands on an envoy.
+  if (errand[i] !== 0 || errand[j] !== 0) return false;
   if (raid[i] !== 0 && s.raids.get(raid[i])?.realm === b.realm) return true;
   if (raid[j] !== 0 && s.raids.get(raid[j])?.realm === a.realm) return true;
-  return s.kingdoms.feuds && (intrudes(s, i, a, j, b) || intrudes(s, j, b, i, a));
+  return s.kingdoms.feuds && !s.diplomacy.friends(a.realm, b.realm) && (intrudes(s, i, a, j, b) || intrudes(s, j, b, i, a));
 }
 
 /** Is `i` a guard on whose land `j` has no business? */

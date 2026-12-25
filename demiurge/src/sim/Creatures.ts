@@ -15,7 +15,7 @@ export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Rec
 export const ACTION_KEYS = [
   'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
   // Only people do these.
-  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid',
+  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand',
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;
@@ -48,7 +48,7 @@ const BYTES = [
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand',
 ] as const;
 
 /** Nobody. */
@@ -148,6 +148,8 @@ export class Creatures {
   trek = new Int32Array(0);
   /** Band of warriors they march with; 0 = none. */
   raid = new Int32Array(0);
+  /** Word they carry to another throne; 0 = none. */
+  errand = new Int32Array(0);
   /** Tile or building the work in hand is about. */
   spot = new Int32Array(0);
   generation = new Uint16Array(0);

@@ -49,7 +49,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
-src/realm/              [built] section 12: Character (traits), Rulers …
+src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys …
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
 src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, settlements, creatures
@@ -105,9 +105,9 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `diplomacy` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
-Later: [P3] `armies`, `projectiles`, `diplomacy` (slow); [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
+Later: [P3] `armies`, `projectiles`; [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
 when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
@@ -242,3 +242,7 @@ trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Rou
 `Kingdom.ruler` is a record that outlives the person; `Rulers.reign` runs with every census: it brings the ruler to the capital, notices an empty
 throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` makes traits from a handle, like names;
 whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
+`Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list (`inspect/relations.ts`).
+What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.
+`Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot, and `Diplomacy.hear` answers.
+Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).

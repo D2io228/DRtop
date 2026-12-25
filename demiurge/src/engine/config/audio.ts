@@ -111,6 +111,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   stow: rule(0.17, 3, 160, 8, 22, 0.06),
   fanfare: rule(0.3, 1, 2600, 2, 13, 0.6),
   knell: rule(0.4, 1, 2600, 1, 11, 0.8, { carry: 2 }),
+  accord: rule(0.3, 1, 1200, 2, 13, 0.6),
+  spurn: rule(0.28, 1, 1200, 2, 13, 0.35),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

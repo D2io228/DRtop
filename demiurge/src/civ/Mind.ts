@@ -1,4 +1,4 @@
-import { BRIGADE, CITY, COURAGE, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
+import { BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -73,6 +73,10 @@ export class Mind {
     const { scores } = this;
     if (pool.raid[i] !== 0) {
       scores[ACTION.raid] = RAID.wish[s.raids.get(pool.raid[i])?.stage ?? 0];
+      return;
+    }
+    if (pool.errand[i] !== 0) {
+      scores[ACTION.errand] = ENVOY.wish;
       return;
     }
     if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);

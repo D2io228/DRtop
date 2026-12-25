@@ -32,6 +32,9 @@ export interface Kingdom {
   readonly met: Set<number>;
   /** What it holds against others, by their number. */
   readonly grudges: Map<number, Grudge>;
+  /** By kingdom: what else it remembers of them, in points per kind of deed; and when a question can be asked again. */
+  readonly deeds: Map<number, Float32Array>;
+  readonly asked: Map<number, number>;
   /** A camp becomes a kingdom in the eyes of the world once it has grown into a village. */
   proclaimed: boolean;
   /** Who rules, or ruled last; and the tick from which an empty throne may be filled, 0 = it is not empty. */
@@ -97,7 +100,7 @@ export class Kingdoms implements System {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
-      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), proclaimed: false, ruler: null, vacant: 0,
+      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: false, ruler: null, vacant: 0,
     };
     this.byId.push(k);
     this.list.push(k);

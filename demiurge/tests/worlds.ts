@@ -1,5 +1,7 @@
 import type { City } from '../src/civ/City';
-import { BUILDING, GOOD } from '../src/engine/config';
+import type { Kingdom } from '../src/civ/Kingdoms';
+import { meet } from '../src/civ/Knowledge';
+import { BUILDING, CITY, GOOD, TRAITS, type TraitKey } from '../src/engine/config';
 import { parseSeed } from '../src/engine/Seed';
 import { Sim } from '../src/engine/Sim';
 import { defaultParams } from '../src/engine/WorldFlow';
@@ -79,4 +81,34 @@ export function town(s: Sim, people = 20, x = 100, y = 100, race = 0, era = 1): 
   c.stock[GOOD.grain] = 200;
   c.stock[GOOD.wood] = 80;
   return c;
+}
+
+/** The kingdom of a city. */
+export function realmOf(s: Sim, c: City): Kingdom {
+  const k = s.kingdoms.get(c.realm);
+  if (!k) throw new Error('no kingdom');
+  return k;
+}
+
+/** Two towns of two kingdoms that know each other, each with a ruler without any temper. */
+export function courts(one: number, two: number, apart = 40, people = 24): { s: Sim; a: Kingdom; b: Kingdom; from: City; to: City } {
+  const s = flat();
+  const from = town(s, people, 80, 100, one);
+  const to = town(s, people, 80 + apart, 100, two);
+  run(s, CITY.census * 3);
+  const [a, b] = [realmOf(s, from), realmOf(s, to)];
+  for (const k of [a, b]) temper(k);
+  // Whatever they have begun on their own is forgotten.
+  s.animals.pool.errand.fill(0);
+  s.envoys.tick(s);
+  s.diplomacy.init();
+  for (const k of [a, b]) k.asked.clear();
+  meet(a, b);
+  return { s, a, b, from, to };
+}
+
+/** Gives a ruler a character. */
+export function temper(k: Kingdom, ...traits: TraitKey[]): void {
+  if (!k.ruler) throw new Error('nobody rules');
+  k.ruler.traits = traits.map((key) => TRAITS.findIndex((trait) => trait.key === key));
 }

@@ -32,17 +32,22 @@ export interface Raid {
   readonly until: number;
   stage: number;
   since: number;
-  /** Those who are alive, those of them who can still fight, those who are back home, those not yet on their way back, and the distance of the last one to the goal. */
+  /** Those who are alive, those of them who can still fight, those who are back home, those not yet on their way back, and the distance of the first and the last one to the goal. */
   people: number;
   fit: number;
   safe: number;
   busy: number;
+  front: number;
   last: number;
+  /** Where the first one was at the last count. */
+  led: number;
   /** Worth of what they have taken. */
   loot: number;
   /** Somebody has laid hands on something. */
   took: boolean;
   beaten: boolean;
+  /** They have come within sight of the first houses. */
+  met: boolean;
 }
 
 const GATHER = secondsToTicks(RAID.gather);
@@ -50,6 +55,10 @@ const BREACH = secondsToTicks(RAID.loot);
 const ALARM = yearsToTicks(SOLDIER.alarm);
 /** Tiles around the plaza in which a band meets before it sets out. */
 const MEET = 3.2;
+/** Tiles beyond the last houses from which a band is seen. */
+const SIGHT = 9;
+/** Tiles behind the first one from which somebody is no longer waited for. */
+const LOST = 22;
 
 /** Bands of warriors: orcs march for loot, dwarves for what they are owed. */
 export class Raids implements System {
@@ -107,8 +116,9 @@ export class Raids implements System {
     if (this.list.length === 0) return;
     const { pool } = s.animals;
     for (const raid of this.list) {
-      raid.people = raid.fit = raid.busy = 0;
-      raid.last = 0;
+      raid.people = raid.fit = raid.busy = raid.last = 0;
+      raid.led = raid.front;
+      raid.front = Infinity;
     }
     for (let i = 0; i < pool.count; i++) {
       if (pool.raid[i] === 0 || pool.alive[i] === 0) continue;
@@ -122,7 +132,12 @@ export class Raids implements System {
       raid.fit++;
       if (pool.strokes[i] !== PART.back) raid.busy++;
       const mark = s.cities.get(raid.stage === MARCH.gather ? raid.from : raid.to);
-      if (mark && pool.strokes[i] === PART.band) raid.last = Math.max(raid.last, Math.hypot(pool.x[i] - mark.x, pool.y[i] - mark.y));
+      if (!mark || pool.strokes[i] !== PART.band) continue;
+      const away = Math.hypot(pool.x[i] - mark.x, pool.y[i] - mark.y);
+      raid.front = Math.min(raid.front, away);
+      // Nobody waits for those who were scattered.
+      if (away < raid.led + LOST) raid.last = Math.max(raid.last, away);
+      if (raid.stage === MARCH.out && away < radiusOf(mark) + SIGHT) raid.met = true;
     }
     for (let n = this.list.length - 1; n >= 0; n--) this.lead(s, this.list[n], n);
   }
@@ -130,7 +145,7 @@ export class Raids implements System {
   private lead(s: Sim, raid: Raid, n: number): void {
     const target = s.cities.get(raid.to);
     if (raid.people === 0) {
-      if (raid.stage === MARCH.loot && raid.safe === 0) this.lose(s, raid, target);
+      if (raid.met && !raid.beaten && raid.safe === 0) this.lose(s, raid, target);
       this.byId[raid.id] = null;
       this.list.splice(n, 1);
       return;
@@ -142,7 +157,7 @@ export class Raids implements System {
     if (target && raid.stage !== MARCH.gather && raid.fit + raid.safe <= raid.band * (1 - RAID.rout)) return this.lose(s, raid, target);
     if (target && raid.busy > 0 && s.tick <= raid.until) return;
     // Whoever strikes and leaves with empty hands has been driven off.
-    if (target && raid.stage === MARCH.loot && !raid.took) this.lose(s, raid, target);
+    if (target && raid.met && !raid.took) this.lose(s, raid, target);
     else this.enter(s, raid, MARCH.home);
   }
 
@@ -153,9 +168,8 @@ export class Raids implements System {
 
   /** Too many have fallen: the others run. Those who never arrived are not spoken of. */
   private lose(s: Sim, raid: Raid, target: City | null): void {
-    const met = raid.stage === MARCH.loot;
     this.enter(s, raid, MARCH.home);
-    if (!met) return;
+    if (!raid.met) return;
     raid.beaten = true;
     s.events.emit('raid.beaten', 2, { from: raid.fromName, to: raid.toName }, target?.x, target?.y);
   }
@@ -166,7 +180,7 @@ export class Raids implements System {
     if (!marches || s.tick < c.nextRaid || s.tick < c.alarm || c.jobs[JOB.soldier] < RAID.band[0] || this.of(c.id)) return;
     const { pool } = s.animals;
     const able: number[] = [];
-    for (const i of c.members) if (pool.alive[i] === 1 && pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.health[i] > 0.8 && pool.hunger[i] < 0.6) able.push(i);
+    for (const i of c.members) if (pool.alive[i] === 1 && pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.health[i] > 0.8 && pool.hunger[i] < 0.6) able.push(i);
     const n = Math.min(RAID.band[1], Math.floor(able.length * (1 - RAID.stay)));
     if (n < RAID.band[0]) return;
     c.nextRaid = s.tick + yearsToTicks(0.5);
@@ -182,7 +196,7 @@ export class Raids implements System {
     const years = (n: number): number => (way * n) / WALK[FIRST_RACE + c.race] / (TICKS_PER_YEAR / TICKS_PER_SECOND);
     const raid: Raid = {
       id: this.byId.length, from: c.id, to: target.id, fromName: c.name, toName: target.name, realm: target.realm, debt: wayOf(c).marches === 'debt',
-      band: band.length, leader: pool.handle(band[0]), until: s.tick + yearsToTicks(RAID.giveUp + years(1.5)), stage: MARCH.gather, since: s.tick, people: band.length, fit: band.length, safe: 0, busy: band.length, last: Infinity, loot: 0, took: false, beaten: false,
+      band: band.length, leader: pool.handle(band[0]), until: s.tick + yearsToTicks(RAID.giveUp + years(1.5)), stage: MARCH.gather, since: s.tick, people: band.length, fit: band.length, safe: 0, busy: band.length, front: Infinity, last: Infinity, led: Infinity, loot: 0, took: false, beaten: false, met: false,
     };
     this.byId.push(raid);
     this.list.push(raid);

@@ -12,6 +12,7 @@ import { cityFate } from './fate';
 import { guardRows } from './guard';
 import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
+import { relationRows } from './relations';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
 
@@ -36,6 +37,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.lore'), rows: loreRows(s, c) },
+      ...(realm?.proclaimed ? [{ label: t('inspect.relations'), rows: relationRows(s, realm) }] : []),
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: workRows(c) },
     ],

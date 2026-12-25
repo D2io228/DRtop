@@ -1,0 +1,57 @@
+import { DEEDS, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { Kingdom } from '../civ/Kingdoms';
+import { memoryOf } from './Memory';
+import { mightOf } from './Might';
+import { swayOf } from './Rulers';
+
+export type OpinionKey = 'kin' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace' | 'war'> | 'lord'}` | DeedKey;
+
+/** One reason to like or dislike somebody, in points. */
+export interface Reason<K extends string = string> {
+  readonly key: K;
+  readonly points: number;
+}
+
+/** What a kingdom thinks of another, reason by reason. The sum is its opinion. */
+export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKey>> {
+  const list: Array<Reason<OpinionKey>> = [];
+  const add = (key: OpinionKey, points: number): void => {
+    if (Math.abs(points) >= 0.5) list.push({ key, points });
+  };
+  add('kin', KINSHIP[k.race][o.race]);
+  const bond = s.diplomacy.bond(k.id, o.id);
+  const kind = bond?.kind ?? RELATION.peace;
+  const close = kind === RELATION.alliance || kind === RELATION.vassal;
+  const { border, fear } = OPINION;
+  add('border', Math.max(border.most, s.territory.border(k.id, o.id) * border.perTile) * (close ? border.allied : 1));
+  const ratio = mightOf(o) / mightOf(k);
+  if (!close && ratio > fear.from && k.met.has(o.id)) add('fear', Math.max(fear.most, fear.points * (ratio / fear.from)));
+  add('charm', swayOf(o, 'charm'));
+  add('mood', swayOf(k, 'mood'));
+  if (kind === RELATION.trade) add('bond.trade', OPINION.trade);
+  else if (kind === RELATION.alliance) add('bond.alliance', OPINION.alliance);
+  else if (kind === RELATION.truce) add('bond.truce', OPINION.truce);
+  else if (kind === RELATION.vassal) add(bond?.lord === k.id ? 'bond.lord' : 'bond.vassal', bond?.lord === k.id ? OPINION.vassal : OPINION.lord);
+  if (s.diplomacy.shareFoe(k.id, o.id)) add('foe', OPINION.foe);
+  const grudge = k.grudges.get(o.id);
+  if (grudge && s.tick < grudge.until) {
+    const left = (grudge.until - s.tick) / (WAYS[k.race].grudge * TICKS_PER_YEAR);
+    add(grudge.why, OPINION[grudge.why] * grudge.weight * (0.4 + 0.6 * left));
+  }
+  const known = k.deeds.get(o.id);
+  if (known) for (const [n, { key }] of DEEDS.entries()) add(key, known[n]);
+  return list;
+}
+
+export function sumOf(list: readonly Reason[]): number {
+  let sum = 0;
+  for (const { points } of list) sum += points;
+  return sum;
+}
+
+/** From -100 to 100. */
+export const opinionOf = (s: Sim, k: Kingdom, o: Kingdom): number => Math.max(OPINION.least, Math.min(OPINION.most, sumOf(opinions(s, k, o))));
+
+/** Years until a memory has lost two thirds of its weight. */
+export const lastsFor = (k: Kingdom, deed: number): number => DEEDS[deed].years * (DEEDS[deed].points < 0 ? memoryOf(k) : 1);

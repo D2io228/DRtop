@@ -9,6 +9,8 @@ import { Territory } from '../civ/Territory';
 import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
+import { Diplomacy } from '../realm/Diplomacy';
+import { Envoys } from '../realm/Envoys';
 import type { WorldKit } from '../world/WorldGen';
 import { Animals } from '../sim/Animals';
 import { Auras } from '../sim/Auras';
@@ -57,6 +59,8 @@ export class Sim {
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
   readonly knowledge = new Knowledge();
+  readonly envoys = new Envoys();
+  readonly diplomacy = new Diplomacy();
   readonly treks = new Treks();
   readonly raids = new Raids();
   readonly routes = new Routes();
@@ -89,7 +93,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.treks, this.raids, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
+      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.diplomacy, this.treks, this.raids, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }

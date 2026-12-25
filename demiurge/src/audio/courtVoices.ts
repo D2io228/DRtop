@@ -26,4 +26,18 @@ export const COURT_VOICES = {
     bell(s, out, at, 233 * p, 0.8);
     return bell(s, out, at + 1.5, 220 * p, 0.6);
   },
+  /** Two voices find together: a pact. */
+  accord(s, out, at, p) {
+    let end = at;
+    for (const [when, f, gain] of [[0, 330, 0.3], [0.02, 440, 0.24], [0.42, 415, 0.24], [0.44, 494, 0.3], [0.46, 659, 0.2], [0.48, 831, 0.12]] as const) {
+      end = s.tone(out, at + when, { wave: 'triangle', from: f * p, gain, rise: 0.04, hold: when < 0.4 ? 0.22 : 0.5, fall: 0.5, filter: { type: 'lowpass', f: f * 5, q: 0.6 } });
+    }
+    return end;
+  },
+  /** A door slammed in the face of an envoy. */
+  spurn(s, out, at, p) {
+    brass(s, out, at, 233 * p, 0.09, 0.34);
+    brass(s, out, at + 0.17, 220 * p, 0.3, 0.36);
+    return drum(s, out, at + 0.17, 70 * p, 0.7);
+  },
 } satisfies Record<string, Voice>;

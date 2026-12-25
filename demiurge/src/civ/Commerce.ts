@@ -1,6 +1,7 @@
-import { COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON } from '../engine/config';
+import { COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { store, take, wayOf, type City } from './City';
+import { remember } from '../realm/Memory';
 import { atOdds } from './Grudges';
 import { learn, meet, witOf } from './Knowledge';
 import { lackOf, spareOf } from './Supply';
@@ -50,16 +51,22 @@ export function dealWith(s: Sim, c: City, o: City): Deal | null {
     gain = Math.min(gain, coins * COIN);
   }
   if (!out && !back) return null;
-  const worth = (out?.worth ?? 0) + gain - s.routes.between(s, c, o) * COMMERCE.perTile;
+  const bond = kin ? RELATION.peace : s.diplomacy.relation(c.realm, o.realm);
+  // Among friends there are no tolls.
+  const favor = bond === RELATION.trade || bond === RELATION.alliance || bond === RELATION.vassal ? PACTS.bonus : 1;
+  const worth = ((out?.worth ?? 0) + gain) * favor - s.routes.between(s, c, o) * COMMERCE.perTile;
   return worth <= 0 ? null : { city: o.id, good: out?.good ?? -1, amount: out?.amount ?? 0, worth };
 }
+
+/** Do people of two kingdoms trade at all? */
+const deals = (s: Sim, a: number, b: number): boolean => !atOdds(s, a, b) && s.diplomacy.relation(a, b) !== RELATION.war;
 
 /** Cities a trader can walk to. */
 export function* partners(s: Sim, c: City): Generator<City> {
   const { world } = s;
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
-    if (o !== c && o.members.length > 0 && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && !atOdds(s, c.realm, o.realm) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
+    if (o !== c && o.members.length > 0 && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
   }
 }
 
@@ -81,6 +88,8 @@ export function bargain(s: Sim, c: City, o: City, good: number, amount: number):
   const kin = c.realm === o.realm;
   const [here, there] = [s.kingdoms.get(c.realm), s.kingdoms.get(o.realm)];
   meet(here, there);
+  remember(here, there, 'trade');
+  remember(there, here, 'trade');
   for (const k of kin ? [here] : [here, there]) if (k) learn(s, k, LESSON.trade, (kin ? KNOWLEDGE.kin : KNOWLEDGE.journey) * witOf(k));
   const credit = kin ? Infinity : amount * price[good];
   const back = bestLoad(o, c, credit, bagOf(c));

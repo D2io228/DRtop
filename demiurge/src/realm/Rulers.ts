@@ -106,6 +106,7 @@ export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey): void {
     since: s.tick, number: (last?.number ?? 0) + 1, claim: CLAIMS.indexOf(claim), after: last?.name ?? '',
   };
   k.vacant = 0;
+  pool.errand[i] = 0;
   attend(s, i, seat);
   const { x, y } = pool;
   s.effects.beam(x[i], y[i], -1);

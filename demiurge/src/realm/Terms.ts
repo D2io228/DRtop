@@ -1,0 +1,64 @@
+import { OPINION, PACTS, RELATION, type ErrandKey } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { Kingdom } from '../civ/Kingdoms';
+import { mightOf } from './Might';
+import { opinionOf, sumOf, type Reason } from './Opinions';
+import { swayOf } from './Rulers';
+
+export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'awe' | 'weak' | 'enough';
+/** What two kingdoms can agree on. */
+export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal'>;
+
+const NEVER = -999;
+
+/** The most dangerous neighbor of a kingdom that is not its friend, or null. */
+export function threatTo(s: Sim, k: Kingdom): Kingdom | null {
+  let worst: Kingdom | null = null;
+  let most = mightOf(k) * 0.8;
+  for (const id of k.met) {
+    const o = s.kingdoms.get(id);
+    if (!o || s.diplomacy.friends(k.id, id)) continue;
+    const might = mightOf(o);
+    if (might <= most || opinionOf(s, k, o) > -15) continue;
+    most = might;
+    worst = o;
+  }
+  return worst;
+}
+
+/**
+ * Everything that speaks for and against a pact, in points, as `k` sees it. Agreed from 0 on. `asks`: it is
+ * `k` who would send the envoy.
+ */
+export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boolean): Array<Reason<TermKey>> {
+  const { traits } = PACTS;
+  const list: Array<Reason<TermKey>> = [{ key: 'opinion', points: opinionOf(s, k, o) }];
+  const add = (key: TermKey, points: number): void => {
+    if (Math.abs(points) >= 0.5) list.push({ key, points });
+  };
+  add('caution', -(asks ? PACTS[pact].ask : PACTS[pact].accept));
+  if (pact === 'trade') {
+    add('trade', swayOf(k, 'trade') * traits.trade);
+    add('distance', s.envoys.way(s, k, o) * PACTS.distance);
+    return list;
+  }
+  add('trust', swayOf(o, 'trust') * traits.trust);
+  if (pact === 'alliance') {
+    const threat = threatTo(s, k);
+    if (threat && threat !== o) add('threat', PACTS.threat);
+    if (s.diplomacy.count(k.id, RELATION.alliance) >= PACTS.alliance.most) add('enough', NEVER);
+    return list;
+  }
+  // A small kingdom asks for protection; the strong one has to be able to give it.
+  const [small, strong] = asks ? [k, o] : [o, k];
+  if (asks) {
+    if (mightOf(o) > mightOf(k) * OPINION.fear.from) add('awe', PACTS.awe);
+    add('pride', -swayOf(k, 'pride') * traits.pride);
+    if (threatTo(s, k)) add('threat', PACTS.threat);
+  }
+  if (mightOf(small) > mightOf(strong) * PACTS.vassal.share) add('weak', NEVER);
+  if (s.diplomacy.count(strong.id, RELATION.vassal) >= PACTS.vassal.most) add('enough', NEVER);
+  return list;
+}
+
+export const agrees = (s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boolean): number => sumOf(weigh(s, pact, k, o, asks));

@@ -13,6 +13,7 @@ import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } fr
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { crownSection, titled } from './crown';
+import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { fateSection } from './fate';
 import type { InspectorModel, InspectorRow } from './model';
@@ -60,7 +61,9 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   mind.consider(s, i);
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
-  const doing = pool.action[i] === ACTION.quench ? t('action.quench') : t(`state.${state}`);
+  const { [i]: action } = pool.action;
+  const busy = action === ACTION.quench ? 'action.quench' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : null;
+  const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
     if (scores[a] < LEAST) continue;
@@ -100,6 +103,10 @@ function thought(s: Sim, i: number, action: number): string {
       return pool.action[i] === ACTION.talk ? t('mind.talk.now') : t('mind.talk');
     case ACTION.raid:
       return march(s, i);
+    case ACTION.errand: {
+      const errand = s.envoys.get(pool.errand[i]);
+      return errand ? mission(errand) : t('mind.wander');
+    }
     case ACTION.settle: {
       const trek = s.treks.get(pool.trek[i]);
       if (!trek) return t('mind.settle');

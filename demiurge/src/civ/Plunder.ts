@@ -59,6 +59,7 @@ export function bestTarget(s: Sim, c: City, n: number): City | null {
   if (!realm || !way.marches) return null;
   for (const o of s.cities.list) {
     if (o.realm === c.realm || Math.hypot(o.x - c.x, o.y - c.y) > RAID.reach || o.members.length === 0 || world.landmass[world.at(o.x, o.y)] !== land) continue;
+    if (s.diplomacy.friends(c.realm, o.realm)) continue;
     // After a raid they are awake there, and the stores are bare.
     if (s.tick < o.alarm || (way.marches === 'debt' && !resents(s, realm, o.realm))) continue;
     // Guards who outnumber the band are not worth a try.

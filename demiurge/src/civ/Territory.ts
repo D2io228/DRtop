@@ -30,6 +30,8 @@ export class Territory implements System {
   private claim = new Int16Array(0);
   private stamp = new Uint32Array(0);
   private open = new Heap(0);
+  /** Tiles of common border by pair of kingdoms, from the last survey. */
+  private borders = new Map<number, number>();
   private round = 0;
 
   init(s: Sim): void {
@@ -41,7 +43,13 @@ export class Territory implements System {
     this.round = 0;
     this.survey = null;
     this.stale = false;
+    this.borders.clear();
     this.version++;
+  }
+
+  /** Length of the border two kingdoms share. */
+  border(a: number, b: number): number {
+    return this.borders.get(pairOf(a, b)) ?? 0;
   }
 
   /** A settlement has come or gone: do not wait for the next season. */
@@ -97,6 +105,7 @@ export class Territory implements System {
     }
     yield;
     let moved = false;
+    const borders = new Map<number, number>();
     for (const k of s.kingdoms.list) k.tiles = 0;
     for (let i = 0; i < world.size; i++) {
       const now = stamp[i] === round ? claim[i] : 0;
@@ -106,8 +115,8 @@ export class Territory implements System {
       }
       // Neighbors get to know each other.
       if (now !== 0 && i >= w) {
-        if (owner[i - 1] !== now && owner[i - 1] !== 0) meet(realmOf(s, now), realmOf(s, owner[i - 1]));
-        if (owner[i - w] !== now && owner[i - w] !== 0) meet(realmOf(s, now), realmOf(s, owner[i - w]));
+        if (owner[i - 1] !== now && owner[i - 1] !== 0) touch(s, borders, now, owner[i - 1]);
+        if (owner[i - w] !== now && owner[i - w] !== 0) touch(s, borders, now, owner[i - w]);
       }
       if (now !== 0 && world.landmass[i] > 0) {
         const k = realmOf(s, now);
@@ -115,12 +124,23 @@ export class Territory implements System {
       }
       if ((i & SLICE) === SLICE) yield;
     }
-    if (!moved) return;
-    this.version++;
+    this.borders = borders;
+    if (moved) this.version++;
   }
 }
 
 const realmOf = (s: Sim, city: number): Kingdom | null => s.kingdoms.get(s.cities.get(city)?.realm ?? 0);
+
+const pairOf = (a: number, b: number): number => (a < b ? a * 65536 + b : b * 65536 + a);
+
+/** Two cities lie next to each other here. */
+function touch(s: Sim, borders: Map<number, number>, one: number, other: number): void {
+  const [a, b] = [realmOf(s, one), realmOf(s, other)];
+  if (!a || !b || a === b) return;
+  meet(a, b);
+  const pair = pairOf(a.id, b.id);
+  borders.set(pair, (borders.get(pair) ?? 0) + 1);
+}
 
 function toll(world: World, i: number, x: number, y: number): number {
   const ragged = 1 + hash01(x >> 1, y >> 1, 1097) * TERRITORY.rough;

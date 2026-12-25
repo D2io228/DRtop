@@ -187,7 +187,8 @@ export class Herds {
     const age = ageOf(pool, i);
     const city = sim.cities.get(pool.city[i]);
     const metal = city ? metalOf(city) : 0;
-    const leads = pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
+    // Envoys carry the colors of their kingdom.
+    const leads = pool.errand[i] !== 0 || pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true, leads);
     atlas.draw(ctx, view, id, x, y);
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, false, leads);

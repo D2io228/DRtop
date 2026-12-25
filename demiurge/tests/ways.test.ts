@@ -29,14 +29,17 @@ function pair(one: number, two: number): { s: Sim; a: City; b: City } {
   return { s, a, b };
 }
 
-/** Grown people of a city. */
-const grown = (s: Sim, c: City): number[] => c.members.filter((i) => s.animals.pool.age[i] >= DEFS[s.animals.pool.species[i]].maturity);
+/** Grown people of a city, without the ruler. */
+const grown = (s: Sim, c: City): number[] => c.members.filter((i) => s.animals.pool.age[i] >= DEFS[s.animals.pool.species[i]].maturity && s.animals.pool.job[i] !== JOB.ruler);
 
 /** Runs until a raid is over, and returns the kinds of events it caused. */
-function follow(s: Sim, raid: Raid, years = 8): string[] {
+function follow(s: Sim, raid: Raid, each = (): void => {}, years = 8): string[] {
   const seen: string[] = [];
   for (const type of ['raid.struck', 'raid.beaten', 'raid.home', 'grudge.begun'] as const) s.events.on(type, () => seen.push(type));
-  for (let k = 0; k < years * TICKS_PER_YEAR && s.raids.get(raid.id); k++) s.step();
+  for (let k = 0; k < years * TICKS_PER_YEAR && s.raids.get(raid.id); k++) {
+    each();
+    s.step();
+  }
   s.step();
   return seen;
 }
@@ -171,7 +174,12 @@ describe('raids', () => {
     run(s, TICKS_PER_YEAR);
     expect(b.jobs[JOB.soldier]).toBeGreaterThan(2);
     const raid = s.raids.send(s, a, b, grown(s, a).slice(0, 5));
-    const seen = follow(s, raid);
+    // Ten of them never take off their armor.
+    const { pool } = s.animals;
+    const guards = grown(s, b).slice(0, 10).map((i) => pool.handle(i));
+    const seen = follow(s, raid, (): void => {
+      for (const guard of guards) if (pool.resolve(guard) >= 0) pool.job[pool.resolve(guard)] = JOB.soldier;
+    });
     expect(seen).toContain('raid.beaten');
     expect(raid.beaten).toBe(true);
     expect(s.raids.list).toHaveLength(0);
