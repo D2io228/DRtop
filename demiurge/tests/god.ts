@@ -26,6 +26,7 @@ export function god(sim: Sim) {
     flyTo: () => undefined,
   };
   const g = {
+    sim,
     input: { gesture },
     loop,
     forward: { active: false },
@@ -33,6 +34,7 @@ export function god(sim: Sim) {
     store: { patch: (_: string, change: object) => Object.assign(shell, change) },
     publishSoon: () => undefined,
     selection: null as unknown,
+    cmd: { flyTo: () => undefined },
     audio: { ui: () => undefined },
   };
   const canvas = { style: { cursor: '' } };

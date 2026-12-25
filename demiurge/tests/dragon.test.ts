@@ -120,7 +120,8 @@ describe('Raid', () => {
   it('frightens everybody who has no weapon, animals too', () => {
     const s = flat();
     const c = town(s, 30);
-    const cow = s.animals.spawn(s, SPECIE.sheep, 108, 104, 0);
+    // It sets fire to one side of the town; somewhere near there a sheep is grazing.
+    const flock = [[108, 104], [92, 104], [100, 110], [100, 92]].map(([x, y]) => s.animals.spawn(s, SPECIE.sheep, x, y, 0));
     const d = den(s);
     raid(s, d);
     let fled = 0;
@@ -132,7 +133,7 @@ describe('Raid', () => {
       const runners = c.members.filter((i) => pool.action[i] === ACTION.flee && pool.state[i] === STATE.flee);
       if (runners.length > fled) why = JSON.stringify(describePerson(s, runners[0], false));
       fled = Math.max(fled, runners.length);
-      bleated ||= pool.state[cow] === STATE.flee || pool.alive[cow] === 0 || pool.state[cow] === STATE.dead;
+      bleated ||= flock.some((i) => pool.alive[i] === 0 || pool.state[i] === STATE.flee || pool.state[i] === STATE.dead);
     }
     expect(fled).toBeGreaterThan(8);
     expect(why).toMatch(/dragon/i);

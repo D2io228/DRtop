@@ -136,7 +136,7 @@ describe('the four races', () => {
     const [i] = band(s, HUMAN, 1, x, y);
     const { pool } = s.animals;
     const sections = describePerson(s, i, false).sections.map(({ label }) => label);
-    expect(sections).toEqual(['Body', 'Mind', 'Character', 'Life']);
+    expect(sections).toEqual(['Body', 'Mind', 'Character', 'Family', 'Friends and rivals', 'Life']);
     pool.flags[i] |= FLAG.burning;
     expect(s.people.mind.consider(s, i)).toBe(ACTION.flee);
     s.animals.kill(s, i, 'meteor');

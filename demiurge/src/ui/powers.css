@@ -230,6 +230,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Names of people inside a line of text. */
+.button.person-link {
+  display: inline;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin-left: 10px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  box-shadow: none;
+  color: var(--gold);
+  font: inherit;
+}
+
+.person-link:hover span,
+.person-link:focus-visible span {
+  text-decoration: underline;
+}
+
+.person-link [data-gone] {
+  color: var(--text-secondary);
+}
+
 .inspector-bar {
   --tone: var(--info);
   grid-column: 1 / -1;

@@ -63,8 +63,8 @@ export const CITY = {
   /** People from which a settlement also needs a yearly surplus, and the share of its hunger it must win. */
   careful: 14,
   surplus: 1,
-  /** Births: share of life after which women bear no more. */
-  fertileUntil: 0.6,
+  /** Hunger above which nobody has a child. */
+  starving: 0.75,
   /** Chance that a child gets skin or hair of neither parent. */
   ancestor: 0.16,
   /** People of all kingdoms together from which births slow down, and where they stop. */
@@ -129,6 +129,8 @@ export const TOGETHER = {
   /** Years until company is missed, and seconds of company that are enough. */
   lonely: 3,
   chat: 4,
+  /** Chance per half second that somebody on the plaza says something. */
+  speaks: 0.16,
   score: 0.4,
   /** Tiles from the plaza where people meet and children play. */
   spread: 4.5,

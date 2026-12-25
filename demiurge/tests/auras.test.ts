@@ -195,7 +195,7 @@ describe('the powers', () => {
 
   it('change what the Inspector says about a city, its people and its land', () => {
     const s = flat();
-    const c = town(s, 10, 100, 100);
+    const c = town(s, 16, 100, 100);
     run(s, 40);
     const sections = (): string[] => describeCity(s, c).sections.map(({ label }) => label);
     expect(sections()).not.toContain(t('inspect.fate'));

@@ -84,10 +84,12 @@ export const RULER = {
   mourning: 0.15,
   /** Share of the adult age from which a child may be crowned. */
   heirFrom: 0.7,
+  /** Pride from which a brother or sister does not forgive being passed over. */
+  hurt: 0.2,
   /** Share of a life after which nobody is chosen any more. */
   oldest: 0.72,
-  /** Points of a claim: a child of the last ruler, each older brother or sister less, a year of life, somebody felled in a fight, the honored trade, a point of charm. */
-  claim: { child: 60, younger: 9, year: 0.35, kill: 4, honored: 12, charm: 0.8 },
+  /** Points of a claim: a child of the last ruler, each older brother or sister less, a year of life, somebody felled in a fight, the honored trade, a point of charm, a friend who speaks for them. */
+  claim: { child: 60, younger: 9, year: 0.35, kill: 4, honored: 12, charm: 0.8, friend: 2.5 },
   /** Whose word counts among a people when there is no heir. */
   honors: { human: 'trader', elf: 'scholar', dwarf: 'smith', orc: 'soldier' } as const satisfies Record<RaceKey, JobKey>,
   /** Seconds in the hall, and seconds a ruler listens to somebody. */

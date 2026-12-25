@@ -5,6 +5,7 @@ import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
 import { WAR_VOICES } from './warVoices';
 import type { Synth } from './Synth';
+import { FOLK_VOICES } from './folkVoices';
 import { TOWN_VOICES } from './townVoices';
 
 /**
@@ -17,6 +18,7 @@ const FLIGHT = METEOR.warning + METEOR.flight;
 
 export const VOICES: Record<SoundId, Voice> = {
   ...TOWN_VOICES,
+  ...FOLK_VOICES,
   ...COURT_VOICES,
   ...FATE_VOICES,
   ...DRAGON_VOICES,

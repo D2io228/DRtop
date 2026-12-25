@@ -1,6 +1,7 @@
 import { BUILDING, EXPAND, FIRST_RACE, GOOD, JOB, RACES, SETTLE, SIGNATURE, STEP, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { slotOf } from '../folk/Person';
 import { FLAG, STATE } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
@@ -197,22 +198,34 @@ export class Treks implements System {
 /** People from which a city feels crowded. */
 export const crowdOf = (c: City): number => EXPAND.crowd[RACES[c.race].key];
 
-/** Young couples, those without children on their arms first. */
+/** Couples with their small children, and as many young people without a family as it takes. */
 function settlers(s: Sim, c: City): number[] {
   const { pool } = s.animals;
   const kind = c.race + FIRST_RACE;
-  const party: number[] = [];
+  const fit = (i: number): boolean =>
+    pool.alive[i] === 1 && pool.city[i] === c.id && pool.age[i] >= MATURITY[kind] && pool.age[i] <= pool.life[i] * EXPAND.oldest && pool.health[i] >= 0.7 && pool.raid[i] === 0 && pool.army[i] === 0 && pool.errand[i] === 0 && pool.job[i] !== JOB.ruler;
+  const party = new Set<number>();
+  const children: number[] = [];
+  for (const i of c.members) {
+    if (party.size >= EXPAND.party) break;
+    const mate = (pool.flags[i] & FLAG.female) !== 0 && fit(i) ? pool.resolve(pool.mate[i]) : -1;
+    if (mate < 0 || !fit(mate)) continue;
+    party.add(i).add(mate);
+    for (const id of s.folk.of(s, i).children) {
+      const child = slotOf(s, s.folk.get(id));
+      if (child >= 0 && pool.city[child] === c.id && pool.age[child] < MATURITY[kind]) children.push(child);
+    }
+  }
   for (let sex = 0; sex < 2; sex++) {
     let n = 0;
     for (const i of c.members) {
-      if (n >= EXPAND.party / 2) break;
-      if (pool.alive[i] === 0 || pool.age[i] < MATURITY[kind] || pool.age[i] > pool.life[i] * EXPAND.oldest || pool.health[i] < 0.7 || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.errand[i] !== 0 || pool.job[i] === JOB.ruler) continue;
-      if (((pool.flags[i] & FLAG.female) !== 0 ? 1 : 0) !== sex) continue;
-      party.push(i);
+      if (party.size >= EXPAND.party || n >= EXPAND.party / 2) break;
+      if (party.has(i) || !fit(i) || pool.resolve(pool.mate[i]) >= 0 || ((pool.flags[i] & FLAG.female) !== 0 ? 1 : 0) !== sex) continue;
+      party.add(i);
       n++;
     }
   }
-  return party;
+  return party.size < 4 ? [] : [...party, ...children];
 }
 
 /** The best free land around a city, seen from its middle, or null. */

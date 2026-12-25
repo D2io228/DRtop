@@ -48,7 +48,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 ## Phase 4 — Characters, culture and history (in progress)
 
 - [x] **4.1 Persons** — a record for everybody that outlives the body: name, age, sex, parents, traits with real effects on body, work and courage, inherited with mutation; "Character" in the Inspector. *Done when* everybody can be asked who they are and why they act so, and people with opposite traits fare measurably differently
-- [ ] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
+- [x] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
 - [ ] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
 - [ ] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
 - [ ] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
@@ -302,6 +302,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.1 | The body carries the sum of what all traits do (`GIFTS`), the record carries the traits | rules that run every tick read one number instead of a list |
 | 4.1 | A lucky person survives one deadly blow in three with a last bit of health; nothing saves from old age or hunger | luck has to be seen to be believed, and it must not make anybody immortal |
 | 4.1 | A record is kept for the last 24,000 dead | several centuries of a full world; a body is only kept until its slot is needed again |
+| 4.2 | Gifts of traits count from the average of a person's own people | orcs are strong and brave as a people already; counted twice, two raids of twelve were beaten back instead of eight |
+| 4.2 | People marry from 18 (elves 26, dwarves 22); they work and fight from the age they always did | romance is for grown-ups only |
+| 4.2 | Only married couples have children, 6 to 10 at most, within one people | a family tree needs two parents who know each other; mixed peoples would need sprites of their own |
+| 4.2 | A first small settlement draws up to eight strangers from afar | without them the children of the first families would find nobody they are not related to |
+| 4.2 | Everybody keeps at most eight ties beside their family; the weakest is forgotten | a list one can read, and memory that does not grow |
+| 4.2 | Settlers are couples with their small children, and whoever is crowned moves with their family | nobody abandons a spouse because a rule needed a body elsewhere |
 
 ## Known limitations
 

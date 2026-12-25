@@ -1,4 +1,4 @@
-import { BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
+import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
@@ -20,6 +20,7 @@ import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { fateSection } from './fate';
+import { familySections } from './family';
 import { heroSection, madnessRows } from './hero';
 import { birthRow, natureSection } from './nature';
 import type { InspectorModel, InspectorRow } from './model';
@@ -30,9 +31,10 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
   const { pool } = s.animals;
   const { key } = RACES[pool.species[i] - FIRST_RACE];
   const dead = pool.state[i] === STATE.dead;
-  const young = pool.age[i] < MATURITY[pool.species[i]];
+  const young = pool.age[i] < ADULT[pool.species[i] - FIRST_RACE];
+  const child = pool.age[i] < MATURITY[pool.species[i]];
   const female = (pool.flags[i] & FLAG.female) !== 0;
-  const stage = dead ? 'dead' : young ? 'young' : pool.age[i] > pool.life[i] * BREEDING.tooOld ? 'old' : 'grown';
+  const stage = dead ? 'dead' : child ? 'young' : young ? 'youth' : pool.age[i] > pool.life[i] * BREEDING.tooOld ? 'old' : 'grown';
   return {
     key: `creature ${pool.handle(i)}`,
     title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, personName(s, i), female) : pool.hero[i] !== 0 ? t('hero.title', { name: personName(s, i) }) : personName(s, i),
@@ -43,7 +45,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
     }),
     icon: key,
     sections: dead
-      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, natureSection(s, i)]
+      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, natureSection(s, i), ...familySections(s, s.folk.of(s, i))]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
           ...crownSection(s, i),
@@ -52,6 +54,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           natureSection(s, i),
+          ...familySections(s, s.folk.of(s, i)),
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],
     actions: followActions(following),
@@ -266,7 +269,7 @@ function lifeRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = city ? homeRows(s, i, city)
     : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
       : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
-  rows.push(birthRow(s, i));
+  rows.push(birthRow(s.folk.of(s, i)));
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

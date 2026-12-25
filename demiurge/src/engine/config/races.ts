@@ -21,25 +21,25 @@ const FOLK = {
 export const RACES: readonly RaceDef[] = [
   {
     ...FOLK, key: 'human', ramp: 'skinTan', habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil'],
-    walk: 1.6, run: 3.4, vision: 9, cooldown: 1.2, maturity: 12, life: [58, 80],
+    walk: 1.6, run: 3.4, vision: 9, cooldown: 1, maturity: 12, life: [58, 80],
     hungerYears: 2, stamina: 8, health: 60, bite: 9, meat: 1.2, stride: 0.9, mass: 1.1,
     skins: ['skinFair', 'skinTan', 'skinBrown'], hairs: ['hairBrown', 'hairBlack', 'hairBlond', 'hairRed'],
   },
   {
     ...FOLK, key: 'elf', ramp: 'skinElf', habitat: ['forest', 'jungle', 'taiga', 'swamp', 'grassland', 'soil'],
-    walk: 1.75, run: 4, vision: 12, cooldown: 3.2, maturity: 17, life: [260, 340],
+    walk: 1.75, run: 4, vision: 12, cooldown: 2.8, maturity: 17, life: [260, 340],
     hungerYears: 2.4, stamina: 11, health: 50, bite: 8, meat: 1, stride: 1, mass: 0.9,
     skins: ['skinElf', 'skinDusk'], hairs: ['hairSilver', 'hairBlond', 'hairMoss', 'hairBlack'],
   },
   {
     ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil'],
-    walk: 1.35, run: 2.8, vision: 8, cooldown: 1.3, maturity: 14, life: [110, 150],
+    walk: 1.35, run: 2.8, vision: 8, cooldown: 1.2, maturity: 14, life: [110, 150],
     hungerYears: 2.1, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
     skins: ['skinDwarf', 'skinFair'], hairs: ['hairRed', 'hairBrown', 'hairBlack', 'hairSilver'],
   },
   {
     ...FOLK, key: 'orc', ramp: 'skinOrc', habitat: ['savanna', 'desert', 'tundra', 'swamp', 'hills', 'grassland', 'soil'],
-    walk: 1.6, run: 3.6, vision: 9, cooldown: 0.85, maturity: 10, life: [38, 55],
+    walk: 1.6, run: 3.6, vision: 9, cooldown: 0.6, maturity: 10, life: [38, 55],
     hungerYears: 1.6, stamina: 9, health: 90, bite: 14, meat: 1.6, stride: 0.95, mass: 1.6,
     skins: ['skinOrc', 'skinMire', 'skinStone'], hairs: ['hairBlack', 'hairBrown', 'hairRed'],
   },

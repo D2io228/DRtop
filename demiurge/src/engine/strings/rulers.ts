@@ -103,6 +103,7 @@ export const rulers = {
   'mind.work.ruler.listens': 'Listens to what the people have to say.',
 
   'toast.ruler.crowned': '{ruler} is crowned in {realm}',
+  'toast.ruler.wed': '{ruler} of {realm} marries {spouse}',
   'toast.ruler.died': '{ruler} of {realm} has died {cause}, aged {age}',
   'label.ruler.crowned': 'Long live {ruler}!',
   'end.age': 'of old age',

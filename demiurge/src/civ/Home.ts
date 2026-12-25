@@ -5,6 +5,7 @@ import { WALK } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { face, go, goToward, idle, stay } from '../sim/Travel';
 import { STAND, type Building } from '../world/Building';
+import { converse } from '../folk/Ties';
 import { doorX, doorY, serve, storageFor, type City } from './City';
 import { WAY, walkTo } from './Walk';
 
@@ -70,7 +71,7 @@ export function retire(s: Sim, i: number): boolean {
 
 /** A word with the others on the plaza. */
 export function chat(s: Sim, i: number, city: City): void {
-  const { rng, effects } = s;
+  const { rng } = s;
   const { pool, hash } = s.animals;
   pool.state[i] = STATE.wander;
   const angle = (i * 2.4) % (Math.PI * 2);
@@ -82,7 +83,9 @@ export function chat(s: Sim, i: number, city: City): void {
   face(s, i, city.x);
   // Talking to oneself helps only half as much.
   pool.lonely[i] = Math.max(0, pool.lonely[i] - CHAT * (alone ? 0.5 : 1));
-  if (rng.float() < 0.16) effects.burst('talk', pool.x[i], pool.y[i], 1, 1.1);
+  if (rng.float() >= TOGETHER.speaks) return;
+  if (alone) s.effects.burst('talk', pool.x[i], pool.y[i], 1, 1.1);
+  else converse(s, i, cell);
 }
 
 /** Nothing to do: a few steps around the plaza, children in a run. */

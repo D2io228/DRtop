@@ -4,9 +4,20 @@ import type { IconId } from '../render/icons';
 /** Good, middling or bad news: the color of a bar. */
 export type Tone = 'good' | 'fair' | 'bad' | 'plain';
 
+/** The name of somebody whose own record opens with a click. */
+export interface PersonLink {
+  /** Number of the record. */
+  id: number;
+  name: string;
+  /** No longer alive. */
+  gone: boolean;
+}
+
 export interface InspectorRow {
   label: string;
   value: string;
+  /** People instead of a value. */
+  links?: PersonLink[];
   /** 0..1 */
   bar?: number;
   tone?: Tone;

@@ -5,6 +5,28 @@ import { STATE, type Cause } from '../sim/Creatures';
 /** Where a trait comes from. */
 export const ROOT = { own: 0, mother: 1, father: 2 } as const;
 
+/** How somebody came into this world: with the first people, by birth, or from beyond the horizon. */
+export const ORIGIN = { first: 0, born: 1, afar: 2 } as const;
+
+/** Husband or wife. */
+export interface Marriage {
+  readonly to: number;
+  readonly since: number;
+  /** Tick at which death ended it; -1 = it lasts. */
+  until: number;
+  /** Why the two found each other: the strongest reason (MatchKey). */
+  readonly why: string;
+}
+
+/** Friend, rival, or on the way there: -100..100. */
+export interface Tie {
+  readonly with: number;
+  warmth: number;
+  /** Number of TIE_ROOTS, and the tick since which they are friends or rivals (-1 = neither). */
+  root: number;
+  since: number;
+}
+
 /** Who somebody is. Begins with the body and outlives it. Others are named by the numbers of their records; 0 = nobody knows. */
 export interface Person {
   readonly id: number;
@@ -23,6 +45,12 @@ export interface Person {
   readonly mother: number;
   readonly father: number;
   readonly children: number[];
+  origin: number;
+  /** In order; only the last one can still last. */
+  readonly marriages: Marriage[];
+  readonly ties: Tie[];
+  /** Tick until which somebody who has lost husband or wife stays alone. */
+  mourns: number;
   /** Numbers of TRAITS they were born with, and the ROOT of each. */
   readonly traits: readonly number[];
   readonly roots: readonly number[];

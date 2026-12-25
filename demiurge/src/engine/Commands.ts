@@ -163,6 +163,11 @@ export class Commands {
     this.g.selection.meet(handle);
   }
 
+  /** Somebody from the records, alive or not. */
+  meetPerson(id: number): void {
+    this.g.selection.know(id);
+  }
+
   visitRuler(id: number): void {
     const realm = this.g.sim?.kingdoms.get(id);
     if (realm) this.g.selection.meetRuler(realm);

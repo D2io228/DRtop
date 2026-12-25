@@ -1,7 +1,7 @@
 import { TRAITS, type TraitKey } from './rulers';
 
 /**
- * What a trait does to the one who has it, as shares added to what everybody else has: `force` of blows, `toil` =
+ * What a trait does to the one who has it, as shares on top of the average of their people: `force` of blows, `toil` =
  * pace and love of work, `frail` = harm taken, `heart` = courage (points of nerve), `life` = years to live, `wits` =
  * what they learn, `social` = how soon they miss company, `luck` = chance to get away from certain death.
  */
@@ -56,6 +56,8 @@ export const PERSON = {
   /** Chance that a child has a trait of one parent, and that it turns into its opposite. */
   inherit: 0.45,
   mutate: 0.06,
+  /** People counted to find out what is common among a race. */
+  census: 1500,
   /** Score of work a share of toil adds. */
   zeal: 0.3,
   /** Health left to somebody who got away. */

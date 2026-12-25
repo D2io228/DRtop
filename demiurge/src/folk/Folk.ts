@@ -5,7 +5,9 @@ import type { Sim } from '../engine/Sim';
 import { givenName } from '../civ/Naming';
 import { FLAG, type Cause } from '../sim/Creatures';
 import { bestow, natureOf } from './Nature';
-import type { Person } from './Person';
+import { ORIGIN, type Person } from './Person';
+import { part } from './Couples';
+import { grieve } from './Ties';
 
 /** Everybody who lives and has lived. Bodies come and go in the creature pool; `pool.who` leads to these records. */
 export class Folk implements System {
@@ -53,6 +55,8 @@ export class Folk implements System {
     person.died = s.tick;
     person.cause = cause;
     if (home) person.home = home.name;
+    part(s, person);
+    grieve(s, person);
     this.dead.push(person.id);
   }
 
@@ -71,12 +75,12 @@ export class Folk implements System {
       const home = s.cities.get(pool.city[i])?.name ?? '';
       this.all.push({
         id, body: handle, name: givenName(race, female, seed), race, female, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], traits, roots, died: -1, cause: null, home,
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, died: -1, cause: null, home,
       });
       mother?.children.push(id);
       father?.children.push(id);
       pool.who[i] = id;
-      bestow(s, i, traits);
+      bestow(s, i, race, traits);
     }
     this.fresh.length = 0;
   }

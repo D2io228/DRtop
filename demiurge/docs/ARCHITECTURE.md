@@ -46,8 +46,8 @@ src/world/              [built] World (layers), WorldGen (stages), Heightmap, Er
 src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry lightning), Strike, Trees (`setTree`)
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
-  Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
-  Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
+  Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
+src/folk/               [built] section 4: Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
@@ -149,7 +149,7 @@ creatures and landed dragons by foot row) → arrows in flight → `dragons` →
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
 - People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike.
-  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`) into the body.
+  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`, from the average of the race) into the body. `Couples` weds (`weighMatch` is itemized), parts and reunites; only `civ/Births` makes children of couples, `civ/Households` gives them one roof. `Ties` grow in `mingle` (each decision of a city) and `converse`; what is shown and why comes from the record alone, so the dead stay readable (`inspect/soul`).
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
 

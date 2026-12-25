@@ -1,8 +1,10 @@
-import { CLAIMS, FATES, JOB, RACES, RULER, TICKS_PER_YEAR, yearsToTicks, type ClaimKey } from '../engine/config';
+import { CLAIMS, FATES, JOB, RACES, RULER, TICKS_PER_YEAR, TIES, yearsToTicks, type ClaimKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { personName } from '../civ/Naming';
+import { follow } from '../folk/Couples';
+import { isFriend, those, warm } from '../folk/Ties';
 import { dropWork } from '../civ/Work';
 import { FLAG, STATE, type Cause } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
@@ -58,7 +60,7 @@ export function claimants(s: Sim, k: Kingdom): Claimant[] {
       const adult = MATURITY[pool.species[i]];
       const heir = k.ruler !== null && (pool.mother[i] === k.ruler.handle || pool.father[i] === k.ruler.handle);
       if (age < adult * (heir ? RULER.heirFrom : 1) || age > pool.life[i] * RULER.oldest) continue;
-      const points = (heir ? claim.child : 0) + Math.min(age, 50) * claim.year + pool.kills[i] * claim.kill + (pool.job[i] === HONORED[k.race] ? claim.honored : 0) + leaning(traitsOf(s, i), 'charm') * claim.charm + (pool.hero[i] !== 0 ? FATES.hero.claim : 0);
+      const points = (heir ? claim.child : 0) + Math.min(age, 50) * claim.year + pool.kills[i] * claim.kill + (pool.job[i] === HONORED[k.race] ? claim.honored : 0) + leaning(traitsOf(s, i), 'charm') * claim.charm + those(s, s.folk.of(s, i), isFriend).length * claim.friend + (pool.hero[i] !== 0 ? FATES.hero.claim : 0);
       list.push({ i, points, heir, age });
     }
   }
@@ -83,15 +85,15 @@ export function reign(s: Sim, k: Kingdom): void {
   const { ruler } = k;
   crown(s, k, first.i, ruler === null ? 'founder' : first.heir ? 'child' : 'council');
   if (ruler) dispute(s, k, list);
+  // Proud brothers and sisters who were passed over do not forget it.
+  for (const { i: other, heir } of list) if (heir && other !== first.i && leaning(traitsOf(s, other), 'pride') >= RULER.hurt) warm(s, s.folk.of(s, first.i), s.folk.of(s, other), TIES.passed, 'crown');
 }
 
 /** The ruler belongs to the capital, and does nothing but rule. */
 function attend(s: Sim, i: number, seat: City): void {
   const { pool } = s.animals;
   if (pool.city[i] !== seat.id) {
-    const home = s.cities.get(pool.city[i]);
-    if (home && home.members.includes(i)) home.members.splice(home.members.indexOf(i), 1);
-    s.cities.join(s, i, seat);
+    follow(s, i, seat);
   }
   if (pool.job[i] !== JOB.ruler) {
     dropWork(s, i);

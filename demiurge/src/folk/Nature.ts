@@ -1,4 +1,4 @@
-import { GIFTS, INBORN, PERSON, TRAIT_GIFTS, TRAIT_ODDS, type GiftKey } from '../engine/config';
+import { GIFTS, INBORN, PERSON, RACES, TRAIT_GIFTS, TRAIT_ODDS, type GiftKey } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { ROOT, type Person } from './Person';
@@ -50,11 +50,20 @@ export function giftOf(traits: readonly number[], gift: GiftKey): number {
   return sum;
 }
 
+/** What the average person of a people has of every gift. It is part of the numbers of the race already. */
+const COMMON = RACES.map((_, race) => {
+  const all = Array.from({ length: PERSON.census }, (__, seed) => natureOf(seed * 7919 + 1, race, null, null).traits);
+  return Object.fromEntries(GIFTS.map((gift) => [gift, all.reduce((sum, traits) => sum + giftOf(traits, gift), 0) / all.length])) as Record<GiftKey, number>;
+});
+
+/** What sets somebody apart from the average of their people. Luck is not shared out: whoever has none has none. */
+export const edgeOf = (race: number, traits: readonly number[], gift: GiftKey): number => giftOf(traits, gift) - (gift === 'luck' ? 0 : COMMON[race][gift]);
+
 /** The body feels what somebody is like: all rules that run every tick read these numbers, not the traits. */
-export function bestow(s: Sim, i: number, traits: readonly number[]): void {
+export function bestow(s: Sim, i: number, race: number, traits: readonly number[]): void {
   const { pool } = s.animals;
-  for (const gift of GIFTS) if (gift !== 'life') pool[gift][i] = giftOf(traits, gift);
-  pool.life[i] *= 1 + giftOf(traits, 'life');
+  for (const gift of GIFTS) if (gift !== 'life') pool[gift][i] = edgeOf(race, traits, gift);
+  pool.life[i] *= 1 + edgeOf(race, traits, 'life');
 }
 
 /** What should have been the end was not: a lucky one gets away, badly hurt. */

@@ -203,6 +203,7 @@ describe('Heroes', () => {
     const j = from.members[3];
     const { pool } = s.animals;
     pool.health[i] = pool.health[j] = 1;
+    pool.frail[i] = pool.frail[j] = 0;
     s.animals.hurt(s, i, 0.2, 'slain');
     s.animals.hurt(s, j, 0.2, 'slain');
     expect(1 - pool.health[i]).toBeCloseTo((1 - pool.health[j]) * FATES.hero.harm, 3);

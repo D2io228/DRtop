@@ -50,6 +50,8 @@ export interface City {
   /** Pieces of it that nobody has begun, and goods all building sites wait for. */
   unbuilt: number;
   readonly due: Float32Array;
+  /** Couples who could have a child right now. */
+  couples: number;
   /** Grown people; everybody who can learn a trade; children old enough to help. */
   adults: number;
   hands: number;
@@ -84,6 +86,9 @@ export interface City {
   readonly flames: number[];
   /** Tick since which nobody lives here; 0 = somebody does. */
   emptySince: number;
+  /** People from beyond the horizon who came to stay, and the tick from which another one may come. */
+  strangers: number;
+  nextStranger: number;
 }
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
@@ -93,9 +98,9 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
     past: new Float32Array(GOODS.length * 8), seasons: 0,
-    members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), adults: 0, hands: 0, helpers: 0,
+    members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
-    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0,
+    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };
 }
 

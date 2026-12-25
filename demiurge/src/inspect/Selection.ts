@@ -10,11 +10,13 @@ import type { Kingdom } from '../civ/Kingdoms';
 import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
 import { describeCity } from './city';
+import { slotOf } from '../folk/Person';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
+import { describeSoul } from './soul';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 
@@ -26,6 +28,8 @@ export class Selection {
   tile = -1;
   /** Handle: when the animal is gone, so is the selection. */
   private creature: number = NONE;
+  /** Number of a record: somebody who is dead, or the one the chosen body belongs to. */
+  private person = 0;
   building: Building | null = null;
   city: City | null = null;
   dragon: Dragon | null = null;
@@ -34,7 +38,7 @@ export class Selection {
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.building === null && this.city === null && this.dragon === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -47,6 +51,7 @@ export class Selection {
     if (this.creature !== NONE || this.dragon) this.g.stage.camera.stopFollow();
     this.tile = -1;
     this.creature = NONE;
+    this.person = 0;
     this.building = null;
     this.city = null;
     this.dragon = null;
@@ -99,8 +104,21 @@ export class Selection {
     if (handle !== this.creature) this.clear();
     this.creature = handle;
     this.tile = -1;
-    const { x, y, species } = s.animals.pool;
+    const { x, y, species, who } = s.animals.pool;
+    this.person = who[slot];
     s.effects.sound(VOICE[species[slot]], x[slot], y[slot], 0.7);
+    this.shown();
+  }
+
+  /** Opens the record of somebody: goes there if they are alive, and shows what is remembered if not. */
+  know(id: number): void {
+    const s = this.g.sim;
+    const person = s?.folk.get(id);
+    if (!s || !person) return;
+    const i = slotOf(s, person);
+    if (i >= 0) return this.meet(person.body);
+    this.clear();
+    this.person = id;
     this.shown();
   }
 
@@ -164,6 +182,12 @@ export class Selection {
     if (slot >= 0) {
       const describe = isPerson(s.animals.pool.species[slot]) ? describePerson : describeCreature;
       return describe(s, slot, this.g.stage.camera.following);
+    }
+    // The body is gone, the memory stays.
+    const person = s.folk.get(this.person);
+    if (person) {
+      this.creature = NONE;
+      return describeSoul(s, person);
     }
     this.clear();
     return null;

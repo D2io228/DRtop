@@ -80,6 +80,7 @@ export const inspect = {
   'sex.female': 'Female',
   'sex.male': 'Male',
   'stage.young': 'young',
+  'stage.youth': 'half grown',
   'stage.grown': 'grown',
   'stage.old': 'old',
   'stage.dead': 'dead',

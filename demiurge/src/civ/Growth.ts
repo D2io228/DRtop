@@ -13,6 +13,6 @@ export function blockersOf(c: City): number {
   if (food < hunger * CITY.birthFood) found |= BLOCKER.larder;
   // Small camps live from hand to mouth; larger places must win what they eat.
   if (c.members.length > CITY.careful && wonFood(c) < hunger * CITY.surplus && food < hunger * CITY.reserve) found |= BLOCKER.harvest;
-  if (c.adults < 2) found |= BLOCKER.parents;
+  if (c.couples < 1) found |= BLOCKER.parents;
   return found;
 }

@@ -106,6 +106,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   drums: rule(0.34, 1, 2600, 2, 14, 0.4),
   dawn: rule(0.42, 1, 1500, 0, 5, 0.7, { carry: 3 }),
   cradle: rule(0.18, 1, 2600, 7, 20, 0.4),
+  wedding: rule(0.22, 1, 2600, 4, 18, 0.6),
+  quarrel: rule(0.26, 2, 900, 8, 20, 0.12),
   quill: rule(0.24, 2, 700, 9, 22, 0.02),
   door: rule(0.13, 2, 420, 9, 22, 0.08),
   stow: rule(0.17, 3, 160, 8, 22, 0.06),

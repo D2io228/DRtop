@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
-import type { InspectorActionId, InspectorModel, InspectorRow } from '../inspect/model';
+import type { InspectorActionId, InspectorModel, InspectorRow, PersonLink } from '../inspect/model';
 import type { IconId } from '../render/icons';
 import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
@@ -54,6 +54,7 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
           </section>
         ))}
       </div>
+      {model.actions.length > 0 && (
       <footer className="inspector-actions">
         {model.actions.map(({ id, labelKey, descKey, active }) => {
           const cap = id === 'follow' ? HOTKEYS.follow.cap : undefined;
@@ -66,15 +67,29 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
           );
         })}
       </footer>
+      )}
     </aside>
   );
 }
 
-export function Row({ row: { label, value, bar, tone, why } }: { row: InspectorRow }) {
+/** Names that lead to the people who bear them. */
+function Names({ links }: { links: PersonLink[] }) {
+  const { cmd } = useEngine();
+  return links.map(({ id, name, gone }) => (
+    <Button key={id} className="person-link" selected={undefined} tip={{ title: name, desc: t(gone ? 'inspect.link.gone' : 'inspect.link.desc') }} onClick={() => cmd.meetPerson(id)}>
+      <span data-gone={gone || undefined}>{name}</span>
+    </Button>
+  ));
+}
+
+export function Row({ row: { label, value, links, bar, tone, why } }: { row: InspectorRow }) {
   return (
     <div className="inspector-row">
       <dt>{label}</dt>
-      <dd className="inspector-value">{value}</dd>
+      <dd className="inspector-value">
+        {links && <Names links={links} />}
+        {value}
+      </dd>
       {bar !== undefined && (
         <dd className="inspector-bar" data-tone={tone ?? 'plain'} aria-hidden="true">
           <span style={{ transform: `scaleX(${bar.toFixed(3)})` }} />

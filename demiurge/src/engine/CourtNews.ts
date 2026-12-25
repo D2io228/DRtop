@@ -25,6 +25,12 @@ export function reportCourts(g: Game, sim: Sim): void {
     const cause = t(`end.${String(data?.cause) as Cause}`);
     g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'warning', text: () => t('toast.ruler.died', { ruler, realm, cause, age: Number(data?.age) }), action: { x, y } });
   });
+  sim.events.on('person.wed', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const realm = String(data?.realm);
+    g.toasts.push({ key: `ruler ${realm}`, icon: 'heart', tone: 'success', text: () => t('toast.ruler.wed', { ruler, realm, spouse: String(data?.spouse) }), action: { x, y } });
+  });
 
   sim.events.on('pact.signed', ({ data, x = 0, y = 0 }) => {
     const kind = String(data?.kind) as 'trade' | 'alliance' | 'vassal';

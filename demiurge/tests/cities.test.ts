@@ -77,7 +77,7 @@ describe('settlements', () => {
     expect(blockersOf(c) & BLOCKER.larder).toBe(BLOCKER.larder);
     expect(blockersOf(c) & BLOCKER.parents).toBe(BLOCKER.parents);
     c.beds = 5;
-    c.adults = 2;
+    c.couples = 1;
     store(c, GOOD.berries, 12);
     expect(blockersOf(c)).toBe(0);
     expect(describeCity(s, c).sections[0].rows.some(({ value }) => value === 'Growing')).toBe(true);

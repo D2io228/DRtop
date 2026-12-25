@@ -103,7 +103,7 @@ export const civ = {
   'blocker.beds': 'No free housing.',
   'blocker.larder': 'The larder needs at least {n} food.',
   'blocker.harvest': 'Food {n}/yr.',
-  'blocker.parents': 'Too few grown people.',
+  'blocker.parents': 'No young couple is at home together.',
   'inspect.city.stores': 'Stores',
   'inspect.city.food': 'Food',
   'inspect.city.food.why': 'Lasts for {n} months.',

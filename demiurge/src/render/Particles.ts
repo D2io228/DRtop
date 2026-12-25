@@ -22,6 +22,8 @@ const FIRST_GLOW = LOOK_ORDER.findIndex((look) => DEFS[Math.floor(look / LOOKS)]
 /** Small pictures as runs: x, y, width in native pixels around the center. */
 /** A speech bubble: a frame with three dots left open. */
 const BUBBLE = [-3, -4, 6, -4, -3, 1, -2, -3, 1, 0, -3, 1, 2, -3, 1, -4, -2, 8, -3, -1, 6, -2, 0, 1];
+/** Two short strokes and their points: somebody is beside themselves. */
+const ANGER = [-2, -4, 1, -2, -3, 1, -2, -2, 1, -2, 0, 1, 1, -4, 1, 1, -3, 1, 1, -2, 1, 1, 0, 1];
 const HEART = [-2, -2, 2, 1, -2, 2, -2, -1, 5, -1, 0, 3, 0, 1, 1];
 const ZED = [-1, -2, 4, 1, -1, 1, 0, 0, 1, -1, 1, 4];
 const STAR = [0, -1, 1, -1, 0, 3, 0, 1, 1];
@@ -241,6 +243,8 @@ export class Particles {
         return runs(ctx, HEART, sx, sy, pixel);
       case 'zzz':
         return runs(ctx, ZED, sx, sy, pixel);
+      case 'anger':
+        return runs(ctx, ANGER, sx, sy, pixel);
       case 'talk':
         return runs(ctx, BUBBLE, sx, sy, pixel);
       case 'star':

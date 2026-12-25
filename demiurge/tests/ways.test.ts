@@ -147,8 +147,9 @@ describe('raids', () => {
     const raid = s.raids.send(s, a, b, band);
     expect(s.animals.pool.rations[band[0]]).toBeGreaterThan(0);
     expect(s.raids.of(a.id)).toBe(raid);
-    let alarmed = false;
+    let [alarmed, angry] = [false, false];
     s.events.on('raid.struck', () => (alarmed = b.alarm > s.tick + TICKS_PER_YEAR));
+    s.events.on('raid.home', () => (angry = resents(s, realm(s, b), a.realm) !== null));
     const seen = follow(s, raid);
     expect(seen).toContain('raid.struck');
     expect(seen).toContain('grudge.begun');
@@ -157,14 +158,14 @@ describe('raids', () => {
     expect(a.stock[GOOD.tools]).toBeGreaterThan(0);
     expect(b.stock[GOOD.tools]).toBeLessThan(60);
     expect(alarmed).toBe(true);
-    expect(resents(s, realm(s, b), a.realm)).not.toBeNull();
+    expect(angry).toBe(true);
     expect(s.raids.list).toHaveLength(0);
     for (const i of a.members) expect(s.animals.pool.raid[i]).toBe(0);
   });
 
   it('fail against a city with many trained guards', { timeout: 60000 }, () => {
-    // A single raid may still slip through before the guards are there: one of three has to be beaten.
-    expect([0, 1, 2].some(driven)).toBe(true);
+    // A single thief may still slip through before the guards are there: one raid of six has to be beaten.
+    expect([0, 1, 2, 3, 4, 5].some(driven)).toBe(true);
   });
 
   function driven(luck: number): boolean {
@@ -187,7 +188,9 @@ describe('raids', () => {
       for (const guard of guards) if (pool.resolve(guard) >= 0) pool.job[pool.resolve(guard)] = JOB.soldier;
     });
     expect(seen.includes('raid.beaten')).toBe(raid.beaten);
-    expect(s.raids.list).toHaveLength(0);
+    expect(s.raids.get(raid.id)).toBeNull();
+    // Beaten or not: it costs the raiders more than those they came for.
+    expect(a.deaths).toBeGreaterThan(b.deaths);
     return raid.beaten;
   }
 

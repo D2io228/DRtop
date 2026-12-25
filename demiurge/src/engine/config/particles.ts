@@ -4,7 +4,7 @@ import type { RampId } from './palette';
 type Shade = readonly [RampId, 0 | 1 | 2 | 3 | 4];
 type Range = readonly [min: number, max: number];
 
-export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star' | 'talk';
+export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star' | 'talk' | 'anger';
 
 /** Speeds in tiles/s, sizes in native pixels, times in seconds. */
 export interface ParticleDef {
@@ -55,6 +55,7 @@ export const PARTICLES = {
   clod: { ...base, tracks: [[['soil', 1]], [['soil', 3]], [['grassland', 1]]], alpha: [1, 0.5], size: [1.6, 1], life: [0.4, 0.9], gravity: 18, drag: 0.8, bounce: 0.2 },
   chip: { ...base, tracks: [[['timber', 4], ['timber', 3]], [['timber', 3], ['timber', 2]], [['bark', 3]]], alpha: [1, 0.6], size: [1, 1], life: [0.35, 0.8], gravity: 20, drag: 0.8, bounce: 0.25 },
   straw: { ...base, tracks: [[['thatch', 4], ['thatch', 3]], [['thatch', 3], ['thatch', 2]]], alpha: [1, 0.5], size: [1, 1], life: [0.4, 0.9], gravity: 9, drag: 2, wind: 0.8, wobble: 0.6 },
+  anger: { ...base, shape: 'anger', tracks: [[['danger', 3], ['danger', 2]]], alpha: [1, 0.2], size: [1, 1], life: [0.9, 1.3], gravity: -0.25, drag: 3 },
   talk: { ...base, shape: 'talk', tracks: [[['wool', 4], ['wool', 3]]], alpha: [1, 0.2], size: [1, 1], life: [0.9, 1.3], gravity: -0.25, drag: 3 },
   snow: { ...base, tracks: [[['snow', 4]], [['snow', 2]]], alpha: [1, 0.3], size: [1.4, 1], life: [0.5, 1.1], gravity: 7, drag: 1.6, wind: 0.5 },
   mote: { ...base, shape: 'star', tracks: [[['gold', 4], ['gold', 3], ['gold', 2]], [['wool', 4], ['gold', 4], ['gold', 3]]], alpha: [1, 0], size: [1, 1], life: [1.6, 3], gravity: -0.35, drag: 1.2, wind: 0.12, wobble: 0.5, glow: true, flicker: true },
@@ -106,6 +107,7 @@ export const BURST_PARTS = {
   petals: [part('petal', 9, [0.4, 1.8], [0.8, 2.4], 0.5)],
   straw: [part('straw', 6, [0.4, 1.6], [1, 2.8], 0.4)],
   talk: [part('talk', 1, [0, 0.05], [0.15, 0.25], 0.05)],
+  anger: [part('anger', 1, [0, 0.05], [0.15, 0.25], 0.05)],
   snow: [part('snow', 7, [0.4, 1.8], [1, 3], 0.6)],
   poof: [part('poof', 10, [0.6, 2.2], [0.1, 1.6], 0.25)],
   zzz: [part('zzz', 1, [0.05, 0.15], [0.3, 0.5], 0.1)],

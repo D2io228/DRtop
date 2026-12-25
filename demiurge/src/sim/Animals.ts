@@ -1,4 +1,4 @@
-import { ARMY, AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FATES, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, yearsToTicks } from '../engine/config';
+import { ADULT, ARMY, AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FATES, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, WED, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { escape } from '../folk/Nature';
@@ -148,7 +148,7 @@ export class Animals implements System {
     pool.hunger[i] = 0.2;
     pool.stamina[i] = def.stamina;
     pool.life[i] = rng.range(def.life[0], def.life[1]);
-    pool.age[i] = def.maturity * 1.2;
+    pool.age[i] = isPerson(species) ? ADULT[species - FIRST_RACE] * rng.range(1, WED.arrive) : def.maturity * 1.2;
     pool.flags[i] = (rng.chance(COATS.female) ? FLAG.female : 0) | (rng.chance(0.5) ? FLAG.left : 0) | FLAG.still;
     pool.variant[i] = this.coat(s, species, world.at(x, y));
     pool.group[i] = SOCIAL[species] > 0 ? group : 0;

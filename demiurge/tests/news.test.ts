@@ -12,6 +12,9 @@ import { pastWars, warView } from '../src/inspect/war';
 import { CHAPTERS } from '../src/realm/Course';
 import { ageOf } from '../src/war/Battlefield';
 import { planOf } from '../src/war/Strategy';
+import { wed } from '../src/folk/Couples';
+import { rulerOf } from '../src/realm/Rulers';
+import { FLAG } from '../src/sim/Creatures';
 import { courts, flat, run } from './worlds';
 
 /** Everything a player reads and sees called out while a world goes on. */
@@ -152,5 +155,27 @@ describe('the drums of war', () => {
     ear.x = battle.x;
     ear.y = battle.y;
     expect(strifeOf(s, ear)).toBe(1);
+  });
+});
+
+describe('the news from a court', () => {
+  it('tell whom a ruler marries, and nothing about the weddings of others', () => {
+    const { s, a } = courts(0, 3, 90, 60);
+    const { read, go } = reader(s);
+    const { pool } = s.animals;
+    const ruler = rulerOf(s, a);
+    const woman = (i: number): number => pool.flags[i] & FLAG.female;
+    const members = s.cities.list.flatMap((c) => (c.realm === a.id ? c.members : [])).filter((i) => i !== ruler);
+    const bride = members.find((i) => woman(i) !== woman(ruler)) ?? -1;
+    const [one, two] = [members.find((i) => i !== bride && woman(i)) ?? -1, members.find((i) => i !== bride && !woman(i)) ?? -1];
+    for (const i of [ruler, bride, one, two]) {
+      pool.mate[i] = 0xffffffff | 0;
+      s.folk.of(s, i).marriages.length = 0;
+    }
+    wed(s, one, two, 'only');
+    wed(s, bride, ruler, 'fame');
+    go(4);
+    expect(read.filter((text) => text.includes(' marries '))).toHaveLength(1);
+    expect(read.some((text) => text.endsWith(`${s.folk.of(s, ruler).name} of ${a.name} marries ${s.folk.of(s, bride).name}`))).toBe(true);
   });
 });

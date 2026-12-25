@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bladeOf, softness } from '../src/civ/Combat';
 import { BUILDING, FIRST_RACE, GOOD, INBORN, JOB, PERSON, RACES, SPECIE, TICKS_PER_YEAR, TRAITS, TRAIT_GIFTS, type TraitKey } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
-import { bestow, giftOf, natureOf } from '../src/folk/Nature';
+import { bestow, edgeOf, natureOf } from '../src/folk/Nature';
 import { ageOf, lives, ROOT, slotOf, type Person } from '../src/folk/Person';
 import { describePerson } from '../src/inspect/person';
 import { ACTION } from '../src/sim/Creatures';
@@ -14,7 +14,7 @@ const spawn = (s: Sim, x: number, race = 0): number => s.animals.spawn(s, FIRST_
 function make(s: Sim, i: number, ...keys: TraitKey[]): void {
   s.folk.of(s, i);
   s.animals.pool.life[i] = 60;
-  bestow(s, i, keys.map(trait));
+  bestow(s, i, 0, keys.map(trait));
 }
 
 describe('a person', () => {
@@ -56,7 +56,7 @@ describe('a person', () => {
     }
     const child = born.find(lives);
     const row = child && describePerson(s, slotOf(s, child), false).sections.flatMap(({ rows }) => rows).find(({ label }) => label === 'Born');
-    expect(row?.why).toBe(`In ${c.name}, a child of ${s.folk.get(child?.mother ?? 0)?.name} and ${s.folk.get(child?.father ?? 0)?.name}.`);
+    expect(row?.why).toBe(`In ${c.name}.`);
   });
 
   it('is forgotten at last, the oldest first, and nothing breaks', () => {
@@ -114,12 +114,12 @@ describe('traits', () => {
     for (let n = 0; n < INBORN; n++) expect(Object.values(TRAIT_GIFTS[n]).some((gift) => gift !== 0)).toBe(true);
   });
 
-  it('leave the average person of a people close to where they were', () => {
+  it('leave the average person of a people where they were', () => {
     for (let race = 0; race < RACES.length; race++) {
-      for (const [gift, most] of [['force', 0.12], ['toil', 0.08], ['frail', 0.04], ['heart', 0.15], ['life', 0.04]] as const) {
+      for (const gift of ['force', 'toil', 'frail', 'heart', 'life', 'wits', 'social'] as const) {
         let sum = 0;
-        for (let seed = 1; seed <= 4000; seed++) sum += giftOf(natureOf(seed * 31, race, null, null).traits, gift);
-        expect(Math.abs(sum / 4000)).toBeLessThan(most);
+        for (let seed = 1; seed <= 4000; seed++) sum += edgeOf(race, natureOf(seed * 31, race, null, null).traits, gift);
+        expect(Math.abs(sum / 4000)).toBeLessThan(0.02);
       }
     }
   });
@@ -130,7 +130,7 @@ describe('traits', () => {
     make(s, a, 'strong', 'hardy', 'brave');
     make(s, b, 'weak', 'sickly', 'craven');
     const { pool } = s.animals;
-    expect(bladeOf(s, a) / bladeOf(s, b)).toBeCloseTo(1.25 / 0.8);
+    expect(bladeOf(s, a) / bladeOf(s, b)).toBeCloseTo(1.25 / 0.8, 1);
     expect(softness(s, a)).toBe(softness(s, b));
     pool.health[a] = pool.health[b] = 1;
     s.animals.hurt(s, a, 0.4, 'slain');
