@@ -152,6 +152,12 @@ export class Commands {
     this.flyTo(city.x, city.y);
   }
 
+  /** Shows the general of an army. */
+  visitArmy(id: number): void {
+    const army = this.g.sim?.armies.get(id);
+    if (army) this.g.selection.meet(army.general);
+  }
+
   visitRuler(id: number): void {
     const realm = this.g.sim?.kingdoms.get(id);
     if (realm) this.g.selection.meetRuler(realm);

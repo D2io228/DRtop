@@ -1,4 +1,4 @@
-import { ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
+import { ARM, ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
 import { CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
@@ -20,6 +20,8 @@ const TOOLS: ReadonlyArray<ToolArt | undefined> = [
 const BUCKET = JOBS.length;
 const WEAPONS = BUCKET + 1;
 const STANDARDS = WEAPONS + RACES.length;
+/** The people whose own weapon is a bow. */
+const ARCHERS = FIRST_RACE + RACES.findIndex(({ key }) => key === 'elf');
 /** Trades that hold their tool out instead of swinging it. */
 const AIMS = Uint8Array.from(TOOLS, (art) => (art && art.holds[HOLD.aim] !== art.holds[HOLD.carry] ? 1 : 0));
 /** Middle of a load, relative to the back between the shoulders, in native pixels. */
@@ -91,6 +93,7 @@ export class Gear {
     const state = pool.state[i];
     if (pool.action[i] === ACTION.quench) return BUCKET;
     if (state === STATE.dine || state === STATE.eat) return JOB.none;
+    if ((pool.arm[i] & ARM.bow) !== 0 && pool.species[i] !== ARCHERS) return JOB.hunter;
     if (pool.job[i] === JOB.soldier || (pool.job[i] === JOB.ruler && state === STATE.fight)) return WEAPONS + pool.species[i] - FIRST_RACE;
     if (pool.job[i] === JOB.ruler && state !== STATE.sleep) return JOB.ruler;
     return state === STATE.fight ? pool.job[i] : state === STATE.work ? pool.task[i] : JOB.none;
@@ -115,7 +118,7 @@ export class Gear {
     if (behind && good >= 0 && this.loads[good] >= 0) {
       atlas.draw(ctx, view, this.loads[good] + left, x + side * (joints[at + 2] + HANG.x / NP_NEAR), y + joints[at + 3] + HANG.y / NP_NEAR);
     }
-    if (!behind && pool.job[i] === JOB.soldier && age !== 1) {
+    if (!behind && pool.job[i] === JOB.soldier && (pool.arm[i] & ARM.levy) === 0 && age !== 1) {
       atlas.draw(ctx, view, this.helmets[race] + metal * 2 + left, x + side * joints[at + 4], y + joints[at + 5]);
     }
     if (!behind && pool.job[i] === JOB.ruler) atlas.draw(ctx, view, this.crowns[race] + left, x + side * joints[at + 4], y + joints[at + 5]);

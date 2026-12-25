@@ -4,6 +4,7 @@ import { t } from '../engine/strings';
 import type { Kingdom } from '../civ/Kingdoms';
 import { mightOf, mightReasons } from '../realm/Might';
 import { rulerOf } from '../realm/Rulers';
+import { armyRows, type ArmyRow } from './army';
 import { breakdown, type Breakdown } from './breakdown';
 import { nameOf, rulerRow, traitRows } from './crown';
 import type { InspectorRow } from './model';
@@ -45,6 +46,7 @@ export interface KingdomView {
   readonly might: Breakdown;
   readonly ruler: readonly InspectorRow[];
   readonly wars: readonly WarView[];
+  readonly armies: readonly ArmyRow[];
   readonly relations: readonly RelationView[];
   readonly cities: readonly CityRow[];
 }
@@ -85,6 +87,7 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
     ],
     ruler: [rulerRow(s, k), ...(crowned ? traitRows(ruler) : [])],
     wars: warViews(s, k.id),
+    armies: armyRows(s, k.id),
     relations: relationsOf(s, k),
     cities: cities.map((c) => ({
       id: c.id, name: c.name, people: c.members.length,

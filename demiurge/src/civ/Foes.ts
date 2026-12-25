@@ -34,6 +34,6 @@ function intrudes(s: Sim, i: number, a: City, j: number, b: City): boolean {
 
 /** Would `i` see `j`, an enemy, as a danger? Nobody is afraid of a baker; only guards mind trespassers. */
 export function minds(s: Sim, i: number, j: number): boolean {
-  const { job, raid, action } = s.animals.pool;
-  return raid[j] !== 0 || job[j] === JOB.soldier || action[j] === ACTION.fight || (job[i] === JOB.soldier && raid[i] === 0);
+  const { job, raid, army, action } = s.animals.pool;
+  return raid[j] !== 0 || job[j] === JOB.soldier || action[j] === ACTION.fight || (job[i] === JOB.soldier && raid[i] === 0 && army[i] === 0);
 }

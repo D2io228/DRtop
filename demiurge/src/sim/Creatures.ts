@@ -15,7 +15,7 @@ export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Rec
 export const ACTION_KEYS = [
   'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
   // Only people do these.
-  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand',
+  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand', 'march',
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;
@@ -44,11 +44,11 @@ const FLOATS = [
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
-  'job', 'task', 'step', 'strokes', 'tries', 'carry',
+  'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm',
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post',
 ] as const;
 
 /** Nobody. */
@@ -118,6 +118,8 @@ export class Creatures {
   tries = new Uint8Array(0);
   /** What is in their hands: GOOD. */
   carry = new Uint8Array(0);
+  /** Weapons of somebody in an army: bits of ARM. */
+  arm = new Uint8Array(0);
   /** Handles of prey, carcass or threat, of the partner and of the mother. */
   target = new Int32Array(0);
   group = new Int32Array(0);
@@ -148,6 +150,9 @@ export class Creatures {
   trek = new Int32Array(0);
   /** Band of warriors they march with; 0 = none. */
   raid = new Int32Array(0);
+  /** Army they belong to, and their place in its ranks; 0 = none. */
+  army = new Int32Array(0);
+  post = new Int32Array(0);
   /** Word they carry to another throne; 0 = none. */
   errand = new Int32Array(0);
   /** Tile or building the work in hand is about. */

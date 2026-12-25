@@ -12,6 +12,7 @@ import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
+import { armySection, marching } from './army';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
@@ -41,6 +42,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
           ...crownSection(s, i),
+          ...armySection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i]),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           { label: t('inspect.life'), rows: lifeRows(s, i) },
@@ -62,7 +64,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
   const { [i]: action } = pool.action;
-  const busy = action === ACTION.quench ? 'action.quench' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : null;
+  const busy = action === ACTION.quench ? 'action.quench' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
   const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
@@ -103,6 +105,8 @@ function thought(s: Sim, i: number, action: number): string {
       return pool.action[i] === ACTION.talk ? t('mind.talk.now') : t('mind.talk');
     case ACTION.raid:
       return march(s, i);
+    case ACTION.march:
+      return marching(s, i);
     case ACTION.errand: {
       const errand = s.envoys.get(pool.errand[i]);
       return errand ? mission(errand) : t('mind.wander');

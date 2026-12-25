@@ -1,6 +1,6 @@
-import { COURAGE, FATE, FIRST_RACE, isPerson, JOB, MIND, secondsToTicks, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { ARM, ARMY, COURAGE, FATE, FIRST_RACE, isPerson, JOB, MIND, secondsToTicks, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
-import { NONE, STATE, type Cause } from '../sim/Creatures';
+import { NONE, STATE, type Cause, type Creatures } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
 import { face, go, stay } from '../sim/Travel';
 import { forceOf } from './Supply';
@@ -12,8 +12,8 @@ const FLIGHT = 0.18;
 
 /** How far the arrows of a person fly; 0 = they have no bow. */
 export function reachOf(s: Sim, i: number): number {
-  const { job, species } = s.animals.pool;
-  return job[i] === JOB.hunter ? TRADE.hunt.range : job[i] === JOB.soldier ? WAYS[species[i] - FIRST_RACE].bow : 0;
+  const { job, species, arm } = s.animals.pool;
+  return (arm[i] & ARM.bow) !== 0 ? Math.max(ARMY.range, WAYS[species[i] - FIRST_RACE].bow) : job[i] === JOB.hunter ? TRADE.hunt.range : job[i] === JOB.soldier ? WAYS[species[i] - FIRST_RACE].bow : 0;
 }
 
 /** Goes for the danger and strikes it, or shoots from where there is room. Thoughts come every half second. */
@@ -40,12 +40,18 @@ export function fight(s: Sim, i: number, foe: number): void {
     shoot(s, i, foe, SOLDIER.arrow * weapon * skill, 'slain');
   } else {
     pool.breathAt[i] = s.tick + BLOW_TICKS;
-    strike(s, i, foe, DEFS[pool.species[i]].bite * weapon * skill * (pool.job[i] === JOB.soldier ? SOLDIER.force : 1));
+    strike(s, i, foe, DEFS[pool.species[i]].bite * weapon * skill * forceIn(pool, i));
   }
 }
 
+/** Weight of a blow: soldiers know how to strike, people from the fields a little. */
+const forceIn = ({ job, arm }: Creatures, i: number): number => (job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.force : SOLDIER.force);
+
 /** Share of a blow that reaches the skin. */
-const softness = (s: Sim, i: number): number => (isPerson(s.animals.pool.species[i]) && s.animals.pool.job[i] === JOB.soldier ? SOLDIER.armor : 1);
+function softness(s: Sim, i: number): number {
+  const { species, job, arm } = s.animals.pool;
+  return !isPerson(species[i]) || job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.armor : SOLDIER.armor;
+}
 
 /** A mark in the record of `i`, and in that of the war. */
 function claim(s: Sim, i: number, foe: number): void {

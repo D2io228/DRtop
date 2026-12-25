@@ -24,6 +24,19 @@ export function reportWars(g: Game, sim: Sim): void {
   sim.events.on('war.refused', ({ x = 0, y = 0 }) => {
     if (!quiet()) labels.add(t('label.war.refused'), x, y - 1.8, 'wool');
   });
+  sim.events.on('army.raised', ({ x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.army.raised'), x, y - 1.8, 'gold');
+  });
+  sim.events.on('army.marches', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [name, goal, general] = [String(data?.name), String(data?.goal), String(data?.general)];
+    g.toasts.push({ key: `army ${name}`, icon: 'swords', tone: 'warning', text: () => t('toast.army.marches', { name, goal, general, people: Number(data?.people) }), action: { x, y } });
+  });
+  sim.events.on('army.home', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const name = String(data?.name);
+    g.toasts.push({ key: `army ${name}`, icon: 'swords', tone: 'info', text: () => t('toast.army.home', { name, people: Number(data?.people), raised: Number(data?.raised) }), action: { x, y } });
+  });
   sim.events.on('peace.refused', ({ x = 0, y = 0 }) => {
     if (!quiet()) labels.add(t('label.peace.refused'), x, y - 1.8, 'wool');
   });

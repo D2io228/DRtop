@@ -1,4 +1,4 @@
-import { CAUSES, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import { CAUSES, HOSTS, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { resents } from '../civ/Grudges';
@@ -50,7 +50,7 @@ export function forcesOf(s: Sim, k: Kingdom, against: Kingdom): number {
 const balance = (ours: number, theirs: number): number => Math.max(-WAR.might.most, Math.min(WAR.might.most, Math.log2(ours / theirs) * WAR.might.double));
 
 /** Everybody who would march. */
-export const fightersOf = (k: Kingdom): number => k.cities.reduce((n, c) => n + c.jobs[JOB.soldier] + Math.floor(c.adults * WAR.levy), 0);
+export const fightersOf = (k: Kingdom): number => k.cities.reduce((n, c) => n + c.jobs[JOB.soldier] + Math.floor(c.adults * HOSTS[c.race].levy), 0);
 const starves = (k: Kingdom): boolean => k.cities.some((c) => c.id === k.capital && c.famine);
 
 /** Everything that speaks for and against declaring war, in points. Swords are drawn from 0 on. */

@@ -75,6 +75,10 @@ export class Mind {
       scores[ACTION.raid] = RAID.wish[s.raids.get(pool.raid[i])?.stage ?? 0];
       return;
     }
+    if (pool.army[i] !== 0) {
+      scores[ACTION.march] = s.armies.wish(s, i);
+      return;
+    }
     if (pool.errand[i] !== 0) {
       scores[ACTION.errand] = ENVOY.wish;
       return;

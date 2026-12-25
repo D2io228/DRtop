@@ -20,6 +20,7 @@ const OUTSIDE = 6;
 export function onRoad(s: Sim, i: number, city: City): boolean {
   const { pool } = s.animals;
   if (pool.raid[i] !== 0) return s.raids.marches(pool.raid[i]);
+  if (pool.army[i] !== 0) return s.armies.away(pool.army[i]);
   if (pool.job[i] !== JOB.ruler && pool.errand[i] === 0 && (pool.task[i] !== JOB.trader || pool.step[i] === STEP.none)) return false;
   return Math.hypot(pool.x[i] - city.x, pool.y[i] - city.y) > radiusOf(city) + OUTSIDE;
 }

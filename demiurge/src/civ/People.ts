@@ -68,6 +68,8 @@ export class People {
         return s.raids.march(s, i, city);
       case ACTION.errand:
         return s.envoys.walk(s, i, city);
+      case ACTION.march:
+        return s.armies.follow(s, i, city);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
       case ACTION.flee:

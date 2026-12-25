@@ -1,0 +1,89 @@
+import { RACES, type RaceKey } from './races';
+
+/** How a people goes to war. Cultures will grow from the same table. */
+export interface Host {
+  /** Share of the grown people who are called up besides the soldiers. */
+  levy: number;
+  /** Share of the ranks that shoot. */
+  bows: number;
+  /** Files of a marching column. */
+  files: number;
+  /** Heart of its fighters before anything has happened, 0..1. */
+  spirit: number;
+  /** Speed of the column compared with a walk. */
+  pace: number;
+}
+
+const HOST: Record<RaceKey, Host> = {
+  /** Every village sends a few, and a third of them have learned to shoot. */
+  human: { levy: 0.34, bows: 0.34, files: 2, spirit: 0.7, pace: 0.95 },
+  /** Few, and all of them archers. */
+  elf: { levy: 0.26, bows: 1, files: 2, spirit: 0.66, pace: 1 },
+  /** A slow wall of iron that does not run. */
+  dwarf: { levy: 0.3, bows: 0.15, files: 3, spirit: 0.9, pace: 1 },
+  /** Everybody who can hold a club. */
+  orc: { levy: 0.5, bows: 0.12, files: 3, spirit: 0.74, pace: 1.05 },
+};
+/** By number of the race, like RACES. */
+export const HOSTS: readonly Host[] = RACES.map(({ key }) => HOST[key]);
+
+/** What somebody in an army carries: bits of `arm`. */
+export const ARM = { bow: 1, levy: 2 } as const;
+
+export const ARMY = {
+  /** Fewest and most people of one army, and the share of the soldiers of a city that stay behind its walls. */
+  least: 6,
+  most: 90,
+  stay: 0.25,
+  /** Cities within this many tiles of the place of muster send their people; only grown ones below this share of their life go. */
+  call: 48,
+  oldest: 0.7,
+  /** Seconds the first ones wait for the last, and the share of all from which nobody is waited for. */
+  gather: 32,
+  ready: 0.85,
+  /** Tiles beyond the last houses where the column forms up, and tiles from the last houses of the enemy where it halts. */
+  out: 4,
+  halt: 7,
+  /** Tiles between ranks and between files. */
+  rank: 1,
+  file: 0.85,
+  /** The column halts when more than this share is farther than `lag` tiles from their places. Who is `lost` tiles behind is not waited for. */
+  late: 0.3,
+  lag: 3.5,
+  lost: 24,
+  /** How much faster than the column somebody walks who has fallen behind. */
+  catchUp: 1.45,
+  /** The army makes camp when its people are this tired on average, and breaks it when they are this rested, or after so many seconds. */
+  tired: 0.35,
+  rested: 0.75,
+  night: 22,
+  /** How quickly marching tires, compared with a day's work. */
+  tires: 0.6,
+  /** How much people want to follow the banner, compared with eating and sleeping: on the way, and in camp. */
+  wish: 0.98,
+  camp: 0.2,
+  /** Health below which somebody is sent home. */
+  hurt: 0.3,
+  /** Food for the way and for this many years before the enemy. */
+  food: 1.2,
+  stock: 1.2,
+  /** Years before the walls, and seasons until a kingdom raises the next army after the last one has come home. */
+  stands: 1.2,
+  again: 3,
+  /** They eat from the bag as they walk from this hunger on; an army that is this hungry on average goes home. */
+  eats: 0.35,
+  starves: 0.8,
+  /** Nobody is called up in a hungry city, nor by a kingdom that is this tired of war. */
+  weary: 85,
+  /** Range of a bow in the hands of somebody who is no elf. */
+  range: 6,
+  /** Blows and armor of people who were called from their fields. */
+  levy: { force: 1.15, armor: 0.85 },
+  /** A ruler this warlike leads the army in person. */
+  leads: 0.3,
+  /** What makes a general: the least, points per kill (up to a limit), for a warlike temper, for a crown. */
+  skill: { base: 0.8, kill: 0.04, kills: 0.3, war: 0.2, crown: 0.15 },
+} as const;
+
+/** Banners over armies: pixels of the cloth in CSS pixels at least, size of the number, zoom from which the banner stands beside its bearer and the number is left out, and tiles between general and banner. */
+export const ARMY_BANNER = { dot: 1.5, size: 12, beside: 18, near: 5, pick: 16 } as const;

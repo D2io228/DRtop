@@ -13,7 +13,7 @@ import { Row } from './InspectorPanel';
 import { Sum, Why } from './Items';
 import { tipProps } from './Tooltip';
 import { usePresence } from './usePresence';
-import { Wars } from './Wars';
+import { Armies, Wars } from './Wars';
 
 /** All kingdoms, or one of them with its throne, its relations and its cities. */
 export function KingdomsPanel() {
@@ -114,6 +114,7 @@ function Detail({ view }: { view: KingdomView }) {
       </header>
       <div className="inspector-body" key={view.id}>
         <Wars wars={view.wars} />
+        <Armies armies={view.armies} />
         <section>
           <h3 className="panel-group">{t('kingdoms.state')}</h3>
           <dl>

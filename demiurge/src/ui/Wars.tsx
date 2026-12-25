@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { t } from '../engine/strings';
+import type { ArmyRow } from '../inspect/army';
 import type { WarView } from '../inspect/war';
 import { kingdomRamp } from '../render/Palette';
 import { Banner } from './Banner';
 import { Button } from './Button';
+import { useEngine } from './engine';
 import { Why } from './Items';
 import { tipProps } from './Tooltip';
 
@@ -75,5 +77,26 @@ function Entry({ war }: { war: WarView }) {
         </div>
       )}
     </li>
+  );
+}
+
+/** Armies in the field; a click goes to their general. */
+export function Armies({ armies }: { armies: readonly ArmyRow[] }) {
+  const { cmd } = useEngine();
+  if (armies.length === 0) return null;
+  return (
+    <section>
+      <h3 className="panel-group">{t('armies.title')}</h3>
+      <ul className="kingdoms-rows">
+        {armies.map(({ id, title, note }) => (
+          <li key={id}>
+            <Button className="kingdoms-row kingdoms-city" tip={{ title: t('armies.tip'), desc: t('armies.tip.desc') }} onClick={() => cmd.visitArmy(id)}>
+              <span className="kingdoms-name">{title}</span>
+              <span className="kingdoms-note">{note}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

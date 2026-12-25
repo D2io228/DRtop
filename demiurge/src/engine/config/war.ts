@@ -40,8 +40,7 @@ export const WAR = {
   distance: -0.12,
   busy: -45,
   hunger: -24,
-  /** Share of the grown people who can be called to arms besides the soldiers, and the fewest fighters with whom a war is begun. */
-  levy: 0.28,
+  /** The fewest fighters with whom a war is begun. */
   fighters: 6,
   /** Rulers who say no to a war because it has just been one: points per point of weariness. */
   weary: -0.7,

@@ -7,6 +7,7 @@ import type { Selection } from '../inspect/Selection';
 import type { PowerControl } from '../powers/PowerControl';
 import type { World } from '../world/World';
 import { Ambient } from './Ambient';
+import { ArmyBanners } from './ArmyBanners';
 import { AuraLayer, BeamLayer } from './AuraLayer';
 import { Backdrop } from './Backdrop';
 import { BorderOverlay, Borders } from './Borders';
@@ -73,6 +74,7 @@ export class Stage {
     this.renderer.add(this.mapModes);
     this.renderer.add(new BorderOverlay(borders));
     this.renderer.add(new CityNames());
+    this.renderer.add(new ArmyBanners());
     this.renderer.add(new Overlays(powers, selection, this.entities.herds));
     this.renderer.add(new LabelLayer(this.fx));
     this.renderer.add(extra);

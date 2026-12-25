@@ -62,6 +62,9 @@ export const ROUTES = {
   /** From this ratio between way and distance on people walk from mark to mark, this many tiles apart. */
   detour: 1.3,
   stride: 24,
+  /** For armies: cost of a step on open ground, and the most a tile of the way may cost on average. */
+  step: 12,
+  slow: 20,
 } as const;
 
 /** Traders walk from market to market. */

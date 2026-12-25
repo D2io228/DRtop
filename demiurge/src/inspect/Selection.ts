@@ -1,4 +1,4 @@
-import { BUILDING, CAMERA, isPerson } from '../engine/config';
+import { ARMY_BANNER, BUILDING, CAMERA, isPerson } from '../engine/config';
 import type { Game } from '../engine/Game';
 import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
@@ -53,6 +53,8 @@ export class Selection {
   pick(s: Sim, x: number, y: number, zoom: number): void {
     const slot = creatureAt(s, x, y, zoom);
     if (slot >= 0) return this.choose(s, slot);
+    const general = this.bannerAt(s, x, y, zoom);
+    if (general >= 0) return this.choose(s, general);
     const tile = s.world.at(x, y);
     this.clear();
     if (tile < 0) return;
@@ -66,6 +68,16 @@ export class Selection {
     // Fire and hall stand for the whole settlement.
     else if (HEARTS.includes(this.building.type) && this.building.stand === STAND.whole) this.city = s.cities.get(this.building.city);
     this.shown();
+  }
+
+  /** The general whose banner is at a place: from far away it is easier to hit than its bearer. */
+  private bannerAt(s: Sim, x: number, y: number, zoom: number): number {
+    if (zoom >= ARMY_BANNER.beside) return -1;
+    for (const army of s.armies.list) {
+      const above = (army.y - y) * zoom;
+      if (Math.abs(army.x - x) * zoom < ARMY_BANNER.pick && above > -ARMY_BANNER.pick && above < ARMY_BANNER.pick * 2) return s.animals.pool.resolve(army.general);
+    }
+    return -1;
   }
 
   /** Looks at a settlement as a whole. */
@@ -114,6 +126,13 @@ export class Selection {
   meetRuler(realm: Kingdom): void {
     const s = this.g.sim;
     const i = s ? rulerOf(s, realm) : -1;
+    if (s && i >= 0) this.meet(s.animals.pool.handle(i));
+  }
+
+  /** Chooses somebody by handle and flies there. */
+  meet(handle: number): void {
+    const s = this.g.sim;
+    const i = s ? s.animals.pool.resolve(handle) : -1;
     if (!s || i < 0) return;
     this.choose(s, i);
     if (this.locate(s, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);

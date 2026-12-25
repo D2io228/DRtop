@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, SOLDIER, TRADE } from '../engine/config';
+import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
@@ -121,9 +121,10 @@ export function assign(s: Sim, c: City): void {
       continue;
     }
     // Whoever is on the march stays a soldier until they are home.
-    if (pool.raid[i] !== 0) {
+    if (pool.raid[i] !== 0 || pool.army[i] !== 0) {
       keepsPlace(s, c, i);
-      left[JOB.soldier]--;
+      // Those who were called from the fields do not replace a guard.
+      if ((pool.arm[i] & ARM.levy) === 0) left[JOB.soldier]--;
       jobs[JOB.soldier]++;
       continue;
     }
@@ -145,7 +146,7 @@ export function assign(s: Sim, c: City): void {
     } else pool.job[i] = JOB.none;
   }
   for (const i of members) {
-    if (pool.job[i] !== JOB.none || pool.raid[i] !== 0 || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
+    if (pool.job[i] !== JOB.none || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
     for (const job of ORDER) {
       if (left[job] <= 0 || !takesPlace(s, c, i, job)) continue;
       left[job]--;

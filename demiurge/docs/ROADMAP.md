@@ -36,7 +36,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
 - [x] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
 - [x] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
-- [ ] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
+- [x] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
 - [ ] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
 - [ ] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
 - [ ] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
@@ -229,6 +229,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.4 | Tribute after a war uses the envoys and the bond that vassals already use | One way for goods to travel between kingdoms |
 | 3.4 | Who refuses a call to arms loses the alliance; a friend of both sides stays out without blame | Otherwise every war would tear friends apart who did nothing wrong |
 | 3.4 | Fighters are counted as soldiers and those who can be called up | Most young kingdoms have no barracks yet, and wars should not wait for the Iron Age |
+| 3.5 | An army is a banner that moves along a way; everybody knows their place behind it from their number | One long search per army instead of one per person, and the column keeps its order round every bend |
+| 3.5 | The way is searched by time, and roads are faster | Roads that people have trodden and paved decide where wars pass through |
+| 3.5 | Each people calls up its own share of grown people and of archers; a warlike ruler leads in person | Orcs come in crowds, elves with bows, dwarves as a slow wall. Losing a battle can cost a crown |
+| 3.5 | Armies carry bread, camp when they are tired and go home when they are hungry | Distance is the limit of every war without a special rule for it |
+| 3.5 | One army per kingdom at a time, and none from a hungry city or a weary kingdom | Readable wars, and war cannot starve a young town to death |
 
 ## Known limitations
 

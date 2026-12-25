@@ -166,7 +166,7 @@ function messenger(s: Sim, seat: City): number {
   let least = Infinity;
   for (const i of seat.members) {
     if (pool.alive[i] === 0 || pool.state[i] > STATE.indoors || pool.age[i] < MATURITY[pool.species[i]] || pool.age[i] > pool.life[i] * 0.85) continue;
-    if (pool.job[i] === JOB.ruler || pool.raid[i] !== 0 || pool.errand[i] !== 0 || pool.health[i] < 0.7 || pool.hunger[i] > 0.6 || pool.load[i] > 0) continue;
+    if (pool.job[i] === JOB.ruler || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.errand[i] !== 0 || pool.health[i] < 0.7 || pool.hunger[i] > 0.6 || pool.load[i] > 0) continue;
     const learned = pool.job[i] === JOB.trader || pool.job[i] === JOB.scholar ? 20 : 0;
     const d = Math.hypot(pool.x[i] - seat.x, pool.y[i] - seat.y) - learned;
     if (d >= least) continue;

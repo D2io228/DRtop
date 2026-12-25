@@ -182,7 +182,7 @@ export class Raids implements System {
     if (!marches || s.tick < c.nextRaid || s.tick < c.alarm || c.jobs[JOB.soldier] < RAID.band[0] || this.of(c.id)) return;
     const { pool } = s.animals;
     const able: number[] = [];
-    for (const i of c.members) if (pool.alive[i] === 1 && pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.health[i] > 0.8 && pool.hunger[i] < 0.6) able.push(i);
+    for (const i of c.members) if (pool.alive[i] === 1 && pool.job[i] === JOB.soldier && pool.raid[i] === 0 && pool.army[i] === 0 && pool.errand[i] === 0 && pool.health[i] > 0.8 && pool.hunger[i] < 0.6) able.push(i);
     const n = Math.min(RAID.band[1], Math.floor(able.length * (1 - RAID.stay)));
     if (n < RAID.band[0]) return;
     c.nextRaid = s.tick + yearsToTicks(0.5);
