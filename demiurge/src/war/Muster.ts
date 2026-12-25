@@ -1,0 +1,95 @@
+import { ARM, ARMY, FIRST_RACE, FOODS, HOSTS, JOB, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { appetite, foodOf, radiusOf, take, type City } from '../civ/City';
+import type { Kingdom } from '../civ/Kingdoms';
+import { personName } from '../civ/Naming';
+import { dropWork } from '../civ/Work';
+import { WALK } from '../sim/Kinds';
+import { leave } from '../sim/Shelter';
+import { carry, lengthOf, STAGE, type Army } from './Army';
+import { arm, bestLeader, callUp, skillOf, warlord, type Fighter } from './Levy';
+import type { Plan } from './Strategy';
+
+/** Adds marks one tile apart on the straight line to a point. */
+function straight(marks: number[], x: number, y: number): void {
+  let [ax, ay] = marks.slice(-2);
+  for (let left = Math.hypot(x - ax, y - ay); left >= 1; left--) {
+    ax += (x - ax) / left;
+    ay += (y - ay) / left;
+    marks.push(ax, ay);
+  }
+}
+
+/** The way of an army: on a city, or against another army on its own road, from its end back to where it is now. */
+function wayOf(s: Sim, { base, goal, foe }: Plan): Float32Array | null {
+  if (!foe) {
+    // Neighbors meet halfway between their houses.
+    const stop = Math.min(radiusOf(goal) + ARMY.halt, Math.hypot(goal.x - base.x, goal.y - base.y) * 0.4);
+    return s.routes.march(s, base.x, base.y, goal, stop);
+  }
+  const first = base === goal ? Float32Array.of(base.x, base.y) : s.routes.march(s, base.x, base.y, goal, radiusOf(goal));
+  if (!first) return null;
+  const marks = Array.from(first);
+  for (let n = lengthOf(foe); n >= Math.floor(foe.along); n -= 2) straight(marks, foe.way[n * 2], foe.way[n * 2 + 1]);
+  straight(marks, foe.x, foe.y);
+  return Float32Array.from(marks);
+}
+
+/** Calls the people of all cities nearby to arms, and puts them behind a banner. Null = too few came. */
+export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null {
+  const { war, base, goal, foe } = plan;
+  const way = wayOf(s, plan);
+  if (!way || way.length < 4) return null;
+  let band: Fighter[] = [];
+  for (const c of k.cities) if (c.held === 0 && s.routes.between(s, c, base) <= ARMY.call) band.push(...callUp(s, c));
+  // Those who can shoot walk at the end of the column.
+  arm(s, k.race, band);
+  band = band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow)).slice(0, ARMY.most);
+  if (band.length < ARMY.least) return null;
+  const lord = warlord(s, k);
+  const seat = s.cities.get(k.capital);
+  const first = bestLeader(s, band.map(({ i }) => i));
+  band.unshift(lord >= 0 && seat ? { i: lord, city: seat, arm: 0 } : band.splice(first, 1)[0]);
+  const { pool } = s.animals;
+  // An army that is needed at home gathers between the houses.
+  const start = foe ? radiusOf(base) * 0.5 : radiusOf(base) + ARMY.out;
+  const army: Army = {
+    id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war: war.id, base: base.id, baseName: base.name, goal: goal.id, goalName: goal.name, foe: foe?.id ?? 0,
+    general: pool.handle(band[0].i), generalName: personName(s, band[0].i), skill: skillOf(s, band[0].i), stage: STAGE.muster, since: s.tick,
+    raised: band.length, people: band.length, ready: 0, fighting: 0, energy: 1, hunger: 0, camps: false, campedAt: 0, way, along: Math.min(way.length / 4, start), speed: 0, files: HOSTS[k.race].files,
+    battle: 0, strength: band.length, wide: 1, morale: HOSTS[k.race].spirit * 100, shaken: 0, midX: base.x, midY: base.y, x: base.x, y: base.y, dx: 1, dy: 0,
+  };
+  carry(army);
+  supply(s, army, band);
+  for (const [n, one] of band.entries()) enlist(s, army, one, n + 1);
+  return army;
+}
+
+function enlist(s: Sim, army: Army, { i, arm: weapons }: Fighter, post: number): void {
+  const { pool } = s.animals;
+  leave(s, i);
+  if ((weapons & ARM.levy) !== 0) {
+    dropWork(s, i);
+    pool.job[i] = JOB.soldier;
+  }
+  pool.army[i] = army.id;
+  pool.post[i] = post;
+  pool.arm[i] = weapons;
+  pool.step[i] = STEP.none;
+  pool.strokes[i] = pool.tries[i] = 0;
+  pool.load[i] = 0;
+}
+
+/** Bread for the way there, for the time before the walls, and for the way back. */
+function supply(s: Sim, army: Army, band: ReadonlyArray<{ readonly i: number; readonly city: City }>): void {
+  const { pool } = s.animals;
+  const years = ((lengthOf(army) * 2 * TICKS_PER_SECOND) / WALK[FIRST_RACE + army.race] / TICKS_PER_YEAR) * ARMY.food + ARMY.stock;
+  for (const { i, city } of band) {
+    let need = Math.min(years * appetite(city.race) - pool.rations[i], (foodOf(city) * 0.4) / band.length);
+    for (let g = 0; g < FOODS && need > 0; g++) {
+      const got = take(city, g, need);
+      pool.rations[i] += got;
+      need -= got;
+    }
+  }
+}

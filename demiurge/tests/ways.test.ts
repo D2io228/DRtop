@@ -263,10 +263,12 @@ describe('soldiers', () => {
     const bear = s.animals.spawn(s, 4, 105.5, 100.5, 6);
     pool.job[elf] = JOB.soldier;
     expect(reachOf(s, elf)).toBe(WAYS[ELF].bow);
-    for (let k = 0; k < 40 && pool.health[bear] === 1; k++) {
+    for (let k = 0; k < 10; k++) {
       pool.breathAt[elf] = 0;
       fight(s, elf, bear);
     }
+    // Arrows take their time.
+    for (let k = 0; k < 20; k++) s.projectiles.tick(s);
     expect(pool.health[bear]).toBeLessThan(1);
     expect(pool.state[elf]).toBe(STATE.fight);
     pool.job[elf] = JOB.farmer;

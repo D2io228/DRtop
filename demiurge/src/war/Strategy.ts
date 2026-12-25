@@ -1,21 +1,22 @@
 import { ARMY, WAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
-import type { City } from '../civ/City';
+import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { fightersOf } from '../realm/Causes';
 import { sumOf } from '../realm/Opinions';
 import { weariness } from '../realm/Peace';
 import type { War } from '../realm/Wars';
+import { STAGE, type Army } from './Army';
 
 /** Where an army should go, and from where. */
 export interface Plan {
   readonly war: War;
   readonly base: City;
+  /** The city it marches on, or the own one that needs help. */
   readonly goal: City;
+  /** The army it is raised against. */
+  readonly foe: Army | null;
 }
-
-/** Fighters of a side, compared with those of the other: below this nobody leaves the walls. */
-const DARES = 0.6;
 
 const forces = (s: Sim, war: War, side: number): number =>
   war.parties.reduce((n, p) => {
@@ -40,17 +41,42 @@ function basesOf(s: Sim, k: Kingdom): Array<{ base: City; far: number }> {
   return all;
 }
 
+/** An enemy who marches on one of the own cities, and is near: who goes to meet them? */
+function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: number }>): Plan | null {
+  let best: Plan | null = null;
+  let least = Infinity;
+  for (const foe of s.armies.list) {
+    if (foe.stage !== STAGE.march && foe.stage !== STAGE.stand) continue;
+    const goal = s.cities.get(foe.goal);
+    if (goal?.realm !== k.id || foe.battle !== 0 || foe.people * ARMY.dares > fightersOf(k)) continue;
+    const war = s.wars.between(k.id, foe.kingdom);
+    const d = Math.hypot(goal.x - foe.x, goal.y - foe.y);
+    if (!war || d > ARMY.alarm + radiusOf(goal) || d >= least) continue;
+    let near = Infinity;
+    for (const { base, far } of bases) {
+      const way = far + s.routes.between(s, base, goal);
+      if (way >= near || way > ARMY.alarm) continue;
+      near = way;
+      least = d;
+      best = { war, base, goal, foe };
+    }
+  }
+  return best;
+}
+
 /** What a kingdom would do with an army now, or null: stay behind the walls. */
 export function planOf(s: Sim, k: Kingdom): Plan | null {
   if (k.cities.length === 0 || fightersOf(k) < ARMY.least) return null;
   const bases = basesOf(s, k);
+  const relief = rescue(s, k, bases);
+  if (relief) return relief;
   let best: Plan | null = null;
   let least = Infinity;
   for (const war of s.wars.of(k.id)) {
     const own = s.wars.party(war, k.id);
     if (!own || sumOf(weariness(s, war, k)) > ARMY.weary) continue;
     const other = own.side === 0 ? 1 : 0;
-    if (forces(s, war, own.side) < forces(s, war, other) * DARES) continue;
+    if (forces(s, war, own.side) < forces(s, war, other) * ARMY.dares) continue;
     for (const party of war.parties) {
       const foe = party.side === other ? s.kingdoms.get(party.kingdom) : null;
       if (!foe) continue;
@@ -61,7 +87,7 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
           const cost = (far + s.routes.between(s, base, goal)) * (goal.id === war.prize && own.side === 0 ? WAR.treaty.wanted * 0.6 : goal.id === foe.capital && foe.cities.length > 1 ? 1.5 : 1);
           if (cost >= least) continue;
           least = cost;
-          best = { war, base, goal };
+          best = { war, base, goal, foe: null };
         }
       }
     }

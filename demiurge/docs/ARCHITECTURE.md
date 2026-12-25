@@ -49,7 +49,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
-src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys …; war/ (same section): Army, Levy, Strategy, Armies …
+src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Battles, Morale, Projectiles …
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
 src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, settlements, creatures
@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `treks` → `raids` → `armies` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `treks` → `raids` → `armies` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P3] `armies`, `projectiles`; [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -245,3 +245,5 @@ Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `F
 how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` is the only way a city changes hands.
 `Strategy.planOf` picks a city to march from and one to march on, `Levy` calls the people (`HOSTS` per race), `Armies` leads them through the `STAGE`s. An `Army` is a banner on a way
 (`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed.
+`Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets
+anything fly in the gravity of `Bodies`; it hits where it lands (`Combat.pierce`), and `render/Missiles` draws it.

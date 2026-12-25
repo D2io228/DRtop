@@ -1,7 +1,7 @@
-import { ARMY } from '../engine/config';
+import { ARMY, BATTLE } from '../engine/config';
 
 /** What an army is doing. */
-export const STAGE = { muster: 0, march: 1, stand: 2, home: 3, disband: 4 } as const;
+export const STAGE = { muster: 0, march: 1, stand: 2, home: 3, disband: 4, rout: 5 } as const;
 
 /** People of one kingdom who march behind one banner. */
 export interface Army {
@@ -32,13 +32,26 @@ export interface Army {
   /** Mean energy and hunger of all. */
   energy: number;
   hunger: number;
-  /** Resting by a fire. */
+  /** Resting by a fire, and since when. */
   camps: boolean;
+  campedAt: number;
   /** Marks one tile apart, how far along them the banner is, and its speed in tiles per second. */
   way: Float32Array;
   along: number;
   speed: number;
   readonly files: number;
+  /** The army it was raised against, or 0: then it marches on a city. */
+  readonly foe: number;
+  /** The battle it fights in, or 0; people when that began, and people per rank of its line. */
+  battle: number;
+  strength: number;
+  wide: number;
+  /** Heart, 0..100, and the tick until which the loss of a general is felt. */
+  morale: number;
+  shaken: number;
+  /** The middle of its people, as far as they are near the banner. */
+  midX: number;
+  midY: number;
   /** The banner, and where it is heading. */
   x: number;
   y: number;
@@ -96,6 +109,20 @@ export function placeOf(army: Army, post: number, ahead: number, out: { x: numbe
   out.x -= ((front.y - back.y) / d) * off;
   out.y += ((front.x - back.x) / d) * off;
 }
+
+/** A place in the line of battle: the general in the middle of the first rank, archers in the last ones. */
+export function lineOf(army: Army, post: number, out: { x: number; y: number }): void {
+  const { rank, file } = BATTLE;
+  const n = Math.max(0, post - 2);
+  const row = Math.floor(n / army.wide);
+  const off = post <= 1 ? 0 : ((n % army.wide) - (army.wide - 1) / 2) * file;
+  const deep = post <= 1 ? -0.4 : (row + 1) * rank;
+  out.x = army.x - army.dx * deep - army.dy * off;
+  out.y = army.y - army.dy * deep + army.dx * off;
+}
+
+/** Where somebody belongs now, in the column or in the line. */
+export const stationOf = (army: Army, post: number, ahead: number, out: { x: number; y: number }): void => (army.battle !== 0 ? lineOf(army, post, out) : placeOf(army, post, ahead, out));
 
 /** A place around the fire. */
 export function camping(army: Army, post: number, out: { x: number; y: number }): void {

@@ -1,4 +1,4 @@
-import { ARM, ARMY, COURAGE, FATE, FIRST_RACE, isPerson, JOB, MIND, secondsToTicks, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { ARM, ARMY, BATTLE, COURAGE, FATE, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE, type Cause, type Creatures } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
@@ -7,13 +7,12 @@ import { forceOf } from './Supply';
 
 const BLOW_TICKS = secondsToTicks(COURAGE.blowEvery);
 const ARROW_TICKS = secondsToTicks(SOLDIER.arrowEvery);
-/** Seconds an arrow is in the air. */
-const FLIGHT = 0.18;
 
 /** How far the arrows of a person fly; 0 = they have no bow. */
 export function reachOf(s: Sim, i: number): number {
-  const { job, species, arm } = s.animals.pool;
-  return (arm[i] & ARM.bow) !== 0 ? Math.max(ARMY.range, WAYS[species[i] - FIRST_RACE].bow) : job[i] === JOB.hunter ? TRADE.hunt.range : job[i] === JOB.soldier ? WAYS[species[i] - FIRST_RACE].bow : 0;
+  const { job, species, arm, army } = s.animals.pool;
+  const volley = army[i] !== 0 && !s.armies.marching(army[i]) ? BATTLE.volley : 1;
+  return (arm[i] & ARM.bow) !== 0 ? Math.max(ARMY.range, WAYS[species[i] - FIRST_RACE].bow) * volley : job[i] === JOB.hunter ? TRADE.hunt.range : job[i] === JOB.soldier ? WAYS[species[i] - FIRST_RACE].bow : 0;
 }
 
 /** Goes for the danger and strikes it, or shoots from where there is room. Thoughts come every half second. */
@@ -49,27 +48,42 @@ const forceIn = ({ job, arm }: Creatures, i: number): number => (job[i] !== JOB.
 
 /** Share of a blow that reaches the skin. */
 function softness(s: Sim, i: number): number {
-  const { species, job, arm } = s.animals.pool;
-  return !isPerson(species[i]) || job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.armor : SOLDIER.armor;
+  const { species, job, arm, army } = s.animals.pool;
+  if (!isPerson(species[i])) return 1;
+  const shield = army[i] !== 0 && !s.armies.marching(army[i]) ? BATTLE.parry : 1;
+  return shield * (job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.armor : SOLDIER.armor);
 }
 
 /** A mark in the record of `i`, and in that of the war. */
 function claim(s: Sim, i: number, foe: number): void {
   s.animals.pool.kills[i]++;
   s.wars.slain(s, i, foe);
+  s.battles.fell(s, foe);
 }
 
-/** One arrow. */
+/** One arrow, aimed at where the target will be. Bad shots go astray, and may hit somebody else. */
 export function shoot(s: Sim, i: number, foe: number, harm: number, cause: Cause): void {
   const { rng, effects } = s;
   const { pool } = s.animals;
-  const dx = pool.x[foe] - pool.x[i];
-  const dy = pool.y[foe] - pool.y[i];
-  effects.burst('arrow', pool.x[i], pool.y[i], 1, 0.7, dx / FLIGHT, dy / FLIGHT);
+  const d = Math.hypot(pool.x[foe] - pool.x[i], pool.y[foe] - pool.y[i]);
+  const time = d / SHOTS[SHOT.arrow].speed;
+  let x = pool.x[foe] + pool.vx[foe] * time;
+  let y = pool.y[foe] + pool.vy[foe] * time;
+  if (rng.float() >= WAYS[pool.species[i] - FIRST_RACE].aim) {
+    const off = FLYING.astray[0] + FLYING.astray[1] * d * rng.range(0.5, 1.5);
+    const angle = rng.range(0, Math.PI * 2);
+    x += Math.cos(angle) * off;
+    y += Math.sin(angle) * off;
+  }
+  s.projectiles.fire(s, SHOT.arrow, i, x, y, foe, harm, cause);
   effects.sound('bow', pool.x[i], pool.y[i], 0.7, rng.range(0.94, 1.06));
-  if (rng.float() >= WAYS[pool.species[i] - FIRST_RACE].aim) return;
+}
+
+/** An arrow has found somebody. The one who shot it may be gone by now (-1). */
+export function pierce(s: Sim, i: number, foe: number, harm: number, cause: Cause): void {
+  const { pool } = s.animals;
   s.animals.hurt(s, foe, (harm * softness(s, foe)) / DEFS[pool.species[foe]].health, cause);
-  if (pool.state[foe] === STATE.dead) claim(s, i, foe);
+  if (i >= 0 && pool.state[foe] === STATE.dead) claim(s, i, foe);
 }
 
 /** One blow: harm, a push, and a mark in the record if it was the last. */

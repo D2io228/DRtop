@@ -22,6 +22,7 @@ import { Fx } from './Fx';
 import { MapModes } from './MapModes';
 import { MeteorLayer } from './MeteorLayer';
 import { Minimap } from './Minimap';
+import { ArrowsInFlight, ArrowsInGround } from './Missiles';
 import { Overlays } from './Overlays';
 import { Renderer, type RenderLayer } from './Renderer';
 import { LabelLayer, LightningLayer, ParticleLayer } from './SkyLayers';
@@ -63,7 +64,9 @@ export class Stage {
     this.renderer.add(borders);
     this.renderer.add(new AuraLayer(this.fx, this.terrain));
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
+    this.renderer.add(new ArrowsInGround());
     this.renderer.add(this.entities);
+    this.renderer.add(new ArrowsInFlight());
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
     this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
     this.renderer.add(new MeteorLayer(this.fx));

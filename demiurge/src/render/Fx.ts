@@ -51,7 +51,7 @@ const MAX_FALLING = 200;
 /** Bursts are pointless where a tile is smaller than this many CSS pixels; small ones sooner. */
 const MIN_ZOOM = 2;
 const SMALL_ZOOM = 8;
-const SMALL = new Set<BurstId>(['heart', 'zzz', 'fur', 'droplets', 'dust', 'steam', 'leaves', 'splash']);
+const SMALL = new Set<BurstId>(['heart', 'zzz', 'fur', 'droplets', 'sweat', 'dust', 'steam', 'leaves', 'splash']);
 const BURST_ZOOM = BURSTS.map((id) => (SMALL.has(id) ? SMALL_ZOOM : MIN_ZOOM));
 
 /** Carries out the wishes of the simulation: particles, light, shaking, flashes. First layer of a frame. */

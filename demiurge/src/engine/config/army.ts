@@ -62,8 +62,13 @@ export const ARMY = {
   /** How much people want to follow the banner, compared with eating and sleeping: on the way, and in camp. */
   wish: 0.98,
   camp: 0.2,
+  /** Enemies this near are fought even on the march. */
+  guard: 4.5,
   /** Health below which somebody is sent home. */
-  hurt: 0.3,
+  hurt: 0.2,
+  /** Tiles from its houses, or from its border posts, at which an enemy army makes a city call for help, and the strength it needs for that compared with the enemy. */
+  alarm: 42,
+  dares: 0.6,
   /** Food for the way and for this many years before the enemy. */
   food: 1.2,
   stock: 1.2,

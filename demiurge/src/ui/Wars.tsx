@@ -88,9 +88,9 @@ export function Armies({ armies }: { armies: readonly ArmyRow[] }) {
     <section>
       <h3 className="panel-group">{t('armies.title')}</h3>
       <ul className="kingdoms-rows">
-        {armies.map(({ id, title, note }) => (
+        {armies.map(({ id, title, note, morale }) => (
           <li key={id}>
-            <Button className="kingdoms-row kingdoms-city" tip={{ title: t('armies.tip'), desc: t('armies.tip.desc') }} onClick={() => cmd.visitArmy(id)}>
+            <Button className="kingdoms-row kingdoms-city" tip={{ title: t('armies.tip'), desc: morale.label, items: morale.items }} onClick={() => cmd.visitArmy(id)}>
               <span className="kingdoms-name">{title}</span>
               <span className="kingdoms-note">{note}</span>
             </Button>

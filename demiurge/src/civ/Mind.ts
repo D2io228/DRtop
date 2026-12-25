@@ -1,4 +1,4 @@
-import { BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
+import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SOLDIER, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -35,8 +35,11 @@ export class Mind {
     if (lookout.threat !== NONE) {
       const near = 1 - lookout.threatAt / DEFS[pool.species[i]].vision;
       const chase = pool.job[i] === JOB.soldier ? SOLDIER.chase : COURAGE.chase;
+      const ranks = pool.post[i] !== 0 && isPerson(pool.species[lookout.threat]);
       const cornered = lookout.threatAt < COURAGE.cornered && !isPerson(pool.species[lookout.threat]);
-      if (!child && (cornered || (lookout.threatAt < chase && this.nerve(s, i) >= 0))) scores[ACTION.fight] = 1.2 + 0.3 * near;
+      // In the ranks nobody runs after enemies, or away from them, on their own.
+      if (ranks) scores[ACTION.fight] = lookout.threatAt < ARMY.guard && s.armies.marching(pool.army[i]) ? 1.2 + 0.3 * near : 0;
+      else if (!child && (cornered || (lookout.threatAt < chase && this.nerve(s, i) >= 0))) scores[ACTION.fight] = 1.2 + 0.3 * near;
       else if (child || lookout.threatAt < COURAGE.chase || this.nerve(s, i) < 0) scores[ACTION.flee] = 1.25 + 0.4 * near;
     }
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));

@@ -243,13 +243,6 @@ export class Particles {
         return runs(ctx, ZED, sx, sy, pixel);
       case 'talk':
         return runs(ctx, BUBBLE, sx, sy, pixel);
-      case 'dart': {
-        // A short line along the flight.
-        const speed = Math.max(0.01, Math.hypot(this.vx[i], this.vy[i]));
-        const p = Math.max(1, Math.round(pixel));
-        for (let k = 0; k < 5; k++) ctx.fillRect(Math.round(sx - (this.vx[i] / speed) * k * pixel), Math.round(sy - (this.vy[i] / speed) * k * pixel), p, p);
-        return;
-      }
       case 'star':
         // Twinkles between a cross and a dot.
         return runs(ctx, (this.seed[i] + Math.floor(this.age[i] * 9)) % 3 === 0 ? STAR : DOT, sx, sy, pixel);

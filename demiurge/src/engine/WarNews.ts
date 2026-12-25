@@ -32,6 +32,23 @@ export function reportWars(g: Game, sim: Sim): void {
     const [name, goal, general] = [String(data?.name), String(data?.goal), String(data?.general)];
     g.toasts.push({ key: `army ${name}`, icon: 'swords', tone: 'warning', text: () => t('toast.army.marches', { name, goal, general, people: Number(data?.people) }), action: { x, y } });
   });
+  sim.events.on('battle.begun', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [one, other, place] = [String(data?.one), String(data?.other), String(data?.place)];
+    labels.add(t('label.battle.begun'), x, y - 2.4, 'danger');
+    g.toasts.push({ key: `battle ${data?.battle}`, icon: 'swords', tone: 'danger', text: () => t('toast.battle.begun', { one, other, place }), action: { x, y } });
+  });
+  sim.events.on('battle.ended', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [winner, loser, place] = [String(data?.winner), String(data?.loser), String(data?.place)];
+    g.toasts.push({ key: `battle ${data?.battle}`, icon: 'swords', tone: 'warning', text: () => t('toast.battle.ended', { winner, loser, place, fallen: Number(data?.fallen), people: Number(data?.people) }), action: { x, y } });
+  });
+  sim.events.on('army.routed', ({ x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.army.routed'), x, y - 1.8, 'wool');
+  });
+  sim.events.on('general.fell', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.general.fell', { name: String(data?.general) }), x, y - 1.8, 'wool');
+  });
   sim.events.on('army.home', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const name = String(data?.name);

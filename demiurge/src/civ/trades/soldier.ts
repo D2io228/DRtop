@@ -1,5 +1,6 @@
-import { BUILDING, JOB, secondsToTicks, SOLDIER } from '../../engine/config';
+import { BUILDING, JOB, secondsToTicks, SHOT, SOLDIER } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
+import { NONE } from '../../sim/Creatures';
 import { passable } from '../../sim/Ground';
 import { face } from '../../sim/Travel';
 import { STAND, type Building } from '../../world/Building';
@@ -11,7 +12,6 @@ import { finish, middleX, middleY, type Trade } from './trade';
 
 /** `spot` of somebody who trains instead of standing guard. */
 export const TRAINING = -1;
-const FLIGHT = 0.18;
 
 /** A dry tile that can be stood on, or -1. */
 function footing(s: Sim, x: number, y: number): number {
@@ -83,7 +83,7 @@ function train(s: Sim, i: number, city: City, b: Building): void {
   const side = i % 2 === 0 ? 1 : -1;
   face(s, i, pool.x[i] + side);
   if (archer) {
-    effects.burst('arrow', pool.x[i], pool.y[i], 1, 0.7, (side * 1.8) / FLIGHT, 0);
+    s.projectiles.fire(s, SHOT.arrow, i, pool.x[i] + side * 2.2, pool.y[i], NONE, 0, 'slain');
     effects.sound('bow', pool.x[i], pool.y[i], 0.5, rng.range(0.94, 1.06));
   } else {
     effects.burst('chips', pool.x[i] + side * 0.5, pool.y[i], 0.5, 0.5);

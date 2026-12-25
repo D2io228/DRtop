@@ -37,7 +37,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
 - [x] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
 - [x] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
-- [ ] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
+- [x] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
 - [ ] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
 - [ ] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
 - [ ] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
@@ -234,6 +234,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.5 | Each people calls up its own share of grown people and of archers; a warlike ruler leads in person | Orcs come in crowds, elves with bows, dwarves as a slow wall. Losing a battle can cost a crown |
 | 3.5 | Armies carry bread, camp when they are tired and go home when they are hungry | Distance is the limit of every war without a special rule for it |
 | 3.5 | One army per kingdom at a time, and none from a hungry city or a weary kingdom | Readable wars, and war cannot starve a young town to death |
+| 3.6 | Arrows of armies, guards and hunters are all bodies with gravity; they hit whoever stands where they come down | One rule for war and hunting. Bad shots into a crowd still find somebody, single targets can be missed |
+| 3.6 | A battle has four phases: lines, closing in, melee, chase. Whoever has fewer bows must come closer | Peoples fight differently without a line of code that names them |
+| 3.6 | Heart is a sum of reasons: spirit of the people, general, losses on both sides, numbers, tiredness, home | A rout can be explained, and seen coming, in the Kingdoms panel and the Inspector |
+| 3.6 | In the ranks most blows are parried, and the badly hurt go home on their own | Battles last long enough to be watched, and a lost one does not empty a town |
+| 3.6 | A city that sees an enemy coming raises an army that walks the enemy's own way backwards | They always meet, without a new search for every step |
 
 ## Known limitations
 
