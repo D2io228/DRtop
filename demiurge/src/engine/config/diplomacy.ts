@@ -21,6 +21,9 @@ export const DEEDS = [
   { key: 'insult', points: -14, most: -28, years: 6 },
   { key: 'refused', points: -5, most: -10, years: 3 },
   { key: 'broken', points: -22, most: -44, years: 10 },
+  { key: 'war', points: -26, most: -52, years: 16 },
+  { key: 'rescued', points: 18, most: 30, years: 12 },
+  { key: 'deserted', points: -24, most: -36, years: 10 },
 ] as const satisfies ReadonlyArray<{ key: string; points: number; most: number; years: number }>;
 export type DeedKey = (typeof DEEDS)[number]['key'];
 export const DEED = Object.fromEntries(DEEDS.map((d, i) => [d.key, i])) as Record<DeedKey, number>;
@@ -51,6 +54,7 @@ export const OPINION = {
   lord: 6,
   vassal: 12,
   truce: 4,
+  war: -30,
   /** The same enemy. */
   foe: 22,
   /** Years a wrong is remembered by those who remember it for 15; the others in proportion, within limits. */
@@ -89,7 +93,7 @@ export const PACTS = {
 } as const;
 
 /** What an envoy carries to another court. Order is part of the save format: only append. */
-export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end'] as const;
+export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end', 'peace'] as const;
 export type ErrandKey = (typeof ERRANDS)[number];
 export const ERRAND = Object.fromEntries(ERRANDS.map((k, i) => [k, i])) as Record<ErrandKey, number>;
 

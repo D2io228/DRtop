@@ -34,6 +34,16 @@ export const COURT_VOICES = {
     }
     return end;
   },
+  /** War: a horn that climbs and stays, over beaten shields. */
+  warhorn(s, out, at, p) {
+    let end = at;
+    for (const [when, f, hold] of [[0, 110, 0.3], [0.42, 147, 0.22], [0.76, 165, 1.1]] as const) {
+      brass(s, out, at + when, f * p, hold, 0.5);
+      end = brass(s, out, at + when, f * 1.5 * p, hold, 0.24);
+    }
+    for (const [n, when] of [0, 0.42, 0.76, 1.1, 1.27, 1.44].entries()) drum(s, out, at + when, (n % 3 === 2 ? 78 : 62) * p, 0.7);
+    return end;
+  },
   /** A door slammed in the face of an envoy. */
   spurn(s, out, at, p) {
     brass(s, out, at, 233 * p, 0.09, 0.34);

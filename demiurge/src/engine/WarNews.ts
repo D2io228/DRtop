@@ -1,0 +1,39 @@
+import { CAUSES } from './config';
+import type { Game } from './Game';
+import type { Sim } from './Sim';
+import { t } from './strings';
+
+/** News of wars: who begins them, who comes along, and what peace costs. */
+export function reportWars(g: Game, sim: Sim): void {
+  const quiet = (): boolean => g.forward.active || g.sim !== sim;
+  const { labels } = g.stage.fx;
+
+  sim.events.on('war.declared', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [from, to] = [String(data?.from), String(data?.to)];
+    const why = t(`cause.${CAUSES[Number(data?.cause)]}.for`);
+    labels.add(t('label.war.declared'), x, y - 1.8, 'danger');
+    g.toasts.push({ key: `war ${data?.war}`, icon: 'swords', tone: 'danger', text: () => t('toast.war.declared', { from, to, why }), action: { x, y } });
+  });
+  sim.events.on('war.joined', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [name, side] = [String(data?.name), String(data?.side)];
+    labels.add(t('label.war.joined', { name: side }), x, y - 1.8, 'danger');
+    g.toasts.push({ key: `war ${data?.war} ${name}`, icon: 'swords', tone: 'warning', text: () => t('toast.war.joined', { name, side }), action: { x, y } });
+  });
+  sim.events.on('war.refused', ({ x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.war.refused'), x, y - 1.8, 'wool');
+  });
+  sim.events.on('peace.refused', ({ x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.peace.refused'), x, y - 1.8, 'wool');
+  });
+  sim.events.on('city.ceded', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.city.ceded', { name: String(data?.to) }), x, y - 1.4, 'gold');
+  });
+  sim.events.on('war.ended', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [from, to, winner, loser, cities] = [data?.from, data?.to, data?.winner, data?.loser, data?.cities].map(String);
+    const how = winner === '' ? 'even' : loser === '' ? 'alone' : cities !== '' ? 'cities' : data?.vassal === 1 ? 'vassal' : data?.tribute === 1 ? 'tribute' : 'won';
+    g.toasts.push({ key: `war ${data?.war}`, icon: 'pact', tone: 'success', text: () => t(`toast.war.ended.${how}`, { from, to, winner, loser, cities }), action: { x, y } });
+  });
+}

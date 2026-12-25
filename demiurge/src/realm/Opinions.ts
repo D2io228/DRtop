@@ -5,7 +5,7 @@ import { memoryOf } from './Memory';
 import { mightOf } from './Might';
 import { swayOf } from './Rulers';
 
-export type OpinionKey = 'kin' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace' | 'war'> | 'lord'}` | DeedKey;
+export type OpinionKey = 'kin' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
 
 /** One reason to like or dislike somebody, in points. */
 export interface Reason<K extends string = string> {
@@ -32,6 +32,7 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   if (kind === RELATION.trade) add('bond.trade', OPINION.trade);
   else if (kind === RELATION.alliance) add('bond.alliance', OPINION.alliance);
   else if (kind === RELATION.truce) add('bond.truce', OPINION.truce);
+  else if (kind === RELATION.war) add('bond.war', OPINION.war);
   else if (kind === RELATION.vassal) add(bond?.lord === k.id ? 'bond.lord' : 'bond.vassal', bond?.lord === k.id ? OPINION.vassal : OPINION.lord);
   if (s.diplomacy.shareFoe(k.id, o.id)) add('foe', OPINION.foe);
   const grudge = k.grudges.get(o.id);

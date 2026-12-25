@@ -44,7 +44,7 @@ describe('the Kingdoms panel', () => {
     for (const part of [...relation.opinions, ...relation.next]) addsUp(part);
     expect(worth(relation.opinions[0].sum)).toBe(Math.round(opinionOf(s, a, b)));
     expect(relation.opinions[0].items.map(({ label }) => label)).toContain('Their insults');
-    expect(relation.next).toHaveLength(2);
+    expect(relation.next).toHaveLength(3);
   });
 
   it('puts friends first and calls every bond by its name', () => {

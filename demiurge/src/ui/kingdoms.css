@@ -180,3 +180,28 @@
 .items-points[data-good='true'] {
   color: var(--success);
 }
+
+.war-row {
+  white-space: normal;
+  grid-template-columns: 4px minmax(0, 1fr) 4px;
+}
+
+.war-name {
+  font: 500 var(--size-15) / 1.25 var(--font-title);
+}
+
+/* How a war stands: the color of the attacker grows from the left. */
+.war-bar {
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.war-bar span {
+  display: block;
+  height: 100%;
+  border-right: 2px solid var(--ink);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}

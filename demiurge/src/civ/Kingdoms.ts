@@ -40,6 +40,8 @@ export interface Kingdom {
   /** Who rules, or ruled last; and the tick from which an empty throne may be filled, 0 = it is not empty. */
   ruler: Ruler | null;
   vacant: number;
+  /** How tired its people still are of the last war, 0..100. */
+  weary: number;
 }
 
 /** All kingdoms. The first city of a people without a crown founds one; its settlers stay loyal. */
@@ -100,7 +102,7 @@ export class Kingdoms implements System {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
-      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: false, ruler: null, vacant: 0,
+      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: false, ruler: null, vacant: 0, weary: 0,
     };
     this.byId.push(k);
     this.list.push(k);
@@ -114,6 +116,18 @@ export class Kingdoms implements System {
     city.color = k.color;
     city.era = k.era;
     for (const list of [city.buildings, city.walls]) for (const b of list) s.buildings.refit(s.world, b, b.look, k.color);
+  }
+
+  /** A city passes from one kingdom to another, with everybody in it. */
+  cede(s: Sim, city: City, to: Kingdom): void {
+    const from = this.byId[city.realm];
+    if (from === to) return;
+    city.held = 0;
+    this.join(s, city, to);
+    from?.cities.splice(from.cities.indexOf(city), 1);
+    to.cities.push(city);
+    s.territory.touched();
+    s.events.emit('city.ceded', 2, { city: city.id, name: city.name, from: from?.name ?? '', to: to.name }, city.x, city.y);
   }
 
   private proclaim(s: Sim, k: Kingdom): void {

@@ -1,0 +1,124 @@
+import { CAUSES, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { City } from '../civ/City';
+import { resents } from '../civ/Grudges';
+import type { Kingdom } from '../civ/Kingdoms';
+import { recall } from './Memory';
+import { mightOf } from './Might';
+import { opinionOf, sumOf, type Reason } from './Opinions';
+import { swayOf } from './Rulers';
+
+export type WarKey =
+  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'caution' | 'weary' | 'distance' | 'busy' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
+export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack';
+
+const NEVER = -999;
+const { causes } = WAR;
+
+/** What a kingdom could go to war about, the weightiest cause first. */
+export function causesOf(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<CauseKey>> {
+  const list: Array<Reason<CauseKey>> = [];
+  const add = (key: CauseKey, share: number): void => {
+    if (share > 0) list.push({ key, points: causes[key].points * Math.min(1, share) });
+  };
+  const grudge = resents(s, k, o.id);
+  if (grudge) add(grudge.why, 0.5 + grudge.weight / 4);
+  add('broken', recall(k, o.id, 'broken') / -20);
+  add('insult', recall(k, o.id, 'insult') / -24);
+  const [from, all] = WAR.border;
+  const border = s.territory.border(k.id, o.id);
+  if (border >= from) add('border', 0.4 + (0.6 * (border - from)) / (all - from));
+  if (KINSHIP[k.race][o.race] <= -14) add('hatred', KINSHIP[k.race][o.race] / -22);
+  // Greed and a loose sword find their own reasons.
+  const greed = swayOf(k, 'war') + READINESS[k.race] / 100;
+  if (greed > 0.2 && mightOf(k) > mightOf(o) * 1.5) add('conquest', greed * 2);
+  return list.sort((a, b) => b.points - a.points || CAUSES.indexOf(a.key) - CAUSES.indexOf(b.key));
+}
+
+/** Strength a kingdom can count on, its friends included, except those who are bound to `against` as well. */
+export function forcesOf(s: Sim, k: Kingdom, against: Kingdom): number {
+  let sum = mightOf(k);
+  for (const { a, b, kind } of s.diplomacy.bonds.values()) {
+    if ((kind !== RELATION.alliance && kind !== RELATION.vassal) || (a !== k.id && b !== k.id)) continue;
+    const friend = s.kingdoms.get(a === k.id ? b : a);
+    if (friend && friend !== against && !s.diplomacy.friends(friend.id, against.id)) sum += mightOf(friend) * WAR.might.allies;
+  }
+  return sum;
+}
+
+/** Points for being stronger or weaker, by how many times. */
+const balance = (ours: number, theirs: number): number => Math.max(-WAR.might.most, Math.min(WAR.might.most, Math.log2(ours / theirs) * WAR.might.double));
+
+/** Everybody who would march. */
+export const fightersOf = (k: Kingdom): number => k.cities.reduce((n, c) => n + c.jobs[JOB.soldier] + Math.floor(c.adults * WAR.levy), 0);
+const starves = (k: Kingdom): boolean => k.cities.some((c) => c.id === k.capital && c.famine);
+
+/** Everything that speaks for and against declaring war, in points. Swords are drawn from 0 on. */
+export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> {
+  const list: Array<Reason<WarKey>> = [{ key: 'caution', points: WAR.caution }];
+  const add = (key: WarKey, points: number): void => {
+    if (Math.abs(points) >= 0.5) list.push({ key, points });
+  };
+  if (s.diplomacy.friends(k.id, o.id)) add('bound', NEVER);
+  const way = s.envoys.way(s, k, o);
+  if (way === Infinity) add('noWay', NEVER);
+  else add('distance', way * WAR.distance);
+  if (fightersOf(k) < WAR.fighters) add('fewFighters', NEVER);
+  const why = causesOf(s, k, o);
+  if (why.length === 0) add('noCause', NEVER);
+  for (const { key, points } of why) add(`cause.${key}`, points);
+  add('opinion', -opinionOf(s, k, o) * WAR.opinion);
+  const lead = balance(forcesOf(s, k, o), forcesOf(s, o, k));
+  add(lead >= 0 ? 'stronger' : 'weaker', lead);
+  add('temper', swayOf(k, 'war') * WAR.traits.war);
+  add('pride', swayOf(k, 'pride') * WAR.traits.pride);
+  add('people', READINESS[k.race]);
+  add('busy', s.diplomacy.wars(k.id) * WAR.busy);
+  add('weary', k.weary * WAR.weary);
+  if (starves(k)) add('hunger', WAR.hunger);
+  return list;
+}
+
+/** What a war would be about: the weightiest cause, what is wanted for it, and the city that is wanted. */
+export function aimOf(s: Sim, k: Kingdom, o: Kingdom): { cause: CauseKey; goal: GoalKey; prize: City | null } {
+  const cause = causesOf(s, k, o)[0]?.key ?? 'conquest';
+  const { goal } = causes[cause];
+  const prize = goal === 'land' ? nearestCity(s, k, o) : null;
+  return { cause, goal: goal === 'land' && !prize ? 'tribute' : goal, prize };
+}
+
+/** The city of `o` that is easiest to reach from the land of `k`; its capital only if there is no other. */
+function nearestCity(s: Sim, k: Kingdom, o: Kingdom): City | null {
+  let best: City | null = null;
+  let least = Infinity;
+  for (const c of o.cities) {
+    for (const own of k.cities) {
+      const d = s.routes.between(s, own, c) * (c.id === o.capital && o.cities.length > 1 ? 2 : 1);
+      if (d >= least) continue;
+      least = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+/** What a friend considers before drawing the sword for somebody else. Comes along from 0 on. */
+export function weighCall(s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, attack: boolean): Array<Reason<CallKey>> {
+  const { call } = WAR;
+  const list: Array<Reason<CallKey>> = [{ key: 'duty', points: call.base }];
+  const add = (key: CallKey, points: number): void => {
+    if (Math.abs(points) >= 0.5) list.push({ key, points });
+  };
+  const bond = s.diplomacy.bond(k.id, friend.id);
+  if (bond?.kind === RELATION.vassal) add(bond.lord === friend.id ? 'lord' : 'vassal', bond.lord === friend.id ? call.lord : call.vassal);
+  add('opinion', opinionOf(s, k, friend) * call.opinion);
+  add('foe', opinionOf(s, k, foe) * call.foe);
+  add('trust', swayOf(k, 'trust') * call.trust);
+  add('temper', swayOf(k, 'war') * call.war);
+  add('weary', k.weary * call.weary);
+  if (attack) add('attack', call.attack);
+  if (starves(k)) add('hunger', call.hunger);
+  return list;
+}
+
+export const goesAlong = (s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, attack: boolean): boolean => sumOf(weighCall(s, k, friend, foe, attack)) >= 0;

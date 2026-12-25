@@ -1,4 +1,4 @@
-import { ENVOY, ERRANDS, GOOD, PACTS, RELATION, RELATIONS, TICKS_PER_SEASON, yearsToTicks, type ErrandKey } from '../engine/config';
+import { ENVOY, ERRANDS, GOOD, PACTS, RELATION, RELATIONS, TICKS_PER_SEASON, WAR, yearsToTicks, type ErrandKey } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { SoundId } from '../engine/Effects';
 import type { Sim } from '../engine/Sim';
@@ -20,7 +20,7 @@ export interface Bond {
   readonly since: number;
   /** Tick at which it ends by itself; 0 = never. */
   readonly until: number;
-  /** Of a vassal: number of the kingdom that protects the other one. */
+  /** Of a vassal: number of the kingdom that protects the other one. Of a truce: of the one tribute is paid to, or 0. */
   readonly lord: number;
   /** Tick at which the next tribute is due. */
   due: number;
@@ -39,6 +39,7 @@ const EVERY = 10;
 const TURN = TICKS_PER_SEASON / EVERY;
 const PATIENCE = yearsToTicks(PACTS.patience);
 const HOLDS = yearsToTicks(PACTS.holds);
+const TRIBUTE = yearsToTicks(WAR.tribute + 0.5);
 const FRIENDLY: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.truce]);
 
 /** How kingdoms stand to each other, and what their rulers do about it. One move per kingdom and season. */
@@ -135,6 +136,7 @@ export class Diplomacy implements System {
 
   /** The one thing a ruler does this season, if there is somebody to carry the word. */
   private consider(s: Sim, k: Kingdom): void {
+    s.wars.consider(s, k);
     if (rulerOf(s, k) < 0 || s.envoys.of(k.id)) return;
     let best: Move | null = null;
     for (const id of k.met) {
@@ -149,6 +151,8 @@ export class Diplomacy implements System {
   private moveFor(s: Sim, k: Kingdom, o: Kingdom): Move | null {
     const bond = this.bond(k.id, o.id);
     const kind = bond?.kind ?? RELATION.peace;
+    // After a lost war tribute is due for as long as it was agreed.
+    if (kind === RELATION.truce && bond && bond.lord === o.id && s.tick >= bond.due && s.tick - bond.since < TRIBUTE) return { kind: 'tribute', to: o, worth: 200 };
     if (kind === RELATION.war || kind === RELATION.truce) return null;
     const opinion = opinionOf(s, k, o);
     const held = bond !== null && s.tick - bond.since >= HOLDS;
@@ -251,6 +255,8 @@ export class Diplomacy implements System {
         remember(to, from, 'insult');
         say('court.gesture', 1, 'spurn');
         return true;
+      case 'peace':
+        return s.wars.answer(s, from, to);
       case 'end': {
         const before = this.relation(from.id, to.id);
         if (before === RELATION.peace || before === RELATION.war) return true;

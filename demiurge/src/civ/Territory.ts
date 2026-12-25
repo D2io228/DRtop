@@ -57,6 +57,12 @@ export class Territory implements System {
     this.stale = true;
   }
 
+  /** Land has changed hands without a border having moved. */
+  touched(): void {
+    this.version++;
+    this.stale = true;
+  }
+
   tick(s: Sim): void {
     if (!this.survey && (this.stale || s.tick % TERRITORY.every === 0) && (s.cities.list.length > 0 || this.stale)) {
       this.stale = false;

@@ -4,7 +4,8 @@ import type { KingdomsSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { RelationView } from '../inspect/relations';
-import { kingdomRamp } from '../render/Palette';
+import type { WarView } from '../inspect/war';
+import { Banner } from './Banner';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
@@ -12,6 +13,7 @@ import { Row } from './InspectorPanel';
 import { Sum, Why } from './Items';
 import { tipProps } from './Tooltip';
 import { usePresence } from './usePresence';
+import { Wars } from './Wars';
 
 /** All kingdoms, or one of them with its throne, its relations and its cities. */
 export function KingdomsPanel() {
@@ -25,7 +27,7 @@ export function KingdomsPanel() {
   if (!mounted || !shown) return null;
   return (
     <aside className="panel panel-major inspector kingdoms" aria-label={t('kingdoms.title')} data-closing={closing || undefined}>
-      {shown.open ? <Detail view={shown.open} /> : <List rows={shown.rows} />}
+      {shown.open ? <Detail view={shown.open} /> : <List rows={shown.rows} wars={shown.wars} />}
     </aside>
   );
 }
@@ -41,12 +43,7 @@ function Close() {
   );
 }
 
-/** The banner color of a kingdom. */
-function Banner({ color }: { color: number }) {
-  return <span className="banner" style={{ background: kingdomRamp(color - 1).hex[2] }} />;
-}
-
-function List({ rows }: { rows: readonly KingdomRow[] }) {
+function List({ rows, wars }: { rows: readonly KingdomRow[]; wars: readonly WarView[] }) {
   return (
     <>
       <header className="inspector-head">
@@ -60,6 +57,7 @@ function List({ rows }: { rows: readonly KingdomRow[] }) {
       </header>
       <div className="inspector-body">
         {rows.length === 0 && <p className="kingdoms-none">{t('kingdoms.none')}</p>}
+        <Wars wars={wars} />
         <ul className="kingdoms-rows">
           {rows.map((row) => (
             <Entry key={row.id} row={row} />
@@ -115,6 +113,7 @@ function Detail({ view }: { view: KingdomView }) {
         <Close />
       </header>
       <div className="inspector-body" key={view.id}>
+        <Wars wars={view.wars} />
         <section>
           <h3 className="panel-group">{t('kingdoms.state')}</h3>
           <dl>
@@ -212,7 +211,7 @@ function Relation({ view }: { view: RelationView }) {
       </Button>
       {open && (
         <div className="relation-why">
-          <p className="kingdoms-note">{t(`relation.${view.state}.why`)}</p>
+          <p className="kingdoms-note">{view.why}</p>
           {[...view.opinions, ...view.next].map((of) => (
             <Why key={of.label} of={of} />
           ))}

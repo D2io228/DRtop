@@ -35,7 +35,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.1 Rulers** — a crowned person per kingdom with two or three traits, a reign, succession; shown on the map and in the Inspector. *Done when* every proclaimed kingdom is ruled by somebody who can be found, followed and killed, and a successor takes over
 - [x] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
 - [x] **3.3 Kingdoms panel** — list, one kingdom in detail, relations with "Why?" breakdowns, relations on the political map. *Done when* every number in it can be traced to its reasons
-- [ ] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
+- [x] **3.4 War and peace** — casus belli, war goals, calls to arms, war score, exhaustion, treaties with cities and tribute. *Done when* wars start and end for listed reasons, and a treaty hands over a city
 - [ ] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
 - [ ] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
 - [ ] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
@@ -223,6 +223,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.3 | Rounded points always add up to the rounded sum (largest remainder) | A breakdown that is off by one looks like a bug |
 | 3.3 | A click on owned land in the maps Kingdoms and Relations opens that kingdom | There the land stands for its owner; buildings and people are still chosen on the other maps |
 | 3.3 | Below 1080 px the tree counter leaves the top bar, below 640 px the animal counter | The new button needs the room, and both numbers are one click away or on the map |
+| 3.4 | War is declared in the hour of the decision, peace is offered by an envoy | Horns carry far, and a war must not wait for a messenger; peace is worth a journey |
+| 3.4 | Three goals: a city, tribute, an oath of fealty; each cause has its own | Few enough to be read at a glance, and every cause leads to a visible end |
+| 3.4 | The treaty is worked out from the score alone and shown while the war goes on | Players can see what each battle is worth |
+| 3.4 | Tribute after a war uses the envoys and the bond that vassals already use | One way for goods to travel between kingdoms |
+| 3.4 | Who refuses a call to arms loses the alliance; a friend of both sides stays out without blame | Otherwise every war would tear friends apart who did nothing wrong |
+| 3.4 | Fighters are counted as soldiers and those who can be called up | Most young kingdoms have no barracks yet, and wars should not wait for the Iron Age |
 
 ## Known limitations
 

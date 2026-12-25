@@ -1,9 +1,10 @@
-import { PACTS, RELATION, RELATIONS, type ErrandKey } from '../engine/config';
+import { PACTS, RELATION, RELATIONS, type CauseKey, type ErrandKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Stance } from '../engine/snapshot';
 import { t, type StrKey } from '../engine/strings';
 import type { Kingdom } from '../civ/Kingdoms';
 import { COURT, type Errand } from '../realm/Envoys';
+import { weighWar, type WarKey } from '../realm/Causes';
 import { opinions, sumOf } from '../realm/Opinions';
 import { weigh, type PactKey } from '../realm/Terms';
 import { breakdown, type Breakdown } from './breakdown';
@@ -19,7 +20,9 @@ export interface RelationView {
   readonly state: RelationState;
   /** What each thinks of the other: this one first. */
   readonly opinions: readonly [Breakdown, Breakdown];
-  /** The next pact they could agree on, as the one who offers it and the one who answers see it. */
+  /** What stands between them. */
+  readonly why: string;
+  /** The next pact they could agree on, as the one who offers it and the one who answers see it, and whether there will be war. */
   readonly next: readonly Breakdown[];
 }
 
@@ -49,10 +52,15 @@ export function relationsOf(s: Sim, k: Kingdom): RelationView[] {
       const pact = NEXT[state];
       const terms = (from: Kingdom, to: Kingdom, asks: boolean, label: string): Breakdown =>
         breakdown(label, weigh(s, pact as PactKey, from, to, asks), (key) => `term.${key}`, verdict);
+      const bond = s.diplomacy.bond(k.id, o.id);
+      const why = state !== 'truce' || !bond?.lord ? t(`relation.${state}.why`) : t(bond.lord === k.id ? 'relation.truce.owes' : 'relation.truce.pays');
       const view: RelationView = {
-        id: o.id, name: o.name, race: o.race, color: o.color, state,
+        why, id: o.id, name: o.name, race: o.race, color: o.color, state,
         opinions: [breakdown(t('kingdoms.thinks', here), ours, (key) => `opinion.${key}`), breakdown(t('kingdoms.thinks', there), theirs, (key) => `opinion.${key}`)],
-        next: pact ? [terms(k, o, true, t(`kingdoms.offers.${pact}`, here)), terms(o, k, false, t(`kingdoms.accepts.${pact}`, there))] : [],
+        next: [
+          ...(pact ? [terms(k, o, true, t(`kingdoms.offers.${pact}`, here)), terms(o, k, false, t(`kingdoms.accepts.${pact}`, there))] : []),
+          ...(state === 'peace' ? [breakdown(t('kingdoms.war.will', here), weighWar(s, k, o), (key) => (key.startsWith('cause.') ? (key as `cause.${CauseKey}`) : `war.${key as Exclude<WarKey, `cause.${CauseKey}`>}`), (sum) => (sum >= 0 ? 'bad' : 'good'))] : []),
+        ],
       };
       return { view, rank: RANK[state] * 1000 + sumOf(ours) };
     })
@@ -61,7 +69,7 @@ export function relationsOf(s: Sim, k: Kingdom): RelationView[] {
 }
 
 const WORDS: Record<ErrandKey, StrKey> = {
-  trade: 'mind.errand.trade', alliance: 'mind.errand.alliance', vassal: 'mind.errand.vassal', gift: 'mind.errand.gift', insult: 'mind.errand.insult', tribute: 'mind.errand.tribute', end: 'mind.errand.end',
+  trade: 'mind.errand.trade', alliance: 'mind.errand.alliance', vassal: 'mind.errand.vassal', gift: 'mind.errand.gift', insult: 'mind.errand.insult', tribute: 'mind.errand.tribute', end: 'mind.errand.end', peace: 'mind.errand.peace',
 };
 
 /** What an envoy is about, in their own words. */
@@ -69,6 +77,6 @@ export function mission({ kind, stage, toName: name, yes }: Errand): string {
   if (stage === COURT.waits) return t('mind.errand.waits', { name });
   if (stage === COURT.speaks) return t('mind.errand.speaks', { name });
   if (stage === COURT.out) return t(WORDS[kind], { name });
-  if (yes === null || !(kind in PACTS) || kind === 'gift' || kind === 'insult') return t('mind.errand.back', { name });
+  if (yes === null || (!(kind in PACTS) && kind !== 'peace') || kind === 'gift' || kind === 'insult') return t('mind.errand.back', { name });
   return t(yes ? 'mind.errand.yes' : 'mind.errand.no');
 }

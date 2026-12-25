@@ -112,6 +112,7 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   fanfare: rule(0.3, 1, 2600, 2, 13, 0.6),
   knell: rule(0.4, 1, 2600, 1, 11, 0.8, { carry: 2 }),
   accord: rule(0.3, 1, 1200, 2, 13, 0.6),
+  warhorn: rule(0.42, 2, 2200, 0, 14, 0.8, { carry: 3 }),
   spurn: rule(0.28, 1, 1200, 2, 13, 0.35),
 };
 

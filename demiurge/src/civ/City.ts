@@ -17,6 +17,8 @@ export interface City {
   /** Its kingdom, and the color of the clothes: number of that kingdom's color + 1. */
   realm: number;
   color: number;
+  /** Number of the enemy kingdom whose soldiers hold it in a war; 0 = none. */
+  held: number;
   /** The age of its kingdom: index into ERAS. */
   era: number;
   /** Tick from which the city may send out settlers again. */
@@ -82,7 +84,7 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, era: 0, nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, era: 0, nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),

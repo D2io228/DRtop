@@ -96,8 +96,7 @@ or the effects queue (section 6).
 | 3 | `Game.render(alpha, dt)` | `Stage.frame`: resize, camera, all layers interpolated by `alpha`, minimap |
 | 4 | `Game.endFrame(stats)` | consume gestures, flush late events, record performance, publish if due |
 
-- Accumulator: real `dt` is clamped to 250 ms and multiplied by the speed. Ticks run until the accumulator is empty
-  or 7 ms are spent. At most 100 ms of real time stays as debt; the rest is dropped.
+- Accumulator: real `dt` (≤ 250 ms) times the speed; ticks run until it is empty or 7 ms are spent. At most 100 ms stay as debt, the rest is dropped.
 - `SimCommand`s and powers change the simulation from outside, between ticks and on real time, so a paused world can be edited.
 - Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map. Hit-stop
   (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
@@ -105,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `diplomacy` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `treks` → `raids` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P3] `armies`, `projectiles`; [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -134,10 +133,8 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 
 ≈ 67 bytes per tile: 17 MB at 512².
 
-- **Derived data** has one owner and one recompute path. `Hydrology.run` computes into its own buffers and commits
-  all water at once, so a running edit never shows half a river. `Terraform.shape` marks tiles: water, biomes and
-  shores follow in the same frame, loose earth slides, and 400 ms after the last change rivers, lakes, climate and
-  landmasses are worked out in slices of 3 ms (`finish` does it at once).
+- **Derived data** has one owner and one recompute path. `Hydrology.run` commits all water at once, so no edit shows half a river. `Terraform.shape` marks tiles: water,
+  biomes and shores follow in the same frame, loose earth slides, and 400 ms later rivers, lakes, climate and landmasses follow in slices of 3 ms (`finish`: at once).
 - **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, `grassVersion` (slow changes: repainted at most every 1.6 s),
   and `World.version` for whole-map readers. Whoever changes a tile calls `touch`, `touchTree`, `touchGrass` or `touchRect`.
   **Active lists** hold burning tiles and airborne bodies.
@@ -160,10 +157,8 @@ creatures by foot row) → `fire` (light) → `ambient` → `meteors` → `cloud
 ### World generation [built]
 
 `WorldGen` is a generator function in stages `height → erosion → rivers → biomes → forests → animals → views` that
-yields at safe points; `advance(ms)` resumes it until the slice is used. Slicing never changes the result. Each domain
-(height, erosion, climate, ground, woods, animals, names) draws from its own salted stream. Coordinates are normalized
-by map size, so the 128² preview runs the same code without erosion. Climate and hydrology run twice: rivers need rain,
-and rain needs the coast. `WorldKit` (world, climate, hydrology, landmass) stays with the `Sim` for live edits.
+yields at safe points; `advance(ms)` resumes it. Slicing never changes the result. Each domain draws from its own salted stream. Coordinates are normalized by map size,
+so the 128² preview runs the same code without erosion. Climate and hydrology run twice: rivers need rain, and rain needs the coast. `WorldKit` stays with the `Sim` for live edits.
 
 ## 5. Randomness [built]
 
@@ -176,8 +171,7 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | `world.begun` · `season.*` · `year.changed` · `fault.suspended` · `fire.*` · `species.*` · `lake.formed` · `meteor.impact` · `building.*` · `city.*` · `trek.sent` · `trade.made` · `vein.exhausted` · `kingdom.founded / capital / fallen` · `era.reached` · `raid.sent / struck / beaten / home` · `grudge.begun` · `aura.faded` |
-| 3 | `war.declared` · `battle.ended` · `city.captured` · `treaty.signed` · `kingdom.split` · `ruler.died` |
+| built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* peace.*` … |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
@@ -247,3 +241,5 @@ adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`).
 What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.
 `Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot, and `Diplomacy.hear` answers.
 Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
+`Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`),
+how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` is the only way a city changes hands.

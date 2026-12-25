@@ -171,6 +171,8 @@ export class Raids implements System {
     this.enter(s, raid, MARCH.home);
     if (!raid.met) return;
     raid.beaten = true;
+    const own = s.cities.get(raid.from);
+    if (own) s.wars.mark(raid.realm, own.realm, 'battle', 0.4);
     s.events.emit('raid.beaten', 2, { from: raid.fromName, to: raid.toName }, target?.x, target?.y);
   }
 
@@ -255,7 +257,10 @@ export class Raids implements System {
     const own = s.cities.get(raid.from);
     this.enter(s, raid, MARCH.loot);
     target.alarm = s.tick + ALARM;
-    if (own) wrong(s, s.kingdoms.get(target.realm), s.kingdoms.get(own.realm), 'raid');
+    if (own) {
+      wrong(s, s.kingdoms.get(target.realm), s.kingdoms.get(own.realm), 'raid');
+      s.wars.mark(own.realm, target.realm, 'raid');
+    }
     s.effects.sound('horn', pool.x[i], pool.y[i], 1, 0.9);
     s.events.emit('raid.struck', 3, { from: raid.fromName, to: raid.toName, people: raid.people }, target.x, target.y);
   }

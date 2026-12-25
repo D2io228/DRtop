@@ -20,6 +20,7 @@ export * from './config/realms';
 export * from './config/ways';
 export * from './config/rulers';
 export * from './config/diplomacy';
+export * from './config/war';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

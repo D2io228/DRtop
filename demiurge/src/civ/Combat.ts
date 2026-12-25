@@ -47,6 +47,12 @@ export function fight(s: Sim, i: number, foe: number): void {
 /** Share of a blow that reaches the skin. */
 const softness = (s: Sim, i: number): number => (isPerson(s.animals.pool.species[i]) && s.animals.pool.job[i] === JOB.soldier ? SOLDIER.armor : 1);
 
+/** A mark in the record of `i`, and in that of the war. */
+function claim(s: Sim, i: number, foe: number): void {
+  s.animals.pool.kills[i]++;
+  s.wars.slain(s, i, foe);
+}
+
 /** One arrow. */
 export function shoot(s: Sim, i: number, foe: number, harm: number, cause: Cause): void {
   const { rng, effects } = s;
@@ -57,7 +63,7 @@ export function shoot(s: Sim, i: number, foe: number, harm: number, cause: Cause
   effects.sound('bow', pool.x[i], pool.y[i], 0.7, rng.range(0.94, 1.06));
   if (rng.float() >= WAYS[pool.species[i] - FIRST_RACE].aim) return;
   s.animals.hurt(s, foe, (harm * softness(s, foe)) / DEFS[pool.species[foe]].health, cause);
-  if (pool.state[foe] === STATE.dead) pool.kills[i]++;
+  if (pool.state[foe] === STATE.dead) claim(s, i, foe);
 }
 
 /** One blow: harm, a push, and a mark in the record if it was the last. */
@@ -73,7 +79,7 @@ export function strike(s: Sim, i: number, foe: number, force: number): void {
   effects.sound(metal ? 'clash' : 'hit', pool.x[foe], pool.y[foe], 0.8, rng.range(0.9, 1.1));
   if (metal) effects.burst('clash', (pool.x[i] + pool.x[foe]) / 2, pool.y[foe], 1, 0.6);
   if (pool.state[foe] === STATE.dead) {
-    pool.kills[i]++;
+    claim(s, i, foe);
     pool.target[i] = NONE;
     return;
   }
