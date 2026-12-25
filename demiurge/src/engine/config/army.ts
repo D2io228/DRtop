@@ -14,17 +14,19 @@ export interface Host {
   pace: number;
   /** Rams and catapults of an army that is large enough for them. */
   engines: readonly [number, number];
+  /** Pitch of its shouts. */
+  voice: number;
 }
 
 const HOST: Record<RaceKey, Host> = {
   /** Every village sends a few, and a third of them have learned to shoot. */
-  human: { levy: 0.34, bows: 0.34, files: 2, spirit: 0.7, pace: 0.95, engines: [1, 2] },
+  human: { levy: 0.34, bows: 0.34, files: 2, spirit: 0.7, pace: 0.95, engines: [1, 2], voice: 1 },
   /** Few, and all of them archers. */
-  elf: { levy: 0.26, bows: 1, files: 2, spirit: 0.66, pace: 1, engines: [1, 1] },
+  elf: { levy: 0.26, bows: 1, files: 2, spirit: 0.66, pace: 1, engines: [1, 1], voice: 1.18 },
   /** A slow wall of iron that does not run. */
-  dwarf: { levy: 0.3, bows: 0.15, files: 3, spirit: 0.9, pace: 1, engines: [1, 3] },
+  dwarf: { levy: 0.3, bows: 0.15, files: 3, spirit: 0.9, pace: 1, engines: [1, 3], voice: 0.8 },
   /** Everybody who can hold a club. */
-  orc: { levy: 0.5, bows: 0.12, files: 3, spirit: 0.74, pace: 1.05, engines: [2, 1] },
+  orc: { levy: 0.5, bows: 0.12, files: 3, spirit: 0.74, pace: 1.05, engines: [2, 1], voice: 0.68 },
 };
 /** By number of the race, like RACES. */
 export const HOSTS: readonly Host[] = RACES.map(({ key }) => HOST[key]);
@@ -33,6 +35,8 @@ export const HOSTS: readonly Host[] = RACES.map(({ key }) => HOST[key]);
 export const ARM = { bow: 1, levy: 2 } as const;
 
 export const ARMY = {
+  /** Seconds between two beats of the drum on the march, and people from which it is at full loudness. */
+  drum: { every: 2.5, full: 34 },
   /** Fewest and most people of one army, and the share of the soldiers of a city that stay behind its walls. */
   least: 6,
   most: 90,

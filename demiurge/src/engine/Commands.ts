@@ -16,7 +16,7 @@ import { defaultParams } from './WorldFlow';
 const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
 
 /** Keys whose effect is heard at once by itself, also while held down. */
-const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
+const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'visitNews', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
 /** The panels on the right share one place: whoever opens one closes the others. */
 export const NO_PANEL = { settingsOpen: false, mapMenuOpen: false, populationOpen: false, kingdomsOpen: false } as const;
@@ -189,6 +189,14 @@ export class Commands {
     this.flyTo(next.x, next.y);
   }
 
+  /** Flies to where something has just happened, and with every further press to what happened before. */
+  visitNews(): void {
+    const place = this.g.toasts.nextPlace();
+    if (!place) return this.g.audio.ui('deny');
+    this.g.audio.ui('click');
+    this.flyTo(place.x, place.y);
+  }
+
   setMapMode(mode: MapModeId): void {
     this.g.stage.mapModes.set(mode);
     this.g.publishSoon();
@@ -333,6 +341,8 @@ export class Commands {
         return this.home();
       case 'cycleCity':
         return this.cycleCity(action.step);
+      case 'visitNews':
+        return this.visitNews();
       case 'cycleMapMode':
         return this.cycleMapMode(action.step);
       case 'selectCategory':

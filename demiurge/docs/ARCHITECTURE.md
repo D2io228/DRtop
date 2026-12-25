@@ -32,7 +32,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
-  FastForward, WorldTest (EcoTest, CivTest), WorldNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`); events → toasts and labels
+  FastForward, WorldTest (EcoTest, CivTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`); events → toasts and labels (wars: a table)
   Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -49,7 +49,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts and history; where a hunter finds food; swimming to another land
   Terraform, Landslide  [built] the only way to change the land of a living world (section 4); Planting, Meteors
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
-src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Morale, Projectiles …
+src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
@@ -59,7 +59,7 @@ src/render/
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
   Stage                 [built] camera + every layer in drawing order + minimap
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
-  Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places
+  Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places; Signs (small marks), WarMarks
   Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
                         RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
@@ -73,9 +73,9 @@ src/render/
   Particles, Glow, Gusts [built] one SoA pool drawn sorted by color; round lights; gust waves and tree poses
   FireLayer, Breeze, SkyLayers   [built] light, smoke, burning pixels; bending grass; particles, lightning, labels
   MeteorLayer, CloudLayer, Overlays [built] fiery trail and shockwaves; the rain cloud; brush preview, selection (Rings, RealmPreview)
-  Herds, Markers, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map
+  Herds, Markers, Gear, Ambient, LifeMap [built] creatures in their rows with tools and loads; birds, butterflies, leaps; heat map; Battlefields
 src/audio/              [built] AudioEngine (first gesture → rig), Mixer (buses, reverb, ceiling), Synth, voices, Sfx (place,
-                        limits), Strokes, Ambience (survey of the view, crowd and signature of a town), Music, Foley (page + snapshots → UI sounds)
+                        limits), Strokes, Ambience (survey of the view, crowd and signature of a town, din of battle), Music, WarDrums, Foley (page + snapshots → UI sounds)
 src/ui/                 [built] App (engine host), TopBar, SettingsPanel, DevConsole, PerfOverlay,
                         Toasts, Tooltip, PowerBar, InspectorPanel, ControlsPanel, Button; theme.css holds every
                         token, responsive.css every breakpoint of panels; useDialog keeps focus in modals
@@ -114,7 +114,7 @@ when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` 
 ### Render order (registration order in `Renderer`)
 `effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → arrows in the ground → `entities` (trees, buildings, flames,
 creatures and landed dragons by foot row) → arrows in flight → `dragons` → `ambient` → `fire` (light) → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `clouds` [P5]
-→ `mapModes` → `borderOverlay` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
+→ `mapModes` → `borderOverlay` → `warMarks` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
 
 ## 4. World data [built]
 
@@ -173,7 +173,7 @@ systems of the tick; the last 512 are kept.
 | built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* peace.*` … |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
-Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. Births and deaths are counters in `Ecology`.
+Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait. Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 **Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more

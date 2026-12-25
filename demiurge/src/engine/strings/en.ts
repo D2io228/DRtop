@@ -113,6 +113,7 @@ export const en = {
   'season.summer': 'Summer',
   'season.autumn': 'Autumn',
   'season.winter': 'Winter',
+  'date': '{season} {year}',
   'time.year': 'Year {year}',
   'time.season': ' · {season}',
   'time.speed': '{speed}×',

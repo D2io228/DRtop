@@ -4,6 +4,7 @@ import { bakeAscii } from './ascii';
 import { CURSORS } from './art/cursors';
 import { ENGINE_FRAME } from './art/engines';
 import { FRAME } from './art/poses';
+import { REMAINS } from './art/remains';
 import { POSE } from './art/Easel';
 import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
 import { MOTIONS, sprite, type Cell, still } from './GalleryCells';
@@ -165,6 +166,8 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
       for (const frame of [ENGINE_FRAME.beams, ENGINE_FRAME.frame]) cells.push(sprite('', 34, 26, () => store.workshop.engine(kind, frame, 1, 0)));
       cells.push(sprite(t(`engine.${key}`), 34, 26, (time) => store.workshop.engine(kind, ENGINE_FRAME.rest + (Math.floor(time * 3) % 3), 1 + kind, 0)));
     }
+    for (let kind = 0; kind < REMAINS; kind++) cells.push(sprite(kind === 0 ? t('gallery.remains') : '', 14, 14, () => store.workshop.remains(kind, 1 + (kind % 4), kind % 2)));
+    cells.push(sprite(t('gallery.mound'), 18, 14, () => store.workshop.mound()));
     cells.push(...cropCells());
     for (let size = 0; size < 3; size++) cells.push(sprite(t('gallery.shadow'), 18, 10, () => store.shadow(size)));
     return cells;

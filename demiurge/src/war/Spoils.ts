@@ -7,9 +7,10 @@ import { prize } from '../civ/Plunder';
 import { dropWork } from '../civ/Work';
 import { opinionOf, sumOf, type Reason } from '../realm/Opinions';
 import { swayOf } from '../realm/Rulers';
+import type { War } from '../realm/Wars';
 import { STATE } from '../sim/Creatures';
 import { STAND, type Building } from '../world/Building';
-import type { Army } from './Army';
+import { shout, type Army } from './Army';
 import type { Siege } from './Siege';
 
 export type FateKey = keyof typeof SIEGE.fate;
@@ -51,9 +52,10 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   siege.torches = 0;
   s.effects.burst('raise', x, y, 2.5, 1);
   s.effects.sound('fanfare', x, y, 0.8, 0.85);
+  shout(s, 'cheer', army);
   if (s.wars.party(war, own.id)?.side === s.wars.party(war, k.id)?.side) {
     s.wars.hold(s, c, 0);
-    s.events.emit('city.freed', 2, { city: c.id, name: c.name, by: k.name }, x, y);
+    s.events.emit('city.freed', 2, { war: war.id, siege: siege.id, city: c.id, name: c.name, by: k.name }, x, y);
     return;
   }
   siege.razed = sumOf(fateOf(s, army, c)) >= 0;
@@ -61,8 +63,8 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   disarm(s, c);
   if (siege.razed) s.wars.mark(k.id, own.id, 'razed');
   else s.wars.hold(s, c, k.id);
-  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { city: c.id, name: c.name, from: own.name, by: k.name, people: c.members.length }, x, y);
-  escape(s, c, siege.razed ? 1 : SIEGE.refugees);
+  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, by: k.name, people: c.members.length }, x, y);
+  escape(s, war, c, siege.razed ? 1 : SIEGE.refugees);
 }
 
 /** Nobody in a conquered city keeps a weapon. */
@@ -72,7 +74,7 @@ function disarm(s: Sim, c: City): void {
 }
 
 /** Whole households take what they can carry and run. */
-function escape(s: Sim, c: City, share: number): void {
+function escape(s: Sim, war: War, c: City, share: number): void {
   const { pool } = s.animals;
   const party = c.members.filter(
     (i) =>
@@ -82,7 +84,7 @@ function escape(s: Sim, c: City, share: number): void {
   if (party.length === 0) return;
   const to = haven(s, c);
   s.treks.flee(s, c, party, to);
-  s.events.emit('refugees.fled', 1, { from: c.name, people: party.length, to: to?.name ?? '' }, c.x, c.y);
+  s.events.emit('refugees.fled', 1, { war: war.id, from: c.name, people: party.length, to: to?.name ?? '' }, c.x, c.y);
 }
 
 /** The nearest city that takes refugees in: an own one, one of friends, one of the same people. */

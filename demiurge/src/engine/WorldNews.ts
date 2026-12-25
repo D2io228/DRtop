@@ -5,7 +5,6 @@ import { reportDragons } from './DragonNews';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
-import { reportSieges } from './SiegeNews';
 import { reportFates } from './FateNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
@@ -15,21 +14,27 @@ export function reportNews(g: Game, sim: Sim): void {
   const quiet = (): boolean => g.forward.active || g.sim !== sim;
   reportCourts(g, sim);
   reportWars(g, sim);
-  reportSieges(g, sim);
   reportUnrest(g, sim);
   reportFates(g, sim);
   reportDragons(g, sim);
 
+  // All wildfires share one message, and it makes room for everything else.
+  const fires = { begun: 0, ended: 0, tiles: 0 };
+  const wildfires = (x: number, y: number, text: string, burning: boolean): void =>
+    g.toasts.push({ key: 'wildfire', icon: burning ? 'fire' : 'tree', tone: burning ? 'warning' : 'info', light: true, text: () => text, action: { x, y } });
   sim.events.on('fire.started', ({ x = 0, y = 0 }) => {
     if (quiet()) return;
     g.stage.fx.labels.add(t('label.wildfire'), x + 0.5, y, 'ember');
-    g.toasts.push({
-      key: 'fire.started',
-      icon: 'fire',
-      tone: 'warning',
-      text: (n) => (n === 1 ? t('toast.fireStarted') : t('toast.firesStarted', { n })),
-      action: { x, y },
-    });
+    if (!g.toasts.shows('wildfire')) fires.begun = fires.ended = fires.tiles = 0;
+    const n = ++fires.begun;
+    wildfires(x, y, n === 1 ? t('toast.fireStarted') : t('toast.firesStarted', { n }), true);
+  });
+  sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    if (!g.toasts.shows('wildfire')) fires.begun = fires.ended = fires.tiles = 0;
+    fires.tiles += Number(data?.tiles ?? 0);
+    const n = ++fires.ended;
+    wildfires(x, y, n === 1 ? t('toast.fireEnded', { tiles: fires.tiles }) : t('toast.firesEnded', { n, tiles: fires.tiles }), false);
   });
 
   sim.events.on('species.extinct', ({ data }) => news('extinct', Number(data?.species)));
@@ -130,20 +135,6 @@ export function reportNews(g: Game, sim: Sim): void {
     g.toasts.push({ key: `aura ${key} ${city}`, icon: key, tone: 'info', text: () => t(`toast.aura.${key}`, { city }), action: { x, y } });
   });
 
-  let burnt = 0;
-  sim.events.on('fire.ended', ({ data, x = 0, y = 0 }) => {
-    if (quiet()) return;
-    // Later fires join the notification of the first one as long as it is on screen.
-    burnt = Number(data?.tiles ?? 0) + (g.toasts.shows('fire.ended') ? burnt : 0);
-    const tiles = burnt;
-    g.toasts.push({
-      key: 'fire.ended',
-      icon: 'tree',
-      tone: 'info',
-      text: (n) => (n === 1 ? t('toast.fireEnded', { tiles }) : t('toast.firesEnded', { n, tiles })),
-      action: { x, y },
-    });
-  });
   let killed = 0;
   sim.events.on('meteor.impact', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

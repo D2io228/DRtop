@@ -260,6 +260,7 @@ export class Game implements LoopHost {
     this.selection.clear();
     this.powers.begin(sim);
     this.stage.begin(sim);
+    this.toasts.forget();
     sim.events.emit('world.begun', 1, { seed: this.seed.label });
     this.stage.reveal(sim.world);
     this.publishWorld();

@@ -1,9 +1,10 @@
-import { CITY_NAMES, HIGHLIGHT, INK, RANKS, UNREST } from '../engine/config';
+import { CITY_NAMES, HIGHLIGHT, RANKS, UNREST } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { kingdomRamp, ramp, type Ramp } from './Palette';
 import { fontReady, writeText } from './PixelText';
 import type { FrameView, RenderLayer } from './Renderer';
+import { CROWN, drawSign, FIST, PENNANT, SWORDS, type Sign } from './Signs';
 
 interface Plate {
   picture: HTMLCanvasElement;
@@ -16,16 +17,6 @@ interface Plate {
   y: number;
 }
 const FADE_MS = 160;
-/** A crown for the seat of a kingdom, in units of a sixth of the letter size. */
-const CROWN = ['#..#..#', '##.#.##', '#######', '#######'];
-/** Crossed swords over a city that is under attack. */
-const SWORDS = ['#.....#', '##...##', '.##.##.', '..###..', '#.###.#', '.##.##.', '##...##'];
-
-/** The banner of an enemy over a city that they hold. */
-const PENNANT = ['#......', '####...', '#######', '####...', '#......', '#......'];
-
-/** Raised fists over a city that has had enough of its crown. */
-const FIST = ['.#.#.#.', '######.', '#######', '#######', '.#####.', '..###..', '..###..'];
 
 /** Names of the settlements over their plazas. The larger ones come first; who has no room waits. */
 export class CityNames implements RenderLayer {
@@ -110,7 +101,7 @@ export class CityNames implements RenderLayer {
   }
 }
 
-function picture(c: City, sign: readonly string[] | null, color: Ramp, scale: number): HTMLCanvasElement {
+function picture(c: City, sign: Sign | null, color: Ramp, scale: number): HTMLCanvasElement {
   const size = Math.round(CITY_NAMES.size[Math.min(c.rank, RANKS.length - 1)] * scale);
   const words = writeText(c.name, size, c.color === 0 ? HIGHLIGHT : kingdomRamp(c.color - 1).hex[4], scale);
   if (!sign) return words;
@@ -121,16 +112,7 @@ function picture(c: City, sign: readonly string[] | null, color: Ramp, scale: nu
   canvas.height = words.height + sign.length * dot + dot;
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
   const left = Math.round((canvas.width - wide) / 2);
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.fillStyle = pass === 0 ? INK : color.hex[3];
-    for (let y = 0; y < sign.length; y++) {
-      for (let x = 0; x < sign[y].length; x++) {
-        if (sign[y][x] !== '#') continue;
-        if (pass === 0) ctx.fillRect(left + (x - 1) * dot, y * dot, dot * 3, dot * 3);
-        else ctx.fillRect(left + x * dot, (y + 1) * dot, dot, dot);
-      }
-    }
-  }
+  drawSign(ctx, sign, left, dot, dot, color.hex[3]);
   ctx.drawImage(words, 0, canvas.height - words.height);
   return canvas;
 }

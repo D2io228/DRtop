@@ -3,8 +3,10 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import type { GameEvent } from '../engine/EventBus';
 import { meet } from '../civ/Knowledge';
 import { aimOf, goesAlong, weighWar } from './Causes';
+import { CHAPTERS, record } from './Course';
 import { remember } from './Memory';
 import { sumOf } from './Opinions';
 import { settle, TRUCE, type Treaty } from './Treaty';
@@ -41,6 +43,10 @@ export interface War {
   readonly parties: Party[];
   /** Points per SCORES for the side of the attacker. */
   readonly marks: Float32Array;
+  /** Everything of note that has happened in it, from the declaration to the peace. */
+  readonly course: GameEvent[];
+  /** Tick of its end, or 0 as long as it goes on. */
+  ended: number;
 }
 
 const ALARM = yearsToTicks(SOLDIER.alarm);
@@ -53,11 +59,20 @@ export class Wars implements System {
   readonly id = 'wars';
   readonly every = 20;
   readonly list: War[] = [];
+  /** The last wars that are over, the latest first. */
+  readonly past: War[] = [];
   private count = 0;
 
-  init(): void {
+  init(s: Sim): void {
     this.list.length = 0;
+    this.past.length = 0;
     this.count = 0;
+    for (const type of CHAPTERS) {
+      s.events.on(type, (event) => {
+        const war = this.get(Number(event.data?.war)) ?? this.past.find(({ id }) => id === event.data?.war);
+        if (war) record(war, event);
+      });
+    }
   }
 
   /** Whoever no longer exists fights no more. */
@@ -116,7 +131,7 @@ export class Wars implements System {
 
   /** The horns are sounded. Friends of both sides are asked to come along. */
   declare(s: Sim, k: Kingdom, o: Kingdom, { cause, goal, prize } = aimOf(s, k, o)): War {
-    const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length) };
+    const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length), course: [], ended: 0 };
     this.list.push(war);
     meet(k, o);
     this.join(s, war, k, 0);
@@ -208,7 +223,7 @@ export class Wars implements System {
     if (!war) return true;
     if (sumOf(weighPeace(s, war, foe)) < 0) {
       const seat = s.cities.get(foe.capital);
-      s.events.emit('peace.refused', 1, { from: k.name, to: foe.name }, seat?.x, seat?.y);
+      s.events.emit('peace.refused', 1, { war: war.id, from: k.name, to: foe.name }, seat?.x, seat?.y);
       return false;
     }
     this.end(s, war);
@@ -217,8 +232,7 @@ export class Wars implements System {
 
   /** Peace, on the terms the war has earned, or on others. */
   end(s: Sim, war: War, treaty?: Treaty): void {
-    this.tire(s, war);
-    this.list.splice(this.list.indexOf(war), 1);
+    this.over(s, war);
     settle(s, war, treaty);
   }
 
@@ -231,15 +245,18 @@ export class Wars implements System {
 
   /** There is nobody left to fight against. */
   private close(s: Sim, war: War): void {
-    this.tire(s, war);
-    this.list.splice(this.list.indexOf(war), 1);
+    this.over(s, war);
     for (const c of s.cities.list) if (c.held !== 0 && this.party(war, c.held)) this.hold(s, c, 0);
     const left = war.parties[0];
     if (left) s.events.emit('war.ended', 2, { war: war.id, winner: left.name, loser: '', cities: '', tribute: 0, vassal: 0 });
   }
 
-  /** Everybody remembers what the war has cost. */
-  private tire(s: Sim, war: War): void {
+  /** Nobody fights any more, and everybody remembers what it has cost. */
+  private over(s: Sim, war: War): void {
+    this.list.splice(this.list.indexOf(war), 1);
+    war.ended = s.tick;
+    this.past.unshift(war);
+    this.past.length = Math.min(this.past.length, WAR.remembered);
     for (const { kingdom } of war.parties) {
       const k = s.kingdoms.get(kingdom);
       if (k) k.weary = Math.min(100, sumOf(weariness(s, war, k)));

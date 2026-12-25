@@ -6,7 +6,7 @@ import type { Sim } from './Sim';
 import { shallowEqual } from './Store';
 import { kingdomRows, kingdomView } from '../inspect/kingdom';
 import { stanceTo } from '../inspect/relations';
-import { warViews } from '../inspect/war';
+import { pastWars, warViews } from '../inspect/war';
 import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
@@ -114,7 +114,7 @@ export class Publisher {
     const { shell } = this.g.store.get();
     const open = sim.kingdoms.get(shell.kingdom);
     // Nobody sees the list while a kingdom is open.
-    return open?.proclaimed ? { rows: [], wars: [], open: kingdomView(sim, open) } : { rows: kingdomRows(sim), wars: warViews(sim), open: null };
+    return open?.proclaimed ? { rows: [], wars: [], past: [], open: kingdomView(sim, open) } : { rows: kingdomRows(sim), wars: warViews(sim), past: pastWars(sim), open: null };
   }
 
   /** Rows that have not changed stay the same objects, so nothing is drawn twice. */

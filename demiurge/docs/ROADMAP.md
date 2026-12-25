@@ -42,7 +42,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
 - [x] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
 - [x] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
-- [ ] **3.11 Sound and polish** — voices of war, news, battle marks on the map, controls. *Done when* a war can be followed from the news alone
+- [x] **3.11 Sound and polish** — a course of events per war (running and past), one message per front instead of many, marks of battles, sieges and old battlefields on the map and the minimap, war drums and the din of battle, a key that flies to the news, banners that can be clicked. *Done when* a war can be followed from the news alone
 - [ ] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -268,6 +268,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.10 | The hoard stays in the lair, and whoever slays the dragon carries it home; without a slayer a kingdom comes for it later | gold leaves the cities and can come back |
 | 3.10 | Three dragons at most; lightning, falling stars and the eraser work on them | four are a plague, not an event, and the god stays the master |
 | 3.10 | Fires that touch are merged through their roots, and each tile knows its place in the list | three fires meeting at once could tie the bookkeeping into a loop that stopped the game; found by a hunt in a test world |
+| 3.11 | A war keeps its own events, and one function puts them into words for messages, for its story and later for the Chronicle | the same thing is never told in two ways, and nothing is lost when a message fades |
+| 3.11 | Messages stay for at least 2.6 seconds; only something graver pushes one aside, and that one comes back | at 5x more than half of all messages of a warring world were gone before they could be read |
+| 3.11 | One message per front, battle and siege, rewritten as it goes on; wildfires share one line that gives way to everything | wildfires were half of all messages |
+| 3.11 | Battlefields keep broken weapons and a burial mound for some years, then the grass has them back | the map remembers without any gore, and the Inspector tells what happened there |
+| 3.11 | Crossed swords mean war everywhere: over battles, on old fields, beside kingdoms, on the minimap | one sign to learn |
+| 3.11 | The drums of war lie under the music and follow the nearest fight; marching armies carry their own drum | a war far away is a rumble, one on screen is loud |
+| 3.11 | O flies to the latest news, again to the one before it | messages can be followed without the pointer |
 
 ## Known limitations
 

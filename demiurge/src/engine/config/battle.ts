@@ -88,3 +88,37 @@ export const BATTLE = {
   /** Points of the war for a won battle, as shares of `WAR.score.battle`: at least, and for each person who stood on the other side. */
   worth: [0.35, 0.03],
 } as const;
+
+/** What is left where a battle was fought. */
+export const FIELD = {
+  /** Years until grass has grown over everything, and most places at a time. */
+  years: 14,
+  most: 40,
+  /** Tiles around the middle: at least, for the square root of everybody who fought, and at most. */
+  radius: 1.5,
+  spread: 0.55,
+  widest: 8,
+  /** Things that lie there: for everybody who fought and for everybody who fell, and at most. More of them belong to the losers. */
+  lost: 0.12,
+  perFallen: 0.7,
+  remains: 26,
+  losers: 0.68,
+  /** The fallen for whom a mound is raised. */
+  grave: 3,
+} as const;
+
+/** Marks of war on the map, seen from above. */
+export const WAR_MARKS = {
+  /** Below this zoom. */
+  zoom: 9,
+  /** CSS pixels of a dot over a battle, and over an old battlefield. */
+  large: 3,
+  small: 1.5,
+  /** CSS pixels by which the swords of a battle stand above its middle: clear of the banners and their numbers. */
+  above: 54,
+  /** Share of the years of a battlefield for which it is marked, and how solid the mark is at first and at last. */
+  old: 0.45,
+  pale: [0.85, 0.25],
+  /** Least radius of the ring around a siege, in CSS pixels. */
+  ring: 30,
+} as const;

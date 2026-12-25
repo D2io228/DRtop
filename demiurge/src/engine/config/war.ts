@@ -65,4 +65,7 @@ export const WAR = {
   truce: 8,
   /** Seasons between two offers of peace. */
   offers: 2,
+  /** Events that are remembered of one war, and wars of the past that are. */
+  course: 60,
+  remembered: 8,
 } as const;

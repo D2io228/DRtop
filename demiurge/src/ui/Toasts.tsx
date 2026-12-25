@@ -1,3 +1,4 @@
+import { HOTKEYS } from '../engine/config';
 import { t } from '../engine/strings';
 import type { ToastView } from '../engine/Toasts';
 import { Button, IconButton } from './Button';
@@ -36,7 +37,7 @@ function Toast({ toast }: { toast: ToastView }) {
         {toast.action && (
           <Button
             className="toast-action"
-            tip={{ title: t(label), desc: t(`${label}.desc`) }}
+            tip={{ title: t(label), desc: t(`${label}.desc`), cap: toast.action === 'openConsole' ? undefined : HOTKEYS.news.cap }}
             onClick={() => cmd.toastAction(toast.id)}
           >
             {t(label)}

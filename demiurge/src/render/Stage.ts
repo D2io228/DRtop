@@ -28,6 +28,7 @@ import { Overlays } from './Overlays';
 import { Renderer, type RenderLayer } from './Renderer';
 import { LabelLayer, LightningLayer, ParticleLayer } from './SkyLayers';
 import { Terrain } from './Terrain';
+import { WarMarks } from './WarMarks';
 import { Water } from './Water';
 import type { WorldPreview } from './WorldPreview';
 
@@ -78,6 +79,7 @@ export class Stage {
     this.renderer.add(new BeamLayer(this.fx));
     this.renderer.add(this.mapModes);
     this.renderer.add(new BorderOverlay(borders));
+    this.renderer.add(new WarMarks());
     this.renderer.add(new CityNames());
     this.renderer.add(new ArmyBanners());
     this.renderer.add(new Overlays(powers, selection, this.entities.herds));

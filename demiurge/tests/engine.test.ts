@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seasonOf, seasonProgress, yearOf } from '../src/engine/Calendar';
-import { HOTKEYS, QUALITY, TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from '../src/engine/config';
+import { HOTKEYS, QUALITY, TOAST_EXIT_MS, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_MAX, TOAST_WAIT_MS } from '../src/engine/config';
 import { EventBus } from '../src/engine/EventBus';
 import type { Fault } from '../src/engine/Fault';
 import type { Sim } from '../src/engine/Sim';
@@ -10,7 +10,7 @@ import { Quality } from '../src/engine/Quality';
 import { Scheduler, type System } from '../src/engine/Scheduler';
 import { Store } from '../src/engine/Store';
 import { t } from '../src/engine/strings';
-import { Toasts, type ToastView } from '../src/engine/Toasts';
+import { Toasts, type ToastSpec, type ToastView } from '../src/engine/Toasts';
 
 describe('Calendar', () => {
   it('has 600-tick years with four seasons, starting in the spring of year 1', () => {
@@ -149,7 +149,7 @@ describe('Toasts', () => {
     toasts.update(TOAST_EXIT_MS);
     toasts.update(TOAST_LIFE_MS * 3);
     expect(views()).toHaveLength(TOAST_MAX);
-    expect(views()[0]).toEqual(['e1 ×1', false]);
+    expect(views()[0]).toEqual(['e0 ×1', false]);
   });
 });
 
@@ -169,6 +169,69 @@ describe('News', () => {
     push('plague', 'danger');
     toasts.update(TOAST_EXIT_MS);
     expect(views.map(({ text }) => text)).toEqual(['famine', 'raid', 'extinct', 'plague']);
+  });
+
+  const board = () => {
+    let views: readonly ToastView[] = [];
+    const toasts = new Toasts((next) => (views = next));
+    const push = (key: string, more: Partial<ToastSpec> = {}): void => toasts.push({ key, icon: 'warning', tone: 'success', text: () => key, ...more });
+    return { toasts, push, shown: () => views.filter(({ leaving }) => !leaving).map(({ text }) => text) };
+  };
+
+  it('leaves everything on screen long enough to be read, and lets the others wait', () => {
+    const { toasts, push, shown } = board();
+    for (const key of ['a', 'b', 'c', 'd', 'e']) push(key);
+    toasts.update(TOAST_LEAST_MS / 2);
+    expect(shown()).toEqual(['a', 'b', 'c', 'd']);
+    toasts.update(TOAST_LEAST_MS / 2);
+    toasts.update(1);
+    expect(shown()).toEqual(['b', 'c', 'd', 'e']);
+  });
+
+  it('brings back what bad news has pushed aside too early', () => {
+    const { toasts, push, shown } = board();
+    for (const key of ['a', 'b', 'c', 'd']) push(key);
+    push('war', { tone: 'danger' });
+    toasts.update(1);
+    expect(shown()).toEqual(['b', 'c', 'd', 'war']);
+    toasts.update(TOAST_LEAST_MS);
+    toasts.update(1);
+    expect(shown()).toEqual(['c', 'd', 'war', 'a']);
+  });
+
+  it('forgets what has waited for too long, and moves nothing under the pointer', () => {
+    const { toasts, push, shown } = board();
+    for (const key of ['a', 'b', 'c', 'd', 'e']) push(key);
+    toasts.setHovered(true);
+    toasts.update(TOAST_WAIT_MS);
+    expect(shown()).toEqual(['a', 'b', 'c', 'd']);
+    toasts.setHovered(false);
+    toasts.update(TOAST_LEAST_MS);
+    toasts.update(1);
+    expect(shown()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('gives way to everything when it is light, whatever its tone', () => {
+    const { toasts, push, shown } = board();
+    push('fire', { tone: 'warning', light: true });
+    for (const key of ['a', 'b', 'c']) push(key, { tone: 'warning' });
+    push('march', { tone: 'warning' });
+    toasts.update(1);
+    expect(shown()).toEqual(['a', 'b', 'c', 'march']);
+  });
+
+  it('knows where things have happened, the latest first', () => {
+    const { toasts, push } = board();
+    expect(toasts.nextPlace()).toBeNull();
+    push('a', { action: { x: 1, y: 1 } });
+    push('b', { action: { x: 2, y: 2 } });
+    push('c', { action: 'openConsole' });
+    push('a', { action: { x: 3, y: 3 } });
+    expect([toasts.nextPlace(), toasts.nextPlace(), toasts.nextPlace()]).toMatchObject([{ x: 3 }, { x: 2 }, { x: 3 }]);
+    push('d', { action: { x: 4, y: 4 } });
+    expect(toasts.nextPlace()).toMatchObject({ x: 4 });
+    toasts.forget();
+    expect(toasts.nextPlace()).toBeNull();
   });
 });
 

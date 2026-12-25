@@ -6,6 +6,7 @@ import { standing, weariness, weighPeace } from '../realm/Peace';
 import { treatyOf } from '../realm/Treaty';
 import type { Side, War } from '../realm/Wars';
 import { breakdown, type Breakdown } from './breakdown';
+import { courseOf, dateOf, tell, type CourseLine } from './course';
 import { years } from './tile';
 
 export interface Fighter {
@@ -27,6 +28,20 @@ export interface WarView {
   readonly moods: readonly Breakdown[];
   /** What a peace of today would bring. */
   readonly treaty: readonly string[];
+  /** What has happened so far, the latest first. */
+  readonly course: readonly CourseLine[];
+}
+
+/** A war that is over. */
+export interface PastWarView {
+  readonly id: number;
+  readonly names: readonly [string, string];
+  readonly colors: readonly [number, number];
+  /** "Spring 31 to Winter 33". */
+  readonly span: string;
+  /** How it ended, in a sentence. */
+  readonly end: string;
+  readonly course: readonly CourseLine[];
 }
 
 function termsOf(s: Sim, war: War): string[] {
@@ -52,7 +67,7 @@ export function warView(s: Sim, war: War): WarView {
     ];
   });
   return {
-    id: war.id, sides, moods, treaty: termsOf(s, war),
+    id: war.id, sides, moods, treaty: termsOf(s, war), course: courseOf(war),
     note: t('wars.note', { goal: t(`wars.goal.${war.goal}`, { city: war.prizeName }), cause: t(`cause.${war.cause}`), age: years(Math.max(1, Math.floor((s.tick - war.since) / TICKS_PER_YEAR))) }),
     score: Math.max(-100, Math.min(100, sumOf(points))),
     standing: breakdown(t('wars.standing', { name: sides[0][0]?.name ?? '' }), points, (key) => `standing.${key}`),
@@ -61,3 +76,22 @@ export function warView(s: Sim, war: War): WarView {
 
 /** All wars, or those of one kingdom; the oldest first. */
 export const warViews = (s: Sim, kingdom = 0): WarView[] => (kingdom === 0 ? s.wars.list : s.wars.of(kingdom)).map((war) => warView(s, war));
+
+/** The wars that are remembered, or those of one kingdom; the latest first. */
+export function pastWars(s: Sim, kingdom = 0): PastWarView[] {
+  const views: PastWarView[] = [];
+  for (const war of s.wars.past) {
+    const course = courseOf(war);
+    // Who has died out is no longer among the parties, but the declaration names both.
+    const { from, to } = war.course[0]?.data ?? {};
+    const end = war.course.findLast(({ type }) => type === 'war.ended')?.data;
+    if (!end || (kingdom !== 0 && !war.parties.some((p) => p.kingdom === kingdom))) continue;
+    const [first, last] = [dateOf(war.since), dateOf(war.ended)];
+    const colorOf = (side: Side): number => war.parties.find((p) => p.side === side)?.color ?? 0;
+    views.push({
+      id: war.id, names: [String(from), String(to)], colors: [colorOf(0), colorOf(1)], course,
+      span: t(first === last ? 'wars.past.on' : 'wars.past.span', { from: first, to: last }), end: tell('war.ended', end),
+    });
+  }
+  return views;
+}

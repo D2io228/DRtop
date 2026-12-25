@@ -1,4 +1,5 @@
-import { ARMY, BATTLE } from '../engine/config';
+import { ARMY, BATTLE, HOSTS } from '../engine/config';
+import type { Sim } from '../engine/Sim';
 
 /** What an army is doing. From `home` on it no longer takes part in the war. */
 export const STAGE = { muster: 0, march: 1, stand: 2, storm: 3, guard: 4, home: 5, disband: 6, rout: 7 } as const;
@@ -61,6 +62,14 @@ export interface Army {
   y: number;
   dx: number;
   dy: number;
+}
+
+/** Has it left its city, and is it not one of those that only stand on its wall? */
+export const inField = ({ stage }: Army): boolean => stage !== STAGE.muster && stage !== STAGE.guard;
+
+/** An army raises its voice, each people at its own pitch. */
+export function shout(s: Sim, sound: 'warcry' | 'cheer', army: Army | null): void {
+  if (army) s.effects.sound(sound, army.midX, army.midY, 1, HOSTS[army.race].voice);
 }
 
 /** Tiles of the way before an army. */

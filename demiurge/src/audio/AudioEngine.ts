@@ -1,4 +1,5 @@
 import { MARCH } from '../civ/Raids';
+import { MOOD } from '../dragon/Dragon';
 import { AMBIENCE, MUSIC, SIGNATURE, UI_RULES, type StrokeSoundId, type UiSoundId, type VolumeId } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { SoundId } from '../engine/Effects';
@@ -12,6 +13,7 @@ import { Music } from './Music';
 import { Sfx } from './Sfx';
 import { Strokes } from './Strokes';
 import { Synth } from './Synth';
+import { strifeOf, WarDrums } from './WarDrums';
 
 /** Everything that exists only once the browser allows sound. */
 interface Rig {
@@ -21,6 +23,7 @@ interface Rig {
   readonly strokes: Strokes;
   readonly ambience: Ambience;
   readonly music: Music;
+  readonly drums: WarDrums;
 }
 
 /** What the ears need to know about the view and about the hand. */
@@ -38,6 +41,8 @@ const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 export function dangerOf(s: Sim): number {
   let threat = s.meteors.falling.length > 0 || s.meteors.craters.length > 0 ? MUSIC.meteor : 0;
   for (const { stage } of s.raids.list) if (stage === MARCH.loot) threat = Math.max(threat, MUSIC.raid);
+  for (const { mood } of s.dragons.list) if (mood === MOOD.raid || mood === MOOD.burn) threat = Math.max(threat, MUSIC.dragon);
+  if (s.battles.list.length > 0) threat = Math.max(threat, MUSIC.war);
   return Math.min(1, threat + Math.sqrt(s.fire.tiles.length / MUSIC.blaze));
 }
 
@@ -95,6 +100,7 @@ export class AudioEngine {
       rig.ambience.update(s, paused, dtMs);
       rig.strokes.update(s ? stroke.sound : null, stroke.x, stroke.level);
       rig.music.update(s ? seasonOf(s.tick) : 'spring', s ? dangerOf(s) : 0, dtMs);
+      rig.drums.update(s && !paused ? strifeOf(s, ear) : 0, dtMs);
       fault.succeed(performance.now() - start);
     } catch (error) {
       this.fail(error);
@@ -158,6 +164,7 @@ export class AudioEngine {
       strokes: new Strokes(mixer, synth, ear),
       ambience: new Ambience(mixer, synth, ear, (x, y) => this.play('crackle', x, y), (city) => this.play(SIGNATURE[city.race], city.x, city.y, AMBIENCE.town.gain)),
       music: new Music(mixer, synth),
+      drums: new WarDrums(mixer, synth),
     };
   }
 }

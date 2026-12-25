@@ -3,6 +3,7 @@ import { hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import { POSE } from './art/Easel';
+import { drawFields } from './Battlefields';
 import { Board } from './Board';
 import { drawGrounded, drawLairs } from './DragonLayer';
 import { drawEngines } from './Engines';
@@ -89,6 +90,7 @@ export class EntityLayer implements RenderLayer {
     const { herds, structures } = this;
     const { world } = sim;
     const dragons = sim.dragons.list.length > 0;
+    if (sim.battles.fields.length > 0) drawFields(ctx, sim, view);
     if (dragons) drawLairs(ctx, sim, view, 0);
     herds.drawGround(ctx, sim, view);
     structures.collect(sim, view);

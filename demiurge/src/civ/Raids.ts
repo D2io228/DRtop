@@ -262,7 +262,7 @@ export class Raids implements System {
       s.wars.mark(own.realm, target.realm, 'raid');
     }
     s.effects.sound('horn', pool.x[i], pool.y[i], 1, 0.9);
-    s.events.emit('raid.struck', 3, { from: raid.fromName, to: raid.toName, people: raid.people }, target.x, target.y);
+    s.events.emit('raid.struck', 3, { war: s.wars.between(own?.realm ?? 0, target.realm)?.id ?? 0, from: raid.fromName, to: raid.toName, people: raid.people }, target.x, target.y);
   }
 
   private plunder(s: Sim, i: number, raid: Raid, target: City): void {

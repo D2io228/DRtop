@@ -14,7 +14,7 @@ import type { InspectorRow } from './model';
 import { heroRows, realmFates, type HeroRow } from './hero';
 import { mission, relationsOf, type RelationView } from './relations';
 import { years } from './tile';
-import { warViews, type WarView } from './war';
+import { pastWars, warViews, type PastWarView, type WarView } from './war';
 
 /** One line in the list of kingdoms. */
 export interface KingdomRow {
@@ -57,6 +57,7 @@ export interface KingdomView {
   readonly ruler: readonly InspectorRow[];
   readonly heroes: readonly HeroRow[];
   readonly wars: readonly WarView[];
+  readonly past: readonly PastWarView[];
   readonly armies: readonly ArmyRow[];
   readonly relations: readonly RelationView[];
   readonly cities: readonly CityRow[];
@@ -119,6 +120,7 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
     ruler: [rulerRow(s, k), ...(crowned ? traitRows(ruler) : [])],
     heroes: heroRows(s, k),
     wars: warViews(s, k.id),
+    past: pastWars(s, k.id),
     armies: armyRows(s, k.id),
     relations: relationsOf(s, k),
     cities: cities.map((c) => ({

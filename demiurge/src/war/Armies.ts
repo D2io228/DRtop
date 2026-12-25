@@ -9,7 +9,7 @@ import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { paceAt } from '../sim/Ground';
 import { WALK } from '../sim/Kinds';
 import { stay } from '../sim/Travel';
-import { carry, lengthOf, lined, placeOf, STAGE, stationOf, type Army } from './Army';
+import { type Army, carry, inField, lengthOf, lined, placeOf, STAGE, stationOf } from './Army';
 import type { Battle } from './Battles';
 import { bestLeader, skillOf } from './Levy';
 import { muster, rally } from './Muster';
@@ -27,6 +27,8 @@ const FLEES = secondsToTicks(BATTLE.flees);
 /** Tiles around the banner that count for the middle of an army. */
 const CROWD = 24;
 const NIGHT = secondsToTicks(ARMY.night);
+/** Runs of this system between two beats of the drum. */
+const BEAT = Math.round(secondsToTicks(ARMY.drum.every) / 5);
 /** Tiles from their place at which somebody has arrived. */
 const NEAR = 1.2;
 const place = { x: 0, y: 0 };
@@ -62,8 +64,8 @@ export class Armies implements System {
 
   /** Have they left their cities? Then they live on what they carry. */
   away(id: number): boolean {
-    const stage = this.byId[id]?.stage ?? STAGE.muster;
-    return stage !== STAGE.muster && stage !== STAGE.guard;
+    const army = this.byId[id];
+    return !!army && inField(army);
   }
 
   /** Neither fighting as one nor running: then everybody defends themselves. */
@@ -178,7 +180,7 @@ export class Armies implements System {
       if (army.ready < army.people * ARMY.ready && waited < GATHER) return;
       this.enter(s, army, STAGE.march);
       s.effects.sound('warhorn', army.x, army.y, 0.8, 1.1);
-      s.events.emit('army.marches', 2, { army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, prey: army.prey, people: army.people, general: army.generalName }, army.x, army.y);
+      s.events.emit('army.marches', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, prey: army.prey, people: army.people, general: army.generalName }, army.x, army.y);
       return;
     }
     if (army.stage === STAGE.stand) {
@@ -222,6 +224,7 @@ export class Armies implements System {
     if (army.speed < 0.05) army.speed = 0;
     army.along = Math.min(lengthOf(army), army.along + (army.speed * this.every) / TICKS_PER_SECOND);
     carry(army);
+    if (army.speed > 0 && (Math.floor(s.tick / this.every) + army.id * 3) % BEAT === 0) s.effects.sound('wardrum', army.x, army.y, Math.min(1, Math.sqrt(army.people / ARMY.drum.full)));
     return army.along >= lengthOf(army);
   }
 
@@ -235,7 +238,7 @@ export class Armies implements System {
     }
     if (army.stage === STAGE.storm) return s.sieges.take(s, army);
     this.enter(s, army, STAGE.disband);
-    s.events.emit('army.home', 1, { army: army.id, kingdom: army.kingdom, name: army.name, people: army.people, raised: army.raised }, army.x, army.y);
+    s.events.emit('army.home', 1, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, people: army.people, raised: army.raised }, army.x, army.y);
   }
 
   private enter(s: Sim, army: Army, stage: number): void {
@@ -294,7 +297,7 @@ export class Armies implements System {
     for (const [n, j] of band.entries()) pool.post[j] = n + 1;
     if (army.battle !== 0) {
       army.shaken = s.tick + SHOCK;
-      s.events.emit('general.fell', 2, { army: army.id, kingdom: army.kingdom, name: army.name, general: army.generalName, next: personName(s, band[0]) }, army.x, army.y);
+      s.events.emit('general.fell', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, general: army.generalName, next: personName(s, band[0]) }, army.x, army.y);
     }
     army.general = pool.handle(band[0]);
     army.generalName = personName(s, band[0]);

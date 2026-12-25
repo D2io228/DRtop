@@ -3,7 +3,9 @@ import type { Sim } from '../engine/Sim';
 import type { Camera } from './Camera';
 import type { FarTerrain } from './FarTerrain';
 import { isAlive } from '../dragon/Dragon';
+import { inField } from '../war/Army';
 import { kingdomRamp, ramp } from './Palette';
+import { drawSign, SWORDS } from './Signs';
 
 /** Draws the whole world and the current view into a canvas that belongs to the interface. */
 export class Minimap {
@@ -15,7 +17,8 @@ export class Minimap {
   private sinceMs = Infinity;
   /** Survey of the land whose cities are shown. */
   private realms = -1;
-  private beasts = 0;
+  /** What moves on it: dragons, armies and battles, as one number. */
+  private moved = 0;
   /** Last drawn view, to skip frames in which nothing moved. */
   private readonly drawn = new Float64Array(4);
 
@@ -58,11 +61,9 @@ export class Minimap {
       dirty = true;
     }
     const k = side / world.w;
-    // A dragon that has moved by a pixel.
-    let beasts = 0;
-    for (const d of sim.dragons.list) if (isAlive(d)) beasts = beasts * 31 + Math.round(d.x * k) * 4096 + Math.round(d.y * k) + 1;
-    if (this.beasts !== beasts) {
-      this.beasts = beasts;
+    const moved = this.movement(sim, k);
+    if (this.moved !== moved) {
+      this.moved = moved;
       dirty = true;
     }
     const w = camera.tilesWide() * k;
@@ -76,8 +77,44 @@ export class Minimap {
     drawn[3] = h;
     ctx.drawImage(base, 0, 0);
     this.drawCities(ctx, sim, k, side);
+    this.drawWars(ctx, sim, k, side);
     this.drawDragons(ctx, sim, k, side);
     this.drawFrame(ctx, side, x, y, w, h);
+  }
+
+  /** Changes when a dragon or an army has moved by a pixel, or a battle or a siege begins or ends. */
+  private movement({ dragons, armies, battles, sieges }: Sim, k: number): number {
+    let sum = 0;
+    const add = (n: number): void => {
+      sum = (Math.imul(sum, 31) + n + 1) | 0;
+    };
+    for (const d of dragons.list) if (isAlive(d)) add(Math.round(d.x * k) * 4096 + Math.round(d.y * k));
+    for (const { x, y } of armies.list) add(Math.round(x * k) * 4096 + Math.round(y * k));
+    for (const { id } of battles.list) add(id);
+    for (const { id, begun } of sieges.list) if (begun > 0) add(id);
+    return sum;
+  }
+
+  /** A pennant for every army in the field, and crossed swords where people fight or a city is besieged. */
+  private drawWars(ctx: CanvasRenderingContext2D, { armies, battles, sieges, cities }: Sim, k: number, side: number): void {
+    const unit = Math.max(1, Math.round(side / MINIMAP.size));
+    for (const army of armies.list) {
+      if (!inField(army)) continue;
+      const [x, y] = [Math.round(army.x * k), Math.round(army.y * k)];
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - unit, y - unit * 6, unit * 6, unit * 7);
+      ctx.fillStyle = HIGHLIGHT;
+      ctx.fillRect(x, y - unit * 5, unit, unit * 5);
+      ctx.fillStyle = kingdomRamp(army.color - 1).hex[3];
+      ctx.fillRect(x + unit, y - unit * 5, unit * 3, unit * 3);
+    }
+    const red = ramp('danger').hex[3];
+    const mark = (x: number, y: number): void => drawSign(ctx, SWORDS, Math.round(x * k - unit * 3.5), Math.round(y * k - unit * 3.5), unit, red);
+    for (const { city, begun } of sieges.list) {
+      const c = begun > 0 ? cities.get(city) : null;
+      if (c) mark(c.x, c.y);
+    }
+    for (const { x, y } of battles.list) mark(x, y);
   }
 
   /** A dot in the color of the kingdom for every settlement, larger with its rank. */

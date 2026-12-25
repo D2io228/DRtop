@@ -111,7 +111,7 @@ describe('Limits of effect voices', () => {
 describe('Ambience', () => {
   const s = live('velmora');
   const { world } = s;
-  const scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, people: 0, peopleX: 0, pitch: 1, town: null, close: 0 };
+  const scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, people: 0, peopleX: 0, pitch: 1, fighting: 0, fightX: 0, town: null, close: 0 };
   /** The place where most tiles around it fulfill a condition. */
   const best = (fits: (i: number) => boolean): [x: number, y: number] => {
     let most = -1;

@@ -60,7 +60,7 @@ export const siege = {
   'label.city.captured': '{name} has fallen!',
   'label.city.razed': '{name} burns!',
   'label.city.freed': '{name} is free!',
-  'label.refugees': '{n} run for their lives',
+  'label.refugees': '{people} run for their lives',
   'toast.siege.begun': '{people} people of {by} lay siege to {name}',
   'toast.siege.lifted': 'The siege of {name} is over. {by} did not get in',
   'toast.wall.breached': '{by} has broken through the wall of {name}',
@@ -68,4 +68,6 @@ export const siege = {
   'toast.city.captured.from': '{by} has taken {name} from {from}',
   'toast.city.razed': '{by} burns {name} to the ground',
   'toast.city.freed': '{by} has freed {name}',
+  'toast.refugees': '{people} people of {from} flee to {to}',
+  'toast.refugees.nowhere': '{people} people of {from} flee, and nobody takes them in',
 } as const;

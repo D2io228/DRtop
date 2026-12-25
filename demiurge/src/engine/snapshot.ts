@@ -4,7 +4,7 @@ import type { ToastView } from './Toasts';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { InspectorModel } from '../inspect/model';
 import type { RelationState } from '../inspect/relations';
-import type { WarView } from '../inspect/war';
+import type { PastWarView, WarView } from '../inspect/war';
 import type { BrushShape } from '../powers/Brush';
 import type { PowerCategory } from '../powers/types';
 import type { ErrorEntry } from './Diagnostics';
@@ -104,6 +104,7 @@ export interface RealmRow {
 export interface KingdomsSlice {
   rows: readonly KingdomRow[];
   wars: readonly WarView[];
+  past: readonly PastWarView[];
   /** The one the player has opened, or null for the list. */
   open: KingdomView | null;
 }

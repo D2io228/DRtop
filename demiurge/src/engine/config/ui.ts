@@ -1,5 +1,11 @@
 export const TOAST_MAX = 4;
 export const TOAST_LIFE_MS = 6000;
+/** Nothing is pushed off the screen before it could be read, unless something worse has happened. */
+export const TOAST_LEAST_MS = 2600;
+/** What has not found room by then is old news. */
+export const TOAST_WAIT_MS = 9000;
+/** Places that the key for news remembers. */
+export const TOAST_PLACES = 10;
 /** Length of the slide-out before a toast is removed. */
 export const TOAST_EXIT_MS = 200;
 

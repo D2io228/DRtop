@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { t } from '../engine/strings';
 import type { ArmyRow } from '../inspect/army';
-import type { WarView } from '../inspect/war';
+import type { CourseLine } from '../inspect/course';
+import type { PastWarView, WarView } from '../inspect/war';
 import { kingdomRamp } from '../render/Palette';
 import { Banner } from './Banner';
 import { Button } from './Button';
@@ -54,6 +55,7 @@ function Entry({ war }: { war: WarView }) {
       </Button>
       {open && (
         <div className="relation-why">
+          <Course lines={war.course} />
           {sides.map(
             ([first, ...others]) =>
               others.length > 0 && (
@@ -74,6 +76,72 @@ function Entry({ war }: { war: WarView }) {
           {war.moods.map((of) => (
             <Why key={of.label} of={of} />
           ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** What has happened, the latest first; a click flies to where it was. */
+function Course({ lines }: { lines: readonly CourseLine[] }) {
+  const { cmd } = useEngine();
+  return (
+    <div>
+      <p className="why-head">{t('wars.course')}</p>
+      <ol className="course" tabIndex={0} aria-label={t('wars.course')}>
+        {lines.map(({ key, when, text, tone, at }) => (
+          <li key={key} data-tone={tone}>
+            <span className="course-when">{when}</span>
+            {at ? (
+              <Button className="course-line" tip={{ title: t('wars.course.go', { text }), desc: t('wars.course.go.desc') }} onClick={() => cmd.flyTo(at.x, at.y)}>
+                {text}
+              </Button>
+            ) : (
+              <span className="course-line">{text}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Wars that are over, each with its story. */
+export function PastWars({ wars }: { wars: readonly PastWarView[] }) {
+  if (wars.length === 0) return null;
+  return (
+    <section>
+      <h3 className="panel-group">{t('wars.past')}</h3>
+      <ul className="kingdoms-rows">
+        {wars.map((war) => (
+          <PastEntry key={war.id} war={war} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PastEntry({ war: { names, colors, span, end, course } }: { war: PastWarView }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="war">
+      <Button
+        className="kingdoms-row war-row"
+        selected={open}
+        tip={{ title: t(open ? 'wars.hide' : 'wars.past.show'), desc: t('wars.past.show.desc') }}
+        onClick={() => setOpen(!open)}
+      >
+        <Banner color={colors[0]} />
+        <span className="kingdoms-names">
+          <span className="war-name">{t('wars.row', { a: names[0], b: names[1] })}</span>
+          <span className="kingdoms-note">{span}</span>
+          <span className="kingdoms-note">{end}</span>
+        </span>
+        <Banner color={colors[1]} />
+      </Button>
+      {open && (
+        <div className="relation-why">
+          <Course lines={course} />
         </div>
       )}
     </li>

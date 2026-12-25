@@ -3,6 +3,7 @@ import type { SoundId } from '../engine/Effects';
 import { COURT_VOICES } from './courtVoices';
 import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
+import { WAR_VOICES } from './warVoices';
 import type { Synth } from './Synth';
 import { TOWN_VOICES } from './townVoices';
 
@@ -19,6 +20,7 @@ export const VOICES: Record<SoundId, Voice> = {
   ...COURT_VOICES,
   ...FATE_VOICES,
   ...DRAGON_VOICES,
+  ...WAR_VOICES,
   ignite(s, out, at, p) {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });
     s.tone(out, at, { from: 130 * p, to: 58, gain: 0.45, rise: 0.02, fall: 0.22 });

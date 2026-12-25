@@ -4,7 +4,7 @@ import type { KingdomsSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { RelationView } from '../inspect/relations';
-import type { WarView } from '../inspect/war';
+import type { PastWarView, WarView } from '../inspect/war';
 import { Banner } from './Banner';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
@@ -13,7 +13,7 @@ import { Row } from './InspectorPanel';
 import { Sum, Why } from './Items';
 import { tipProps } from './Tooltip';
 import { usePresence } from './usePresence';
-import { Armies, Wars } from './Wars';
+import { Armies, PastWars, Wars } from './Wars';
 
 /** All kingdoms, or one of them with its throne, its relations and its cities. */
 export function KingdomsPanel() {
@@ -27,7 +27,7 @@ export function KingdomsPanel() {
   if (!mounted || !shown) return null;
   return (
     <aside className="panel panel-major inspector kingdoms" aria-label={t('kingdoms.title')} data-closing={closing || undefined}>
-      {shown.open ? <Detail view={shown.open} /> : <List rows={shown.rows} wars={shown.wars} />}
+      {shown.open ? <Detail view={shown.open} /> : <List rows={shown.rows} wars={shown.wars} past={shown.past} />}
     </aside>
   );
 }
@@ -43,7 +43,7 @@ function Close() {
   );
 }
 
-function List({ rows, wars }: { rows: readonly KingdomRow[]; wars: readonly WarView[] }) {
+function List({ rows, wars, past }: { rows: readonly KingdomRow[]; wars: readonly WarView[]; past: readonly PastWarView[] }) {
   return (
     <>
       <header className="inspector-head">
@@ -63,6 +63,7 @@ function List({ rows, wars }: { rows: readonly KingdomRow[]; wars: readonly WarV
             <Entry key={row.id} row={row} />
           ))}
         </ul>
+        <PastWars wars={past} />
       </div>
     </>
   );
@@ -181,6 +182,7 @@ function Detail({ view }: { view: KingdomView }) {
             ))}
           </ul>
         </section>
+        <PastWars wars={view.past} />
       </div>
       <footer className="inspector-actions">
         <Button tip={{ title: t('inspect.flyTo'), desc: t('kingdoms.fly.desc') }} onClick={() => cmd.flyToKingdom(view.id)}>

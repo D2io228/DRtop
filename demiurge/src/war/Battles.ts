@@ -9,7 +9,8 @@ import { STATE } from '../sim/Creatures';
 import { paceAt, passable } from '../sim/Ground';
 import { WALK } from '../sim/Kinds';
 import { face, go, stay } from '../sim/Travel';
-import { lineOf, STAGE, type Army } from './Army';
+import { lineOf, shout, STAGE, type Army } from './Army';
+import { commemorate, overgrow, type Battlefield } from './Battlefield';
 import { moraleOf } from './Morale';
 
 /** What happens in a battle: lines are formed, one side closes in, everybody fights, the losers run. */
@@ -47,10 +48,13 @@ export class Battles implements System {
   readonly id = 'battles';
   readonly every = 5;
   readonly list: Battle[] = [];
+  /** Where battles were fought, the oldest first. */
+  readonly fields: Battlefield[] = [];
   private count = 0;
 
   init(): void {
     this.list.length = 0;
+    this.fields.length = 0;
     this.count = 0;
   }
 
@@ -61,8 +65,22 @@ export class Battles implements System {
   }
 
   tick(s: Sim): void {
+    overgrow(this.fields, s.tick);
     if (s.armies.list.length > 1 && Math.floor(s.tick / this.every) % LOOKS === 0) this.meet(s);
     for (let n = this.list.length - 1; n >= 0; n--) this.direct(s, this.list[n]);
+  }
+
+  /** Erases what is left of battles whose middle lies here. Returns how many. */
+  clear(s: Sim, inside: (x: number, y: number) => boolean): number {
+    let n = 0;
+    for (let k = this.fields.length - 1; k >= 0; k--) {
+      const { x, y } = this.fields[k];
+      if (!inside(x, y)) continue;
+      s.effects.burst('poof', x, y, 3, 0.4);
+      this.fields.splice(k, 1);
+      n++;
+    }
+    return n;
   }
 
   /** Slot `i` has been killed: does it belong to a battle? */
@@ -114,7 +132,7 @@ export class Battles implements System {
     };
     this.list.push(battle);
     s.effects.sound('warhorn', x, y);
-    s.events.emit('battle.begun', 2, { battle: battle.id, place: near, one: first.name, other: second.name, people: a.people + b.people }, x, y);
+    s.events.emit('battle.begun', 2, { war: war.id, battle: battle.id, place: near, one: first.name, other: second.name, people: a.people + b.people }, x, y);
     return battle;
   }
 
@@ -166,6 +184,8 @@ export class Battles implements System {
     battle.phase = phase;
     battle.since = s.tick;
     s.effects.sound('warhorn', battle.x, battle.y, 0.8, phase === PHASE.melee ? 1.25 : 1.1);
+    if (phase === PHASE.melee) for (const side of battle.sides) shout(s, 'warcry', s.armies.get(side[0] ?? 0));
+    if (phase === PHASE.chase) for (const side of battle.sides) shout(s, 'cheer', s.armies.get(side[0] ?? 0));
   }
 
   /** Counts who is still there; armies that are gone leave the battle. */
@@ -271,10 +291,11 @@ export class Battles implements System {
     this.turnTo(s, battle, PHASE.chase);
     const [winner, loser] = [battle.names[side], battle.names[1 - side]];
     const war = s.wars.get(battle.war);
+    commemorate(this.fields, s, battle, war, side);
     const lead = s.armies.get(battle.sides[side][0] ?? 0);
     const foe = war?.parties.find((p) => p.side !== side);
     if (lead && foe) s.wars.mark(lead.kingdom, foe.kingdom, 'battle', Math.min(1.4, BATTLE.worth[0] + BATTLE.worth[1] * battle.began[1 - side]));
-    s.events.emit('battle.ended', 3, { battle: battle.id, place: battle.place, winner, loser, kingdom: lead?.kingdom ?? 0, people: battle.began[0] + battle.began[1], fallen: battle.fallen }, battle.x, battle.y);
+    s.events.emit('battle.ended', 3, { war: battle.war, battle: battle.id, place: battle.place, winner, loser, kingdom: lead?.kingdom ?? 0, people: battle.began[0] + battle.began[1], fallen: battle.fallen }, battle.x, battle.y);
   }
 
   private finish(s: Sim, battle: Battle): void {

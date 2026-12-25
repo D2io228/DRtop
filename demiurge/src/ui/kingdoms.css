@@ -222,3 +222,56 @@
   transform-origin: left;
   transition: transform 200ms linear;
 }
+
+/* The story of a war: a line for everything that has happened. */
+.course {
+  display: grid;
+  gap: 2px;
+  max-height: 236px;
+  margin: 4px 0 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.course li {
+  display: grid;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid var(--border);
+}
+
+.course li[data-tone='danger'] {
+  border-left-color: var(--danger);
+}
+
+.course li[data-tone='warning'] {
+  border-left-color: var(--gold);
+}
+
+.course li[data-tone='success'] {
+  border-left-color: var(--success);
+}
+
+.course-when {
+  color: var(--text-secondary);
+  font: 500 var(--size-11) / 1.3 var(--font-body);
+}
+
+.course-line {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 400 var(--size-13) / 1.35 var(--font-body);
+  text-align: left;
+  white-space: normal;
+}
+
+button.course-line:hover {
+  background: none;
+  color: var(--gold);
+}

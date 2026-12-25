@@ -7,6 +7,8 @@ import { FRUIT } from '../sim/Vegetation';
 import { landHeight, toMeters, type World } from '../world/World';
 import { stageVisits } from '../world/Woods';
 import { fateSection } from './fate';
+import { dateOf } from './course';
+import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
@@ -37,6 +39,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
   sections.push(...fateSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
+  sections.push(...fieldSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
   sections.push({ label: t('inspect.place'), rows: [ownerRow(s, i), ...placeRows(world, i)] });
   return {
     key: `tile ${i}`,
@@ -46,6 +49,15 @@ export function describeTile(s: Sim, i: number): InspectorModel {
     sections,
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],
   };
+}
+
+/** The battle that was fought here, as long as something of it is left to see. */
+function fieldSection({ battles }: Sim, x: number, y: number): InspectorModel['sections'] {
+  const field = fieldAt(battles.fields, x, y);
+  if (!field) return [];
+  const { place, winner, loser, fallen, people, tick } = field;
+  const why = t(fallen > 0 ? 'inspect.field.why' : 'inspect.field.why.none', { winner, loser, fallen, people });
+  return [{ label: t('inspect.field'), rows: [{ label: t('inspect.field.battle', { place }), value: dateOf(tick), why }] }];
 }
 
 /** Why is it what it is? The same order in which `classify` decides. */

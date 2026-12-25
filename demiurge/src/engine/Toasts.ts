@@ -1,15 +1,21 @@
-import { TOAST_EXIT_MS, TOAST_LIFE_MS, TOAST_MAX } from './config';
+import { TOAST_EXIT_MS, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_MAX, TOAST_PLACES, TOAST_WAIT_MS } from './config';
 import type { IconId } from '../render/icons';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'danger';
+interface Place {
+  readonly x: number;
+  readonly y: number;
+}
 /** What the button of a toast does: open the console, or fly to a place. */
-export type ToastAction = 'openConsole' | { readonly x: number; readonly y: number };
+export type ToastAction = 'openConsole' | Place;
 
 export interface ToastSpec {
   /** Toasts with the same key merge into one and count up. */
   key: string;
   icon: IconId;
   tone: ToastTone;
+  /** Makes room for everything else, whatever its tone. */
+  light?: boolean;
   /** Receives how many similar events the toast stands for. */
   text: (count: number) => string;
   action?: ToastAction;
@@ -31,15 +37,28 @@ interface Live {
   count: number;
   /** Real milliseconds left; once it is up the toast slides out and is removed. */
   lifeMs: number;
+  /** For how long it has been on screen, or has waited for its turn. */
+  sinceMs: number;
   leaving: boolean;
 }
 
 /** Bad news stays on screen while good news makes room. */
 const WEIGHT: Record<ToastTone, number> = { info: 0, success: 0, warning: 1, danger: 2 };
+const weightOf = ({ spec: { light, tone } }: Live): number => (light ? 0 : WEIGHT[tone]);
+/** The first of the lightest, or of the weightiest. */
+const lightest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) < weightOf(a) ? b : a));
+const weightiest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) > weightOf(a) ? b : a));
 
-/** Notifications. Lifetimes run on frame time, so there are no timers to leak. */
+/**
+ * Notifications. Whoever finds no room waits until somebody else has been read, and what was pushed
+ * aside too early comes back. Lifetimes run on frame time, so there are no timers to leak.
+ */
 export class Toasts {
   private live: Live[] = [];
+  private waiting: Live[] = [];
+  /** Where things have happened, the latest first, and how many of them have been visited. */
+  private places: Array<Place & { readonly key: string }> = [];
+  private visited = 0;
   private nextId = 1;
   private hovered = false;
   private dirty = false;
@@ -48,21 +67,21 @@ export class Toasts {
 
   push(spec: ToastSpec): void {
     this.dirty = true;
-    const same = this.live.find((t) => t.spec.key === spec.key && !t.leaving);
+    this.note(spec);
+    const same = this.live.find((t) => t.spec.key === spec.key && !t.leaving) ?? this.waiting.find((t) => t.spec.key === spec.key);
     if (same) {
       same.spec = spec;
       same.count++;
       same.lifeMs = TOAST_LIFE_MS;
       return;
     }
-    this.live.push({ id: this.nextId++, spec, count: 1, lifeMs: TOAST_LIFE_MS, leaving: false });
-    const staying = this.live.filter((t) => !t.leaving);
-    if (staying.length > TOAST_MAX) this.leave(staying.reduce((a, b) => (WEIGHT[b.spec.tone] < WEIGHT[a.spec.tone] ? b : a)));
+    this.waiting.push({ id: 0, spec, count: 1, lifeMs: TOAST_LIFE_MS, sinceMs: 0, leaving: false });
+    this.settle();
   }
 
-  /** Is a toast with this key on screen? */
+  /** Is a toast with this key on screen, or about to be? */
   shows(key: string): boolean {
-    return this.live.some((t) => t.spec.key === key && !t.leaving);
+    return this.live.some((t) => t.spec.key === key && !t.leaving) || this.waiting.some((t) => t.spec.key === key);
   }
 
   dismiss(id: number): void {
@@ -74,15 +93,30 @@ export class Toasts {
     return this.live.find((t) => t.id === id)?.spec.action ?? null;
   }
 
+  /** The place of the latest news, then of the one before it, and so on; null when nothing has happened yet. */
+  nextPlace(): Place | null {
+    const { places } = this;
+    if (places.length === 0) return null;
+    return places[this.visited++ % places.length];
+  }
+
+  /** Another world: what has happened here is of no interest there. */
+  forget(): void {
+    this.places = [];
+    this.visited = 0;
+  }
+
   setHovered(hovered: boolean): void {
     this.hovered = hovered;
   }
 
   update(dtMs: number): void {
     let gone = false;
+    for (const toast of this.waiting) toast.sinceMs += dtMs;
     for (const toast of this.live) {
       if (this.hovered && !toast.leaving) continue;
       toast.lifeMs -= dtMs;
+      toast.sinceMs += dtMs;
       if (toast.lifeMs > 0) continue;
       if (toast.leaving) gone = true;
       else this.leave(toast);
@@ -93,6 +127,7 @@ export class Toasts {
       // The hovered toast may be the one that left; no pointerleave arrives for removed nodes.
       if (this.live.length === 0) this.hovered = false;
     }
+    if (this.waiting.length > 0) this.settle();
     if (!this.dirty) return;
     this.dirty = false;
     this.publish(
@@ -106,6 +141,33 @@ export class Toasts {
         leaving: t.leaving,
       })),
     );
+  }
+
+  /** Lets in whoever waits, as far as there is room or somebody of less weight. */
+  private settle(): void {
+    this.waiting = this.waiting.filter((t) => t.sinceMs < TOAST_WAIT_MS);
+    while (this.waiting.length > 0) {
+      const next = weightiest(this.waiting);
+      const staying = this.live.filter((t) => !t.leaving);
+      if (staying.length >= TOAST_MAX) {
+        const light = lightest(staying);
+        const read = staying.filter((t) => t.sinceMs >= TOAST_LEAST_MS && weightOf(t) <= weightOf(next));
+        const out = weightOf(light) < weightOf(next) ? light : !this.hovered && read.length > 0 ? lightest(read) : null;
+        if (!out) return;
+        this.leave(out);
+        // Nobody had the time to read it.
+        if (out.sinceMs < TOAST_LEAST_MS) this.waiting.push({ ...out, id: 0, lifeMs: TOAST_LIFE_MS, sinceMs: 0, leaving: false });
+      }
+      this.waiting.splice(this.waiting.indexOf(next), 1);
+      this.live.push({ ...next, id: this.nextId++, sinceMs: 0 });
+      this.dirty = true;
+    }
+  }
+
+  private note({ key, action }: ToastSpec): void {
+    if (!action || action === 'openConsole') return;
+    this.places = [{ key, x: action.x, y: action.y }, ...this.places.filter((p) => p.key !== key)].slice(0, TOAST_PLACES);
+    this.visited = 0;
   }
 
   private leave(toast: Live): void {

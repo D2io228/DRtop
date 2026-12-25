@@ -126,6 +126,9 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   chomp: rule(0.26, 2, 160, 5, 17, 0.15),
   scales: rule(0.26, 3, 90, 4, 16, 0.2),
   impact: rule(0.6, 1, 600, 0, 6, 0.6, { carry: 2 }),
+  wardrum: rule(0.5, 2, 900, 1, 12, 0.35, { carry: 2 }),
+  warcry: rule(0.42, 2, 1500, 1, 13, 0.5, { carry: 2 }),
+  cheer: rule(0.36, 1, 2600, 1, 13, 0.5, { carry: 1.5 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {
@@ -173,6 +176,8 @@ export const AMBIENCE = {
   rain: 0.2,
   /** Talk of the people on screen: loudness, how many make a full crowd, and the pitch of each race. */
   crowd: { gain: 0.6, full: 70, pitch: [1, 1.22, 0.76, 0.6] },
+  /** Shouting and steel where people fight: loudness, how many on screen make a full battle, and the pitch of the shouts. */
+  din: { gain: 0.8, full: 46 },
   /** A town in view plays its signature: people it needs, seconds after it is reached, and seconds between two times. */
   town: { people: 8, first: 2.5, every: [18, 34], gain: 0.75, zoom: 4 },
   /** Bird calls per second over full forest, by season; quiet above this height (zoom). */
@@ -226,8 +231,17 @@ export const MUSIC = {
   tension: 0.75,
   rise: 2.5,
   calm: 7,
-  /** Burning tiles that make full tension; the unease of a raid and of falling stones. */
+  /** Burning tiles that make full tension; the unease of a raid, of falling stones, of an angry dragon, and of a war far away. */
   blaze: 90,
   raid: 0.55,
   meteor: 0.75,
+  dragon: 0.6,
+  war: 0.3,
+  /** Loudness of the drums of war; how much of it is left of a siege, and of anything that happens out of sight. */
+  drums: 0.5,
+  siege: 0.6,
+  afar: 0.3,
+  /** Seconds between two strokes, and the strokes of two bars: 0 = silence, 1 = the loudest. */
+  stroke: 0.25,
+  bars: [[1, 0, 0.35, 0.5, 0, 0.6, 0.3, 0], [1, 0, 0.4, 0, 0.7, 0, 0.55, 0.55]],
 } as const;
