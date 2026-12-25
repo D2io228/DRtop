@@ -88,9 +88,9 @@ describe('a walled city', () => {
     until(() => siege.phase === SIEGE_PHASE.batter);
     expect(siege.engines.map(({ kind }) => kind).sort()).toEqual([ENGINE.ram, ENGINE.catapult, ENGINE.catapult]);
     for (const engine of siege.engines) expect([engine.built, crewOf(engine, s.tick) > 0]).toEqual([1, true]);
-    const goal = world.buildings[siege.goal];
-    if (!goal) throw new Error('nothing to break');
-    until(() => goal.health < 0.99);
+    expect(world.buildings[siege.goal]).toBeTruthy();
+    // The ram strikes the gate, catapults whatever is weakest.
+    until(() => to.walls.some((p) => p.health < 0.99));
     expect(heard(news, 'wall.breached')).toBe(false);
     until(() => heard(news, 'wall.breached'));
     expect(to.walls.filter((p) => p.stand === STAND.whole).length).toBeGreaterThan(50);
@@ -120,7 +120,7 @@ describe('a walled city', () => {
   });
 
   it('holds out when those before it are too few', { timeout: 60_000 }, () => {
-    const { s, a, b, to, news, until } = war(60, 60);
+    const { s, a, b, to, news, until } = war(90, 40);
     s.wars.declare(s, a, b);
     until(() => heard(news, 'siege.begun'));
     const army = armyOf(s, siegeOf(s, to));

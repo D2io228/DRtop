@@ -1,8 +1,9 @@
-import { CIV_TEST, ECO_TEST, RACES, WORLD_SIZES } from '../config';
+import { CIV_TEST, ECO_TEST, RACES, WAR_TEST, WORLD_SIZES } from '../config';
 import { CivTest, describeCiv, raceOf } from '../CivTest';
 import { describeResult, EcoTest } from '../EcoTest';
 import type { Game } from '../Game';
 import { t } from '../strings';
+import { describeWar, WarTest } from '../WarTest';
 import { testSeeds } from '../WorldTest';
 
 const MAX_SEEDS = 20;
@@ -17,7 +18,7 @@ function sizes(args: string[], usual: { seeds: number; years: number }): { count
 }
 
 /** Prints how a series went. */
-function conclude(g: Game, test: 'ecotest' | 'civtest', results: ReadonlyArray<{ verdict: { pass: boolean } }>, ms: number, cancelled: boolean): void {
+function conclude(g: Game, test: 'ecotest' | 'civtest' | 'wartest', results: ReadonlyArray<{ verdict: { pass: boolean } }>, ms: number, cancelled: boolean): void {
   const passed = results.filter((r) => r.verdict.pass).length;
   const good = passed === results.length;
   const word = cancelled ? 'cancelled' : good ? 'pass' : 'fail';
@@ -48,6 +49,20 @@ export function civTest(g: Game, args: string[]): boolean {
     testSeeds(count), years, race, g.hooks,
     (result) => describeCiv(result).forEach((line) => g.console.print(line)),
     (ms, cancelled) => conclude(g, 'civtest', test.results, ms, cancelled),
+  );
+  g.forward.run(test);
+  return true;
+}
+
+export function warTest(g: Game, args: string[]): boolean {
+  const series = args.length > 2 ? null : sizes(args, WAR_TEST);
+  if (!series) return false;
+  const { count, years } = series;
+  g.console.print(t('cmd.wartest.start', { n: count, years, size: WORLD_SIZES.L }), 'info');
+  const test: WarTest = new WarTest(
+    testSeeds(count), years, g.hooks,
+    (result) => describeWar(result).forEach((line) => g.console.print(line)),
+    (ms, cancelled) => conclude(g, 'wartest', test.results, ms, cancelled),
   );
   g.forward.run(test);
   return true;

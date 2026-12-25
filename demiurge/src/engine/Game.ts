@@ -28,7 +28,7 @@ import { Quality } from './Quality';
 import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
-import { Toasts } from './Toasts';
+import { roomAbove, Toasts } from './Toasts';
 import { WorldFlow } from './WorldFlow';
 import { reportNews } from './WorldNews';
 
@@ -177,7 +177,9 @@ export class Game implements LoopHost {
     if (!this.sim && !this.flow.job) this.creator.update(dtMs);
     this.powers.update(dtMs);
     if (!this.forward.active) this.sim?.frame(dtMs);
-    this.toasts.update(dtMs);
+    const { shell, inspector } = this.store.get();
+    const { width, height } = this.stage.camera;
+    this.toasts.update(dtMs, shell.kingdomsOpen || inspector ? roomAbove(width, height) : undefined);
   }
 
   tickOnce(): void {

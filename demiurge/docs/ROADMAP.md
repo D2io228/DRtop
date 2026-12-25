@@ -30,7 +30,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **2.10 Sound and polish** — work, building and town voices, news, map from afar, controls. *Done when* a town can be recognized with closed eyes and every new action has a sound
 - [x] **2.11 Performance and verification** — `civtest`, 2,500 agents at 5× with ≥ 55 FPS, Phase 1 checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
-## Phase 3 — Kingdoms, diplomacy and war (in progress)
+## Phase 3 — Kingdoms, diplomacy and war (complete)
 
 - [x] **3.1 Rulers** — a crowned person per kingdom with two or three traits, a reign, succession; shown on the map and in the Inspector. *Done when* every proclaimed kingdom is ruled by somebody who can be found, followed and killed, and a successor takes over
 - [x] **3.2 Opinions and relations** — itemized, fading opinions; peace, trade pact, alliance, vassal, truce, war; proposals weighed by rulers. *Done when* four peoples left alone make and break pacts for reasons that add up, and raids and trade respect them
@@ -43,7 +43,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
 - [x] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
 - [x] **3.11 Sound and polish** — a course of events per war (running and past), one message per front instead of many, marks of battles, sieges and old battlefields on the map and the minimap, war drums and the din of battle, a key that flies to the news, banners that can be clicked. *Done when* a war can be followed from the news alone
-- [ ] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+- [x] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -275,14 +275,24 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.11 | Crossed swords mean war everywhere: over battles, on old fields, beside kingdoms, on the minimap | one sign to learn |
 | 3.11 | The drums of war lie under the music and follow the nearest fight; marching armies carry their own drum | a war far away is a rumble, one on screen is loud |
 | 3.11 | O flies to the latest news, again to the one before it | messages can be followed without the pointer |
+| 3.12 | `wartest` settles four peoples on one land of a fresh default world, calls a dragon late, and judges reasons, sieges, treaties and the dragon | the Definition of Done of this phase can be checked again at any time, also in the Dev Console |
+| 3.12 | Armies eat from their own cities' stores first, then from their bags; hungry ones make camp, look for roots, and reap the enemy's ripe fields | armies turned back starving that had mustered next to full stores; now a march is decided by the enemy, not by the baggage |
+| 3.12 | An envoy who has spoken no longer holds up the next one | one errand lasted four to five years with the way home, and offers of peace came years too late |
+| 3.12 | Whoever has got what the war was about makes peace soon; only a clear upper hand together with a proud and hot-headed ruler drives them on | wars went on for ten years after their goal, with no army in the field |
+| 3.12 | A shared border weighs up to 30 points in the opinions of neighbors, almost twice as much as before | it is the first reason the design names, and it hardly mattered; quiet worlds had no wars at all |
+| 3.12 | Every city sends only as many as it can feed for the way, nobody marches with less than half of those called, and whoever is close enough to the meeting place counts as arrived | armies stood at their meeting place for a year, waiting for somebody asleep or at a meal, and then left without bread |
+| 3.12 | Vassals may go to war, but asking leave costs them 26 points, and never against a friend of their overlord | their wish for war was shown in the panel and could never come true |
+| 3.12 | On screens where a panel is a sheet, only as many messages are shown as fit above it; the others wait | four messages covered the name of the panel and its close button on a phone |
+| 3.12 | The neighbor search stays as it is; skipping cells by what they hold was built, measured and dropped | same results, but 3–5 % slower: the bookkeeping cost more than it saved |
 
 ## Known limitations
 
 - Verified in Chromium only. Firefox and Safari are expected to work but have not been tried.
 - A large world takes 1.0–1.8 s to create here, but up to 2.4 s while other programs keep the processor busy.
 - Performance was measured on a CPU-only machine at 1280×720. Nature alone, 512² at 10× with 1,600–2,400 animals:
-  58–60 FPS. Four peoples at 5× with 2,300–2,900 beings: 55–60 FPS once the quality has adapted, which takes up to three
-  seconds after a change of view; until then single views fell to about 49. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
+  58–60 FPS. Four peoples at war at 5× with 2,100–3,100 beings and up to 80 people in armies: 56–60 FPS once the quality
+  has adapted, which takes up to three seconds after a change of view. The speed of this machine varies: one run with
+  3,000 beings gave 51–54, and well above 3,000 single views fell to 43. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
   drawn without a GPU there. To be confirmed on a real graphics card.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.

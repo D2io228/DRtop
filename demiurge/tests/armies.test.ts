@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { radiusOf } from '../src/civ/City';
-import { ARM, ARMY, HOSTS, JOB, ROAD, TICKS_PER_YEAR } from '../src/engine/config';
+import { findWildFood, pickWildFood } from '../src/civ/Nomads';
+import { ARM, ARMY, CROP, HOSTS, JOB, NOMADS, ROAD, TICKS_PER_YEAR } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { ACTION, STATE } from '../src/sim/Creatures';
 import { lengthOf, placeOf, rankOf, STAGE, type Army } from '../src/war/Army';
@@ -60,6 +61,77 @@ describe('the call to arms', () => {
     from.famine = true;
     expect(callUp(s, from)).toEqual([]);
     expect(planOf(s, a)).toBeNull();
+  });
+});
+
+describe('bread', () => {
+  it('decides whether anybody marches at all', () => {
+    const { s, a, b, from } = courts(ORC, HUMAN, 90, 40);
+    s.wars.declare(s, a, b);
+    const plan = planOf(s, a);
+    if (!plan) throw new Error('no plan');
+    from.stock.fill(0, 0, 4);
+    from.stock[0] = 4;
+    expect(s.armies.raise(s, a, plan)).toBeNull();
+    from.stock[0] = 400;
+    expect(s.armies.raise(s, a, plan)?.people).toBeGreaterThanOrEqual(ARMY.least);
+  });
+
+  it('comes from the stores of friends as long as they are near, and from the bag after that', () => {
+    const { s, army, from, to } = raised();
+    const { pool } = s.animals;
+    const band = from.members.filter((i) => pool.army[i] === army.id);
+    const bags = (): number => band.reduce((sum, i) => sum + pool.rations[i], 0);
+    from.stock[0] = 400;
+    s.world.owner.fill(from.id);
+    for (const i of band) pool.hunger[i] = 0.5;
+    const [bread, store] = [bags(), from.stock[0]];
+    run(s, 30);
+    expect(bags()).toBeCloseTo(bread);
+    expect(from.stock[0]).toBeLessThan(store - band.length);
+    expect(band.every((i) => pool.hunger[i] < ARMY.eats)).toBe(true);
+    // In the land of the enemy nobody brings anything.
+    s.world.owner.fill(to.id);
+    const theirs = to.stock[0];
+    for (const i of band) pool.hunger[i] = 0.5;
+    run(s, 30);
+    expect(bags()).toBeLessThan(bread - band.length);
+    expect(to.stock[0]).toBeGreaterThan(theirs - 20);
+  });
+
+  it('is reaped from the fields of the enemy, but not from those of anybody else', () => {
+    const { s, army, from, to } = raised();
+    const { world, animals } = s;
+    const i = from.members.find((j) => animals.pool.army[j] === army.id) ?? -1;
+    const tile = world.at(animals.pool.x[i] + 3, animals.pool.y[i]);
+    world.crop[tile] = world.field[tile] = CROP.ripe;
+    world.grass.fill(0);
+    world.owner[tile] = from.id;
+    const search = (): number => Array.from({ length: 80 }, () => findWildFood(s, i, 5)).find((n) => n >= 0) ?? -1;
+    expect([search(), pickWildFood(s, i, tile)]).toEqual([-1, 0]);
+    world.owner[tile] = to.id;
+    expect(search()).toBe(tile);
+    expect(pickWildFood(s, i, tile)).toBe(NOMADS.grain);
+    expect([world.crop[tile], pickWildFood(s, i, tile)]).toEqual([CROP.tilled, 0]);
+  });
+
+  it('is looked for from a camp when the bags are empty, and an army that finds none goes home', () => {
+    const { s, army } = raised();
+    const { pool } = s.animals;
+    for (let n = 0; n < 900 && army.stage === STAGE.muster; n++) run(s, 1);
+    const starve = (hunger: number): void => {
+      for (let i = 0; i < pool.count; i++) if (pool.army[i] === army.id) [pool.hunger[i], pool.rations[i], pool.energy[i]] = [hunger, 0, 0.9];
+    };
+    s.world.owner.fill(0);
+    starve(0.65);
+    run(s, 10);
+    expect([army.camps, army.stage]).toEqual([true, STAGE.march]);
+    // The meadow has roots for everybody.
+    run(s, 300);
+    expect(army.hunger).toBeLessThan(0.5);
+    starve(0.95);
+    run(s, 10);
+    expect(army.stage).toBe(STAGE.home);
   });
 });
 

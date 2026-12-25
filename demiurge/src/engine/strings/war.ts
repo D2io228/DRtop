@@ -31,6 +31,7 @@ export const war = {
   'war.weary': 'Tired of the last war',
   'war.distance': 'The long way',
   'war.busy': 'Already at war',
+  'war.leave': 'Needs the leave of its overlord',
   'war.hunger': 'The people starve',
   'war.noCause': 'No reason for a war',
   'war.noWay': 'No way there by land',

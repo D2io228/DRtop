@@ -23,7 +23,7 @@ export const gatherer: Trade = {
     if (way === WAY.blocked) return finish(s, i);
     if (way === WAY.going || ++pool.strokes[i] < TRADE.gather.strokes) return;
     pool.strokes[i] = 0;
-    const meal = pickWildFood(s, tile);
+    const meal = pickWildFood(s, i, tile);
     if (meal > 0) {
       bag(s, i, GOOD.berries, (meal === NOMADS.berries ? TRADE.gather.berries : TRADE.gather.roots) * wayOf(city).gathering);
       s.effects.burst('leaves', pool.x[i], pool.y[i], 0.4, 0.3);

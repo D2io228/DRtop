@@ -32,7 +32,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
-  FastForward, WorldTest (EcoTest, CivTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`); events → toasts and labels (wars: a table)
+  FastForward, WorldTest (EcoTest, CivTest, WarTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`, `wartest`); events → toasts and labels (wars: a table)
   Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -173,7 +173,7 @@ systems of the tick; the last 512 are kept.
 | built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* peace.*` … |
 | 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
-Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait. Births and deaths are counters in `Ecology`.
+Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 **Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more
@@ -237,12 +237,12 @@ throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `cl
 whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
 `Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that
 adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.
-`Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot, and `Diplomacy.hear` answers. Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
+`Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot (one at a time on the way out: `busy`), and `Diplomacy.hear` answers. Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
 `Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`),
 how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` hands a city over by treaty (its people remember it), `Kingdoms.move` for any other reason.
 `Loyalty.weighLoyalty` lists what ties a city to its crown; `Unrest` moves `City.loyalty` there and lets crowds gather, `Secession` holds everything that breaks or joins kingdoms (`rebel`, `depose`, `dispute`, `unite`).
 `Strategy.planOf` picks a city to march from and one to march on, `Levy` calls the people (`HOSTS` per race), `Armies` leads them through the `STAGE`s. An `Army` is a banner on a way
-(`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed.
+(`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed. It eats from its cities' stores, then from the bags, then from the land (`Ranks.eat`).
 `Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets
 anything fly in the gravity of `Bodies`; it hits where it lands (`Combat.pierce`), and `render/Missiles` draws it.
 `Sieges` keeps one `Siege` per city (`SIEGE_PHASE`s: coming, works, batter, storm, sack): `Gates.bar` shuts the gates (`world.solid` = `SHUT`), `Scout` finds ways that do not leave a city, a garrison is an `Army` in `STAGE.guard`. A taken city is `City.held` until the treaty.

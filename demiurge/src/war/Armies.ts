@@ -17,6 +17,7 @@ import { march } from './Ranks';
 import { planOf, settled, type Plan } from './Strategy';
 
 const GATHER = secondsToTicks(ARMY.gather);
+const FORMS = secondsToTicks(ARMY.forms);
 const STANDS = yearsToTicks(SIEGE.patience);
 /** Runs of this system between two looks at who could raise an army. */
 const PLANS = 24;
@@ -81,7 +82,8 @@ export class Armies implements System {
     if (!army) return 0;
     if (army.battle !== 0 || army.stage === STAGE.rout) return BATTLE.wish;
     if (army.stage === STAGE.guard) return pool.energy[i] < (pool.action[i] === ACTION.sleep ? ARMY.rested : ARMY.tired) ? ARMY.camp : SIEGE.guard;
-    // Whoever is among the first in the ranks can sleep until the others have come.
+    // Nobody sets out with an empty stomach, and whoever is among the first in the ranks can sleep until the others have come.
+    if (army.stage === STAGE.muster && pool.hunger[i] > ARMY.forages) return ARMY.camp;
     if (army.stage === STAGE.muster && pool.energy[i] < ARMY.rested) {
       placeOf(army, pool.post[i], 0, place);
       if (Math.abs(pool.x[i] - place.x) + Math.abs(pool.y[i] - place.y) < NEAR) return ARMY.camp;
@@ -153,7 +155,7 @@ export class Armies implements System {
       stationOf(army, pool.post[i], 0, place);
       const away = Math.abs(pool.x[i] - place.x) + Math.abs(pool.y[i] - place.y);
       // Who is too far behind is not waited for once the army is on its way.
-      if (away < ARMY.lag || (away > ARMY.lost && army.stage !== STAGE.muster)) army.ready++;
+      if (army.stage === STAGE.muster ? away < ARMY.arrived : away < ARMY.lag || away > ARMY.lost) army.ready++;
     }
     for (const army of this.list) {
       army.energy /= Math.max(1, army.people);
@@ -177,7 +179,7 @@ export class Armies implements System {
     if (army.battle !== 0 || army.stage === STAGE.guard) return;
     if (army.stage < STAGE.home && this.pointless(s, army)) return this.turnBack(s, army);
     if (army.stage === STAGE.muster) {
-      if (army.ready < army.people * ARMY.ready && waited < GATHER) return;
+      if (waited < FORMS || (army.ready < army.people * ARMY.ready && waited < GATHER)) return;
       this.enter(s, army, STAGE.march);
       s.effects.sound('warhorn', army.x, army.y, 0.8, 1.1);
       s.events.emit('army.marches', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, prey: army.prey, people: army.people, general: army.generalName }, army.x, army.y);
@@ -201,11 +203,14 @@ export class Armies implements System {
     return army.foe !== 0 && (this.get(army.foe)?.stage ?? STAGE.home) >= STAGE.home;
   }
 
-  /** Tired people make a fire and lie down. Returns whether the army stays where it is. */
+  /** Tired people make a fire and lie down, hungry ones look for something to eat. Returns whether the army stays where it is. */
   private rests(s: Sim, army: Army): boolean {
+    const [now, tired] = [s.tick - army.campedAt, army.energy <= ARMY.tired];
+    // Where nothing can be found, they do not look for it all day long.
+    const hungry = army.hunger > ARMY.forages && now > NIGHT * 2;
     // Nobody lies down while swords are drawn.
-    if (!army.camps && (army.energy > ARMY.tired || army.fighting > 0)) return false;
-    if (army.camps && (army.energy >= ARMY.rested || s.tick - army.campedAt > NIGHT)) {
+    if (!army.camps && ((!tired && !hungry) || army.fighting > 0)) return false;
+    if (army.camps && ((army.energy >= ARMY.rested && army.hunger < ARMY.eats) || now > NIGHT)) {
       army.camps = false;
       return false;
     }

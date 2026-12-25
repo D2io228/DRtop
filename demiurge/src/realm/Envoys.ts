@@ -48,10 +48,21 @@ export class Envoys implements System {
     return this.byId[id] ?? null;
   }
 
-  /** The errand a kingdom has somebody on, or null. */
+  /** The errand a kingdom has somebody on, or null. Those who have yet to speak come before those who are on their way home. */
   of(kingdom: number): Errand | null {
-    for (const errand of this.list) if (errand.from === kingdom) return errand;
-    return null;
+    let last: Errand | null = null;
+    for (const errand of this.list) {
+      if (errand.from !== kingdom) continue;
+      if (errand.stage !== COURT.home) return errand;
+      last = errand;
+    }
+    return last;
+  }
+
+  /** Is somebody of theirs still on the way to a throne? Until then nobody else is sent. */
+  busy(kingdom: number): boolean {
+    const errand = this.of(kingdom);
+    return errand !== null && errand.stage !== COURT.home;
   }
 
   /** Tiles from throne to throne; Infinity = nobody can walk there. */
@@ -82,7 +93,7 @@ export class Envoys implements System {
     const seat = s.cities.get(k.capital);
     const i = seat ? messenger(s, seat) : -1;
     const way = this.way(s, k, to);
-    if (!seat || i < 0 || way === Infinity || this.of(k.id)) return false;
+    if (!seat || i < 0 || way === Infinity || this.busy(k.id)) return false;
     const errand: Errand = {
       id: this.byId.length, from: k.id, to: to.id, fromName: k.name, toName: to.name, kind, envoy: pool.handle(i), until: s.tick + yearsToTicks(ENVOY.giveUp), stage: COURT.out, wait: 0, yes: null,
     };

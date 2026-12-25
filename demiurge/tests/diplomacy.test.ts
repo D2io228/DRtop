@@ -154,6 +154,19 @@ describe('pacts', () => {
 });
 
 describe('envoys', () => {
+  it('are followed by others as soon as they have spoken', () => {
+    const { s, a, b } = courts(HUMAN, DWARF);
+    expect(s.envoys.send(s, a, b, 'gift', { good: GOOD.grain, amount: 5 })).toBe(true);
+    const first = s.envoys.of(a.id);
+    expect([s.envoys.busy(a.id), s.envoys.send(s, a, b, 'gift', { good: GOOD.grain, amount: 5 })]).toEqual([true, false]);
+    for (let n = 0; n < 2400 && first?.stage !== COURT.home; n++) s.step();
+    expect(first?.stage).toBe(COURT.home);
+    expect([s.envoys.busy(a.id), s.envoys.of(a.id)]).toEqual([false, first]);
+    expect(s.envoys.send(s, a, b, 'insult', null)).toBe(true);
+    // The one who has yet to speak is the one the others hear of.
+    expect(s.envoys.of(a.id)?.kind).toBe('insult');
+  });
+
   it('are left alone even by angry guards', () => {
     const { s, a, b, from, to } = courts(HUMAN, ORC);
     const { pool } = s.animals;

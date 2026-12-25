@@ -44,7 +44,7 @@ export const OPINION = {
   least: -100,
   most: 100,
   /** A long common border: points per tile of it, at most; allies mind it less. */
-  border: { perTile: -0.12, most: -16, allied: 0.3 },
+  border: { perTile: -0.2, most: -30, allied: 0.3 },
   /** Being next to somebody with so many times the strength. */
   fear: { from: 1.8, points: -6, most: -18 },
   /** A grudge with all its weight. */

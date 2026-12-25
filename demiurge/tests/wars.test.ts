@@ -40,6 +40,19 @@ describe('the way to war', () => {
     expect(sumOf(weighWar(s, a, b))).toBeLessThan(-500);
   });
 
+  it('is harder for those who have sworn an oath, and closed against the friends of their overlord', () => {
+    const { s, a, b } = courts(ORC, HUMAN);
+    const lord = realmOf(s, town(s, 14, 80, 160, ORC));
+    const free = sumOf(weighWar(s, a, b).filter(({ key }) => key !== 'stronger' && key !== 'weaker'));
+    s.diplomacy.bind(s, a, lord, RELATION.vassal, { lord: lord.id });
+    const sworn = weighWar(s, a, b);
+    expect(sworn.find(({ key }) => key === 'leave')?.points).toBe(WAR.leave);
+    expect(sumOf(sworn.filter(({ key }) => key !== 'stronger' && key !== 'weaker'))).toBeCloseTo(free + WAR.leave);
+    expect(sworn.some(({ key }) => key === 'bound')).toBe(false);
+    s.diplomacy.bind(s, lord, b, RELATION.trade);
+    expect(weighWar(s, a, b).some(({ key }) => key === 'bound')).toBe(true);
+  });
+
   it('is taken by angry rulers on their own, for a reason that is written down', () => {
     const { s, a, b, from } = courts(ORC, HUMAN);
     temper(a, 'wrathful', 'brave', 'cruel');
@@ -119,6 +132,20 @@ describe('the way to peace', () => {
     expect(has(s, 'war.ended')).toMatchObject({ winner: a.name, loser: b.name, cities: second.name });
     run(s, 200);
     expect(realmOf(s, second).cities).toContain(second);
+  }, 60000);
+
+  it('is wanted by whoever has got what they came for, unless pride drives them on', () => {
+    const { s, a, b, to, war } = atWar();
+    const aim = { ...war, cause: 'border', goal: 'land', prize: to.id, prizeName: to.name } as War;
+    s.wars.list[0] = aim;
+    a.weary = 10;
+    expect(sumOf(weighPeace(s, aim, a))).toBeLessThan(0);
+    s.wars.hold(s, to, a.id);
+    expect(weighPeace(s, aim, a).find(({ key }) => key === 'goal')?.points).toBeGreaterThan(60);
+    for (let n = 0; n < 2; n++) s.wars.mark(a.id, b.id, 'battle');
+    expect(sumOf(weighPeace(s, aim, a))).toBeGreaterThanOrEqual(0);
+    temper(a, 'proud', 'wrathful', 'brave');
+    expect(sumOf(weighPeace(s, aim, a))).toBeLessThan(0);
   }, 60000);
 
   it('brings tribute for some years, and nobody breaks the truce', () => {

@@ -1,4 +1,4 @@
-import { TOAST_EXIT_MS, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_MAX, TOAST_PLACES, TOAST_WAIT_MS } from './config';
+import { TOAST_EXIT_MS, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_MAX, TOAST_PLACES, TOAST_SHEET, TOAST_WAIT_MS } from './config';
 import type { IconId } from '../render/icons';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'danger';
@@ -49,6 +49,12 @@ const weightOf = ({ spec: { light, tone } }: Live): number => (light ? 0 : WEIGH
 const lightest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) < weightOf(a) ? b : a));
 const weightiest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) > weightOf(a) ? b : a));
 
+/** How many messages fit above a sheet at the bottom edge of a small screen. */
+export function roomAbove(width: number, height: number): number {
+  const { width: narrow, free, bar, each } = TOAST_SHEET;
+  return width > narrow ? TOAST_MAX : Math.max(1, Math.min(TOAST_MAX, Math.floor((height * free - bar) / each)));
+}
+
 /**
  * Notifications. Whoever finds no room waits until somebody else has been read, and what was pushed
  * aside too early comes back. Lifetimes run on frame time, so there are no timers to leak.
@@ -62,6 +68,8 @@ export class Toasts {
   private nextId = 1;
   private hovered = false;
   private dirty = false;
+  /** Messages on screen at the same time. */
+  private room: number = TOAST_MAX;
 
   constructor(private readonly publish: (views: readonly ToastView[]) => void) {}
 
@@ -110,8 +118,10 @@ export class Toasts {
     this.hovered = hovered;
   }
 
-  update(dtMs: number): void {
+  update(dtMs: number, room: number = TOAST_MAX): void {
     let gone = false;
+    this.room = room;
+    if (this.live.length > room) this.thin();
     for (const toast of this.waiting) toast.sinceMs += dtMs;
     for (const toast of this.live) {
       if (this.hovered && !toast.leaving) continue;
@@ -149,14 +159,12 @@ export class Toasts {
     while (this.waiting.length > 0) {
       const next = weightiest(this.waiting);
       const staying = this.live.filter((t) => !t.leaving);
-      if (staying.length >= TOAST_MAX) {
+      if (staying.length >= this.room) {
         const light = lightest(staying);
         const read = staying.filter((t) => t.sinceMs >= TOAST_LEAST_MS && weightOf(t) <= weightOf(next));
         const out = weightOf(light) < weightOf(next) ? light : !this.hovered && read.length > 0 ? lightest(read) : null;
         if (!out) return;
-        this.leave(out);
-        // Nobody had the time to read it.
-        if (out.sinceMs < TOAST_LEAST_MS) this.waiting.push({ ...out, id: 0, lifeMs: TOAST_LIFE_MS, sinceMs: 0, leaving: false });
+        this.yield(out);
       }
       this.waiting.splice(this.waiting.indexOf(next), 1);
       this.live.push({ ...next, id: this.nextId++, sinceMs: 0 });
@@ -168,6 +176,17 @@ export class Toasts {
     if (!action || action === 'openConsole') return;
     this.places = [{ key, x: action.x, y: action.y }, ...this.places.filter((p) => p.key !== key)].slice(0, TOAST_PLACES);
     this.visited = 0;
+  }
+
+  /** A panel has opened over them: the lightest ones wait. */
+  private thin(): void {
+    for (let left = this.live.filter((t) => !t.leaving); left.length > this.room; left = left.filter((t) => !t.leaving)) this.yield(lightest(left));
+  }
+
+  /** Makes room for another one, and comes back if nobody had the time to read it. */
+  private yield(toast: Live): void {
+    if (toast.sinceMs < TOAST_LEAST_MS) this.waiting.push({ ...toast, id: 0, lifeMs: TOAST_LIFE_MS, sinceMs: 0 });
+    this.leave(toast);
   }
 
   private leave(toast: Live): void {

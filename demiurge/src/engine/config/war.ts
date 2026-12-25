@@ -38,10 +38,11 @@ export const WAR = {
   border: [14, 70],
   /** Points for being twice as strong, the most of it, and the share of an ally's strength that is counted on. */
   might: { double: 26, most: 44, allies: 0.6 },
-  /** Points for a whole point of warlike spirit and pride; for each tile of the way; for every war that is already going on. */
+  /** Points for a whole point of warlike spirit and pride; for each tile of the way; for every war that is already going on; for having an overlord. */
   traits: { war: 46, pride: 10 },
   distance: -0.12,
   busy: -45,
+  leave: -26,
   hunger: -24,
   /** The fewest fighters with whom a war is begun. */
   fighters: 6,
@@ -57,7 +58,7 @@ export const WAR = {
   exhaustion: { year: 5, fallen: 260, city: 14, famine: 12, rest: 0.94 },
 
   /** Points that speak for and against peace: from 0 on somebody gives in. */
-  peace: { base: -46, losing: 0.7, winning: -0.35, goal: 52, loss: -0.45, pride: -22, war: -14, might: 14 },
+  peace: { base: -46, losing: 0.7, winning: -0.35, goal: 84, loss: -0.45, pride: -22, war: -14, might: 14 },
   /** What a treaty costs in points of score: a city, more for the share of the people who live there, less when it is held already or was the reason for the war; tribute; an oath; a crown two fight for. */
   treaty: { least: 14, city: 22, people: 46, held: 0.45, wanted: 0.7, tribute: 18, vassal: 62, throne: 45 },
   /** Years of tribute after a lost war, and years for which both sides swear to keep the peace. */
@@ -68,4 +69,23 @@ export const WAR = {
   /** Events that are remembered of one war, and wars of the past that are. */
   course: 60,
   remembered: 8,
+} as const;
+
+/** `wartest`: how four peoples are set down on a fresh world, and what must have become of it. */
+export const WAR_TEST = {
+  seeds: 3,
+  years: 50,
+  /** Bands of every race, people of each, and tiles from the most beautiful spot to the first and on to the next, on a world of this size, and the grass that must grow there. */
+  bands: 4,
+  heads: 8,
+  near: 50,
+  step: 30,
+  size: 512,
+  spread: 14,
+  green: 90,
+  /** Share of the years after which the dragon is called; burned houses, and tiles of ash and burned ground (so many for each house) that change a region. */
+  dragon: 0.7,
+  houses: 4,
+  ground: 9,
+  ash: 200,
 } as const;

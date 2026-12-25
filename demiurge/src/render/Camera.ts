@@ -35,6 +35,9 @@ export class Camera {
   panButtons = 7;
   /** Visual kick of an impact: multiplies the zoom while it eases back. */
   punch = 0;
+  /** Size of the view in CSS pixels, set by `resize`. */
+  width = 1;
+  height = 1;
 
   private target = 4;
   private anchorX = 0;
@@ -48,8 +51,6 @@ export class Camera {
   private flight: Flight | null = null;
   private follow: FollowTarget | null = null;
   private readonly spot = { x: 0, y: 0 };
-  private width = 1;
-  private height = 1;
   private density = 1;
   private worldW = 1;
   private worldH = 1;

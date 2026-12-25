@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CivTest, describeCiv, judgeCiv, raceOf } from '../src/engine/CivTest';
-import { CITY, EXPAND, GOOD } from '../src/engine/config';
+import { CITY, EXPAND, GOOD, RACES, WAR_TEST } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
+import { describeWar, judgeWar, WarTest } from '../src/engine/WarTest';
 import { influenceOf } from '../src/civ/Territory';
 import { newLand } from '../src/civ/Treks';
 import { describeCity } from '../src/inspect/city';
@@ -146,5 +147,39 @@ describe('civtest', () => {
     }
     expect(lines).toHaveLength(6);
     expect(lines.join()).not.toContain('{');
+  }, 60_000);
+});
+
+describe('wartest', () => {
+  const history = {
+    people: 900, kingdoms: 9, first: 11, wars: 3, causes: { hatred: 1, border: 2 }, marches: 6, battles: 2, sieges: 2, taken: 2, razed: 0, revolts: 1, ended: 2, treaties: 1,
+    dragon: { name: 'X', alive: true, raids: 3, people: 12, houses: 9, waste: 800 },
+  };
+
+  it('wants wars for a reason, sieges, treaties that move borders, and a dragon that leaves its mark', () => {
+    expect(judgeWar(history)).toEqual({ reasons: true, armies: true, treaties: true, dragon: true, pass: true });
+    expect(judgeWar({ ...history, wars: 0, causes: {} })).toMatchObject({ reasons: false, pass: false });
+    expect(judgeWar({ ...history, sieges: 0 })).toMatchObject({ armies: false, pass: false });
+    expect(judgeWar({ ...history, treaties: 0 })).toMatchObject({ treaties: false, pass: false });
+    expect(judgeWar({ ...history, dragon: null })).toMatchObject({ dragon: false, pass: false });
+    expect(judgeWar({ ...history, dragon: { ...history.dragon, waste: 60 } })).toMatchObject({ dragon: false });
+    expect(judgeWar({ ...history, dragon: { ...history.dragon, waste: 107, houses: 14 } })).toMatchObject({ dragon: true });
+  });
+
+  it('sets four peoples down, calls a dragon late, and tells the history', () => {
+    const never = (_: unknown, error: unknown): never => {
+      throw error;
+    };
+    const lines: string[] = [];
+    const test = new WarTest(['eden 1'], 4, { onFault: never, onEventError: never }, (r) => lines.push(...describeWar(r)), () => {});
+    for (let n = 0; n < 100_000 && !test.step(); n++);
+    const [r] = test.results;
+    expect(r.people).toBeGreaterThan(WAR_TEST.bands * WAR_TEST.heads * RACES.length * 0.6);
+    expect(r.kingdoms).toBeGreaterThan(2);
+    expect(r.dragon?.name).toBeTruthy();
+    expect(r.verdict.pass).toBe(false);
+    lines.push(...describeWar({ seed: 'X', ...history, verdict: judgeWar(history) }));
+    expect(lines).toHaveLength(10);
+    expect(lines.join()).not.toMatch(/[{}]|undefined/);
   }, 60_000);
 });

@@ -139,7 +139,7 @@ export class Diplomacy implements System {
   /** The one thing a ruler does this season, if there is somebody to carry the word. */
   private consider(s: Sim, k: Kingdom): void {
     s.wars.consider(s, k);
-    if (rulerOf(s, k) < 0 || s.envoys.of(k.id)) return;
+    if (rulerOf(s, k) < 0 || s.envoys.busy(k.id)) return;
     let best: Move | null = null;
     for (const id of k.met) {
       const o = s.kingdoms.get(id);

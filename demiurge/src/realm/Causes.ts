@@ -9,7 +9,7 @@ import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
 
 export type WarKey =
-  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'caution' | 'weary' | 'distance' | 'busy' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
+  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
 export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack';
 
 const NEVER = -999;
@@ -60,7 +60,10 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   const add = (key: WarKey, points: number): void => {
     if (Math.abs(points) >= 0.5) list.push({ key, points });
   };
-  if (s.diplomacy.friends(k.id, o.id)) add('bound', NEVER);
+  const lord = s.diplomacy.lordOf(s, k.id);
+  if (s.diplomacy.friends(k.id, o.id) || (lord && s.diplomacy.friends(lord.id, o.id))) add('bound', NEVER);
+  // Whoever has sworn an oath does not lightly draw a sword of their own.
+  if (lord) add('leave', WAR.leave);
   const way = s.envoys.way(s, k, o);
   if (way === Infinity) add('noWay', NEVER);
   else add('distance', way * WAR.distance);

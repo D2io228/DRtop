@@ -115,7 +115,7 @@ export class Wars implements System {
     const wars = this.of(k.id);
     for (const war of wars) this.seekPeace(s, war, k);
     if (wars.length === 0) k.weary *= WAR.exhaustion.rest;
-    if (!k.proclaimed || rulerOf(s, k) < 0 || s.diplomacy.lordOf(s, k.id)) return;
+    if (!k.proclaimed || rulerOf(s, k) < 0) return;
     let victim: Kingdom | null = null;
     let most = 0;
     for (const id of k.met) {
@@ -214,7 +214,7 @@ export class Wars implements System {
     party.offer = s.tick + PAUSE;
     if (s.envoys.send(s, k, foe, 'peace', null)) return;
     // Nobody can be sent: if both have had enough, the swords are simply put away.
-    if (!s.envoys.of(k.id) && sumOf(weighPeace(s, war, foe)) >= 0) this.end(s, war);
+    if (!s.envoys.busy(k.id) && sumOf(weighPeace(s, war, foe)) >= 0) this.end(s, war);
   }
 
   /** An envoy of `k` asks for peace. Returns the answer. */

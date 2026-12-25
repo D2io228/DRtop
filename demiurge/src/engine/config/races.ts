@@ -55,10 +55,11 @@ export const isPerson = (kind: number): boolean => kind >= FIRST_RACE;
 export const NOMADS = {
   /** Hunger at which one looks for food; at which one is content. */
   hungry: 0.42,
-  /** Seconds of picking per mouthful, and hunger stilled by roots, berries and a share of a carcass. */
+  /** Seconds of picking per mouthful, and hunger stilled by roots, berries, grain from the field of an enemy, and a share of a carcass. */
   pick: 1.1,
   roots: 0.28,
   berries: 0.6,
+  grain: 0.6,
   meat: 0.3,
   /** Grass a tile needs to hide something to eat, and what a mouthful costs. */
   rootsFrom: 70,

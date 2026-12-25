@@ -1,4 +1,6 @@
 export const TOAST_MAX = 4;
+/** On screens this narrow a panel is a sheet that leaves this share of the height free; pixels taken by the bar above, and by one message. */
+export const TOAST_SHEET = { width: 800, free: 0.54, bar: 100, each: 100 } as const;
 export const TOAST_LIFE_MS = 6000;
 /** Nothing is pushed off the screen before it could be read, unless something worse has happened. */
 export const TOAST_LEAST_MS = 2600;

@@ -15,7 +15,9 @@ const [HUMAN, ELF, DWARF, ORC] = [0, 1, 2, 3];
 /** Two armies on their way to each other; runs until they fight. */
 function field(one = HUMAN, two = ORC, people = 60): { s: Sim; armies: [Army, Army]; news: GameEvent[] } & ReturnType<typeof courts> {
   const world = courts(one, two, 90, people);
-  const { s, a, b } = world;
+  const { s, a, b, from, to } = world;
+  // Without bread nobody marches.
+  for (const c of [from, to]) c.stock.fill(900);
   const news: GameEvent[] = [];
   for (const type of ['battle.begun', 'battle.ended', 'army.routed', 'general.fell'] as const) s.events.on(type, (e) => news.push({ ...e }));
   s.wars.declare(s, a, b);
@@ -162,7 +164,8 @@ describe('a battle', () => {
 describe('a city in danger', () => {
   it('sends its people out against an army that is not too strong', () => {
     const world = courts(HUMAN, ORC, 90, 70);
-    const { s, a, b, from } = world;
+    const { s, a, b, from, to } = world;
+    to.stock.fill(900);
     const { pool } = s.animals;
     s.wars.declare(s, b, a);
     const plan = planOf(s, b);

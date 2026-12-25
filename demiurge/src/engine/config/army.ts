@@ -44,9 +44,11 @@ export const ARMY = {
   /** Cities within this many tiles of the place of muster send their people; only grown ones below this share of their life go. */
   call: 48,
   oldest: 0.7,
-  /** Seconds the first ones wait for the last, and the share of all from which nobody is waited for. */
+  /** Seconds it takes to form up, seconds the first ones wait for the last, the share of all from which nobody is waited for, and tiles from their places within which people count as arrived. */
+  forms: 9,
   gather: 32,
   ready: 0.85,
+  arrived: 11,
   /** Tiles beyond the last houses where the column forms up, and tiles from the last houses of the enemy where it halts. */
   out: 4,
   halt: 7,
@@ -76,14 +78,21 @@ export const ARMY = {
   /** Tiles from its houses, or from its border posts, at which an enemy army makes a city call for help, and the strength it needs for that compared with the enemy. */
   alarm: 42,
   dares: 0.6,
-  /** Food for the way and for this many years before the enemy. */
+  /** Food for the way and for this many years before the enemy, but never more than this share of what a city has. */
   food: 1.2,
   stock: 3.2,
+  share: 0.4,
+  /** A city sends only as many as it can feed on the way there and for this many years; an army that would lose more than this share of its people to that stays at home. */
+  bread: 0.5,
+  missing: 0.5,
   /** Seasons until a kingdom raises the next army after the last one has come home. */
   again: 3,
-  /** They eat from the bag as they walk from this hunger on; an army that is this hungry on average goes home. */
+  /** From this hunger on they eat as they walk: what friends bring from stores that last for at least this many years, else what is in the bag. */
   eats: 0.35,
-  starves: 0.8,
+  spares: 0.25,
+  /** An army that is this hungry on average makes camp to look for food, and an even hungrier one goes home. */
+  forages: 0.55,
+  starves: 0.85,
   /** Nobody is called up in a hungry city, nor by a kingdom that is this tired of war. */
   weary: 85,
   /** Range of a bow in the hands of somebody who is no elf. */

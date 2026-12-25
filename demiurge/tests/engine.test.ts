@@ -10,7 +10,7 @@ import { Quality } from '../src/engine/Quality';
 import { Scheduler, type System } from '../src/engine/Scheduler';
 import { Store } from '../src/engine/Store';
 import { t } from '../src/engine/strings';
-import { Toasts, type ToastSpec, type ToastView } from '../src/engine/Toasts';
+import { roomAbove, Toasts, type ToastSpec, type ToastView } from '../src/engine/Toasts';
 
 describe('Calendar', () => {
   it('has 600-tick years with four seasons, starting in the spring of year 1', () => {
@@ -150,6 +150,21 @@ describe('Toasts', () => {
     toasts.update(TOAST_LIFE_MS * 3);
     expect(views()).toHaveLength(TOAST_MAX);
     expect(views()[0]).toEqual(['e0 ×1', false]);
+  });
+
+  it('leaves the head of a panel free on a phone, and shows the rest later', () => {
+    const { toasts, push, views } = setup();
+    const room = roomAbove(390, 667);
+    expect([roomAbove(1280, 720), roomAbove(390, 844), room]).toEqual([TOAST_MAX, 3, 2]);
+    for (let i = 0; i < TOAST_MAX; i++) push(`e${i}`);
+    toasts.update(100);
+    expect(views()).toHaveLength(TOAST_MAX);
+    toasts.update(100, room);
+    toasts.update(TOAST_EXIT_MS, room);
+    expect(views()).toHaveLength(room);
+    toasts.update(100);
+    toasts.update(100);
+    expect(views()).toHaveLength(TOAST_MAX);
   });
 });
 
