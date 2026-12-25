@@ -1,4 +1,4 @@
-import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER } from '../engine/config';
+import { ARMY, BRIGADE, CITY, COURAGE, ENVOY, EXPAND, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -90,6 +90,7 @@ export class Mind {
       scores[ACTION.hide] = SIEGE.hide;
       return;
     }
+    if (!away && pool.job[i] !== JOB.soldier && pool.job[i] !== JOB.ruler && s.unrest.joins(s, i, city)) scores[ACTION.protest] = UNREST.crowd.wish;
     if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);
     if (city.members.length > 1 && !away) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
   }

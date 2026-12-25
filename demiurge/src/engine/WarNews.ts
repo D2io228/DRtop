@@ -63,7 +63,7 @@ export function reportWars(g: Game, sim: Sim): void {
   sim.events.on('war.ended', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const [from, to, winner, loser, cities] = [data?.from, data?.to, data?.winner, data?.loser, data?.cities].map(String);
-    const how = winner === '' ? 'even' : loser === '' ? 'alone' : cities !== '' ? 'cities' : data?.vassal === 1 ? 'vassal' : data?.tribute === 1 ? 'tribute' : 'won';
+    const how = winner === '' ? 'even' : data?.throne === 1 ? 'throne' : loser === '' ? 'alone' : cities !== '' ? 'cities' : data?.vassal === 1 ? 'vassal' : data?.tribute === 1 ? 'tribute' : 'won';
     g.toasts.push({ key: `war ${data?.war}`, icon: 'pact', tone: 'success', text: () => t(`toast.war.ended.${how}`, { from, to, winner, loser, cities }), action: { x, y } });
   });
 }

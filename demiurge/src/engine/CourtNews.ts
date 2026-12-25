@@ -15,8 +15,8 @@ export function reportCourts(g: Game, sim: Sim): void {
     const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
     const realm = String(data?.realm);
     labels.add(t('label.ruler.crowned', { ruler }), x, y - 1.8, 'gold');
-    // The news of a new kingdom says enough about its first ruler.
-    if (data?.claim !== 'founder') g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => t('toast.ruler.crowned', { ruler, realm }), action: { x, y } });
+    // The news of a new kingdom, or of a rebellion, says enough about its first ruler.
+    if (data?.claim === 'child' || data?.claim === 'council') g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => t('toast.ruler.crowned', { ruler, realm }), action: { x, y } });
   });
   sim.events.on('ruler.died', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

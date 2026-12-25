@@ -4,12 +4,13 @@ import type { City } from '../civ/City';
 import { forgive } from '../civ/Grudges';
 import { remember } from './Memory';
 import { scoreOf } from './Peace';
+import { unite } from './Secession';
 import type { Side, War } from './Wars';
 
 /** One thing the loser has to do. */
 export type Term =
   | { readonly kind: 'city'; readonly city: number; readonly name: string; readonly to: number; readonly price: number }
-  | { readonly kind: 'tribute' | 'vassal'; readonly price: number };
+  | { readonly kind: 'tribute' | 'vassal' | 'throne'; readonly price: number };
 
 /** What peace would look like today. */
 export interface Treaty {
@@ -45,6 +46,11 @@ export function treatyOf(s: Sim, war: War): Treaty {
     left -= term.price;
     terms.push(term);
   };
+  // Two crowns, one kingdom: whoever wins takes all of it.
+  if (war.goal === 'throne') {
+    buy({ kind: 'throne', price: treaty.throne });
+    if (terms.length > 0) return { winner, terms };
+  }
   const side = (id: number): Side | undefined => s.wars.party(war, id)?.side;
   const lands = s.cities.list.filter((c) => side(c.realm) === (winner === 0 ? 1 : 0));
   const prize = lands.find((c) => winner === 0 && c.id === war.prize);
@@ -89,8 +95,9 @@ export function settle(s: Sim, war: War): void {
     s.kingdoms.cede(s, c, to);
   }
   for (const c of s.cities.list) if (c.held !== 0 && s.wars.party(war, c.held)) s.wars.hold(s, c, 0);
+  if (has('throne')) unite(s, loser, winner, false);
   const seat = s.cities.get(winner.capital);
   const swords = treaty.winner === null ? { winner: '', loser: '' } : { winner: winner.name, loser: loser.name };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
-  s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0 }, seat?.x, seat?.y);
+  s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0 }, seat?.x, seat?.y);
 }

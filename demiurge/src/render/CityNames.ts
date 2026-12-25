@@ -1,4 +1,4 @@
-import { CITY_NAMES, HIGHLIGHT, INK, RANKS } from '../engine/config';
+import { CITY_NAMES, HIGHLIGHT, INK, RANKS, UNREST } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { kingdomRamp, ramp, type Ramp } from './Palette';
@@ -23,6 +23,9 @@ const SWORDS = ['#.....#', '##...##', '.##.##.', '..###..', '#.###.#', '.##.##.'
 
 /** The banner of an enemy over a city that they hold. */
 const PENNANT = ['#......', '####...', '#######', '####...', '#......', '#......'];
+
+/** Raised fists over a city that has had enough of its crown. */
+const FIST = ['.#.#.#.', '######.', '#######', '#######', '.#####.', '..###..', '..###..'];
 
 /** Names of the settlements over their plazas. The larger ones come first; who has no room waits. */
 export class CityNames implements RenderLayer {
@@ -98,9 +101,10 @@ export class CityNames implements RenderLayer {
     const old = this.plates.get(c.id);
     const fight = sim.raids.under(c.id) !== null || (sim.sieges.of(c.id)?.begun ?? 0) > 0;
     const holder = c.held === 0 ? 0 : sim.kingdoms.get(c.held)?.color ?? 0;
-    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${holder} ${view.scale}`;
+    const angry = c.loyalty < UNREST.murmur && c.rank > 0;
+    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${holder} ${angry} ${view.scale}`;
     if (old?.key === key) return old;
-    const plate: Plate = { picture: picture(c, fight ? SWORDS : holder ? PENNANT : capital ? CROWN : null, fight ? ramp('danger') : holder ? kingdomRamp(holder - 1) : ramp('gold'), view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
+    const plate: Plate = { picture: picture(c, fight ? SWORDS : holder ? PENNANT : angry ? FIST : capital ? CROWN : null, fight ? ramp('danger') : holder ? kingdomRamp(holder - 1) : ramp(angry ? 'ember' : 'gold'), view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
     this.plates.set(c.id, plate);
     return plate;
   }

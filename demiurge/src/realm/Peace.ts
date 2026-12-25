@@ -66,7 +66,7 @@ export function weighPeace(s: Sim, war: War, k: Kingdom): Array<Reason<PeaceKey>
   if (score < 0) add('losing', -score * peace.losing);
   else add('winning', score * peace.winning);
   const treaty = treatyOf(s, war);
-  if (treaty.winner === side && side === 0 && grants(war, treaty)) add('goal', peace.goal);
+  if (treaty.winner === side && (side === 0 || war.goal === 'throne') && grants(war, treaty)) add('goal', peace.goal);
   if (treaty.winner !== side) add('loss', priceOf(treaty) * peace.loss);
   add('pride', swayOf(k, 'pride') * peace.pride);
   add('temper', swayOf(k, 'war') * peace.war);

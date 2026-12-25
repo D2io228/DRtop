@@ -24,6 +24,7 @@ export const DEEDS = [
   { key: 'war', points: -26, most: -52, years: 16 },
   { key: 'rescued', points: 18, most: 30, years: 12 },
   { key: 'deserted', points: -24, most: -36, years: 10 },
+  { key: 'seceded', points: -34, most: -34, years: 14 },
 ] as const satisfies ReadonlyArray<{ key: string; points: number; most: number; years: number }>;
 export type DeedKey = (typeof DEEDS)[number]['key'];
 export const DEED = Object.fromEntries(DEEDS.map((d, i) => [d.key, i])) as Record<DeedKey, number>;
@@ -70,6 +71,11 @@ export const PACTS = {
   alliance: { ask: 38, accept: 34, end: 4, most: 3, weight: 30 },
   /** A small kingdom beside a strong one looks for protection: share of its strength, and least opinion. */
   vassal: { share: 0.42, ask: 4, accept: 0, end: -30, most: 3, weight: 20 },
+  /**
+   * Old friends of the same blood become one: years they have to stand together, share of the strength, and points for a
+   * throne that shakes, for being weaker (each time by half, and at most), and for having sworn an oath already.
+   */
+  union: { ask: 40, accept: 48, years: 8, share: 0.8, weight: 50, shaky: 0.3, small: [7, 16], sworn: 8 },
   /** Points for each whole point of a trait: love of trade, honesty, and pride before somebody stronger. */
   traits: { trade: 20, trust: 12, pride: 24 },
   /** What an ally is worth when somebody strong and hostile is near. */
@@ -93,7 +99,7 @@ export const PACTS = {
 } as const;
 
 /** What an envoy carries to another court. Order is part of the save format: only append. */
-export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end', 'peace'] as const;
+export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end', 'peace', 'union'] as const;
 export type ErrandKey = (typeof ERRANDS)[number];
 export const ERRAND = Object.fromEntries(ERRANDS.map((k, i) => [k, i])) as Record<ErrandKey, number>;
 

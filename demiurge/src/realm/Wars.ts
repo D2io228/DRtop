@@ -115,8 +115,7 @@ export class Wars implements System {
   }
 
   /** The horns are sounded. Friends of both sides are asked to come along. */
-  declare(s: Sim, k: Kingdom, o: Kingdom): War {
-    const { cause, goal, prize } = aimOf(s, k, o);
+  declare(s: Sim, k: Kingdom, o: Kingdom, { cause, goal, prize } = aimOf(s, k, o)): War {
     const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length) };
     this.list.push(war);
     meet(k, o);

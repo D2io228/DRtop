@@ -1,4 +1,4 @@
-import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, RANKS, WAYS, type Way } from '../engine/config';
+import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, RANKS, WAYS, type Way } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -19,6 +19,10 @@ export interface City {
   color: number;
   /** Number of the enemy kingdom whose soldiers hold it in a war; 0 = none. */
   held: number;
+  /** What its people think of their crown, 0..100; tick at which it was taken by treaty, 0 = never; and number of the kingdom it was taken from. */
+  loyalty: number;
+  taken: number;
+  before: number;
   /** The age of its kingdom: index into ERAS. */
   era: number;
   /** Tick from which the city may send out settlers again. */
@@ -84,7 +88,7 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, era: 0, nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, taken: 0, before: 0, era: 0, nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),

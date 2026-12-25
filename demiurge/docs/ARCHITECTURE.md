@@ -104,7 +104,7 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 
 Later: [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
@@ -238,10 +238,10 @@ throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `cl
 whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
 `Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that
 adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.
-`Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot, and `Diplomacy.hear` answers.
-Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
+`Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot, and `Diplomacy.hear` answers. Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
 `Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`),
-how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` is the only way a city changes hands.
+how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` hands a city over by treaty (its people remember it), `Kingdoms.move` for any other reason.
+`Loyalty.weighLoyalty` lists what ties a city to its crown; `Unrest` moves `City.loyalty` there and lets crowds gather, `Secession` holds everything that breaks or joins kingdoms (`rebel`, `depose`, `dispute`, `unite`).
 `Strategy.planOf` picks a city to march from and one to march on, `Levy` calls the people (`HOSTS` per race), `Armies` leads them through the `STAGE`s. An `Army` is a banner on a way
 (`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed.
 `Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets

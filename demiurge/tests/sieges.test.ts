@@ -76,14 +76,14 @@ describe('a walled city', () => {
     until(() => heard(news, 'siege.begun'));
     const siege = siegeOf(s, to);
     expect(siege.phase).toBe(SIEGE_PHASE.works);
-    // The people of the city are on the wall, or at home.
+    // The people of the city are on the wall, or at home, unless there is a fire to run from.
     run(s, 160);
     const { pool } = s.animals;
     const garrison = s.armies.get(siege.garrison);
     expect(garrison?.stage).toBe(STAGE.guard);
     expect(garrison?.people).toBeGreaterThan(8);
     const others = to.members.filter((i) => pool.alive[i] === 1 && pool.army[i] === 0);
-    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide).length).toBeGreaterThan(others.length * 0.6);
+    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide || pool.action[i] === ACTION.flee).length).toBeGreaterThan(others.length * 0.8);
     // Engines are built where the army stands, and carried to the wall.
     until(() => siege.phase === SIEGE_PHASE.batter);
     expect(siege.engines.map(({ kind }) => kind).sort()).toEqual([ENGINE.ram, ENGINE.catapult, ENGINE.catapult]);
@@ -101,7 +101,7 @@ describe('a walled city', () => {
     // The gates are open again, and nobody in the city is a soldier.
     for (const g of gates(to)) expect(g.shut).toBe(false);
     run(s, 40);
-    expect(to.jobs[JOB.soldier]).toBe(0);
+    expect(to.members.filter((i) => pool.alive[i] === 1 && pool.job[i] === JOB.soldier && pool.army[i] === 0)).toEqual([]);
     // Peace gives the city to those who hold it.
     until(() => s.wars.list.length === 0, 6000);
     expect([to.realm, to.held]).toEqual([a.id, 0]);

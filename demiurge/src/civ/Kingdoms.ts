@@ -1,4 +1,4 @@
-import { CITY, LESSONS, RANKS } from '../engine/config';
+import { CITY, LESSONS, LOYALTY, RANKS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from './City';
@@ -75,7 +75,7 @@ export class Kingdoms implements System {
     for (let n = this.list.length - 1; n >= 0; n--) {
       const k = this.list[n];
       if (k.cities.length === 0) this.fall(s, k);
-      else if (!k.cities.some((c) => c.id === k.capital)) this.move(s, k);
+      else if (!k.cities.some((c) => c.id === k.capital)) this.reseat(s, k);
       if (!k.proclaimed && k.people >= RANKS[1].people) this.proclaim(s, k);
       if (this.byId[k.id]) reign(s, k);
     }
@@ -97,16 +97,19 @@ export class Kingdoms implements System {
     return this.byId[c.realm]?.capital === c.id;
   }
 
-  /** A settlement that belongs to nobody becomes the seat of a new kingdom. */
-  found(s: Sim, city: City): Kingdom {
+  /** A settlement that belongs to nobody, or no longer wants to belong to `from`, becomes the seat of a new kingdom. */
+  found(s: Sim, city: City, from: Kingdom | null = null): Kingdom {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
-      era: 0, knowledge: 0, learned: new Float32Array(LESSONS.length), yearly: new Float32Array(LESSONS.length), met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: false, ruler: null, vacant: 0, weary: 0,
+      era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
+      met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, vacant: 0, weary: from?.weary ?? 0,
     };
+    from?.cities.splice(from.cities.indexOf(city), 1);
     this.byId.push(k);
     this.list.push(k);
     this.join(s, city, k);
+    if (from) s.territory.touched();
     return k;
   }
 
@@ -119,7 +122,7 @@ export class Kingdoms implements System {
   }
 
   /** A city passes from one kingdom to another, with everybody in it. */
-  cede(s: Sim, city: City, to: Kingdom): void {
+  move(s: Sim, city: City, to: Kingdom): void {
     const from = this.byId[city.realm];
     if (from === to) return;
     city.held = 0;
@@ -127,6 +130,17 @@ export class Kingdoms implements System {
     from?.cities.splice(from.cities.indexOf(city), 1);
     to.cities.push(city);
     s.territory.touched();
+  }
+
+  /** The same because a treaty says so: its people remember where they belonged. */
+  cede(s: Sim, city: City, to: Kingdom): void {
+    const from = this.byId[city.realm];
+    if (from === to) return;
+    this.move(s, city, to);
+    const home = city.before === to.id;
+    if (home || !this.get(city.before)) city.before = home ? 0 : (from?.id ?? 0);
+    city.taken = home ? 0 : s.tick;
+    city.loyalty = home ? LOYALTY.start : Math.min(city.loyalty, LOYALTY.taken);
     s.events.emit('city.ceded', 2, { city: city.id, name: city.name, from: from?.name ?? '', to: to.name }, city.x, city.y);
   }
 
@@ -137,17 +151,23 @@ export class Kingdoms implements System {
   }
 
   /** The seat is lost: the largest city takes its place. */
-  private move(s: Sim, k: Kingdom): void {
+  private reseat(s: Sim, k: Kingdom): void {
     let next = k.cities[0];
     for (const c of k.cities) if (c.members.length > next.members.length) next = c;
     k.capital = next.id;
     s.events.emit('kingdom.capital', 1, { kingdom: k.id, name: k.name, city: next.name }, next.x, next.y);
   }
 
-  private fall(s: Sim, k: Kingdom): void {
+  /** A kingdom is no more. */
+  dissolve(s: Sim, k: Kingdom): void {
     retire(s, k);
+    k.ruler = null;
     this.byId[k.id] = null;
     this.list.splice(this.list.indexOf(k), 1);
+  }
+
+  private fall(s: Sim, k: Kingdom): void {
+    this.dissolve(s, k);
     if (k.proclaimed) s.events.emit('kingdom.fallen', 2, { kingdom: k.id, name: k.name });
   }
 }

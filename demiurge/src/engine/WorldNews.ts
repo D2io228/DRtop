@@ -5,6 +5,7 @@ import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
 import { reportSieges } from './SiegeNews';
+import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
 
 /** Turns events of the world into notifications and words on the map. */
@@ -13,6 +14,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportCourts(g, sim);
   reportWars(g, sim);
   reportSieges(g, sim);
+  reportUnrest(g, sim);
 
   sim.events.on('fire.started', ({ x = 0, y = 0 }) => {
     if (quiet()) return;

@@ -5,13 +5,23 @@ import { feelHeat, type Heat } from '../sim/Heat';
 import { DEFS } from '../sim/Kinds';
 import { HUNTS } from '../sim/Senses';
 import { DEAD } from '../sim/SpatialHash';
+import type { City } from './City';
 import { hostile, minds, restless } from './Foes';
+import { within } from './Ring';
 
 const VISION = Float32Array.from(DEFS, (d) => d.vision);
 /** Others within this distance stand by each other. */
 const RALLY = 5;
 /** Square of the speed at which a hunter gives itself away. */
 const SPRINT = 4;
+
+/** The wall around somebody whose city has shut its gates: enemies on the other side of it frighten nobody. */
+function shelter(s: Sim, i: number): City['ring'] {
+  if (s.sieges.list.length === 0) return null;
+  const { pool } = s.animals;
+  const c = s.cities.get(pool.city[i]);
+  return c?.ring && s.sieges.shut(c.id) && within(c.ring, pool.x[i], pool.y[i]) ? c.ring : null;
+}
 
 /** What one person notices. One object is refilled for every thought. */
 export class Lookout implements Heat {
@@ -40,6 +50,7 @@ export class Lookout implements Heat {
     this.threatAt = this.companionAt = this.fireAt = Infinity;
     this.friends = this.foes = 0;
     const wary = restless(s);
+    const wall = wary && pool.army[i] === 0 ? shelter(s, i) : null;
     const cx0 = hash.low(px, vision);
     const cx1 = hash.highX(px, vision);
     const cy1 = hash.highY(py, vision);
@@ -59,7 +70,7 @@ export class Lookout implements Heat {
         const j = hash.items[k];
         if (j === i) continue;
         if (!beast && wary && hostile(s, i, j)) {
-          if (!minds(s, i, j) || state[j] === STATE.sleep) continue;
+          if (!minds(s, i, j) || state[j] === STATE.sleep || (wall && !within(wall, hash.x[k], hash.y[k]))) continue;
           if (d2 < RALLY * RALLY) this.foes++;
           if (d2 < this.threatAt) {
             this.threat = j;

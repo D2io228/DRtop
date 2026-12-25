@@ -76,6 +76,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kingdoms-loyalty {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font: 600 var(--size-13) / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
 .kingdoms-none {
   padding: 8px 0;
   color: var(--text-secondary);

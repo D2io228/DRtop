@@ -122,6 +122,7 @@ function Detail({ view }: { view: KingdomView }) {
               <Row key={row.label} row={row} />
             ))}
           </dl>
+          <Why of={view.stability} />
           <Why of={view.might} />
         </section>
         <section>
@@ -151,7 +152,13 @@ function Detail({ view }: { view: KingdomView }) {
                   tip={{ title: t('kingdoms.city.tip', { name: city.name }), desc: t('kingdoms.city.desc') }}
                   onClick={() => cmd.visitCity(city.id)}
                 >
-                  <span className="kingdoms-name">{city.name}</span>
+                  <span className="kingdoms-name">
+                    {city.name}
+                    <span className="kingdoms-loyalty" {...tipProps({ title: t('kingdoms.city.loyalty', { n: city.loyalty, to: city.mood.sum }), items: city.mood.items })}>
+                      <Icon id="crown" />
+                      <Sum tone={city.mood.tone}>{city.loyalty}</Sum>
+                    </span>
+                  </span>
                   <span className="kingdoms-note">{t('kingdoms.city.row', { rank: city.rank, people: people(city.people) })}</span>
                   {city.trouble && <span className="kingdoms-note kingdoms-trouble">{city.trouble}</span>}
                 </Button>

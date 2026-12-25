@@ -39,7 +39,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.5 Armies** — recruitment by culture, generals, long ways that prefer roads, columns that march in formation behind a banner. *Done when* an army musters, marches as a column and comes home
 - [x] **3.6 Battles** — arrows and stones as bodies with arcs and shadows, lines, morale, routs. *Done when* two armies meet in the field and one of them visibly breaks
 - [x] **3.7 Sieges** — closed gates, rams, catapults, towers that shoot, walls with visible damage, capture or razing, refugees. *Done when* a walled city falls through a breach
-- [ ] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
+- [x] **3.8 Unrest** — loyalty of cities, stability, rebellions, disputed successions, splits and unions. *Done when* a badly ruled kingdom falls apart on its own
 - [ ] **3.9 Powers over kingdoms** — Madness, Discord, Force Peace, Force War, Inspire, Spawn Hero. *Done when* each one changes what the Kingdoms panel says and can be seen on the map
 - [ ] **3.10 The dragon** — flight, shadow, breath that feeds the fire, lair, kill record, a way to slay it. *Done when* it visibly reshapes a region
 - [ ] **3.11 Sound and polish** — voices of war, news, battle marks on the map, controls. *Done when* a war can be followed from the news alone
@@ -246,6 +246,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 3.7 | Burning a city is an itemized decision (hatred, temper of the ruler, distance, people, the prize of the war), shown to the player before it happens | razing must never look random |
 | 3.7 | During a war nobody takes down standing pieces of a wall to rebuild them | tests showed cities open their own walls while the enemy marched |
 | 3.7 | An army gives up below half of its strength | otherwise the last ten died before a wall they could not break |
+| 3.8 | Loyalty is one number per city that creeps toward an itemized sum; stability is the average over all people | one idea explains rebellions, palace revolts and civil wars, and the panel can show why |
+| 3.8 | Cities rebel only once a season, below 24 points, and with a chance; before that a crowd gathers on the plaza every season | the player sees it coming and can still do something |
+| 3.8 | Whoever breaks away is remembered as a deed, and the old kingdom goes to war through the usual weighing of reasons | no second way into a war |
+| 3.8 | A rival claims the crown when points speak for it: a shaky kingdom, a close claim, pride; the war is fought for the throne, and the winner takes everything | civil wars stay rare and always have a reason |
+| 3.8 | Kingdoms unite through the same envoys as every pact, only with the same people and after eight years of friendship | merging is the end of a long story, not an accident |
+| 3.8 | Children of the two halves share age, knowledge and acquaintances | a new kingdom does not fall back into the Stone Age |
+| 3.8 | Enemies outside a shut wall frighten nobody inside it | people ran from what could not reach them |
 
 ## Known limitations
 

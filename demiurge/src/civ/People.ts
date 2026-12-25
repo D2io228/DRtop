@@ -9,6 +9,7 @@ import { fight } from './Combat';
 import { chat, dine, loiter, retire } from './Home';
 import { Mind } from './Mind';
 import { forage } from './Nomads';
+import { protest } from './Protest';
 import { quench } from './Quench';
 import { settle } from './Settling';
 import { onRoad, snack } from './trades/trader';
@@ -70,6 +71,8 @@ export class People {
         return s.envoys.walk(s, i, city);
       case ACTION.march:
         return s.armies.follow(s, i, city);
+      case ACTION.protest:
+        return city ? protest(s, i, city) : this.stroll(s, i);
       case ACTION.hide:
         return this.hide(s, i);
       case ACTION.fight:

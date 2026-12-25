@@ -24,6 +24,7 @@ export * from './config/war';
 export * from './config/army';
 export * from './config/battle';
 export * from './config/siege';
+export * from './config/unrest';
 export * from './config/ambient';
 export * from './config/backdrop';
 export * from './config/input';

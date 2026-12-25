@@ -13,6 +13,8 @@ import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } fr
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { armySection, marching } from './army';
+import { weighLoyalty } from '../realm/Loyalty';
+import { rulerOf } from '../realm/Rulers';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
@@ -64,7 +66,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
   const { [i]: action } = pool.action;
-  const busy = action === ACTION.quench ? 'action.quench' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
+  const busy = action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
   const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
@@ -72,6 +74,15 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
     rows.push({ label: t(`action.${ACTION_KEYS[a]}`), value: scores[a].toFixed(2), bar: Math.min(1, scores[a] / TOP_SCORE), tone: 'plain', why: thought(s, i, a) });
   }
   return rows;
+}
+
+/** What somebody shouts on the plaza. */
+function outrage(s: Sim, city: City): string {
+  const realm = s.kingdoms.get(city.realm);
+  if (!realm) return t('mind.wander');
+  const [worst] = weighLoyalty(s, realm, city).sort((a, b) => a.points - b.points);
+  const why = t(`shout.${worst.key}`);
+  return realm.ruler && rulerOf(s, realm) >= 0 ? t('mind.protest', { why, ruler: titled(realm.race, realm.ruler.name, realm.ruler.female) }) : t('mind.protest.nobody', { why });
 }
 
 /** The reason behind an action, in the words of the person. */
@@ -107,6 +118,8 @@ function thought(s: Sim, i: number, action: number): string {
       return march(s, i);
     case ACTION.march:
       return marching(s, i);
+    case ACTION.protest:
+      return city ? outrage(s, city) : t('mind.wander');
     case ACTION.hide:
       return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
     case ACTION.errand: {

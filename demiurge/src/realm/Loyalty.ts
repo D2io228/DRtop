@@ -1,0 +1,77 @@
+import { AURA_KIND, JOB, KINSHIP, LOYALTY, TICKS_PER_YEAR } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { foodOf, type City } from '../civ/City';
+import type { Kingdom } from '../civ/Kingdoms';
+import { sumOf, type Reason } from './Opinions';
+import { weariness } from './Peace';
+import { rulerOf, swayOf } from './Rulers';
+
+export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse';
+
+/** How tired of war a kingdom is, whether it goes on or is over. */
+function tiredOf(s: Sim, k: Kingdom): number {
+  let most = k.weary;
+  if (s.wars.list.length > 0) for (const war of s.wars.of(k.id)) most = Math.max(most, sumOf(weariness(s, war, k)));
+  return Math.min(100, most);
+}
+
+/** Everything that ties a city to its crown, or drives it away. The sum is where its loyalty is heading. */
+export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyKey>> {
+  const list: Array<Reason<LoyaltyKey>> = [{ key: 'habit', points: LOYALTY.habit }];
+  const add = (key: LoyaltyKey, points: number): void => {
+    if (Math.abs(points) >= 0.5) list.push({ key, points });
+  };
+  const seat = s.cities.get(k.capital);
+  if (k.capital === c.id) add('seat', LOYALTY.seat);
+  else if (seat) {
+    const [free, each, most] = LOYALTY.distance;
+    add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each));
+  }
+  if (k.proclaimed && rulerOf(s, k) < 0) add('vacant', LOYALTY.vacant);
+  else if (k.ruler) {
+    add('rule', swayOf(k, 'rule') * LOYALTY.rule);
+    add('reign', Math.min(LOYALTY.reign[1], ((s.tick - k.ruler.since) / TICKS_PER_YEAR) * LOYALTY.reign[0]));
+  }
+  if (c.famine) add('famine', LOYALTY.famine);
+  else if (c.foodRoom > 0) add('larder', LOYALTY.larder * Math.min(1, foodOf(c) / (c.foodRoom * 0.6)));
+  const people = Math.max(1, c.members.length);
+  add('homeless', Math.max(0, 1 - c.beds / people - 0.1) * LOYALTY.homeless);
+  add('guard', Math.min(LOYALTY.guard[1], (c.jobs[JOB.soldier] / people) * LOYALTY.guard[0]));
+  add('weary', tiredOf(s, k) * LOYALTY.weary);
+  if (c.race !== k.race) add('foreign', LOYALTY.foreign + KINSHIP[c.race][k.race] * LOYALTY.kin);
+  if (c.taken !== 0) add('conquered', LOYALTY.conquered[0] * Math.max(0, 1 - (s.tick - c.taken) / (LOYALTY.conquered[1] * TICKS_PER_YEAR)));
+  add('sprawl', Math.max(LOYALTY.sprawl[2], Math.max(0, k.cities.length - LOYALTY.sprawl[0]) * LOYALTY.sprawl[1]));
+  const over = s.auras.list.length === 0 ? 0 : s.auras.at(s.world, c.x, c.y);
+  if (over & (1 << AURA_KIND.bless)) add('blessing', LOYALTY.blessing);
+  if (over & (1 << AURA_KIND.curse)) add('curse', LOYALTY.curse);
+  return list;
+}
+
+/** A little closer to where the reasons lead. */
+export function settleLoyalty(s: Sim, k: Kingdom, c: City, ticks: number): void {
+  const aim = Math.max(0, Math.min(100, sumOf(weighLoyalty(s, k, c))));
+  const step = (LOYALTY.pace * ticks) / TICKS_PER_YEAR;
+  c.loyalty = c.loyalty < aim ? Math.min(aim, c.loyalty + step) : Math.max(aim, c.loyalty - step);
+}
+
+/** How firmly a kingdom stands, from 0 to 100: what its cities think, each by the number of its people. */
+export function stabilityOf(k: Kingdom): number {
+  let [sum, people] = [0, 0];
+  for (const c of k.cities) {
+    sum += c.loyalty * Math.max(1, c.members.length);
+    people += Math.max(1, c.members.length);
+  }
+  return people === 0 ? 0 : sum / people;
+}
+
+/** Where that is heading: the reasons of all cities, each by the number of its people. */
+export function weighStability(s: Sim, k: Kingdom): Array<Reason<LoyaltyKey>> {
+  const sums = new Map<LoyaltyKey, number>();
+  let people = 0;
+  for (const c of k.cities) people += Math.max(1, c.members.length);
+  for (const c of k.cities) {
+    const share = Math.max(1, c.members.length) / people;
+    for (const { key, points } of weighLoyalty(s, k, c)) sums.set(key, (sums.get(key) ?? 0) + points * share);
+  }
+  return [...sums].map(([key, points]) => ({ key, points })).filter(({ points }) => Math.abs(points) >= 0.5);
+}

@@ -10,6 +10,7 @@ import { fadeDeeds, recall, remember } from './Memory';
 import { mightOf } from './Might';
 import { opinionOf } from './Opinions';
 import { rulerOf, swayOf } from './Rulers';
+import { unite } from './Secession';
 import { agrees, type PactKey } from './Terms';
 
 /** What binds two kingdoms. Whoever has none lives in peace. */
@@ -32,7 +33,7 @@ interface Move {
   readonly worth: number;
 }
 
-const PACT_KEYS: readonly PactKey[] = ['alliance', 'vassal', 'trade'];
+const PACT_KEYS: readonly PactKey[] = ['union', 'alliance', 'vassal', 'trade'];
 const keyOf = (a: number, b: number): number => (a < b ? a * 65536 + b : b * 65536 + a);
 /** Every kingdom has its own day in the season. */
 const EVERY = 10;
@@ -62,7 +63,8 @@ export class Diplomacy implements System {
         this.version++;
       }
     }
-    for (const k of s.kingdoms.list) {
+    // A war for a throne can end in here, and with it a kingdom.
+    for (const k of s.kingdoms.list.slice()) {
       if ((Math.floor(s.tick / this.every) + k.id * 4) % TURN !== 0) continue;
       fadeDeeds(k);
       this.hearsay(s, k);
@@ -157,7 +159,7 @@ export class Diplomacy implements System {
     const opinion = opinionOf(s, k, o);
     const held = bond !== null && s.tick - bond.since >= HOLDS;
     if (bond && kind === RELATION.vassal) {
-      if (bond.lord === k.id) return null;
+      if (bond.lord === k.id) return this.offer(s, k, o, 'union', kind);
       if (s.tick >= bond.due) return { kind: 'tribute', to: o, worth: 200 };
       return held && opinion < PACTS.vassal.end ? { kind: 'end', to: o, worth: 60 - opinion } : null;
     }
@@ -165,15 +167,25 @@ export class Diplomacy implements System {
     if (kind === RELATION.trade && held && opinion < PACTS.trade.end) return { kind: 'end', to: o, worth: 60 - opinion };
     let best: Move | null = null;
     for (const pact of PACT_KEYS) {
-      if (!this.open(s, k, o, pact, kind) || this.asked(s, k, o, pact)) continue;
-      const worth = agrees(s, pact, k, o, true);
-      if (worth >= 0 && (!best || worth + PACTS[pact].weight > best.worth)) best = { kind: pact, to: o, worth: worth + PACTS[pact].weight };
+      const move = this.offer(s, k, o, pact, kind);
+      if (move && (!best || move.worth > best.worth)) best = move;
     }
     return best ?? this.gesture(s, k, o, opinion);
   }
 
+  /** A pact a ruler would like to have, if it is not too early to ask. */
+  private offer(s: Sim, k: Kingdom, o: Kingdom, pact: PactKey, kind: number): Move | null {
+    if (!this.open(s, k, o, pact, kind) || this.asked(s, k, o, pact)) return null;
+    const worth = agrees(s, pact, k, o, true);
+    return worth >= 0 ? { kind: pact, to: o, worth: worth + PACTS[pact].weight } : null;
+  }
+
   /** Is there room for such a pact between them? */
   private open(s: Sim, k: Kingdom, o: Kingdom, pact: PactKey, kind: number): boolean {
+    if (pact === 'union') {
+      const bond = this.bond(k.id, o.id);
+      return bond !== null && (kind === RELATION.alliance || bond.lord === k.id) && this.wars(k.id) + this.wars(o.id) === 0;
+    }
     if (pact === 'trade') return kind === RELATION.peace && !atOdds(s, k.id, o.id);
     if (kind === RELATION.alliance || kind === RELATION.vassal || kind === RELATION.war || kind === RELATION.truce) return false;
     return pact === 'alliance' || (this.lordOf(s, k.id) === null && this.lordOf(s, o.id) === null && this.count(k.id, RELATION.vassal) === 0);
@@ -213,7 +225,7 @@ export class Diplomacy implements System {
   }
 
   private act(s: Sim, k: Kingdom, { kind, to }: Move): void {
-    if (kind === 'trade' || kind === 'alliance' || kind === 'vassal') k.asked.set(to.id * ERRANDS.length + ERRANDS.indexOf(kind), s.tick + PATIENCE);
+    if (kind === 'trade' || kind === 'alliance' || kind === 'vassal' || kind === 'union') k.asked.set(to.id * ERRANDS.length + ERRANDS.indexOf(kind), s.tick + PATIENCE);
     if (kind === 'tribute') {
       const bond = this.bond(k.id, to.id);
       if (bond) bond.due = s.tick + yearsToTicks(ENVOY.tribute.years);
@@ -245,6 +257,15 @@ export class Diplomacy implements System {
         }
         this.bind(s, from, to, RELATION[kind], kind === 'vassal' ? { lord: to.id } : {});
         say('pact.signed', 2, 'accord');
+        return true;
+      case 'union':
+        if (!this.open(s, from, to, kind, this.relation(from.id, to.id))) return false;
+        if (agrees(s, kind, to, from, false) < 0) {
+          say('pact.refused', 1, 'spurn');
+          return false;
+        }
+        if (seat) s.effects.sound('accord', seat.x, seat.y);
+        unite(s, to, from, true);
         return true;
       case 'gift':
       case 'tribute':

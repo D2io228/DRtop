@@ -1,13 +1,14 @@
-import { OPINION, PACTS, RELATION, type ErrandKey } from '../engine/config';
+import { OPINION, PACTS, RELATION, yearsToTicks, type ErrandKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
+import { stabilityOf } from './Loyalty';
 import { mightOf } from './Might';
 import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
 
-export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough';
+export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough' | 'blood' | 'equal' | 'young' | 'small' | 'sworn' | 'shaky';
 /** What two kingdoms can agree on. */
-export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal'>;
+export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal' | 'union'>;
 
 const NEVER = -999;
 
@@ -49,6 +50,20 @@ export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boole
     const threat = threatTo(s, k);
     if (threat && threat !== o) add('threat', PACTS.threat);
     if (s.diplomacy.count(k.id, RELATION.alliance) >= PACTS.alliance.most) add('enough', NEVER);
+    return list;
+  }
+  if (pact === 'union') {
+    const { share, shaky, years, small: weaker, sworn } = PACTS.union;
+    const [small, strong] = asks ? [o, k] : [k, o];
+    if (k.race !== o.race) add('blood', NEVER);
+    if (mightOf(small) > mightOf(strong) * share) add('equal', NEVER);
+    if (s.tick - (s.diplomacy.bond(k.id, o.id)?.since ?? s.tick) < yearsToTicks(years)) add('young', NEVER);
+    if (asks) return list;
+    add('pride', -swayOf(k, 'pride') * traits.pride);
+    if (threatTo(s, k)) add('threat', PACTS.threat);
+    add('small', Math.min(weaker[1], Math.log2(mightOf(o) / mightOf(k)) * weaker[0]));
+    if (s.diplomacy.lordOf(s, k.id)) add('sworn', sworn);
+    add('shaky', (50 - stabilityOf(k)) * shaky);
     return list;
   }
   // A small kingdom asks for protection; the strong one has to be able to give it.

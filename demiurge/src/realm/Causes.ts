@@ -25,6 +25,7 @@ export function causesOf(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<CauseKey>
   if (grudge) add(grudge.why, 0.5 + grudge.weight / 4);
   add('broken', recall(k, o.id, 'broken') / -20);
   add('insult', recall(k, o.id, 'insult') / -24);
+  add('revolt', recall(k, o.id, 'seceded') / -30);
   const [from, all] = WAR.border;
   const border = s.territory.border(k.id, o.id);
   if (border >= from) add('border', 0.4 + (0.6 * (border - from)) / (all - from));

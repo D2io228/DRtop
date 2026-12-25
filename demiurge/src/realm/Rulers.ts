@@ -7,6 +7,7 @@ import { dropWork } from '../civ/Work';
 import { FLAG, STATE, type Cause } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
 import { leaning, traitsOf } from './Character';
+import { dispute } from './Secession';
 
 /** Who wears a crown. Outlives the person: the last ruler is remembered until the next one is crowned. */
 export interface Ruler {
@@ -76,8 +77,12 @@ export function reign(s: Sim, k: Kingdom): void {
   // Taken away without a trace.
   if (k.ruler && k.vacant === 0) k.vacant = s.tick + MOURNING;
   if (s.tick < k.vacant) return;
-  const [first] = claimants(s, k);
-  if (first) crown(s, k, first.i, k.ruler === null ? 'founder' : first.heir ? 'child' : 'council');
+  const list = claimants(s, k);
+  const [first] = list;
+  if (!first) return;
+  const { ruler } = k;
+  crown(s, k, first.i, ruler === null ? 'founder' : first.heir ? 'child' : 'council');
+  if (ruler) dispute(s, k, list);
 }
 
 /** The ruler belongs to the capital, and does nothing but rule. */
@@ -94,8 +99,8 @@ function attend(s: Sim, i: number, seat: City): void {
   }
 }
 
-/** A new ruler takes the throne. */
-export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey): void {
+/** A new ruler takes the throne. `after` = whom, or what, they follow. */
+export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, after = k.ruler?.name ?? ''): void {
   const { pool } = s.animals;
   const seat = s.cities.get(k.capital);
   if (!seat) return;
@@ -103,7 +108,7 @@ export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey): void {
   const last = k.ruler;
   k.ruler = {
     handle: pool.handle(i), name: personName(s, i), female: (pool.flags[i] & FLAG.female) !== 0, traits: traitsOf(s, i),
-    since: s.tick, number: (last?.number ?? 0) + 1, claim: CLAIMS.indexOf(claim), after: last?.name ?? '',
+    since: s.tick, number: (last?.number ?? 0) + 1, claim: CLAIMS.indexOf(claim), after,
   };
   k.vacant = 0;
   pool.errand[i] = 0;

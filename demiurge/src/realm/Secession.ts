@@ -1,0 +1,121 @@
+import { LOYALTY, UNREST } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { City } from '../civ/City';
+import type { Kingdom } from '../civ/Kingdoms';
+import { meet } from '../civ/Knowledge';
+import { MATURITY } from '../sim/Kinds';
+import { stabilityOf, weighLoyalty } from './Loyalty';
+import { remember } from './Memory';
+import { sumOf, type Reason } from './Opinions';
+import { claimants, crown, rulerOf, type Claimant } from './Rulers';
+import { leaning, traitsOf } from './Character';
+
+export type RivalKey = 'peace' | 'gap' | 'unrest' | 'pride' | 'war';
+
+/** Can this city decide anything for itself today? */
+const free = (s: Sim, c: City): boolean => c.held === 0 && !s.sieges.of(c.id) && c.adults >= UNREST.least;
+
+/** One kingdom becomes two: `seat` and those who follow it get a crown of their own. */
+export function split(s: Sim, k: Kingdom, seat: City, followers: readonly City[]): Kingdom {
+  const o = s.kingdoms.found(s, seat, k);
+  for (const c of followers) s.kingdoms.move(s, c, o);
+  for (const c of o.cities) {
+    c.loyalty = UNREST.fresh;
+    c.taken = c.before = 0;
+  }
+  meet(k, o);
+  for (const id of k.met) {
+    const other = id === o.id ? null : s.kingdoms.get(id);
+    if (other) meet(o, other);
+  }
+  remember(k, o, 'seceded');
+  return o;
+}
+
+/** A city has had enough of its crown. It goes back to where it came from, or it goes its own way with others who feel the same. */
+export function rebel(s: Sim, k: Kingdom, c: City): void {
+  const old = s.kingdoms.get(c.before);
+  const [worst] = weighLoyalty(s, k, c).filter(({ points }) => points < 0).sort((a, b) => a.points - b.points);
+  const why = worst?.key ?? 'habit';
+  s.effects.burst('embers', c.x, c.y, 4, 2);
+  s.effects.sound('warhorn', c.x, c.y, 0.8, 1.25);
+  if (old && old !== k && old.race === c.race && !s.diplomacy.friends(old.id, k.id)) {
+    s.kingdoms.move(s, c, old);
+    c.loyalty = UNREST.fresh;
+    c.taken = c.before = 0;
+    remember(k, old, 'seceded');
+    s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, to: old.name, why }, c.x, c.y);
+    return;
+  }
+  const seat = s.cities.get(k.capital);
+  const near = (o: City): boolean => !seat || Math.hypot(o.x - c.x, o.y - c.y) < Math.hypot(o.x - seat.x, o.y - seat.y);
+  const followers = k.cities.filter((o) => o !== c && o !== seat && o.race === c.race && free(s, o) && (o.loyalty < UNREST.rises || (o.loyalty < UNREST.follows && near(o))));
+  const o = split(s, k, c, followers);
+  const [first] = claimants(s, o);
+  if (first) crown(s, o, first.i, 'rebel', k.name);
+  s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, to: o.name, cities: o.cities.length, why }, c.x, c.y);
+}
+
+/** The people of the capital throw their ruler out and choose another one. */
+export function depose(s: Sim, k: Kingdom, seat: City): void {
+  const last = rulerOf(s, k);
+  const next = claimants(s, k).find(({ i, heir }) => i !== last && !heir);
+  if (last < 0 || !next || !k.ruler) return;
+  const { name, female } = k.ruler;
+  const { x, y } = s.animals.pool;
+  s.effects.burst('dust', x[last], y[last], 1.5, 1);
+  s.effects.sound('spurn', x[last], y[last]);
+  crown(s, k, next.i, 'revolt');
+  for (const c of k.cities) c.loyalty = Math.min(100, c.loyalty + UNREST.relief);
+  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, name, race: k.race, female: female ? 1 : 0 }, seat.x, seat.y);
+}
+
+/** Does the one who was passed over accept it? Everything for and against a fight, in points; from 0 on there will be one. */
+export function weighRival(s: Sim, k: Kingdom, first: Claimant, rival: Claimant): Array<Reason<RivalKey>> {
+  const { peace, gap, stable, unrest, pride, war } = UNREST.rival;
+  const traits = traitsOf(s, rival.i);
+  return [
+    { key: 'peace' as const, points: peace },
+    { key: 'gap' as const, points: Math.max(0, first.points - rival.points) * gap },
+    { key: 'unrest' as const, points: (stable - stabilityOf(k)) * unrest },
+    { key: 'pride' as const, points: leaning(traits, 'pride') * pride },
+    { key: 'war' as const, points: leaning(traits, 'war') * war },
+  ].filter(({ points }) => Math.abs(points) >= 0.5);
+}
+
+/** A new ruler is about to be crowned: is there somebody in another city who says the crown is theirs? */
+export function dispute(s: Sim, k: Kingdom, list: readonly Claimant[]): void {
+  const seat = s.cities.get(k.capital);
+  const { pool } = s.animals;
+  if (!seat || k.cities.length < 2 || list.length < 2) return;
+  const [first] = list;
+  let [rival, home]: [Claimant | null, City | null] = [null, null];
+  let [most, heard] = [0, 0];
+  for (const one of list) {
+    const from = s.cities.get(pool.city[one.i]);
+    if (one === first || !from || from === seat || from.race !== k.race || !free(s, from) || pool.age[one.i] < MATURITY[pool.species[one.i]]) continue;
+    const worth = sumOf(weighRival(s, k, first, one));
+    if (worth >= most) [rival, home, most] = [one, from, worth];
+    if (++heard >= UNREST.rival.heard) break;
+  }
+  if (!rival || !home) return;
+  const stronghold = home;
+  const near = (c: City): boolean => Math.hypot(c.x - stronghold.x, c.y - stronghold.y) < Math.hypot(c.x - seat.x, c.y - seat.y);
+  const o = split(s, k, home, k.cities.filter((c) => c !== seat && c !== home && free(s, c) && (near(c) || c.loyalty < UNREST.follows)));
+  for (const c of o.cities) c.loyalty = Math.max(c.loyalty, UNREST.fresh);
+  crown(s, o, rival.i, 'rival', k.ruler?.name);
+  s.events.emit('kingdom.split', 3, { from: k.name, to: o.name, cities: o.cities.length }, home.x, home.y);
+  s.wars.declare(s, k, o, { cause: 'throne', goal: 'throne', prize: null });
+}
+
+/** Two kingdoms become one: all cities of `from` belong to `to` from now on. */
+export function unite(s: Sim, from: Kingdom, to: Kingdom, sworn: boolean): void {
+  for (const c of [...from.cities]) {
+    s.kingdoms.cede(s, c, to);
+    c.taken = c.before = 0;
+    c.loyalty = Math.max(c.loyalty, sworn ? LOYALTY.start : LOYALTY.taken);
+  }
+  s.kingdoms.dissolve(s, from);
+  const seat = s.cities.get(to.capital);
+  s.events.emit('kingdom.united', 3, { from: from.name, to: to.name, sworn: sworn ? 1 : 0 }, seat?.x, seat?.y);
+}

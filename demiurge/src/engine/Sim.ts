@@ -10,6 +10,7 @@ import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
 import { Diplomacy } from '../realm/Diplomacy';
+import { Unrest } from '../realm/Unrest';
 import { Wars } from '../realm/Wars';
 import { Envoys } from '../realm/Envoys';
 import { Armies } from '../war/Armies';
@@ -67,6 +68,7 @@ export class Sim {
   readonly envoys = new Envoys();
   readonly diplomacy = new Diplomacy();
   readonly wars = new Wars();
+  readonly unrest = new Unrest();
   readonly armies = new Armies();
   readonly sieges = new Sieges();
   readonly battles = new Battles();
@@ -103,7 +105,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
+      this.auras, this.planting, this.buildings, this.cities, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(),
     ]) {
       this.scheduler.add(system);
     }
