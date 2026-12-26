@@ -24,10 +24,10 @@ export class Butterflies {
     this.count = 0;
   }
 
-  /** `share` 0..1 of them may be there; the others live out their time. */
+  /** `share` 0..1 of them may be there; the others live out their time. 0 = it is night, or too cold for any. */
   update(sim: Sim, view: FrameView, dt: number, share: number): void {
     const season = seasonOf(sim.tick);
-    const warm = season === 'spring' || season === 'summer';
+    const warm = share > 0 && (season === 'spring' || season === 'summer');
     if (warm && this.count < BUTTERFLIES.count * share && this.rng.float() < BUTTERFLIES.tries * dt) this.hatch(sim.world, view);
     for (let i = this.count - 1; i >= 0; i--) {
       this.left[i] -= warm ? dt : dt * 6;

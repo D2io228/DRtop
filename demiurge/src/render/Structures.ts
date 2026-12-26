@@ -108,16 +108,15 @@ export class Structures {
   }
 
   /** The light of the camp fires lies on everything around them. */
-  drawLights(ctx: CanvasRenderingContext2D, view: FrameView): void {
+  drawLights(ctx: CanvasRenderingContext2D, view: FrameView, alpha: number): void {
     if (this.hearths.length === 0) return;
-    const alpha = ctx.globalAlpha;
-    ctx.globalCompositeOperation = 'lighter';
+    const { glow } = this.fx;
+    glow.open(ctx);
     for (const { x, y, id } of this.hearths) {
       const flicker = 0.85 + 0.15 * Math.sin(view.time * 8 + id);
-      this.fx.glow.draw(ctx, view, 'lava', x + 1, y + 1.05, SMOKE.hearthGlow, 0.22 * flicker * alpha);
+      glow.draw(ctx, view, 'lava', x + 1, y + 1.05, SMOKE.hearthGlow, 0.22 * flicker * alpha);
     }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = alpha;
+    glow.close(ctx);
   }
 
   /** Somebody is at home, and cooking. */

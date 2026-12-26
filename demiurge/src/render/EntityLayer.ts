@@ -10,6 +10,7 @@ import { drawEngines } from './Engines';
 import { drawFlames } from './FireLayer';
 import { mainOf, middleOf, middleShareOf, overOf, shareOf, underOf } from './Foliage';
 import type { FallingTree, Fx } from './Fx';
+import type { LightSource } from './Glow';
 import { Herds } from './Herds';
 import type { FrameView, RenderLayer } from './Renderer';
 import { SPARK, sprites } from './Sprites';
@@ -26,7 +27,7 @@ const REACH_SIDE = 2;
 const GLOWING_ASH = 225;
 
 /** Trees, buildings, animals and people, row by row from north to south: what is in front covers what is behind. */
-export class EntityLayer implements RenderLayer {
+export class EntityLayer implements RenderLayer, LightSource {
   readonly id = 'entities';
   /** Trees drawn one by one in the last frame. */
   trees = 0;
@@ -51,7 +52,7 @@ export class EntityLayer implements RenderLayer {
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    const { sim, herds, structures } = this;
+    const { sim, herds } = this;
     sprites().grove.warm();
     if (!sim) return;
     const alpha = this.terrain.nearAlpha;
@@ -84,8 +85,12 @@ export class EntityLayer implements RenderLayer {
       ctx.globalAlpha = alpha;
       this.drawAll(ctx, sim, view);
     }
-    structures.drawLights(ctx, view);
     ctx.globalAlpha = 1;
+  }
+
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { nearAlpha } = this.terrain;
+    if (this.sim && nearAlpha > 0) this.structures.drawLights(ctx, view, nearAlpha);
   }
 
   private drawAll(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {

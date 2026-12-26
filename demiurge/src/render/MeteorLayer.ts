@@ -3,6 +3,7 @@ import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Meteor } from '../sim/Meteors';
 import type { Fx } from './Fx';
+import type { LightSource } from './Glow';
 import { ramp } from './Palette';
 import { TYPE } from './Particles';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -16,7 +17,7 @@ const FOAM = ramp('foam').hex[4];
 const DOTS = 64;
 
 /** Meteors on their way down, the place they aim at, and the shockwaves they leave. */
-export class MeteorLayer implements RenderLayer {
+export class MeteorLayer implements RenderLayer, LightSource {
   readonly id = 'meteors';
   private sim: Sim | null = null;
   private owed = 0;
@@ -34,6 +35,24 @@ export class MeteorLayer implements RenderLayer {
     for (const blast of fx.blasts) this.drawBlast(ctx, view, blast.x, blast.y, blast.radius, blast.ageMs / SHOW.blastMs);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** Its own glow is a part of its picture; here it turns the night around it into day. */
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { sim, fx } = this;
+    const { glow } = fx;
+    if (!sim || !glow.falls) return;
+    for (const meteor of sim.meteors.falling) {
+      const { x, y, radius, warning, flight, age } = meteor;
+      const t = (age + view.alpha - warning) / flight;
+      // The warning on the ground must be seen in the dark, too.
+      glow.draw(ctx, view, 'ember', x, y, radius * (1.2 + Math.max(0, t) * 1.4), 0.28 + 0.4 * Math.max(0, t));
+      if (t <= 0) continue;
+      const [px, py] = path(meteor, t);
+      glow.draw(ctx, view, 'ember', px, py, Math.max(0.8, radius * 0.34) * 7, 1);
+    }
+    for (const { x, y, radius, ageMs } of fx.blasts) glow.draw(ctx, view, 'ember', x, y, radius * 1.6, 0.8 * (1 - ageMs / SHOW.blastMs));
+    ctx.globalAlpha = 1;
   }
 
   private drawMeteor(ctx: CanvasRenderingContext2D, view: FrameView, meteor: Meteor): void {

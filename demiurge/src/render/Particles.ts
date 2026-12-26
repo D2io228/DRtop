@@ -61,6 +61,8 @@ const AIR_SPEED = 5;
 /** One pool for all particles, as plain arrays. Nothing is allocated after the start. */
 export class Particles {
   count = 0;
+  /** `draw` has sorted them, and `drawGlowing` has not used it yet. */
+  private sorted = false;
   /** From the settings: factor on every spawn count. */
   density = 1;
   readonly x = new Float32Array(PARTICLE_POOL);
@@ -185,9 +187,10 @@ export class Particles {
     this.seed[i] = this.seed[last];
   }
 
-  /** Counting sort by look, then one fillStyle per look. */
+  /** Counting sort by look, then one fillStyle per look. What glows waits for `drawGlowing`. */
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { count, heads, looks, order } = this;
+    this.sorted = count > 0;
     if (count === 0) return;
     heads.fill(0);
     const beat = Math.floor(this.clock * 14);
@@ -202,9 +205,22 @@ export class Particles {
     for (let k = 1; k < heads.length; k++) heads[k] += heads[k - 1];
     for (let i = 0; i < count; i++) order[heads[looks[i]]++] = i;
     // `heads[look]` is now the end of its run.
+    this.drawLooks(ctx, view, 0, FIRST_GLOW);
+  }
+
+  /** The rest of what `draw` has sorted. */
+  drawGlowing(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    if (!this.sorted) return;
+    this.sorted = false;
+    ctx.globalCompositeOperation = 'lighter';
+    this.drawLooks(ctx, view, FIRST_GLOW, LOOK_ORDER.length);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private drawLooks(ctx: CanvasRenderingContext2D, view: FrameView, first: number, end: number): void {
+    const { heads, order } = this;
     const pixel = nativePixel(view);
-    for (let k = 0; k < LOOK_ORDER.length; k++) {
-      if (k === FIRST_GLOW) ctx.globalCompositeOperation = 'lighter';
+    for (let k = first; k < end; k++) {
       const look = LOOK_ORDER[k];
       const from = look === 0 ? 0 : heads[look - 1];
       const to = heads[look];
@@ -213,7 +229,6 @@ export class Particles {
       const def = DEFS[Math.floor(look / LOOKS)];
       for (let n = from; n < to; n++) this.drawOne(ctx, view, def, order[n], pixel);
     }
-    ctx.globalCompositeOperation = 'source-over';
   }
 
   private drawOne(ctx: CanvasRenderingContext2D, view: FrameView, def: ParticleDef, i: number, pixel: number): void {

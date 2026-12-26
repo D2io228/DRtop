@@ -5,6 +5,7 @@ export * from './config/palette';
 export * from './config/world';
 export * from './config/flora';
 export * from './config/seasons';
+export * from './config/daylight';
 export * from './config/animals';
 export * from './config/elements';
 export * from './config/particles';

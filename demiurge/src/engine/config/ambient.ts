@@ -46,6 +46,9 @@ export const BIRDS = {
   /** Seconds in the air between two rests, and on a branch. */
   fly: [9, 22],
   rest: [8, 26],
+  /** Seconds until they look for a tree at nightfall, and at most after dawn until they leave it. */
+  toBed: 1.5,
+  wake: 4,
   /** Height of a perch above the foot of the tree. */
   perch: 1.5,
   /** Boids. */

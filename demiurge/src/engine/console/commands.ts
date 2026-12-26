@@ -6,6 +6,7 @@ import { Loop } from '../Loop';
 import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
+import { daytime } from './daytime';
 import { plague, undead } from './plague';
 import { civTest, ecoTest, histTest, warTest } from './series';
 import { build, era, raid } from './settle';
@@ -36,6 +37,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'raid', usage: '', descKey: 'cmd.raid.desc', run: raid },
   { name: 'plague', usage: '', descKey: 'console.plague.help', run: plague },
   { name: 'undead', usage: '', descKey: 'console.undead.help', run: undead },
+  { name: 'daytime', usage: '<0..24|run>', descKey: 'cmd.daytime.desc', run: daytime },
   { name: 'events', usage: '[n]', descKey: 'cmd.events.desc', run: events },
   { name: 'gallery', usage: '', descKey: 'cmd.gallery.desc', run: gallery },
   { name: 'crashtest', usage: '[system | layer | panel]', descKey: 'cmd.crashtest.desc', run: crash },

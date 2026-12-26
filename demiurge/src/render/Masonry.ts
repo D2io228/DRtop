@@ -1,5 +1,6 @@
 import { BUILDING, BUILDINGS, isRampart, LOOKS_OF_BUILDINGS, RACES } from '../engine/config';
 import { PHASE, phaseOf, type Building } from '../world/Building';
+import type { LightSpot } from './art/buildings/lights';
 import type { BuildingImage } from './art/buildings/Mason';
 import { drawBuilding } from './art/buildings/plans';
 import type { Site } from './art/buildings/styles';
@@ -25,6 +26,7 @@ export interface Picture {
   /** For the snow on it, which is laid only when it falls. */
   readonly plain: BuildingImage;
   readonly snow: Int32Array;
+  readonly lights: readonly LightSpot[];
 }
 
 export const clothOf = (color: number): Ramp => (color === 0 ? ramp('linen') : kingdomRamp(color - 1));
@@ -49,7 +51,7 @@ export class Masonry {
     if (ready) return ready;
     const image = draw(b);
     const tiles = (p: Site['smoke']): Site['smoke'] => p && [p[0] / 8, p[1] / 8];
-    const made = { id: this.atlas.add(image, image.ax, image.ay), smoke: tiles(image.smoke), flag: tiles(image.flag), plain: image, snow: new Int32Array(BLANKETS).fill(-1) };
+    const made = { id: this.atlas.add(image, image.ax, image.ay), smoke: tiles(image.smoke), flag: tiles(image.flag), plain: image, snow: new Int32Array(BLANKETS).fill(-1), lights: image.lights };
     this.atlas.add(haloed(image), image.ax + 1, image.ay + 1);
     this.atlas.pack();
     this.pictures.set(key, made);

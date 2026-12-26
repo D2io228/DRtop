@@ -182,6 +182,8 @@ const orc: Style = {
       m.dot(x + cut - 1, y, look === 2 ? 'hideRed' : 'hide', 4);
     }
     m.dot(x - 1, 0, 'hide', 4);
+    // Only what is still open: the flap covers the rest.
+    m.shines('door', x + (w >> 2), 0, Math.ceil(w / 2), h);
   },
   window() {
     // Tents have none.

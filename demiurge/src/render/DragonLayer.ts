@@ -7,6 +7,7 @@ import { BEATS, HEADINGS, type Pose } from './art/dragon';
 import { RELICS } from './art/hoard';
 import { dragonArt } from './DragonArt';
 import type { Fx } from './Fx';
+import type { LightSource } from './Glow';
 import type { FrameView, RenderLayer } from './Renderer';
 import type { Terrain } from './Terrain';
 
@@ -61,7 +62,7 @@ function body(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, d: Drago
 }
 
 /** Dragons in the air, their shadows, and the light of their breath. */
-export class DragonLayer implements RenderLayer {
+export class DragonLayer implements RenderLayer, LightSource {
   readonly id = 'dragons';
   private sim: Sim | null = null;
 
@@ -88,7 +89,6 @@ export class DragonLayer implements RenderLayer {
     }
     if (near > 0) this.flying(ctx, sim, view, 0, near);
     ctx.globalAlpha = 1;
-    this.light(ctx, sim, view);
   }
 
   private flying(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, size: number, solid: number): void {
@@ -106,10 +106,14 @@ export class DragonLayer implements RenderLayer {
   }
 
   /** The mouth glows before the fire comes, and the flame lights the ground. */
-  private light(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { sim } = this;
+    if (!sim || sim.dragons.list.length === 0) return;
     const { glow } = this.fx;
-    ctx.globalCompositeOperation = 'lighter';
+    glow.open(ctx);
     for (const d of sim.dragons.list) {
+      // Gold gleams in the dark.
+      if (glow.falls && d.settled && hoardSize(d.hoard) > 0) glow.draw(ctx, view, 'gold', d.lairX, d.lairY, 2.2, 0.16);
       if (!isAlive(d) || sim.tick - d.breathes > 3 || !seen(view, d.x, d.y, d.z)) continue;
       const [x, y, z] = [mouthX(d), mouthY(d), mouthZ(d)];
       const beat = 0.85 + 0.15 * Math.sin(view.time * 41);
@@ -118,7 +122,6 @@ export class DragonLayer implements RenderLayer {
       glow.draw(ctx, view, 'ember', x + Math.cos(d.dir) * half, y + Math.sin(d.dir) * half, 5, 0.42 * beat);
       glow.draw(ctx, view, 'lava', x + Math.cos(d.dir) * half * 1.4, y + Math.sin(d.dir) * half * 1.4, 7, 0.22 * beat);
     }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    glow.close(ctx);
   }
 }

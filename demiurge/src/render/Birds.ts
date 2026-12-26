@@ -38,6 +38,7 @@ export class Birds {
   /** Seconds of panic left. */
   private readonly fear = new Float32Array(MAX);
   private readonly flocks: Flock[] = [];
+  private late = false;
 
   constructor(private readonly rng: Rng) {}
 
@@ -66,8 +67,13 @@ export class Birds {
     }
   }
 
-  update(world: World, view: FrameView, dt: number): void {
-    if (this.flocks.length === 0) this.gather(world, view);
+  /** `late` = night has come: whoever still flies looks for a tree, and nobody leaves one. */
+  update(world: World, view: FrameView, dt: number, late: boolean): void {
+    if (this.flocks.length === 0) {
+      if (late) return;
+      this.gather(world, view);
+    }
+    this.late = late;
     for (const flock of this.flocks) {
       this.lead(world, view, flock, dt);
       for (let i = flock.from; i < flock.from + flock.size; i++) this.move(flock, i, dt);
@@ -126,9 +132,11 @@ export class Birds {
     const x = this.x[first];
     const y = this.y[first];
     if (x < view.x0 - beyond || x > view.x1 + beyond || y < view.y0 - beyond || y > view.y1 + beyond) {
-      this.enter(world, view, flock, false);
+      // Nobody arrives at night.
+      if (!this.late) this.enter(world, view, flock, false);
       return;
     }
+    if (this.late) flock.left = flock.resting ? Math.max(flock.left, this.rng.range(0, BIRDS.wake) + dt) : Math.min(flock.left, BIRDS.toBed);
     flock.left -= dt;
     if (flock.left > 0) {
       if (!flock.resting && Math.hypot(x - flock.x, y - flock.y) < 3) this.aim(world, view, flock);
@@ -160,10 +168,12 @@ export class Birds {
         break;
       }
     }
-    // No wood here: fly on and try again later.
+    // No wood here: fly on and try again later, at night in another country.
     flock.resting = found > flock.size / 2;
     flock.left = flock.resting ? rng.range(BIRDS.rest[0], BIRDS.rest[1]) : 4;
-    if (!flock.resting) for (let i = flock.from; i < flock.from + flock.size; i++) this.mode[i] = FLYING;
+    if (flock.resting) return;
+    for (let i = flock.from; i < flock.from + flock.size; i++) this.mode[i] = FLYING;
+    if (this.late) flock.x += BIRDS.beyond * 4;
   }
 
   private move(flock: Flock, i: number, dt: number): void {

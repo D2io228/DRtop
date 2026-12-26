@@ -3,6 +3,7 @@ import { hash01 } from '../../../engine/Rng';
 import { PHASE } from '../../../world/Building';
 import { ramp, type Ramp } from '../../Palette';
 import type { BuildingImage } from './Mason';
+import { moved } from './lights';
 import { Mason } from './Mason';
 import { banner, pole, skull, stakes } from './props';
 import { ashlar, blocks, boards, grain, hides, leaves, logs, plain, shingles, straw, tiles } from './textures';
@@ -164,7 +165,12 @@ function trim(m: Mason, image: BuildingImage, joints: number, from = 0, to = 8):
 export function drawWall(race: number, look: number, joints: number, phase: number, seed: number): BuildingImage {
   const m = new Mason(8, 8, seed);
   if (phase === PHASE.staked) mark(m, joints);
-  else raise(m, STUFF[race][look], joints, phase, seed);
+  else {
+    raise(m, STUFF[race][look], joints, phase, seed);
+    const top = lift(STUFF[race][look], joints, HALF_TILE, HALF_TILE, phase, seed);
+    // A place for a torch on the walk of the guards.
+    if (top) m.shines('torch', HALF_TILE, HALF_TILE + top.h);
+  }
   return trim(m, m.finish(phase !== PHASE.staked), joints);
 }
 
@@ -177,6 +183,7 @@ export function tower(m: Mason, race: number, look: number, cloth: Ramp): readon
     m.wall(x, 9, w, 5, 'plank', boards);
     m.rect(x, 14, w, 2, 'night', 1);
     m.roof(x - 1, 16, w + 2, 5, 3, ramp('thatch'), straw);
+    m.shines('fire', 3, 14, 3, 2);
     pole(m, 4, 20, 5);
     return [4, 24];
   }
@@ -185,6 +192,7 @@ export function tower(m: Mason, race: number, look: number, cloth: Ramp): readon
     m.window(4, 8, 1, 3);
     banner(m, 3, 2, 3, 5, cloth);
     m.wall(x - 1, 14, w + 2, 3, 'masonry', blocks);
+    m.torch(1, 9);
     if (look === 1) {
       for (let k = 0; k < w + 2; k++) if (k % 4 < 2) m.rect(x - 1 + k, 17, 1, 2, 'peaks', k % 4 === 0 ? 4 : 3);
       pole(m, 4, 17, 8);
@@ -218,6 +226,7 @@ export function tower(m: Mason, race: number, look: number, cloth: Ramp): readon
     m.window(3, 7, 2, 3, true);
     m.wall(x - 1, 14, w + 2, 3, look === 0 ? 'timber' : 'slate', look === 0 ? logs : ashlar);
     if (look > 0) m.wall(x + 1, 17, w - 2, 3, 'slate', ashlar);
+    m.torch(7, 7);
     if (look === 2) for (let k = 0; k < w + 2; k++) m.dot(x - 1 + k, 16, 'gold', k % 3 === 0 ? 4 : 2);
     banner(m, 0, 4, 2, 6, cloth);
     const roof = look === 0 ? 17 : 20;
@@ -232,6 +241,7 @@ export function tower(m: Mason, race: number, look: number, cloth: Ramp): readon
   m.spire(1, 9, 7, 9, 2, skin, hides, 0.8);
   for (let px = 1; px < 8; px++) if (m.has(px, 12)) m.put(px, 12, cloth, px < 4 ? 4 : 2);
   skull(m, 2, 15);
+  for (const px of [0, 7]) m.torch(px, 3);
   for (const side of [0, 1]) for (let k = 0; k < 4; k++) m.dot(side === 0 ? 1 - (k >> 1) : 7 + (k >> 1), 17 + k, look === 2 ? 'iron' : 'bone', side === 0 ? 4 : 2);
   pole(m, 4, 19, 6);
   return [4, 24];
@@ -264,6 +274,11 @@ function wings(m: Mason, look: number, rammed: boolean): void {
   else for (const [x, y] of [[4, 6], [10, 3], [11, 7]] as const) m.dot(x, y, 'plank', 4);
 }
 
+function lamp(m: Mason, x: number, y: number): void {
+  m.dot(x, y, 'glow', 4);
+  m.shines('lamp', x, y);
+}
+
 /** Posts, lintel and what goes on top of a gate two tiles wide. The opening stays free. */
 function arch(m: Mason, race: number, look: number, cloth: Ramp): void {
   const post: RampId = race === HUMAN ? (look === 0 ? 'timber' : 'masonry') : race === ELF ? (look === 2 ? 'marble' : 'livingWood') : race === DWARF ? (look === 0 ? 'masonry' : 'peaks') : 'bark';
@@ -276,6 +291,7 @@ function arch(m: Mason, race: number, look: number, cloth: Ramp): void {
   for (let x = 3; x < 13; x++) m.dot(x, above - 1, 'night', 1);
   if (look > 0 && race !== DWARF) for (const x of [3, 12]) m.dot(x, above - 2, post, x === 3 ? 2 : 1);
   banner(m, 6, above - 3, 4, 5, cloth);
+  if (race === HUMAN || race > DWARF) for (const x of [1, 14]) m.torch(x, 5);
   if (race === HUMAN) {
     if (look === 1) for (let x = 0; x < 16; x++) if (x % 4 < 2) m.rect(x, 16, 1, 2, 'peaks', x % 4 === 0 ? 4 : 3);
     if (look !== 1) m.roof(-1, 15, 18, 6, 3, ramp(look === 0 ? 'thatch' : 'roofRed'), look === 0 ? straw : tiles);
@@ -284,11 +300,11 @@ function arch(m: Mason, race: number, look: number, cloth: Ramp): void {
       m.rect(0, 15, 16, 1, 'gold', 3);
       m.roof(0, 16, 16, 5, 5, ramp('silverLeaf'), shingles);
     } else m.balls([2, 16, 3.4, 8, 17.5, 4, 14, 16, 3.4], 'leafRoof', 0.9, 13);
-    for (const x of [2, 13]) m.dot(x, 8, 'glow', 4);
+    for (const x of [2, 13]) lamp(m, x, 8);
   } else if (race === DWARF) {
     m.wall(2, 16, 12, 3, look === 0 ? 'timber' : 'slate', look === 0 ? logs : ashlar);
     if (look === 2) for (let x = 0; x < 16; x++) m.dot(x, 15, 'gold', x % 3 === 0 ? 4 : 2);
-    for (const x of [1, 14]) m.dot(x, 8, 'glow', 4);
+    for (const x of [1, 14]) lamp(m, x, 8);
   } else {
     skull(m, 6, 16);
     for (const side of [0, 1]) for (let k = 0; k < 7; k++) m.dot(side === 0 ? 2 - (k >> 2) : 13 + (k >> 2), 15 + k, look === 2 ? 'iron' : 'bone', side === 0 ? 4 : 2);
@@ -304,6 +320,7 @@ function post(m: Mason, race: number, look: number, d: number, high: number, clo
   m.dot(3, d + high, 'glow', 4);
   m.dot(4, d + high, 'glow', 3);
   m.dot(3, d + high + 1, 'ember', 3);
+  m.shines('torch', 3, d + high, 2, 2);
 }
 
 /** One tile of a gate: half an arch two tiles wide, or a part of an opening three tiles long between two posts. */
@@ -353,5 +370,6 @@ export function drawGate(race: number, look: number, joints: number, phase: numb
     pixels.set(whole.pixels.subarray(y * whole.w + left, y * whole.w + right), y * w);
     tops.set(whole.tops.subarray(y * whole.w + left, y * whole.w + right), y * w);
   }
-  return { w, h: whole.h, pixels, tops, ax: west ? whole.ax : 0, ay: whole.ay };
+  const lights = whole.lights.filter((l) => (l.x < 8) === west);
+  return { w, h: whole.h, pixels, tops, ax: west ? whole.ax : 0, ay: whole.ay, lights: west ? lights : moved(lights, 8) };
 }

@@ -188,6 +188,12 @@ export class MapModes implements RenderLayer {
     return this.current.mode;
   }
 
+  /** How much of the picture belongs to a map now, 0..1. */
+  get veil(): number {
+    const { current, former } = this;
+    return Math.min(1, (current.mode === 'terrain' ? 0 : current.strength) + (former.mode === 'terrain' ? 0 : former.strength));
+  }
+
   begin(sim: Sim | null): void {
     const { mode } = this.current;
     this.sim = sim;

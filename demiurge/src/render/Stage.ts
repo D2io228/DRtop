@@ -16,17 +16,21 @@ import { Camera } from './Camera';
 import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
+import { DayClock } from './DayClock';
 import { DragonLayer } from './DragonLayer';
 import { EntityLayer } from './EntityLayer';
 import { FireLayer } from './FireLayer';
+import { Fireflies } from './Fireflies';
 import { Fx } from './Fx';
+import { Grading } from './Grading';
 import { MapModes } from './MapModes';
 import { MeteorLayer } from './MeteorLayer';
 import { Minimap } from './Minimap';
 import { ArrowsInFlight, ArrowsInGround } from './Missiles';
+import { MoonPath } from './MoonPath';
 import { Overlays } from './Overlays';
 import { Renderer, type RenderLayer } from './Renderer';
-import { LabelLayer, LightningLayer, ParticleLayer } from './SkyLayers';
+import { LabelLayer, LightningLayer, ParticleLayer, SparkLayer } from './SkyLayers';
 import { Terrain } from './Terrain';
 import { WarMarks } from './WarMarks';
 import { Water } from './Water';
@@ -40,6 +44,8 @@ export class Stage {
   readonly fx: Fx;
   readonly entities: EntityLayer;
   readonly mapModes = new MapModes();
+  /** The hour of the day, for everything that follows it. */
+  readonly day = new DayClock();
   readonly minimap = new Minimap(this.terrain.far);
   private sim: Sim | null = null;
 
@@ -64,19 +70,30 @@ export class Stage {
     this.renderer.add(new Water(this.terrain));
     const borders = new Borders(this.mapModes);
     this.renderer.add(borders);
-    this.renderer.add(new AuraLayer(this.fx, this.terrain));
+    const auras = new AuraLayer(this.fx, this.terrain);
+    this.renderer.add(auras);
     this.renderer.add(new Breeze(this.fx, this.terrain, fx));
     this.renderer.add(new ArrowsInGround());
     this.renderer.add(this.entities);
     this.renderer.add(new ArrowsInFlight());
-    this.renderer.add(new DragonLayer(this.fx, this.terrain));
-    this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx));
-    this.renderer.add(new FireLayer(this.fx, this.terrain, fx));
-    this.renderer.add(new MeteorLayer(this.fx));
+    const dragons = new DragonLayer(this.fx, this.terrain);
+    this.renderer.add(dragons);
+    this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx, this.day));
+    const fires = new FireLayer(this.fx, this.terrain, fx);
+    this.renderer.add(fires);
+    const meteors = new MeteorLayer(this.fx);
+    this.renderer.add(meteors);
     this.renderer.add(new CloudLayer(this.fx));
     this.renderer.add(new ParticleLayer(this.fx));
-    this.renderer.add(new LightningLayer(this.fx));
-    this.renderer.add(new BeamLayer(this.fx));
+    // Everything so far lies in the light of the hour, everything from here on shines by itself.
+    const lightning = new LightningLayer(this.fx);
+    const beams = new BeamLayer(this.fx);
+    this.renderer.add(new Grading(this.day, this.fx, this.terrain, this.mapModes, [auras, this.entities, dragons, fires, meteors, lightning, beams]));
+    this.renderer.add(new MoonPath(this.day, this.terrain, this.mapModes));
+    this.renderer.add(new Fireflies(this.day, this.fx, this.terrain, fx));
+    this.renderer.add(new SparkLayer(this.fx));
+    this.renderer.add(lightning);
+    this.renderer.add(beams);
     this.renderer.add(this.mapModes);
     this.renderer.add(new BorderOverlay(borders));
     this.renderer.add(new WarMarks());
@@ -94,6 +111,7 @@ export class Stage {
 
   begin(sim: Sim | null): void {
     this.sim = sim;
+    this.day.begin(sim?.tick ?? 0);
     this.renderer.begin(sim);
     this.minimap.reset();
     if (sim) {

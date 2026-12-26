@@ -3,6 +3,7 @@ import { hash01, hash2, type Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import type { Fx } from './Fx';
+import type { LightSource } from './Glow';
 import { ramp } from './Palette';
 import { TYPE } from './Particles';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -12,7 +13,7 @@ import type { Terrain } from './Terrain';
 const FAR_COLORS = [ramp('lava').hex[1], ramp('lava').hex[2], ramp('ember').hex[2], ramp('ember').hex[4]];
 
 /** What fire looks like apart from its flames: light, smoke, embers, and burning pixels from afar. */
-export class FireLayer implements RenderLayer {
+export class FireLayer implements RenderLayer, LightSource {
   readonly id = 'fire';
   private sim: Sim | null = null;
   private readonly seen: number[] = [];
@@ -29,19 +30,18 @@ export class FireLayer implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, seen } = this;
+    seen.length = 0;
     if (!sim) return;
     this.collect(sim, view);
     if (seen.length === 0) return;
     const { world } = sim;
     const far = 1 - this.terrain.nearAlpha;
     if (far > 0) this.drawFar(ctx, world, view, far);
-    this.shine(ctx, world, view);
     if (this.fx.dt > 0) this.feed(world, view);
   }
 
   private collect(sim: Sim, view: FrameView): void {
     const { seen } = this;
-    seen.length = 0;
     const { w } = sim.world;
     for (const i of sim.fire.tiles) {
       const x = i % w;
@@ -65,12 +65,14 @@ export class FireLayer implements RenderLayer {
   }
 
   /** Warm light on everything around. Of a large fire only some tiles shine, but more strongly. */
-  private shine(ctx: CanvasRenderingContext2D, world: World, view: FrameView): void {
-    const { seen, fx } = this;
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { seen, fx, sim } = this;
+    if (!sim || seen.length === 0) return;
+    const { world } = sim;
     const every = Math.ceil(seen.length / FIRE_LOOK.lights);
     const strength = FIRE_LOOK.lightAlpha * Math.min(1.7, 1 + (every - 1) * 0.35);
     const radius = Math.max(FIRE_LOOK.lightRadius, 9 / view.zoom);
-    ctx.globalCompositeOperation = 'lighter';
+    fx.glow.open(ctx);
     for (const i of seen) {
       const x = i % world.w;
       const y = (i / world.w) | 0;
@@ -78,8 +80,7 @@ export class FireLayer implements RenderLayer {
       const flicker = 0.8 + 0.2 * Math.sin(view.time * 9 + hash01(x, y, 421) * 40);
       fx.glow.draw(ctx, view, 'lava', x + 0.5, y + 0.4, radius, strength * flicker * (world.fire[i] / 255));
     }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    fx.glow.close(ctx);
   }
 
   /** Flames, smoke and embers, at a rate all burning tiles on screen share. */

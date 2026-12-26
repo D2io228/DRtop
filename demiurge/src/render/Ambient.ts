@@ -2,11 +2,15 @@ import { BUTTERFLIES, LEAPS } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { Birds } from './Birds';
+import type { DayClock } from './DayClock';
 import { Butterflies, Leaps } from './Flutter';
 import type { Fx } from './Fx';
 import type { Herds } from './Herds';
 import type { FrameView, RenderLayer } from './Renderer';
 import type { Terrain } from './Terrain';
+
+/** From this darkness on birds sit in the trees and butterflies are gone. */
+const DUSKY = 0.35;
 
 /** Life that is only there to be seen: birds, butterflies, leaping fish. The simulation ignores it. */
 export class Ambient implements RenderLayer {
@@ -21,6 +25,7 @@ export class Ambient implements RenderLayer {
     private readonly terrain: Terrain,
     herds: Herds,
     rng: Rng,
+    private readonly day: DayClock,
   ) {
     this.birds = new Birds(rng);
     this.butterflies = new Butterflies(rng);
@@ -40,9 +45,10 @@ export class Ambient implements RenderLayer {
     const alpha = this.terrain.nearAlpha;
     if (!sim || alpha === 0) return;
     ctx.globalAlpha = alpha;
-    this.birds.update(sim.world, view, fx.dt);
+    const late = this.day.night > DUSKY;
+    this.birds.update(sim.world, view, fx.dt, late);
     if (view.zoom >= BUTTERFLIES.zoom) {
-      this.butterflies.update(sim, view, fx.dt, fx.decoration);
+      this.butterflies.update(sim, view, fx.dt, late ? 0 : fx.decoration);
       this.butterflies.draw(ctx, view);
     }
     if (view.zoom >= LEAPS.zoom) {

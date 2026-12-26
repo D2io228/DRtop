@@ -71,6 +71,7 @@ export function forge(m: Mason, x: number, y: number): void {
   m.dot(x + 2, y + 1, 'glow', 4);
   m.dot(x + 3, y + 2, 'ember', 3);
   m.dot(x + 1, y + 3, 'ember', 2);
+  m.shines('forge', x + 1, y + 1, 4, 2);
 }
 
 /** Striped cloth over a stall, with goods on the table. */
@@ -93,6 +94,13 @@ export function fence(m: Mason, x: number, y: number, w: number, id: RampId): vo
     m.dot(x + dx, y, id, 2);
     m.dot(x + dx, y + 2, id, 4);
   }
+}
+
+/** A lantern under a beam or an awning. */
+export function lantern(m: Mason, x: number, y: number): void {
+  m.dot(x, y + 1, 'iron', 1);
+  m.dot(x, y, 'gold', 3);
+  m.shines('lamp', x, y);
 }
 
 /** Sharpened stakes. */

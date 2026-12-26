@@ -1,6 +1,7 @@
 import { HIGHLIGHT, INK, SHOW } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Bolt, Fx } from './Fx';
+import type { LightSource } from './Glow';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
 import { nativePixel } from './Water';
@@ -15,13 +16,25 @@ export class ParticleLayer implements RenderLayer {
   }
 }
 
+/** Sparks and embers shine above the darkness of the night. */
+export class SparkLayer implements RenderLayer {
+  readonly id = 'sparks';
+  constructor(private readonly fx: Fx) {}
+
+  draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    this.fx.particles.drawGlowing(ctx, view);
+  }
+}
+
 const HALO = ramp('info').hex[3];
+/** Two strokes in the same channel, then it fades. */
+const lightOf = ({ ageMs: t }: Bolt): number => (t < 90 ? 1 : t < 130 ? 0.25 : t < 200 ? 0.9 : Math.max(0, 1 - (t - 200) / 140) * 0.6);
 /** Steps of a bolt, and how far each one may jump sideways (tiles). */
 const JOINTS = 14;
 const JUMP = 1.1;
 
 /** Bolts of lightning and the light they throw. */
-export class LightningLayer implements RenderLayer {
+export class LightningLayer implements RenderLayer, LightSource {
   readonly id = 'lightning';
   constructor(private readonly fx: Fx) {}
 
@@ -30,9 +43,7 @@ export class LightningLayer implements RenderLayer {
     if (bolts.length === 0) return;
     ctx.globalCompositeOperation = 'lighter';
     for (const bolt of bolts) {
-      // Two strokes in the same channel, then it fades.
-      const t = bolt.ageMs;
-      const light = t < 90 ? 1 : t < 130 ? 0.25 : t < 200 ? 0.9 : Math.max(0, 1 - (t - 200) / 140) * 0.6;
+      const light = lightOf(bolt);
       const calm = view.reduceMotion ? 0.4 : 1;
       const radius = Math.max(5, 30 / view.zoom);
       glow.draw(ctx, view, 'info', bolt.x, bolt.y - bolt.z, radius, light * 0.8 * calm);
@@ -41,6 +52,14 @@ export class LightningLayer implements RenderLayer {
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** For a moment the land around it lies in full light. */
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { bolts, glow } = this.fx;
+    if (!glow.falls) return;
+    for (const bolt of bolts) glow.draw(ctx, view, 'info', bolt.x, bolt.y - bolt.z, Math.max(14, 60 / view.zoom), lightOf(bolt) * (view.reduceMotion ? 0.3 : 0.8));
+    ctx.globalAlpha = 1;
   }
 
   private stroke(ctx: CanvasRenderingContext2D, view: FrameView, bolt: Bolt, light: number): void {

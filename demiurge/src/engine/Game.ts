@@ -195,6 +195,8 @@ export class Game implements LoopHost {
     // Smoke and leaves hurry a little at high speeds, but never turn into a blur.
     // In a paused world they still answer to the hand of the player.
     stage.fx.pace = !loop.paused ? Math.min(2, loop.speed ** 0.35) : this.powers.idleMs < PAUSED_FX_MS ? 1 : 0;
+    // The sun takes its time at every speed: only a paused world holds it.
+    if (this.sim && !loop.paused) stage.day.advance(dtMs, this.sim.tick);
     stage.frame(alpha, dtMs);
     this.gallery.draw(dtMs);
   }

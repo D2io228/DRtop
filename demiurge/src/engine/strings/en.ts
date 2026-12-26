@@ -27,6 +27,7 @@ import { unrest } from './unrest';
 import { dragon } from './dragon';
 import { fates } from './fates';
 import { tests } from './tests';
+import { daylight } from './daylight';
 import { sky } from './sky';
 import { ways } from './ways';
 import { realms } from './realms';
@@ -59,6 +60,7 @@ export const en = {
   ...dragon,
   ...auras,
   ...sky,
+  ...daylight,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',

@@ -80,6 +80,8 @@ export const AURA_LOOK = {
   dusk: 0.2,
   /** Opacity, and how it breathes: share and speed. */
   alpha: 0.9,
+  /** How far the ground under it gets the colors of day back at night. */
+  night: 0.24,
   breath: 0.12,
   pace: 1.3,
   /** Tiles from the edge over which the light fades, and what is left in the middle. */

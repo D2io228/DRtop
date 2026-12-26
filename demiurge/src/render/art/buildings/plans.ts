@@ -5,7 +5,7 @@ import { ramp, type Ramp } from '../../Palette';
 import { halls } from './halls';
 import { Mason, type BuildingImage } from './Mason';
 import {
-  anvil, banner, barrel, crate, fence, forge, hay, logPile, pole, sack, skull, stakes, stall, stones, target, weapons,
+  anvil, banner, barrel, crate, fence, forge, hay, lantern, logPile, pole, sack, skull, stakes, stall, stones, target, weapons,
 } from './props';
 import { STYLES, type Site } from './styles';
 import { boards, logs, plain } from './textures';
@@ -33,6 +33,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
     }
     m.rect(6, 5, 4, 2, 'ember', 1);
     m.dot(7, 5, 'glow', 3);
+    m.shines('fire', 6, 5, 4, 2);
     m.rect(-1, 1, 5, 2, 'bark', 2);
     m.rect(-1, 2, 5, 1, 'bark', 3);
     m.rect(13, 11, 4, 2, 'bark', 2);
@@ -102,6 +103,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       for (const x of [1, 5, 10]) m.rect(x, 0, 1, 6, 'timber', 3);
       m.roof(0, 5, 12, 6, 2, ramp(race === DWARF ? 'slate' : 'timber'), logs);
       logPile(m, 2, 0, 1);
+      lantern(m, 8, 3);
     }
     logPile(m, 9, 0, 3);
     // An axe in a chopping block.
@@ -142,6 +144,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
     m.rect(2, 8, 12, 1, race === DWARF && look > 0 ? 'gold' : frame, 4);
     m.dot(10, 5, 'glow', 4);
     m.dot(10, 6, 'glow', 2);
+    m.shines('lamp', 10, 5, 1, 2);
     for (let y = -2; y < 2; y++) {
       m.dot(6, y, 'iron', 3);
       m.dot(9, y, 'iron', 3);
@@ -210,6 +213,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       banner(m, 13, 2, 3, 6, cloth);
       target(m, 19, 0);
     }
+    for (const x of race === ORC ? [6, 16] : [5, 12]) m.torch(x, 3);
     if (race !== ORC) weapons(m, 17, 1 - 1, cloth);
     else weapons(m, 16, 0, cloth);
   },
@@ -224,6 +228,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.spire(14, 16, 9, 9, 1, ramp(look === 2 ? 'roofRed' : look === 1 ? 'timber' : 'thatch'), plain);
       m.rect(17, 11, 3, 4, 'night', 1);
       m.dot(18, 12, 'gold', 4);
+      m.shines('pane', 17, 11, 3, 4);
       m.dot(18, 25, 'gold', 4);
       m.rect(18, 26, 1, 5, 'gold', 3);
       c.flag = [18, 31];
@@ -240,7 +245,10 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.balls([12, 3, 4], 'shallow', 0.3, 1);
       m.rect(9, 1, 6, 1, 'marble', 3);
       m.dot(12, 5, 'foam', 4);
-      for (const x of [5, 12, 18]) m.dot(x, 9, 'glow', 4);
+      for (const x of [5, 12, 18]) {
+        m.dot(x, 9, 'glow', 4);
+        m.shines('lamp', x, 9);
+      }
       m.rect(12, 23, 1, 6, 'gold', 3);
       c.flag = [12, 29];
     } else if (race === DWARF) {
@@ -254,6 +262,8 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.rect(10, 3, 4, 7, 'night', 0);
       m.dot(12, 5, 'glow', 4);
       m.dot(11, 5, 'glow', 3);
+      m.shines('door', 10, 3, 4, 5);
+      m.shines('lamp', 11, 5, 2, 1);
       m.roof(0, 12, 24, 9, 6, ramp('slate'), plain);
       m.rect(10, 14, 4, 4, 'gold', look > 0 ? 3 : 1);
       m.rect(11, 15, 2, 2, 'gems', 3);
@@ -279,6 +289,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       c.flag = [12, 25];
       m.rect(9, 1, 6, 2, 'glow', 1);
       m.dot(11, 3, 'glow', 4);
+      m.shines('fire', 9, 1, 6, 2);
     }
   },
 
@@ -291,6 +302,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
     barrel(m, 0, 0);
     crate(m, 19, 0);
     if (race === ORC) skull(m, 10, 12);
+    for (const [x, y] of [[4, 9], [18, 9], [11, 3]] as const) lantern(m, x, y);
   },
 
   dock(c) {
@@ -308,6 +320,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
     pole(m, 14, 3, 8, 'timber');
     for (let k = 0; k < 3; k++) m.dot(15, 9 - k * 2, 'scaleBlue', 4);
     fence(m, -1, 0, 4, 'timber');
+    lantern(m, 13, 9);
   },
 
   tower(c) {
@@ -326,8 +339,11 @@ function age(m: Mason, phase: number, type: number, race: number): void {
 /** `look` 0..2, `cloth` in the color of the kingdom, `phase` from PHASE. */
 export function drawBuilding(type: number, race: number, look: number, variant: number, cloth: Ramp, phase: number = PHASE.whole): BuildingImage & Pick<Site, 'smoke' | 'flag'> {
   const { key, w, h } = BUILDINGS[type];
-  if (key === 'wall') return { ...drawWall(race, look, variant, phase, type), smoke: null, flag: null };
-  if (key === 'gate') return { ...drawGate(race, look, variant, phase, type, cloth, (m) => age(m, phase, type, race)), smoke: null, flag: null };
+  const stands = phase >= PHASE.whole && phase !== PHASE.ruin;
+  if (key === 'wall' || key === 'gate') {
+    const image = key === 'wall' ? drawWall(race, look, variant, phase, type) : drawGate(race, look, variant, phase, type, cloth, (m) => age(m, phase, type, race));
+    return { ...image, lights: stands ? image.lights : [], smoke: null, flag: null };
+  }
   const m = new Mason(w * 8, h * 8, variant);
   const site: Site = { m, race, look, cloth, seed: hash2(variant, type, 5), smoke: null, flag: null };
   if (phase === PHASE.staked) stakeOut(m);
@@ -335,5 +351,6 @@ export function drawBuilding(type: number, race: number, look: number, variant: 
   age(m, phase, type, race);
   // What is under construction or broken has no hearth to smoke.
   const alive = phase === PHASE.whole || phase === PHASE.renewed;
-  return { ...m.finish(), smoke: alive ? site.smoke : null, flag: alive ? site.flag : null };
+  const image = m.finish();
+  return { ...image, lights: stands ? image.lights : [], smoke: alive ? site.smoke : null, flag: alive ? site.flag : null };
 }

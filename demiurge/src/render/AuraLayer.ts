@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import type { Aura } from '../sim/Auras';
 import { BAYER_4 } from './dither';
 import type { Beam, Fx } from './Fx';
+import type { LightSource } from './Glow';
 import { ramp } from './Palette';
 import { TYPE } from './Particles';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -21,7 +22,7 @@ const STEPS = 6;
 const MOTES = [TYPE.petal, TYPE.mote, TYPE.gloom];
 
 /** Blessings, curses and fertile years: circles of light on the ground, and what rises from them. */
-export class AuraLayer implements RenderLayer {
+export class AuraLayer implements RenderLayer, LightSource {
   readonly id = 'auras';
   private sim: Sim | null = null;
   private readonly baked = new Map<string, HTMLCanvasElement>();
@@ -64,6 +65,14 @@ export class AuraLayer implements RenderLayer {
     }
     ctx.globalAlpha = 1;
     if (view.zoom >= LOOK.zoom) this.raise(sim, view, inView);
+  }
+
+  /** The circles are light themselves: they lift the night that lies on them. */
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { sim, fx } = this;
+    if (!sim || !fx.glow.falls) return;
+    for (const { kind, x, y, radius } of sim.auras.list) fx.glow.draw(ctx, view, AURAS[kind].ramp, x, y, radius, LOOK.night);
+    ctx.globalAlpha = 1;
   }
 
   /** The finer picture is laid over the coarser one while the camera comes closer. */
@@ -228,7 +237,7 @@ class Circle {
 const SHAFT = [[1, 0.13], [0.62, 0.2], [0.26, 0.42]] as const;
 
 /** Light that falls from the sky on a place. */
-export class BeamLayer implements RenderLayer {
+export class BeamLayer implements RenderLayer, LightSource {
   readonly id = 'beams';
   constructor(private readonly fx: Fx) {}
 
@@ -244,6 +253,13 @@ export class BeamLayer implements RenderLayer {
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  shine(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { beams, glow } = this.fx;
+    if (!glow.falls) return;
+    for (const beam of beams) glow.draw(ctx, view, 'ember', beam.x, beam.y, Math.max(5, 26 / view.zoom), strength(beam));
+    ctx.globalAlpha = 1;
   }
 
   private shaft(ctx: CanvasRenderingContext2D, view: FrameView, { x, y, ageMs }: Beam, hex: readonly string[], light: number): void {

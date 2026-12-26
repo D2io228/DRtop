@@ -26,6 +26,7 @@ function human(c: Site): void {
   s.window(c, 2, 3);
   s.window(c, 19, 3);
   s.chimney(c, 20, 16);
+  for (const x of [7, 16]) m.torch(x, 4);
   if (look === 2) {
     // Two corner towers.
     for (const x of [-1, 20]) {
@@ -84,6 +85,7 @@ function dwarf(c: Site): void {
   // Light from the forge inside.
   m.rect(10, 0, 4, 2, 'glow', 1);
   m.dot(11, 0, 'glow', 3);
+  m.shines('forge', 10, 0, 4, 2);
   banner(m, 6, 3, 2, 7, cloth);
   banner(m, 16, 3, 2, 7, cloth);
   STYLES[2].chimney(c, 17, 22);
@@ -109,6 +111,7 @@ function orc(c: Site): void {
     m.rect(side === 0 ? 6 + bend : 17 - bend, k, 1, 1, look === 2 ? 'iron' : 'bone', side === 0 ? 4 : 2);
   }
   skull(m, 10, 13);
+  for (const x of [4, 19]) m.torch(x, 2);
   stakes(m, -3, 0, 5, 5);
   stakes(m, 22, 0, 5, 5);
   pole(m, 12, 20, 11);

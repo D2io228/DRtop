@@ -3,6 +3,7 @@ import { hash01 } from '../../../engine/Rng';
 import type { PixelImage } from '../../ascii';
 import { ramp, SHADOW_EDGE_PIXEL, SHADOW_PIXEL, type Ramp } from '../../Palette';
 import { OPEN, RIM } from '../snowfall';
+import { gather, type LightKind, type LightSpot } from './lights';
 
 /** Free pixels around a building: overhanging roofs, poles, the outline and the shadow. */
 const SIDE = 5;
@@ -22,6 +23,8 @@ export interface BuildingImage extends PixelImage {
   readonly ay: number;
   /** Where snow can lie: see `snowed`. */
   readonly tops: Uint8Array;
+  /** What can shine at night, wherever nothing was drawn over it. */
+  readonly lights: readonly LightSpot[];
 }
 
 /**
@@ -36,6 +39,9 @@ export class Mason {
   private readonly rims: Uint32Array;
   /** Step + 1 of surfaces that face the sky; walls have 0. */
   private readonly sky: Uint8Array;
+  /** Number of the light a pixel belongs to, and the kind of each; 0 = none. */
+  private readonly glows: Uint8Array;
+  private readonly kinds: LightKind[] = [];
 
   constructor(
     /** Footprint in art pixels. */
@@ -48,6 +54,7 @@ export class Mason {
     this.pixels = new Uint32Array(this.w * this.h);
     this.rims = new Uint32Array(this.w * this.h);
     this.sky = new Uint8Array(this.w * this.h);
+    this.glows = new Uint8Array(this.w * this.h);
   }
 
   private at(x: number, y: number): number {
@@ -61,7 +68,26 @@ export class Mason {
     if (i < 0) return;
     this.pixels[i] = r.pixels[step < 0 ? 0 : step > 4 ? 4 : Math.round(step)];
     this.rims[i] = r.pixels[0];
-    this.sky[i] = 0;
+    this.sky[i] = this.glows[i] = 0;
+  }
+
+  /** What is drawn in a rectangle shines at night: `kind` says like what. */
+  shines(kind: LightKind, x: number, y: number, w = 1, h = 1): void {
+    this.kinds.push(kind);
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const i = this.at(x + dx, y + dy);
+        if (i >= 0 && this.pixels[i] !== 0) this.glows[i] = this.kinds.length;
+      }
+    }
+  }
+
+  /** A torch in an iron ring on the wall; by day it is only a stick with a black tip. */
+  torch(x: number, y: number): void {
+    this.dot(x, y, 'timber', 3);
+    this.dot(x, y + 1, 'iron', 2);
+    this.dot(x, y + 2, 'ash', 1);
+    this.shines('torch', x, y + 2);
   }
 
   /** A pixel of a surface on which snow can lie. */
@@ -93,7 +119,7 @@ export class Mason {
 
   clear(x: number, y: number): void {
     const i = this.at(x, y);
-    if (i >= 0) this.pixels[i] = 0;
+    if (i >= 0) this.pixels[i] = this.glows[i] = 0;
   }
 
   /** Height of the drawing: the highest row with a pixel, plus one. */
@@ -206,12 +232,14 @@ export class Mason {
         else this.dot(x + dx, y + dy, 'night', dy === h - 1 ? 0 : 1);
       }
     }
+    this.shines('door', x, y, w, h - 1);
   }
 
   window(x: number, y: number, w = 2, h = 2, lit = false): void {
     for (let dy = 0; dy < h; dy++) {
       for (let dx = 0; dx < w; dx++) this.dot(x + dx, y + dy, lit ? 'glow' : 'slate', lit ? 3 : dx + (h - 1 - dy) === 0 ? 4 : 1);
     }
+    this.shines('pane', x, y, w, h);
   }
 
   /** The finished picture with its selective outline and the shadow on the ground. */
@@ -233,7 +261,7 @@ export class Mason {
       }
     }
     if (shade) this.shade(out);
-    return { w, h, pixels: out, ax: SIDE, ay: h - BELOW, tops };
+    return { w, h, pixels: out, ax: SIDE, ay: h - BELOW, tops, lights: gather(this.glows, this.kinds, w, SIDE, h - BELOW - 1) };
   }
 
   /** The building's outline thrown a little to the south-east. */
