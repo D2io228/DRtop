@@ -1,6 +1,7 @@
 import { DOWNPOUR } from '../../engine/config';
 import { Rng } from '../../engine/Rng';
 import { ramp, SNOW, type Pixel } from '../Palette';
+import type { FrameView } from '../Renderer';
 import { newCanvas } from './pictures';
 
 const { tile: TILE, cell: CELL, levels: LEVELS } = DOWNPOUR;
@@ -13,7 +14,7 @@ export type Plate = HTMLCanvasElement;
 const faded = (pixel: Pixel, alpha: number): Pixel => (((pixel & 0xffffff) | (Math.round(alpha * 255) << 24)) >>> 0);
 
 /** Draws drops into a pattern that repeats on all sides, then lays it out level by level. */
-function bake(count: number, seed: number, drop: (rng: Rng, put: (x: number, y: number, pixel: Pixel) => void) => void): Plate {
+export function bake(count: number, seed: number, drop: (rng: Rng, put: (x: number, y: number, pixel: Pixel) => void) => void): Plate {
   const ctx = newCanvas(PLATE * LEVELS, PLATE);
   const image = new ImageData(PLATE * LEVELS, PLATE);
   const out = new Uint32Array(image.data.buffer);
@@ -74,4 +75,30 @@ export function snowPlate(layer: number): Plate {
     put(x, y, light);
   });
   return snows[layer];
+}
+
+const wrap = (v: number): number => ((v % TILE) + TILE) % TILE;
+
+/** Cuts the pattern into the cells, moved by so many native pixels. */
+export function scroll(
+  ctx: CanvasRenderingContext2D, view: FrameView, plate: Plate, levels: Uint8Array, p: number, x0: number, y0: number, cols: number, rows: number, movedX: number, movedY: number,
+): void {
+  // Whole pixels are taken from the pattern, the rest moves the cells: slow flakes glide.
+  const wholeX = Math.floor(movedX);
+  const wholeY = Math.floor(movedY);
+  const restX = Math.round((movedX - wholeX) * p);
+  const restY = Math.round((movedY - wholeY) * p);
+  const side = CELL * p;
+  for (let cy = 0, c = 0; cy < rows; cy++) {
+    const top = Math.round(view.oy + (y0 + cy) * side);
+    const high = Math.round(view.oy + (y0 + cy + 1) * side) - top;
+    const sy = wrap((y0 + cy) * CELL - wholeY);
+    for (let cx = 0; cx < cols; cx++, c++) {
+      const level = levels[c];
+      if (level === 0) continue;
+      const left = Math.round(view.ox + (x0 + cx) * side);
+      const wide = Math.round(view.ox + (x0 + cx + 1) * side) - left;
+      ctx.drawImage(plate, (level - 1) * PLATE + wrap((x0 + cx) * CELL - wholeX), sy, CELL, CELL, left + restX, top + restY, wide, high);
+    }
+  }
 }

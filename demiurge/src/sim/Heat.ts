@@ -2,8 +2,8 @@ import type { Sim } from '../engine/Sim';
 
 /** Up to this many burning tiles are faster to walk through than the ground around. */
 const FEW_FIRES = 60;
-/** Tiles around a creature that are searched for flames. */
-const REACH = 4;
+/** Tiles around a creature that are searched for flames. Other terrors are measured on this scale. */
+export const REACH = 4;
 
 /** The nearest burning tile and its distance. */
 export interface Heat {
@@ -15,12 +15,13 @@ export interface Heat {
 }
 
 /** What people and animals run from as if it were fire. */
-export const DREAD = { lava: -1, quake: -2 } as const;
+export const DREAD = { lava: -1, quake: -2, tornado: -3 } as const;
 
-/** Lava close by, and ground that shakes. */
+/** Lava close by, ground that shakes, and a funnel that comes near. */
 export function dread(s: Sim, px: number, py: number, out: Heat): void {
   if (s.lava.tiles.length > 0) s.lava.scare(s.world, px, py, out);
   if (s.quakes.list.length > 0) s.quakes.scare(px, py, out);
+  if (s.tornadoes.list.length > 0) s.tornadoes.scare(px, py, out);
 }
 
 /** Finds the nearest flames within a few tiles. `out.fireAt` must be reset by the caller. */

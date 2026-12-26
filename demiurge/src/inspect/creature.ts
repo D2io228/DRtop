@@ -77,8 +77,9 @@ function remains(s: Sim, i: number): InspectorRow[] {
 export function bodyRows(s: Sim, i: number): InspectorRow[] {
   const { pool } = s.animals;
   const health = Math.max(0, pool.health[i]);
+  const frost = pool.state[i] === STATE.indoors ? 0 : s.blizzards.at(s, pool.x[i], pool.y[i]);
   return [
-    { label: t('inspect.health'), value: percent(health), bar: health, tone: tone(health) },
+    { label: t('inspect.health'), value: percent(health), bar: health, tone: tone(health), ...(frost > 0 ? { why: t('inspect.health.blizzard') } : {}) },
     { label: t('inspect.hunger'), value: percent(pool.hunger[i]), bar: pool.hunger[i], tone: tone(1 - pool.hunger[i]) },
     { label: t('inspect.energy'), value: percent(pool.energy[i]), bar: pool.energy[i], tone: tone(pool.energy[i]) },
     { label: t('inspect.age'), value: years(pool.age[i]), why: t('inspect.age.why', { n: Math.round(pool.life[i]) }) },
@@ -122,6 +123,7 @@ function thought(s: Sim, i: number, action: number): string {
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('thought.flee.burning');
       if (senses.dragon === DREAD.quake) return t('thought.flee.quake');
       if (senses.dragon === DREAD.lava) return t('thought.flee.lava', { n: near(senses.fireAt) });
+      if (senses.dragon === DREAD.tornado) return t('thought.flee.tornado');
       if (senses.dragon !== 0) return t('thought.flee.dragon');
       if (senses.fireAt <= FIRE.fearRadius) return t('thought.flee.fire', { n: near(senses.fireAt) });
       if (senses.threat !== NONE) return t('thought.flee.threat', { hunter: kind(senses.threat), n: near(senses.threatAt) });

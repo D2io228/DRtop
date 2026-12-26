@@ -46,6 +46,10 @@ export const FACTS = {
   'climate.turned': { refs: {}, weight: 3 },
   'climate.over': { refs: {}, weight: 2 },
   'drought.began': { refs: { name: CITY }, weight: (d) => (d.city === 0 ? 0 : 1) },
+  'blizzard.began': { refs: {}, weight: 0 },
+  'blizzard.over': { refs: { name: CITY }, weight: (d) => (Number(d.people) >= 8 ? 3 : Number(d.people) > 0 || (d.name !== '' && Number(d.crops) >= 12) ? 2 : 0) },
+  'tornado.began': { refs: {}, weight: 0 },
+  'tornado.over': { refs: { name: CITY }, weight: (d) => (Number(d.houses) >= 4 || Number(d.killed) >= 6 ? 3 : Number(d.houses) + Number(d.killed) > 0 ? 2 : 0) },
   'river.flood': { refs: { name: CITY }, weight: (d) => (d.city === 0 || Number(d.houses) + Number(d.fields) === 0 ? 0 : Number(d.houses) > 0 ? 2 : 1) },
 
   'city.founded': { refs: { name: CITY, from: ['city', 'fromId'], realm: ['realm', 'realmId'] }, weight: 2 },

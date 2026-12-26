@@ -75,6 +75,8 @@ export const DRIFTS = {
   fall: 95,
   settle: 4,
   melt: 11,
+  /** Deep snow does not vanish in a moment, however warm it is. */
+  thaw: 34,
   washed: 40,
   /** Share of its pace a walker loses in the deepest snow; ways are kept half free. */
   slow: 0.2,

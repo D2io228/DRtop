@@ -1,4 +1,4 @@
-import { ARMY, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BLIZZARD, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -110,6 +110,10 @@ export class Mind {
     }
     if (s.sieges.of(city.id)) {
       scores[ACTION.hide] = SIEGE.hide;
+      return;
+    }
+    if (!away && s.blizzards.list.length > 0 && s.blizzards.at(s, pool.x[i], pool.y[i]) > BLIZZARD.dread) {
+      scores[ACTION.hide] = BLIZZARD.hide;
       return;
     }
     if (!away && pool.job[i] !== JOB.soldier && pool.job[i] !== JOB.ruler && s.unrest.joins(s, i, city)) scores[ACTION.protest] = UNREST.crowd.wish;

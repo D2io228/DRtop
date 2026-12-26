@@ -82,6 +82,7 @@ export class Movement implements System {
     const kind = pool.species[i];
     const wet = pool.state[i] === STATE.swim;
     let speed = pool.pace[i] * (wet ? BODY.swimSpeed : paceAt(s.world, s.world.at(x[i], y[i]), kind));
+    if (s.blizzards.list.length > 0 && !wet) speed *= s.blizzards.pace(s, x[i], y[i]);
     if (last && !chasing && d < SLOW_AT) speed *= Math.max(0.35, d / SLOW_AT);
     dx /= d;
     dy /= d;

@@ -67,7 +67,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.3 Sky and weather** — clouds with ground shadows that drift with the wind; fronts that cross the map with rain, thunder that seeks high points, or snow; fog in the valleys at dawn. *Done when* a front can be watched from one coast to the other, wets fields, puts out fires and leaves snow where it is cold
 - [x] **5.4 Climate** — a slider for the temperature of the world, Ice Age and Heatwave; biomes that move gradually; droughts, famines, river floods; told in the Chronicle. *Done when* an ice age visibly pushes snow and tundra toward the equator and people feel it, and all of it returns afterwards
 - [x] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
-- [ ] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
+- [x] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
 - [ ] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
 - [ ] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
 - [ ] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
@@ -429,6 +429,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.4 | When a city has starved for most of a year because of its climate, its people leave together for a better place, or for nowhere | "people feel it": without it they stood in the snow until the last one was dead; armies and raids are never pulled out of the field |
 | 5.4 | Droughts are regions with a middle and an edge, dry the fields and the grass, and come with heat far more often than by themselves | a whole map without rain says nothing about places |
 | 5.4 | Floods follow the river: high water runs down its course, spreads by height and distance, leaves silt that makes fields more fertile | a circle of water would not be a flood, and a reason to settle at rivers remains |
+| 5.4 | No rain falls over a drought, hot years have fewer clouds, and a cloudburst over a strong river can bring a flood | one weather: nothing of it happens beside the others |
 | 5.4 | Famines, floods and abandoned cities say in the Chronicle what the weather had to do with it | a famine without a reason is a number |
 | 5.4 | The brush panel shows what the size means ("−7 °C", "crater 9 tiles", "26 tiles") through `gauge`, and the dial of the world is a `dial` of its power | size 1–20 means something else for every disaster |
 | 5.5 | One quake ruins at most 42 % of the houses of a city and turns over one hearth in sixteen houses | a town must stay readable as a town |
@@ -438,6 +439,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.5 | A click on a sleeping volcano wakes it; its own eruptions come once in many years | a second cone on the same spot would be nonsense, and a volcano on the map stays a threat |
 | 5.5 | No snow lies on hot, scorched or ashy ground, and only thick fresh ash still glows | new rock turned white the moment it set, and fallen ash looked like embers |
 | 5.5 | Basalt weathers to soil over decades, faster near green land | new land is worth waiting for |
+| 5.6 | A tornado hurts by the fall and by what it tears down, not by itself | physics decides who survives: some are set down softly in the next meadow |
+| 5.6 | It drags everybody toward it from three radii, lifts them on orbits that widen with the height, and flings them out; walls resist, houses lose pieces, trees fall in the sense of its spin | the first one circled on the spot and hardly lifted anybody |
+| 5.6 | By themselves tornadoes fall out of thunderstorms only, small ones, about once in ten years on a large world; a blizzard comes only when it is called | the sky announces them, and they stay an event |
+| 5.6 | People and animals fear it through the same `Heat` as fire and dragons | one fear, one flight |
+| 5.6 | A blizzard is a front of the weather: slower, colder and denser than others, for 32 to 48 seconds | clouds, snow, melting and the news of the sky work for it without a second machine |
+| 5.6 | It takes health from whoever is outside, less in furs, among trees and at the fire of a town; people go home and stay there | it can be survived, and the reason why somebody did not is visible |
+| 5.6 | Dead of cold are a cause of death of their own | statistics and tales name it |
 
 ## Known limitations
 

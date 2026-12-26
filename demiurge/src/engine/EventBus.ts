@@ -16,7 +16,7 @@ export type EventType =
   | 'age.begun'
   | 'climate.turned' | 'climate.over' | 'drought.began' | 'river.flood' | 'city.left'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard'
-  | 'storm.hit' | 'snow.first'
+  | 'storm.hit' | 'snow.first' | 'tornado.began' | 'tornado.over' | 'blizzard.began' | 'blizzard.over'
   | 'quake.struck' | 'city.quaked' | 'volcano.born' | 'volcano.stirs' | 'volcano.woke' | 'volcano.ended' | 'city.scorched' | 'island.formed';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

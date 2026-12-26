@@ -7,6 +7,8 @@ export * from './config/flora';
 export * from './config/seasons';
 export * from './config/daylight';
 export * from './config/climate';
+export * from './config/tornado';
+export * from './config/blizzard';
 export * from './config/animals';
 export * from './config/elements';
 export * from './config/weather';

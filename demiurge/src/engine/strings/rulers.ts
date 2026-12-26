@@ -116,4 +116,5 @@ export const rulers = {
   'end.lightning': 'by a bolt from the sky',
   'end.erased': 'without a trace',
   'end.slain': 'by the sword',
+  'end.cold': 'in the snow',
 } as const;

@@ -107,6 +107,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   freeze: rule(0.5, 1, 900, 0, 5, 0.8, { carry: 3 }),
   swelter: rule(0.5, 1, 900, 0, 5, 0.5, { carry: 3 }),
   surge: rule(0.46, 2, 700, 1, 14, 0.4, { carry: 1.5 }),
+  twister: rule(0.5, 3, 300, 1, 12, 0.3, { carry: 2 }),
+  blizzard: rule(0.55, 2, 900, 1, 20, 0.5, { carry: 3 }),
   dawn: rule(0.42, 1, 1500, 0, 5, 0.7, { carry: 3 }),
   cradle: rule(0.18, 1, 2600, 7, 20, 0.4),
   wedding: rule(0.22, 1, 2600, 4, 18, 0.6),

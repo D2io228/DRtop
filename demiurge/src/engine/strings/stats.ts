@@ -78,6 +78,7 @@ export const stats = {
   'death.dragon': 'Dragon fire',
   'death.plague': 'Plague',
   'death.undead': 'The risen dead',
+  'death.cold': 'The cold',
 
   'story.curve': 'People over time',
 } as const;

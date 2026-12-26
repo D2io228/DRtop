@@ -1,4 +1,4 @@
-import { METEOR, NP_NEAR, STRIKE } from '../engine/config';
+import { BLIZZARD, METEOR, NP_NEAR, STRIKE, TORNADO } from '../engine/config';
 import { dragonAt } from '../dragon/Dragon';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -39,6 +39,10 @@ function highest(s: Sim, x: number, y: number): [x: number, y: number] {
   }
   return spot;
 }
+
+const blizzardRadius = (size: number): number => BLIZZARD.radius[0] + ((BLIZZARD.radius[1] - BLIZZARD.radius[0]) * (size - 1)) / 19;
+const tornadoSize = (size: number): number => (size - 1) / 19;
+const tornadoRadius = (size: number): number => TORNADO.radius[0] + (TORNADO.radius[1] - TORNADO.radius[0]) * tornadoSize(size);
 
 const inWorld = ({ s }: { s: Sim }, x: number, y: number): boolean => s.world.at(x, y) >= 0;
 
@@ -92,4 +96,38 @@ export const DISASTERS: readonly PowerDef[] = [
     },
   },
   ...UPHEAVAL,
+  {
+    id: 'tornado', category: 'disasters', icon: 'tornado', nameKey: 'power.tornado', descKey: 'power.tornado.desc',
+    input: 'click', brush: { min: 1, max: 20, shapes: ['circle'] }, cursor: 'paint',
+    gauge: (size) => ({ labelKey: 'gauge.tornado', descKey: 'gauge.tornado.desc', readout: t('gauge.tornado.value', { n: Math.round(tornadoRadius(size) * 2) }) }),
+    canApply: inWorld,
+    preview({ brush, out }) {
+      out.shape = 'target';
+      out.radius = tornadoRadius(brush.size) * TORNADO.grip;
+      out.tint = 'danger';
+    },
+    apply({ s, brush, paused, say }, { x, y }) {
+      s.tornadoes.call(s, x, y, tornadoSize(brush.size));
+      s.effects.burst('dustRing', x, y, 1);
+      s.effects.sound('whoosh', x, y, 1.2, 0.6);
+      if (paused) say(t('label.paused'), x, y, 'gold');
+    },
+  },
+  {
+    id: 'blizzard', category: 'disasters', icon: 'blizzard', nameKey: 'power.blizzard', descKey: 'power.blizzard.desc',
+    input: 'click', brush: { min: 1, max: 20, shapes: ['circle'] }, cursor: 'paint',
+    gauge: (size) => ({ labelKey: 'gauge.tornado', descKey: 'gauge.blizzard.desc', readout: t('gauge.tornado.value', { n: Math.round(blizzardRadius(size) * 2) }) }),
+    canApply: ({ s }, x, y) => s.world.at(x, y) >= 0 && s.blizzards.list.length < BLIZZARD.most,
+    preview({ brush, out }) {
+      out.shape = 'target';
+      out.radius = blizzardRadius(brush.size);
+      out.tint = 'info';
+    },
+    apply({ s, brush, paused, say }, { x, y }) {
+      s.blizzards.call(s, x, y, blizzardRadius(brush.size));
+      s.effects.burst('snow', x, y, 2);
+      s.effects.sound('blizzard', x, y);
+      say(t(paused ? 'label.paused' : 'label.blizzard'), x, y, 'info');
+    },
+  },
 ];

@@ -26,4 +26,17 @@ export const SKY_VOICES = {
     s.hiss(out, at + 0.2, { filter: { type: 'bandpass', f: 1700 * p, to: 900 * p, q: 0.6 }, gain: 0.35, rise: 0.5, hold: 0.9, fall: 1.5, tremolo: [7, 0.5] });
     return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 380 * p, to: 700 * p, q: 0.7 }, gain: 1.2, rise: 0.7, hold: 0.9, fall: 1.8, tremolo: [3.1, 0.3] });
   },
+  /** Wind that howls around corners, with needles of ice in it. */
+  blizzard(s, out, at, p) {
+    s.hiss(out, at + 0.3, { filter: { type: 'highpass', f: 5200 * p }, gain: 0.16, rise: 0.8, hold: 1.4, fall: 1.6, tremolo: [9, 0.6] });
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 380 * p, to: 760 * p, q: 7 }, gain: 1.5, rise: 0.9, hold: 0.5, fall: 1.5, tremolo: [0.9, 0.4] });
+    s.hiss(out, at + 1.1, { color: 'pink', filter: { type: 'bandpass', f: 900 * p, to: 520 * p, q: 9 }, gain: 1.2, rise: 0.8, hold: 0.4, fall: 1.7, tremolo: [1.4, 0.4] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 420 * p, to: 640 * p, q: 0.7 }, gain: 1, rise: 0.8, hold: 1.3, fall: 1.9, tremolo: [1.1, 0.35] });
+  },
+  /** The roar of a tornado, a breath longer than the pause until the next one: together they never stop. */
+  twister(s, out, at, p) {
+    s.tone(out, at, { wave: 'sawtooth', from: 46 * p, to: 52 * p, gain: 0.34, rise: 0.35, hold: 0.8, fall: 0.7, filter: { type: 'lowpass', f: 210 * p, to: 320 * p, q: 3 }, tremolo: [8.5, 0.5] });
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 620 * p, to: 980 * p, q: 2.4 }, gain: 0.4, rise: 0.4, hold: 0.7, fall: 0.8, tremolo: [3.4, 0.6] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 330 * p, to: 520 * p, q: 0.8 }, gain: 1.3, rise: 0.35, hold: 0.9, fall: 0.8, tremolo: [5.2, 0.35] });
+  },
 } as const satisfies Record<string, Voice>;

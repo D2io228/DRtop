@@ -30,6 +30,24 @@ export function reportClimate(g: Game, sim: Sim): void {
     if (name === '' || houses + Number(data?.fields) === 0) return;
     g.toasts.push({ key: `flood ${name}`, icon: 'river', tone: 'warning', light: houses === 0, text: () => t(houses === 0 ? 'toast.flood.fields' : houses === 1 ? 'toast.flood.house' : 'toast.flood.houses', { name, n: houses }), action: { x, y } });
   });
+  sim.events.on('tornado.began', ({ x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.tornado'), x, y - 2, 'wool');
+  });
+  sim.events.on('tornado.over', ({ data, x = 0, y = 0 }) => {
+    const [houses, killed] = [Number(data?.houses), Number(data?.killed)];
+    if (quiet() || houses + killed === 0) return;
+    const name = String(data?.name);
+    const what = houses === 0 ? t('toast.tornado.lives', { n: killed }) : killed === 0 ? t('toast.tornado.houses', { n: houses }) : t('toast.tornado.both', { n: houses, m: killed });
+    g.toasts.push({ key: 'tornado', icon: 'tornado', tone: 'danger', text: () => t(name === '' ? 'toast.tornado.wild' : 'toast.tornado', { name, what }), action: { x, y } });
+  });
+  sim.events.on('blizzard.over', ({ data, x = 0, y = 0 }) => {
+    const [people, crops] = [Number(data?.people), Number(data?.crops)];
+    const name = String(data?.name);
+    if (quiet() || (people === 0 && (crops === 0 || name === ''))) return;
+    const key = people === 0 ? 'toast.blizzard.crops' : name === '' ? 'toast.blizzard.wild' : 'toast.blizzard';
+    g.toasts.push({ key: 'blizzard', icon: 'blizzard', tone: people > 0 ? 'danger' : 'warning', text: () => t(key, { name, n: people }), action: { x, y } });
+  });
   sim.events.on('city.left', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const [name, to] = [String(data?.name), String(data?.to)];

@@ -130,6 +130,7 @@ function thought(s: Sim, i: number, action: number): string {
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('mind.flee.burning');
       if (lookout.dragon === DREAD.quake) return t('mind.flee.quake');
       if (lookout.dragon === DREAD.lava) return t('mind.flee.lava', { n: near(lookout.fireAt) });
+      if (lookout.dragon === DREAD.tornado) return t('mind.flee.tornado');
       if (lookout.dragon !== 0) return t('mind.flee.dragon');
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });
@@ -147,6 +148,7 @@ function thought(s: Sim, i: number, action: number): string {
     case ACTION.slay:
       return t('mind.slay');
     case ACTION.hide:
+      if (city && !s.sieges.of(city.id)) return t(inside ? 'mind.hide.snow.now' : 'mind.hide.snow');
       return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
     case ACTION.ail:
       return t(inside ? 'mind.ail.now' : 'mind.ail');

@@ -17,6 +17,9 @@ export interface Call {
   chill?: number;
   /** Ticks until it is there. */
   growing?: number;
+  /** Share of the pace of the air at which it goes, and how much harder it falls. */
+  pace?: number;
+  dense?: number;
 }
 
 /**
@@ -110,19 +113,19 @@ export class Weather implements System {
   }
 
   /** Brings a front that is over a place soon, whatever the season. */
-  call(s: Sim, kind: FrontKind, x: number, y: number, { length, depth, chill, growing = WEATHER.called }: Call = {}): Front {
+  call(s: Sim, kind: FrontKind, x: number, y: number, { length, depth, chill, growing = WEATHER.called, pace = 1, dense = 1 }: Call = {}): Front {
     const side = s.world.w;
     // It arrives as it grows, and its middle passes over the place soon after.
-    const ahead = growing * 0.7;
+    const ahead = growing * 0.7 * pace;
     const front = this.add(s, {
-      kind, x: x - this.vx * ahead, y: y - this.vy * ahead, growing, yields: 1,
+      kind, x: x - this.vx * ahead, y: y - this.vy * ahead, growing, pace, dense, yields: 1,
       length: length ?? side * 0.26, depth: depth ?? mix(WEATHER.depth, 0.5) * this.scale, chill: chill ?? (kind === 'snow' ? DRIFTS.called : DRIFTS.chill),
     });
     // Nobody calls a front to stand in a hole of its clouds.
     let thickest = 0;
     let { seed } = front;
     for (let n = 0; n < WEATHER.tries; n++) {
-      const other = { ...front, seed: s.rng.range(0, 64), grown: 1, age: ahead };
+      const other = { ...front, seed: s.rng.range(0, 64), grown: 1, age: growing * 0.7 };
       let sum = 0;
       for (let k = 0; k < 25; k++) sum += densityOf(other, ((k % 5) - 2) * 5, (Math.floor(k / 5) - 2) * 5);
       if (sum <= thickest) continue;
@@ -138,7 +141,7 @@ export class Weather implements System {
     for (const f of this.fronts) f.leaving = true;
   }
 
-  private add(s: Sim, born: Pick<Front, 'kind' | 'x' | 'y' | 'length' | 'depth' | 'growing' | 'yields' | 'chill'>): Front {
+  private add(s: Sim, born: Pick<Front, 'kind' | 'x' | 'y' | 'length' | 'depth' | 'growing' | 'yields' | 'chill' | 'pace' | 'dense'>): Front {
     const { rng } = s;
     const pace = Math.max(0.01, Math.hypot(this.vx, this.vy));
     const front: Front = {
@@ -206,7 +209,7 @@ export class Weather implements System {
     const far = ((Math.abs(cos) + Math.abs(sin)) * side) / 2 + depth;
     const yields = storm && rng.float() < WEATHER.drought ? WEATHER.virga : 1;
     this.add(s, {
-      kind: storm ? 'storm' : 'rain', x: side / 2 - cos * far - sin * offset, y: side / 2 - sin * far + cos * offset, growing: WEATHER.grow, yields, length, depth, chill: storm ? DRIFTS.chill / 2 : DRIFTS.chill,
+      kind: storm ? 'storm' : 'rain', x: side / 2 - cos * far - sin * offset, y: side / 2 - sin * far + cos * offset, growing: WEATHER.grow, pace: 1, dense: 1, yields, length, depth, chill: storm ? DRIFTS.chill / 2 : DRIFTS.chill,
     });
   }
 
@@ -228,8 +231,8 @@ export class Weather implements System {
     const pace = Math.hypot(vx, vy);
     for (let k = fronts.length - 1; k >= 0; k--) {
       const f = fronts[k];
-      f.x += vx * RUN;
-      f.y += vy * RUN;
+      f.x += vx * RUN * f.pace;
+      f.y += vy * RUN * f.pace;
       f.cos = vx / pace;
       f.sin = vy / pace;
       f.age += RUN;
@@ -260,7 +263,7 @@ export class Weather implements System {
       const y0 = Math.max(0, Math.floor((f.y - reach) / CELL));
       const x1 = Math.min(cols - 1, Math.floor((f.x + reach) / CELL));
       const y1 = Math.min(rows - 1, Math.floor((f.y + reach) / CELL));
-      const strength = f.yields * wet * smooth(f.water / 0.45);
+      const strength = f.yields * wet * smooth(f.water / 0.45) * f.dense;
       let spent = 0;
       let taken = 0;
       let cells = 1;
@@ -279,7 +282,7 @@ export class Weather implements System {
           const to = lofty[Math.max(0, Math.min(rows - 1, cy + stepY)) * cols + Math.max(0, Math.min(cols - 1, cx + stepX))];
           const lift = Math.max(WEATHER.slope[0], Math.min(WEATHER.slope[1], 1 + (to - from) * WEATHER.lift));
           const held = droughts.list.length === 0 ? 0 : droughts.gripAt(tick, (cx + 0.5) * CELL, (cy + 0.5) * CELL);
-          const here = Math.min(1, down * damp[c] * lift) * (1 - held);
+          const here = Math.min(1, down * Math.max(damp[c], f.dense - 1) * lift) * (1 - held);
           if (here > rain[c]) rain[c] = here;
           if (lofty[c] > 0) spent += here * lift;
           else taken++;

@@ -32,6 +32,9 @@ export interface Front {
   readonly yields: number;
   /** Degrees by which it cools the air below. */
   readonly chill: number;
+  /** Share of the pace of the air at which it goes, and how much harder than usual it falls. 1 = like any other. */
+  readonly pace: number;
+  readonly dense: number;
   /** It dissolves. */
   leaving: boolean;
   /** Something about it has been told already. */

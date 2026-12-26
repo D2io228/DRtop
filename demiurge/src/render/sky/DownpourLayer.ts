@@ -4,11 +4,10 @@ import { smooth } from '../../sim/Fronts';
 import type { Fx } from '../Fx';
 import type { FrameView, RenderLayer } from '../Renderer';
 import { nativePixel } from '../Water';
-import { PLATE, rainPlate, snowPlate, type Plate } from './RainTiles';
+import { rainPlate, scroll, snowPlate } from './RainTiles';
 import { drawSplashes } from './Splashes';
 
-const { tile: TILE, cell: CELL, levels: LEVELS } = DOWNPOUR;
-const wrap = (v: number): number => ((v % TILE) + TILE) % TILE;
+const { cell: CELL, levels: LEVELS } = DOWNPOUR;
 
 /**
  * Rain and snow close to the ground. The view is divided into cells that lie still over the land;
@@ -93,7 +92,7 @@ export class DownpourLayer implements RenderLayer {
       if (view.zoom < from) continue;
       const fallen = this.time * speed;
       ctx.globalAlpha = alpha;
-      this.scroll(ctx, view, rainPlate(layer, slant), this.wet, p, x0, y0, fallen * lean, fallen);
+      scroll(ctx, view, rainPlate(layer, slant), this.wet, p, x0, y0, this.cols, this.rows, fallen * lean, fallen);
     }
   }
 
@@ -103,30 +102,7 @@ export class DownpourLayer implements RenderLayer {
       if (view.zoom < from) continue;
       const aside = this.carried * (0.7 + layer * 0.25) + Math.sin(this.time * 0.8 + layer * 2.1) * sway;
       ctx.globalAlpha = alpha;
-      this.scroll(ctx, view, snowPlate(layer), this.white, p, x0, y0, aside, this.time * speed + Math.sin(this.time * 1.3 + layer) * 2);
-    }
-  }
-
-  /** Cuts the pattern into the cells, moved by so many native pixels. */
-  private scroll(ctx: CanvasRenderingContext2D, view: FrameView, plate: Plate, levels: Uint8Array, p: number, x0: number, y0: number, movedX: number, movedY: number): void {
-    const { cols, rows } = this;
-    // Whole pixels are taken from the pattern, the rest moves the cells: slow flakes glide.
-    const wholeX = Math.floor(movedX);
-    const wholeY = Math.floor(movedY);
-    const restX = Math.round((movedX - wholeX) * p);
-    const restY = Math.round((movedY - wholeY) * p);
-    const side = CELL * p;
-    for (let cy = 0, c = 0; cy < rows; cy++) {
-      const top = Math.round(view.oy + (y0 + cy) * side);
-      const high = Math.round(view.oy + (y0 + cy + 1) * side) - top;
-      const sy = wrap((y0 + cy) * CELL - wholeY);
-      for (let cx = 0; cx < cols; cx++, c++) {
-        const level = levels[c];
-        if (level === 0) continue;
-        const left = Math.round(view.ox + (x0 + cx) * side);
-        const wide = Math.round(view.ox + (x0 + cx + 1) * side) - left;
-        ctx.drawImage(plate, (level - 1) * PLATE + wrap((x0 + cx) * CELL - wholeX), sy, CELL, CELL, left + restX, top + restY, wide, high);
-      }
+      scroll(ctx, view, snowPlate(layer), this.white, p, x0, y0, this.cols, this.rows, aside, this.time * speed + Math.sin(this.time * 1.3 + layer) * 2);
     }
   }
 }

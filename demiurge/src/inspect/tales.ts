@@ -161,6 +161,21 @@ const TELLERS: Record<FactType, Teller> = {
   'drought.began': teller('heatwave', 'warning', 'doom', () => ['tale.drought']),
   'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? 'tale.flood' : 'tale.flood.houses']),
 
+  'blizzard.began': teller('blizzard', 'danger', 'doom', () => ['tale.blizzard.began']),
+  'blizzard.over': teller('blizzard', 'danger', 'doom', (d) => {
+    const n = Number(d.people) || 0;
+    return [d.name === '' ? 'tale.blizzard.wild' : n === 0 ? 'tale.blizzard.fields' : n === 1 ? 'tale.blizzard.one' : 'tale.blizzard', { n }];
+  }),
+  'tornado.began': teller('tornado', 'danger', 'doom', () => ['tale.tornado.began']),
+  'tornado.over': teller('tornado', 'danger', 'doom', (d) => {
+    const [houses, killed] = [Number(d.houses) || 0, Number(d.killed) || 0];
+    const toll = [
+      ...(houses === 0 ? [] : [t(houses === 1 ? 'tale.tornado.house' : 'tale.tornado.houses', { n: houses })]),
+      ...(killed === 0 ? [] : [t(killed === 1 ? 'tale.tornado.life' : 'tale.tornado.lives', { n: killed })]),
+    ];
+    return [d.name === '' ? 'tale.tornado.wild' : 'tale.tornado', { toll: toll.length === 0 ? t('tale.tornado.nothing') : toll.join(t('tale.tornado.and')) }];
+  }),
+
   'city.founded': teller('house', 'success', 'city', (d) => [d.from === '' ? 'tale.city.founded' : 'tale.city.founded.from']),
   'city.grown': teller('house', 'success', 'city', (d) => [`tale.city.grown.${RANKS[Number(d.rank)].key}`]),
   'city.abandoned': teller('house', 'danger', 'city', () => ['tale.city.abandoned']),
