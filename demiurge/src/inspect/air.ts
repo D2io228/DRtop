@@ -20,7 +20,7 @@ export function airRows({ world, seasons, tick }: Sim, i: number): InspectorRow[
   if (snow > 0.01) {
     rows.push({
       label: t('inspect.snow'), value: percent(snow), bar: snow, tone: 'plain',
-      why: snow < YEAR.deep ? t('inspect.snow.thin', { line: degrees(seasons.line) }) : t('inspect.snow.deep'),
+      why: world.drift[i] / 255 > snow / 2 ? t('inspect.snow.fresh') : snow < YEAR.deep ? t('inspect.snow.thin', { line: degrees(seasons.line) }) : t('inspect.snow.deep'),
     });
   }
   return rows;

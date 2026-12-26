@@ -49,8 +49,15 @@ export function hush(s: Sim): Sim {
   return s;
 }
 
+/** The sky and the earth do nothing by themselves: whatever happens, a test has called it. */
+export function calm(s: Sim): Sim {
+  const nothing = (): void => undefined;
+  Object.assign(s.weather, { arrive: nothing });
+  return s;
+}
+
 /** Flat grassland without trees and animals: the same conditions everywhere. */
-export const flat = (): Sim => hush(live('meadow', { kind: 'grassland' }));
+export const flat = (): Sim => calm(hush(live('meadow', { kind: 'grassland' })));
 
 /** A city with `people` grown inhabitants and full stores. */
 export function city(s: Sim, x: number, y: number, people: number, race = 0): City {

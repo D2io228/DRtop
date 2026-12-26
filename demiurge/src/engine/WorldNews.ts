@@ -12,6 +12,7 @@ import { reportFates } from './FateNews';
 import { reportPlagues } from './PlagueNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
+import { reportWeather } from './WeatherNews';
 
 /** Turns events of the world into notifications and words on the map. */
 export function reportNews(g: Game, sim: Sim): void {
@@ -24,6 +25,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportUnrest(g, sim);
   reportFates(g, sim);
   reportDragons(g, sim);
+  reportWeather(g, sim);
   reportAges(g, sim);
 
   // All wildfires share one message, and it makes room for everything else.

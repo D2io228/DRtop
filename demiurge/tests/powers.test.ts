@@ -344,7 +344,8 @@ describe('nature and life', () => {
   it('puts out a fire with rain', () => {
     const { world } = sim;
     run(sim, 160);
-    const burning = (): number => sim.fire.tiles.length;
+    // Lightning may have lit a wood far away: only the fires around the cloud count.
+    const burning = (): number => sim.fire.tiles.filter((i) => Math.hypot((i % world.w) - 122, Math.floor(i / world.w) - 121) < 40).length;
     hand.use('fire', 8);
     hand.stroke([[120, 120], [124, 122]]);
     hand.frames(10, 1);

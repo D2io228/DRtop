@@ -1,0 +1,115 @@
+import { FAIR, SKY_LOOK, WEATHER } from '../../engine/config';
+import type { Sim } from '../../engine/Sim';
+import { hexToPixel } from '../Palette';
+import type { FrameView, RenderLayer } from '../Renderer';
+import type { Heavens } from './Heavens';
+import { cloudPictures, newCanvas } from './pictures';
+
+const { cell: CELL } = WEATHER;
+/** Cells over which the darkness fades towards the edge of the map. */
+const RIM = 4;
+const GLOOM = hexToPixel(SKY_LOOK.gloomColor) & 0xffffff;
+
+/**
+ * Shadows of clouds glide over the ground, and below a front the light turns cold and grey. All of
+ * it is put together in one small picture, one pixel per tile, and laid over the view once.
+ */
+export class ShadeLayer implements RenderLayer {
+  readonly id = 'shade';
+  private sim: Sim | null = null;
+  private readonly shade = newCanvas(1, 1);
+  /** Darkness below the fronts, one pixel per cell of the weather. */
+  private readonly gloom = newCanvas(1, 1);
+  private image = new ImageData(1, 1);
+  private pixels = new Uint32Array(0);
+  private painted = -1;
+  private any = false;
+
+  constructor(private readonly heavens: Heavens) {}
+
+  begin(sim: Sim | null): void {
+    this.sim = sim;
+    this.heavens.begin(sim);
+    this.painted = -1;
+    if (!sim) return;
+    const { cols, rows } = sim.weather;
+    this.gloom.canvas.width = cols;
+    this.gloom.canvas.height = rows;
+    this.image = new ImageData(cols, rows);
+    this.pixels = new Uint32Array(this.image.data.buffer);
+  }
+
+  draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { sim, heavens, shade } = this;
+    if (!sim) return;
+    heavens.update(view);
+    if (sim.weather.at !== this.painted) this.darken(sim);
+    const left = view.x0 - 1;
+    const top = view.y0 - 1;
+    const w = view.x1 - view.x0 + 2;
+    const h = view.y1 - view.y0 + 2;
+    if (w <= 2 || h <= 2) return;
+    if (shade.canvas.width < w || shade.canvas.height < h) {
+      shade.canvas.width = Math.max(shade.canvas.width, w);
+      shade.canvas.height = Math.max(shade.canvas.height, h);
+    }
+    shade.clearRect(0, 0, w, h);
+    shade.imageSmoothingEnabled = true;
+    const drawn = this.clouds(left, top, w, h);
+    if (this.any) {
+      const light = heavens.lightAt((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2, view.reduceMotion);
+      shade.globalAlpha = (1 - light * SKY_LOOK.flicker) * (0.5 + heavens.sunshine / 2);
+      shade.drawImage(this.gloom.canvas, heavens.dx - left, heavens.dy - top, sim.weather.cols * CELL, sim.weather.rows * CELL);
+      shade.globalAlpha = 1;
+    } else if (!drawn) return;
+    // Only the world lies in the shade, not what is around it.
+    const x0 = Math.round(view.ox + view.x0 * view.ppt);
+    const y0 = Math.round(view.oy + view.y0 * view.ppt);
+    const wide = Math.round(view.ox + view.x1 * view.ppt) - x0;
+    const high = Math.round(view.oy + view.y1 * view.ppt) - y0;
+    const { imageSmoothingEnabled } = ctx;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(shade.canvas, view.x0 - left, view.y0 - top, view.x1 - view.x0, view.y1 - view.y0, x0, y0, wide, high);
+    ctx.imageSmoothingEnabled = imageSmoothingEnabled;
+  }
+
+  private clouds(left: number, top: number, w: number, h: number): boolean {
+    const { shade, heavens } = this;
+    const { sunshine } = heavens;
+    const pictures = cloudPictures();
+    let any = false;
+    for (let k = 0; k < heavens.count; k++) {
+      const shown = heavens.shown[k];
+      if (shown < 0.02) continue;
+      const picture = pictures[heavens.picture[k]].shade;
+      const x = heavens.x[k] + FAIR.shadowX - left;
+      const y = heavens.y[k] + FAIR.shadowY - top;
+      const halfW = picture.width / 2;
+      const halfH = picture.height / 2;
+      if (x < -halfW || y < -halfH || x > w + halfW || y > h + halfH) continue;
+      any = true;
+      shade.globalAlpha = shown * SKY_LOOK.shadow * sunshine;
+      shade.drawImage(picture, x - halfW, y - halfH);
+    }
+    shade.globalAlpha = 1;
+    return any;
+  }
+
+  /** Thick clouds let less light through, and thunderclouds least. */
+  private darken({ weather }: Sim): void {
+    const { cloud, rain, thunder, at, cols, rows } = weather;
+    const { pixels } = this;
+    this.painted = at;
+    this.any = weather.fronts.length > 0;
+    for (let cy = 0, c = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < cols; cx++, c++) {
+        // It ends softly at the edge of the map, where the maps of the weather end too.
+        const rim = Math.min(1, Math.min(cx, cy, cols - 1 - cx, rows - 1 - cy) / RIM);
+        const usual = cloud[c] * SKY_LOOK.gloom * (0.7 + rain[c] * 0.3);
+        const stormy = thunder[c] * SKY_LOOK.gloomStorm;
+        pixels[c] = ((Math.round((usual > stormy ? usual : stormy) * rim * 255) << 24) | GLOOM) >>> 0;
+      }
+    }
+    this.gloom.putImageData(this.image, 0, 0);
+  }
+}

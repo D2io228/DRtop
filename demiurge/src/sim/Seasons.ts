@@ -12,10 +12,16 @@ export const swingAt = (tick: number): number => SWING * wave(tick / TICKS_PER_Y
 /** Snow lies where the mean temperature is lower than this. It travels over the map and back once a year. */
 export const snowlineAt = (tick: number): number => snow.middle + snow.reach * wave(tick / TICKS_PER_YEAR, snow.coldest);
 
-/** How much of a tile lies under snow while the snowline is at `line`, 0..1. The edge is soft: patches first, then all of it. */
-export function snowOn(world: World, i: number, line: number): number {
-  const cover = (line - world.temperature[i]) / snow.soft;
-  return cover <= 0 ? 0 : cover >= 1 ? 1 : cover;
+/**
+ * How much of a tile lies under snow while the snowline is at `line`, 0..1: what the season brings and what a front has left.
+ * The edge is soft: patches first, then all of it.
+ */
+export const snowOn = (world: World, i: number, line: number): number => Math.min(1, depthOn(world, i, line));
+
+/** The same without an upper limit: the deeper, the longer it takes to be gone. */
+export function depthOn(world: World, i: number, line: number): number {
+  const season = (line - world.temperature[i]) / snow.soft;
+  return (season > 0 ? season : 0) + world.drift[i] / 255;
 }
 
 /** How well crops, or grass, grow in air of this temperature, 0..1. */

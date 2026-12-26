@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { setTree } from '../src/sim/Trees';
-import { live, run } from './worlds';
+import { calm, live, run } from './worlds';
 
 const countTrees = ({ world }: Sim): number =>
   world.treeStage.reduce((n, stage) => n + (stage >= STAGE.sapling && stage <= STAGE.old ? 1 : 0), 0);
@@ -45,7 +45,7 @@ describe('wild nature', () => {
 
 describe('fire', () => {
   const prairie = (): Sim => {
-    const sim = live('prairie', { kind: 'grassland' });
+    const sim = calm(live('prairie', { kind: 'grassland' }));
     run(sim, TICKS_PER_SEASON + 10);
     return sim;
   };

@@ -1,4 +1,4 @@
-import { BIOMES, FIRST_RACE, KIND_COUNT, ROAD, ROADS, WATER } from '../engine/config';
+import { BIOMES, DRIFTS, FIRST_RACE, KIND_COUNT, ROAD, ROADS, WATER } from '../engine/config';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
 
@@ -10,6 +10,9 @@ for (let k = 0; k < KIND_COUNT; k++) {
     PACE[k * BIOMES.length + b] = Math.max(home.includes(BIOMES[b].key) ? 0.95 : 0.35, BIOMES[b].speed);
   }
 }
+
+/** Fresh snow holds everybody back a little. On ways it is trodden down. */
+const WADING = Float32Array.from({ length: 256 }, (_, drift) => 1 - (DRIFTS.slow * drift) / 255);
 
 /** Mark in `World.solid` of a gate that is shut: no way for today, but one for tomorrow. */
 export const SHUT = 2;
@@ -26,8 +29,8 @@ export const walkable = (world: World, i: number): boolean => i >= 0 && world.la
 /** Speed factor of the ground. */
 export function paceAt(world: World, i: number, kind: number): number {
   if (SWIMS[kind] === 1) return 1;
-  if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]];
-  return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]];
+  if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1];
+  return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
 }
 
 /** Can one walk the straight line? Checks every tile it crosses, corners included. */

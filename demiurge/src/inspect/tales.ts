@@ -144,6 +144,7 @@ const TELLERS: Record<FactType, Teller> = {
   'species.returned': teller('paw', 'success', 'doom', (d) => ['tale.species.returned', { species: beast(d) }]),
   'species.arrived': teller('paw', 'info', 'doom', (d) => ['tale.species.arrived', { species: beast(d) }]),
   'lake.formed': teller('shallowWater', 'info', 'doom', (d) => [isWild(d) ? 'tale.lake.wild' : 'tale.lake']),
+  'storm.hit': teller('lightning', 'warning', 'doom', (d) => [d.burns === 1 ? 'tale.storm.burns' : 'tale.storm']),
   'meteor.impact': teller('meteor', 'danger', 'doom', (d, _, e) => {
     const n = Number(d.killed);
     return [isWild(d) ? 'tale.meteor.wild' : 'tale.meteor', { victims: t(n === 0 ? 'tale.victims.none' : n === 1 ? 'tale.victims.one' : 'tale.victims.many', { n }).split(' | ')[e.id % 2] }];

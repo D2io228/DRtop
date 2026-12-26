@@ -69,6 +69,8 @@ export class World {
   readonly fuel: Uint8Array;
   readonly ash: Uint8Array;
   readonly scorch: Uint8Array;
+  /** Snow left by a front, on top of what the season brings (see `snowOn`). */
+  readonly drift: Uint8Array;
   /** > 0 land mass, 0 sea, < 0 lake (index -id - 1 in `lakes`). */
   readonly landmass: Int32Array;
   /** Tiles to the nearest river or lake. */
@@ -145,6 +147,7 @@ export class World {
     this.fuel = new Uint8Array(n);
     this.ash = new Uint8Array(n);
     this.scorch = new Uint8Array(n);
+    this.drift = new Uint8Array(n);
     this.landmass = new Int32Array(n);
     this.riverDistance = new Float32Array(n);
     this.spring = new Uint8Array(n);

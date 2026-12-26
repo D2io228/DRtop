@@ -8,6 +8,7 @@ export * from './config/seasons';
 export * from './config/daylight';
 export * from './config/animals';
 export * from './config/elements';
+export * from './config/weather';
 export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';

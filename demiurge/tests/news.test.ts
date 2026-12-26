@@ -86,11 +86,12 @@ describe('the news of a war', () => {
   it('ends with the peace, and goes on being remembered', () => {
     expect(pastWars(s)).toEqual([]);
     s.wars.end(s, war);
-    go(40);
+    go(160);
     expect(s.wars.list).toEqual([]);
     const [past] = pastWars(s);
     expect(past.names).toEqual([a.name, b.name]);
-    expect(past.end).toBe(read.at(-1));
+    // What else has happened may be told first.
+    expect(read.slice(-4)).toContain(past.end);
     expect(past.course.length).toBeGreaterThan(during.length);
     expect(pastWars(s, a.id)).toHaveLength(1);
     expect(pastWars(s, 99)).toEqual([]);

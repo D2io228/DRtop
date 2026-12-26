@@ -62,8 +62,9 @@ export class Effects {
     this.push(EFFECT.stop, 0, x, y, 0, ms, 0, 0);
   }
 
-  bolt(x: number, y: number, height: number): void {
-    this.push(EFFECT.bolt, 0, x, y, height, 1, 0, 0);
+  /** `force` 1 comes from the hand of a god, less out of a thunderstorm. */
+  bolt(x: number, y: number, height: number, force = 1): void {
+    this.push(EFFECT.bolt, 0, x, y, height, force, 0, 0);
   }
 
   /** Trees within `radius` sway hard for a moment. */

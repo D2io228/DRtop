@@ -8,14 +8,14 @@ export function spotOf(world: World, i: number): [x: number, y: number] {
   return [(i % world.w) + 0.5, ((i / world.w) | 0) + 0.5];
 }
 
-/** A bolt hits the ground (or the tree that stands there): light, sound, fire, a scorch mark. */
-export function strike(s: Sim, x: number, y: number): void {
+/** A bolt hits the ground (or the tree that stands there): light, sound, fire, a scorch mark. `force` = how bright and loud it is. */
+export function strike(s: Sim, x: number, y: number, force = 1): void {
   const { world, fire, effects } = s;
   const i = world.at(x, y);
   if (i < 0) return;
-  effects.bolt(x, y, isTall(world, i) ? 1.6 : 0);
-  effects.flash(0.6, x, y);
-  effects.sound('thunder', x, y);
+  effects.bolt(x, y, isTall(world, i) ? 1.6 : 0, force);
+  effects.flash(0.6 * force, x, y);
+  effects.sound('thunder', x, y, force);
   effects.burst('sparks', x, y);
   effects.scatterBirds(x, y, 9);
   if (!world.isDeep(i)) {

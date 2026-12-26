@@ -41,7 +41,7 @@ export interface Scene {
 
 /** Looks at evenly spread points of the view, and at what burns in it. */
 export function survey(s: Sim, ear: Ear, out: Scene): void {
-  const { world, fire, rain } = s;
+  const { world, fire, rain, weather } = s;
   const [nx, ny] = AMBIENCE.points;
   let water = 0;
   let waterX = 0;
@@ -76,6 +76,13 @@ export function survey(s: Sim, ear: Ear, out: Scene): void {
   out.rain = rain.falling * Math.max(0, Math.min(1, 2 - off));
   out.rainX = rain.x;
   out.close = Math.max(0, Math.min(1, Math.log2(ear.zoom / 1.5) / Math.log2(20 / 1.5)));
+  // The rain of a front is all around; snow falls without a sound.
+  const middle = world.at(ear.x, ear.y);
+  const front = middle < 0 ? 0 : weather.rainAt(ear.x, ear.y) * (1 - weather.snowShare(s, middle)) * (0.2 + 0.8 * out.close);
+  if (front > out.rain) {
+    out.rain = front;
+    out.rainX = ear.x;
+  }
 }
 
 /** Counts the people on screen who can be heard talking, and finds the town around them. */

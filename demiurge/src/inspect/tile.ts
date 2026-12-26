@@ -7,6 +7,7 @@ import { FRUIT } from '../sim/Vegetation';
 import { landHeight, toMeters, type World } from '../world/World';
 import { stageVisits } from '../world/Woods';
 import { airRows, cropRows, grassWeather } from './air';
+import { weatherRows } from './weather';
 import { fateSection } from './fate';
 import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
@@ -125,6 +126,7 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     temperatureRow(world, i),
     ...airRows(s, i),
+    ...weatherRows(s, i),
     { label: t('inspect.fishStock'), value: percent(fish), bar: fish, tone: tone(fish) },
   ];
 }
@@ -152,6 +154,7 @@ function landRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.elevation'), value: t('inspect.meters', { n: whole(toMeters(world.height[i])) }) },
     temperatureRow(world, i),
     ...airRows(s, i),
+    ...weatherRows(s, i),
     { label: t('inspect.moisture'), value: percent(moisture), bar: moisture, tone: 'plain', why: capital(moistureSource(world, i)) },
     { label: t('inspect.fertility'), value: percent(fertility), bar: fertility, tone: tone(fertility) },
     { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(s, i, grass, limit) },

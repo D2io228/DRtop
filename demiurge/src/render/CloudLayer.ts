@@ -1,4 +1,4 @@
-import { CLOUD, INK, NP_NEAR } from '../engine/config';
+import { CLOUD, NP_NEAR, SKY_LOOK } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { PUFF_SIZES, PUFF_VARIANTS } from './art/clouds';
@@ -13,6 +13,9 @@ const FLAT = 0.42;
 const DROPS = 5;
 const DROP_LIMIT = 900;
 const FALL = 22;
+
+/** Radii of the shadow, one upon the other. */
+const SHADOW_STEPS = [1.08, 0.99, 0.89];
 
 /** The rain cloud of the player: puffs that grow in, a shadow on the ground, slanting rain. */
 export class CloudLayer implements RenderLayer {
@@ -66,18 +69,20 @@ export class CloudLayer implements RenderLayer {
     return { atlas: store.atlas, puffs: (size: number, variant: number): number => store.puff(size, variant) };
   }
 
-  /** Rows of native pixels, so its edge is as jagged as everything else. */
+  /** Rows of native pixels, so its edge is as jagged as everything else. It fades in steps, soft like the shadows of all clouds. */
   private shadow(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, cover: number): void {
-    ctx.fillStyle = INK;
-    ctx.globalAlpha = 0.24 * cover;
+    ctx.fillStyle = SKY_LOOK.shadowColor;
+    ctx.globalAlpha = (0.32 * cover) / SHADOW_STEPS.length;
     const p = Math.max(1, view.ppt / NP_NEAR);
-    const rows = Math.ceil((radius * 0.85 * view.ppt) / p);
     const cx = view.ox + (x + 0.5) * view.ppt;
     const cy = view.oy + (y + 0.3) * view.ppt;
-    for (let row = -rows; row < rows; row++) {
-      const half = Math.sqrt(Math.max(0, 1 - ((row + 0.5) / rows) ** 2)) * radius * view.ppt;
-      const top = Math.round(cy + row * p);
-      ctx.fillRect(Math.round(cx - half), top, Math.round(half * 2), Math.round(cy + (row + 1) * p) - top);
+    for (const step of SHADOW_STEPS) {
+      const rows = Math.ceil((radius * step * 0.85 * view.ppt) / p);
+      for (let row = -rows; row < rows; row++) {
+        const half = Math.sqrt(Math.max(0, 1 - ((row + 0.5) / rows) ** 2)) * radius * step * view.ppt;
+        const top = Math.round(cy + row * p);
+        ctx.fillRect(Math.round(cx - half), top, Math.round(half * 2), Math.round(cy + (row + 1) * p) - top);
+      }
     }
   }
 

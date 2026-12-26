@@ -1,5 +1,6 @@
-import { FOLIAGE, STAGE, TURNING, YEAR } from '../engine/config';
+import { FOLIAGE, STAGE, TURNING } from '../engine/config';
 import { hash2 } from '../engine/Rng';
+import { depthOn } from '../sim/Seasons';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { BLANKET } from './art/snowfall';
@@ -12,7 +13,6 @@ import { variantAt } from './TreeSpot';
 const DAYS = 32;
 /** Steps of a fade. */
 const FULL = 64;
-const SOFT = YEAR.snow.soft;
 
 /** The turns of a year: when each of them happens for a variant, and what it leads to. */
 const TURNS = Array.from({ length: TREE_VARIANTS }, (_, v) => {
@@ -78,7 +78,7 @@ export class Foliage {
     const roll = hash2(x, y, 181);
     const leaves = stage <= STAGE.old && shedsAt(world, i, x, y, species) ? this.leaves[variantAt(x, y) * DAYS + (roll & (DAYS - 1))] : CROWN.summer;
     // Nothing stays white in flames.
-    const cover = world.fire[i] === 0 ? (this.line - world.temperature[i]) / SOFT : 0;
+    const cover = world.fire[i] === 0 ? depthOn(world, i, this.line) : 0;
     return this.snow(cover, ((roll >>> 6) & 63) / 63, leaves, CROWN.dusted, CROWN.snowy);
   }
 
@@ -86,7 +86,7 @@ export class Foliage {
   roof(world: World, b: Building): number {
     const i = (b.y + (b.h >> 1)) * world.w + b.x + (b.w >> 1);
     if (world.fire[i] !== 0) return BLANKET.none;
-    return this.snow((this.line - world.temperature[i]) / SOFT, (hash2(b.id, 0, 191) & 63) / 63, BLANKET.none, BLANKET.dust, BLANKET.thick);
+    return this.snow(depthOn(world, i, this.line), (hash2(b.id, 0, 191) & 63) / 63, BLANKET.none, BLANKET.dust, BLANKET.thick);
   }
 
   /** From `clear` to a dusting to a thick cover. `late` 0..1 = how long this one waits for it. */

@@ -1,4 +1,4 @@
-import { DAYLIGHT, SEASON_LIGHT } from '../engine/config';
+import { DAYLIGHT, FOG, SEASON_LIGHT } from '../engine/config';
 
 /** The light of a moment as shares 0..1: what the picture is multiplied by, and what is laid over it. */
 export interface Grade {
@@ -49,6 +49,13 @@ export function fadeGrade(grade: Grade, share: number): void {
   grade.liftR *= 1 - share;
   grade.liftG *= 1 - share;
   grade.liftB *= 1 - share;
+}
+
+/** How much of the fog of the morning is in the air at a place of the day, 0..1: it rises before the first light and leaves with the sun. */
+export function mistAt(watch: number): number {
+  const [from, full, until, gone] = FOG.hours;
+  const t = Math.min((watch - from) / (full - from), (gone - watch) / (gone - until), 1);
+  return t <= 0 ? 0 : t * t * (3 - 2 * t);
 }
 
 /** Nothing to see of it. */

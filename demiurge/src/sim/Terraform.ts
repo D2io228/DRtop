@@ -294,6 +294,7 @@ function drown(s: Sim, i: number): void {
   world.ash[i] = 0;
   world.scorch[i] = 0;
   world.wet[i] = 0;
+  world.drift[i] = 0;
   world.resource[i] = 0;
   world.resourceAmount[i] = 0;
   world.fertility[i] = 0;

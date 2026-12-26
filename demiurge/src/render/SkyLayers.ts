@@ -1,4 +1,4 @@
-import { HIGHLIGHT, INK, SHOW } from '../engine/config';
+import { HIGHLIGHT, INK, SHOW, SKY_LOOK } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Bolt, Fx } from './Fx';
 import type { LightSource } from './Glow';
@@ -65,7 +65,8 @@ export class LightningLayer implements RenderLayer, LightSource {
   private stroke(ctx: CanvasRenderingContext2D, view: FrameView, bolt: Bolt, light: number): void {
     const pixel = nativePixel(view);
     const ground = view.oy + (bolt.y - bolt.z) * view.ppt;
-    const top = Math.min(-20, ground - view.height * 0.4);
+    // From far away a storm is something small: its bolts leave its own clouds.
+    const top = bolt.force < 1 && view.zoom < SKY_LOOK.gone ? ground - SKY_LOOK.bolt * view.ppt : Math.min(-20, ground - view.height * 0.4);
     const step = (ground - top) / JOINTS;
     const jump = Math.min(JUMP * view.ppt, step * 0.55);
     let x = view.ox + bolt.x * view.ppt;

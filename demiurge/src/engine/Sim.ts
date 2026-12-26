@@ -40,6 +40,7 @@ import { Seasons } from '../sim/Seasons';
 import { Storms } from '../sim/Storms';
 import { Terraform } from '../sim/Terraform';
 import { Vegetation } from '../sim/Vegetation';
+import { Weather } from '../sim/Weather';
 import { Wind } from '../sim/Wind';
 import type { World } from '../world/World';
 import { Calendar } from './Calendar';
@@ -111,6 +112,8 @@ export class Sim {
   readonly grass = new Grass();
   readonly fire = new Fire();
   readonly rain = new Rain();
+  /** Fronts of rain and snow that cross the map, and the lightning in them. */
+  readonly weather = new Weather();
   readonly storms = new Storms();
   readonly planting = new Planting();
   /** Blessings, curses and other gifts that lie over the land. */
@@ -132,7 +135,7 @@ export class Sim {
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
     for (const system of [
-      this.seasons, this.climes, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
+      this.seasons, this.climes, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.storms,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle,
     ]) {
       this.scheduler.add(system);

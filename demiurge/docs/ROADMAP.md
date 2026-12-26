@@ -64,7 +64,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 
 - [x] **5.1 Seasons** — remaps of ground and trees (blossom, autumn reds and golds, bare crowns), a snowline that travels by temperature over ground, trees, roofs and rivers, in all three tiers and on the minimap; crops and grass that follow the air of the season. *Done when* a year can be told by its picture alone at every zoom, nothing pops, and the same field yields more in a warm year's autumn than in the cold north
 - [x] **5.2 Day and night** — a grading curve (dawn pink, noon neutral, amber dusk, deep blue night) under names and interface, additive lights of windows, torches, fires and lava that go on one after the other at dusk. *Done when* a town glows at night at every zoom, everything stays readable, and paused time keeps its light
-- [ ] **5.3 Sky and weather** — clouds with ground shadows that drift with the wind; fronts that cross the map with rain, thunder that seeks high points, or snow; fog in the valleys at dawn. *Done when* a front can be watched from one coast to the other, wets fields, puts out fires and leaves snow where it is cold
+- [x] **5.3 Sky and weather** — clouds with ground shadows that drift with the wind; fronts that cross the map with rain, thunder that seeks high points, or snow; fog in the valleys at dawn. *Done when* a front can be watched from one coast to the other, wets fields, puts out fires and leaves snow where it is cold
 - [ ] **5.4 Climate** — a slider for the temperature of the world, Ice Age and Heatwave; biomes that move gradually; droughts, famines, river floods; told in the Chronicle. *Done when* an ice age visibly pushes snow and tundra toward the equator and people feel it, and all of it returns afterwards
 - [ ] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
 - [ ] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
@@ -415,6 +415,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.2 | Thematic maps fade the light back to neutral | their colors have to fit the legend |
 | 5.2 | No sun or moon in the top bar; the console command `daytime` holds the hour | narrow windows are tight, and the picture tells the hour |
 | 5.2 | Slow machines do without the lift of the shadows and without fireflies | both are the first things nobody misses |
+| 5.3 | A front needs about half a year to cross a small world and four fifths of one to cross a large one | faster, and the rain over one place is gone before it is noticed |
+| 5.3 | Clouds, rain and thunder are coarse maps of 4×4 tiles painted by the fronts; shadow, sky, sound, fields and fire only read them | one sky for eyes, ears and simulation |
+| 5.3 | Snow of a front is a layer of its own on top of the snow of the season, and trees and roofs whiten under it | the snow of the season stays a pure function of the climate |
+| 5.3 | Dry lightning comes only from thunderstorms with little rain | wildfires have a cause that can be seen coming |
+| 5.3 | Bolts of a storm have 0.4 of the light and sound of a bolt from the player | they are frequent, and the hand of the god stays the strong one |
+| 5.3 | Clouds fade out between zoom 3.4 and 6; close to the ground their shadow, grey light and rain remain | nothing hides what the player looks at |
+| 5.3 | Fog lies in valleys and along rivers from the end of the night into the morning, and lifts with the sun | it belongs to the hour, so it stays out of the simulation like the hour |
+| 5.3 | Snowfall makes no sound; a storm that hits a town is told once, the first snow once a winter | quiet news |
 
 ## Known limitations
 

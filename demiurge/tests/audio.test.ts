@@ -9,7 +9,7 @@ import { hertz, pitchOf } from '../src/audio/Music';
 import { Sfx } from '../src/audio/Sfx';
 import type { Synth } from '../src/audio/Synth';
 import { MARCH } from '../src/civ/Raids';
-import { AMBIENCE, AUDIO, DEFAULT_VOLUME, MOODS, MUSIC, RACES, SIGNATURE, SOUND_RULES, UI_RULES, WATER, type UiSoundId } from '../src/engine/config';
+import { AMBIENCE, AUDIO, BIOME, DEFAULT_VOLUME, MOODS, MUSIC, RACES, SIGNATURE, SOUND_RULES, UI_RULES, WATER, type UiSoundId } from '../src/engine/config';
 import { SOUNDS, type SoundId } from '../src/engine/Effects';
 import { Rng } from '../src/engine/Rng';
 import { loadSettings } from '../src/engine/Settings';
@@ -128,6 +128,35 @@ describe('Ambience', () => {
     }
     return spot;
   };
+
+  it('hears the rain of a front where the camera is, and no snow', () => {
+    const sim = live('rainy');
+    const [x, y] = best((i) => sim.world.biome[i] === BIOME.forest);
+    survey(sim, ear(x, y, 20), scene);
+    expect(scene.rain).toBe(0);
+    /** The loudest rain while a front passes, and the most that fell meanwhile. */
+    const pass = (kind: 'rain' | 'snow'): [heard: number, fell: number] => {
+      let heard = 0;
+      let fell = 0;
+      sim.weather.call(sim, kind, x, y);
+      for (let k = 0; k < 90; k++) {
+        sim.step();
+        survey(sim, ear(x, y, 20), scene);
+        heard = Math.max(heard, scene.rain);
+        fell = Math.max(fell, sim.weather.rainAt(x, y));
+      }
+      sim.weather.clear();
+      return [heard, fell];
+    };
+    // The land is still frozen when a world begins; in summer it is not.
+    const [snowHeard, snowFell] = pass('snow');
+    expect(snowFell).toBeGreaterThan(0.3);
+    expect(snowHeard).toBeLessThan(0.05);
+    while (sim.tick < 220) sim.step();
+    const [rainHeard, rainFell] = pass('rain');
+    expect(rainFell).toBeGreaterThan(0.3);
+    expect(rainHeard).toBeCloseTo(rainFell, 1);
+  });
 
   it('hears the sea over the sea and birds over the woods', () => {
     survey(s, ear(...best((i) => world.water[i] === WATER.ocean), 50), scene);

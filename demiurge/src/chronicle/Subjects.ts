@@ -41,6 +41,7 @@ export const FACTS = {
   'species.arrived': { refs: {}, weight: 1 },
   'lake.formed': { refs: { place: ['city', 'placeId'] }, weight: 1 },
   'meteor.impact': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.killed) >= CHRONICLE.impact ? 3 : 2) },
+  'storm.hit': { refs: { name: CITY }, weight: (d) => (d.burns === 1 ? 2 : 1) },
 
   'city.founded': { refs: { name: CITY, from: ['city', 'fromId'], realm: ['realm', 'realmId'] }, weight: 2 },
   'city.grown': { refs: { name: CITY }, weight: (d) => (Number(d.rank) >= 4 ? 3 : Number(d.rank) >= 3 ? 2 : 1) },

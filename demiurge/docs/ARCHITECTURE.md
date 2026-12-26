@@ -43,7 +43,7 @@ src/engine/             no React, no drawing
   config/, strings/     [built] tunables and texts by domain, re-exported by config.ts, strings.ts; `t()` fills in {names} and lets "[keeps|keep]" agree with them
 src/world/              [built] World (layers), WorldGen (stages), Heightmap, Erosion, Climate, Hydrology, Heap,
                         Biomes, Landmass, Names, Woods, Founders, BeautySpot
-src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry lightning), Strike, Trees (`setTree`)
+src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (lightning), Strike, Trees (`setTree`)
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
@@ -103,11 +103,11 @@ Import direction: `ui → engine`, `engine/Game → render, audio, world, sim, p
 ### Tick order (registration order in `Sim`)
 
 `cultures`, `houses`, `faiths` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain` → `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → `plagues` → `chronicle` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
-Later: [P5] `climate`, `weather`, `lava`, `ships`.
+Phase 5: `seasons` first, `weather` after `rain`. Later: `ships`.
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
 
 ### Render order (registration order in `Renderer`)
-`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → arrows in the ground → `entities` (trees, buildings, flames, creatures and landed dragons by foot row) → arrows in flight → `dragons` → `ambient` → `fire` (light) → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `clouds` [P5] → `grading` → `moonPath` → `fireflies` → `mapModes` → `borderOverlay` → `warMarks` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. Color grading: section 13.
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → arrows in the ground → `entities` (trees, buildings, flames, creatures and landed dragons by foot row) → arrows in flight → `dragons` → `ambient` → `fire` (light) → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `sky` and `cloudLayer` (section 13) → `grading` → `moonPath` → `fireflies` → `mapModes` → `borderOverlay` → `warMarks` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. Color grading: section 13.
 
 ## 4. World data [built]
 
@@ -152,7 +152,7 @@ Per-tile variation is `hash2(x, y, salt)` and consumes no stream. `Rng.getState`
 | Phase | Event types |
 |---|---|
 | built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* person.* culture.* faith.* plague.* age.*` … |
-| 5 | `disaster.*` · `season.weather` |
+| 5 | `storm.*` `snow.*` |
 
 Importance ≥ 1 is a toast candidate. The Chronicle [built] keeps what `FACTS` in `Subjects` names, with a weight of its own (1–3) and a link to everybody whose id (`<name>Id`) is in the data; beyond `CHRONICLE.limit` details go first, historic entries never. Words are made when somebody reads: `tale.*` strings hold variants split by ` | `. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`, `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
@@ -217,3 +217,4 @@ Ground is baked as 16-bit **codes**, not colors (`render/Codes`: ramp step, leav
 `Foliage` picks the look of every tree and roof by day, variant, climate and snow (one packed number: what is there, what fades in, how far); `Grove` bakes those looks when they are first needed, `Litter` lets leaves, petals and snow fall.
 Crops and grass grow by light × pace of the air (`cropPace`, `grassPace`: curves `CROP_AIR`, `GRASS_AIR`). `bountyOf(mean)` is a year's harvest relative to land of 14 °C; `Supply.climateAt`, the plans for farms and the choice of a place for a city (`worthOf`) all use it.
 `render/DayClock` keeps the hour: it belongs to the picture (28 s of play at every speed), and nothing in `sim/` knows it. `Grading` lies above the world and below map modes, borders and names. It multiplies the picture with a **map of light** (hour + lamps), then adds what glows. Whoever shines implements `LightSource.shine(ctx, view)` and stands in the list of `Stage`: called once while `glow.falls` for the light it throws, once for its own glow. `LampLight` paints the lamps of buildings per chunk (`LampPainter`, `Hours`: every lamp has its own minutes), `LampTier` and `FarLamps` keep the pictures; `daylight.ts` holds the curves.
+`sim/Weather` moves `Front`s with the wind and paints coarse maps (4×4 tiles) of cloud, rain and thunder: `rainAt, cloudAt, thunderAt, dampAt, snowShare`. `Drifts` wets the ground, lays and melts snow of the fronts (`world.drift`), `Storms` throws the lightning; ambience, inspector and `render/sky/` only read. `Heavens` is the state shared by `ShadeLayer` (shadow on the ground), `SkyLayer` (clouds from above), `DownpourLayer` (rain, snow, splashes); `FogLayer` lies in the valleys (`FogMap`) as thick as `mistAt(hour)`.

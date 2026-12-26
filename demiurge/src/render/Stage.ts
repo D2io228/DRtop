@@ -17,6 +17,7 @@ import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
 import { DayClock } from './DayClock';
+import { mistAt } from './daylight';
 import { DragonLayer } from './DragonLayer';
 import { EntityLayer } from './EntityLayer';
 import { FireLayer } from './FireLayer';
@@ -31,6 +32,11 @@ import { MoonPath } from './MoonPath';
 import { Overlays } from './Overlays';
 import { Renderer, type RenderLayer } from './Renderer';
 import { LabelLayer, LightningLayer, ParticleLayer, SparkLayer } from './SkyLayers';
+import { DownpourLayer } from './sky/DownpourLayer';
+import { FogLayer } from './sky/FogLayer';
+import { Heavens } from './sky/Heavens';
+import { ShadeLayer } from './sky/ShadeLayer';
+import { SkyLayer } from './sky/SkyLayer';
 import { Terrain } from './Terrain';
 import { WarMarks } from './WarMarks';
 import { Water } from './Water';
@@ -43,6 +49,8 @@ export class Stage {
   readonly terrain = new Terrain();
   readonly fx: Fx;
   readonly entities: EntityLayer;
+  /** Fog of the morning. */
+  private readonly fog: FogLayer;
   readonly mapModes = new MapModes();
   /** The hour of the day, for everything that follows it. */
   readonly day = new DayClock();
@@ -63,6 +71,7 @@ export class Stage {
     this.renderer = new Renderer(canvas, onFault);
     this.fx = new Fx(this.camera, fx, freeze);
     this.entities = new EntityLayer(this.terrain, this.fx);
+    this.fog = new FogLayer(this.fx);
     this.renderer.add(this.fx);
     this.renderer.add(new Backdrop(fx, input.gesture));
     this.renderer.add(new CreatorBackdrop(preview));
@@ -79,16 +88,22 @@ export class Stage {
     const dragons = new DragonLayer(this.fx, this.terrain);
     this.renderer.add(dragons);
     this.renderer.add(new Ambient(this.fx, this.terrain, this.entities.herds, fx, this.day));
+    this.renderer.add(this.fog);
+    const heavens = new Heavens(this.fx, this.day);
+    this.renderer.add(new ShadeLayer(heavens));
     const fires = new FireLayer(this.fx, this.terrain, fx);
     this.renderer.add(fires);
     const meteors = new MeteorLayer(this.fx);
     this.renderer.add(meteors);
+    this.renderer.add(new DownpourLayer(this.fx));
+    const sky = new SkyLayer(this.fx, heavens);
+    this.renderer.add(sky);
     this.renderer.add(new CloudLayer(this.fx));
     this.renderer.add(new ParticleLayer(this.fx));
     // Everything so far lies in the light of the hour, everything from here on shines by itself.
     const lightning = new LightningLayer(this.fx);
     const beams = new BeamLayer(this.fx);
-    this.renderer.add(new Grading(this.day, this.fx, this.terrain, this.mapModes, [auras, this.entities, dragons, fires, meteors, lightning, beams]));
+    this.renderer.add(new Grading(this.day, this.fx, this.terrain, this.mapModes, [auras, this.entities, dragons, fires, meteors, sky, lightning, beams]));
     this.renderer.add(new MoonPath(this.day, this.terrain, this.mapModes));
     this.renderer.add(new Fireflies(this.day, this.fx, this.terrain, fx));
     this.renderer.add(new SparkLayer(this.fx));
@@ -141,6 +156,7 @@ export class Stage {
     renderer.prepare(camera);
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
     this.terrain.hurry = this.powers.idleMs < TIERS.hurryMs;
+    this.fog.dawn = mistAt(this.day.watch);
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
     const race = RACES.findIndex(({ key }) => key === this.powers.power.id);

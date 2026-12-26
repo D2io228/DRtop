@@ -14,6 +14,8 @@ export interface Bolt {
   y: number;
   /** Where it ends above the ground. */
   z: number;
+  /** 1 = thrown by a god, less = out of a thunderstorm. */
+  force: number;
   seed: number;
   ageMs: number;
 }
@@ -181,7 +183,7 @@ export class Fx implements RenderLayer {
           break;
         case EFFECT.bolt:
           if (this.bolts.length >= MAX_BOLTS) this.bolts.shift();
-          this.bolts.push({ x, y, z: fx.z[i], seed: this.rng.int(0, 1 << 20), ageMs: 0 });
+          this.bolts.push({ x, y, z: fx.z[i], force: amount, seed: this.rng.int(0, 1 << 20), ageMs: 0 });
           break;
         case EFFECT.sway:
           this.gusts.shock(x, y, amount);

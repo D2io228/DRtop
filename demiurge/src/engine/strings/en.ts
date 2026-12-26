@@ -30,6 +30,7 @@ import { tests } from './tests';
 import { daylight } from './daylight';
 import { sky } from './sky';
 import { ways } from './ways';
+import { weather } from './weather';
 import { realms } from './realms';
 
 export const en = {
@@ -61,6 +62,7 @@ export const en = {
   ...auras,
   ...sky,
   ...daylight,
+  ...weather,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',
