@@ -1,4 +1,4 @@
-import { ADULT, RACES, RANKS } from '../engine/config';
+import { ADULT, LEGENDS, RACES, RANKS, TITLES } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
@@ -8,15 +8,19 @@ import type { Entry } from '../chronicle/Chronicle';
 import type { Subject } from '../chronicle/Subjects';
 import type { Kingdom } from '../civ/Kingdoms';
 import { fameOf } from '../folk/Deeds';
+import { likenessOf, type Likeness } from '../folk/Guise';
 import { ageOf, type Person } from '../folk/Person';
 import type { IconId } from '../render/icons';
 import { dateOf } from './course';
+import { natureOf } from './crown';
 import { describeCulture } from './culture';
+import { deedText } from './deeds';
 import { describeFaith } from './faith';
 import { describeHouse } from './house';
+import { greatest, relativesOf, type Relative } from './legends';
 import { lifeOf } from './life';
 import type { Arms, InspectorModel } from './model';
-import { fullName } from './names';
+import { epithetOf, fullName } from './names';
 import { describePlague } from './plague';
 import { goneOf, inOrder, people, tellEntry, type Span, type TaleLine, type Voice } from './tales';
 
@@ -27,12 +31,21 @@ export interface Fact {
   readonly why?: string;
 }
 
+export interface PersonCard {
+  readonly likeness: Likeness;
+  readonly family: readonly Relative[];
+  /** Relatives who are not shown. */
+  readonly more: number;
+}
+
 /** Everything that is remembered of one person, city, kingdom … */
 export interface StoryView extends Subject {
   readonly name: string;
   readonly subtitle: string;
   readonly icon: IconId;
   readonly arms: Arms | null;
+  /** The face of a person, and their family. */
+  readonly card: PersonCard | null;
   /** Number of the banner color + 1, 0 = no banner. */
   readonly color: number;
   readonly facts: readonly Fact[];
@@ -107,7 +120,7 @@ function height({ people: most, best }: Annal<unknown>, realm: boolean): Fact {
   return { label: t('story.height'), spans: [people(most)], why: t(realm ? 'story.height.why' : 'story.height.city.why', { cities: cities(best.cities), date: dateOf(best.at) }) };
 }
 
-const empty = (to: Subject['to'], id: number, name: string, icon: IconId): StoryView => ({ to, id, name, subtitle: '', icon, arms: null, color: 0, facts: [], gone: true, page: false });
+const empty = (to: Subject['to'], id: number, name: string, icon: IconId): StoryView => ({ to, id, name, subtitle: '', icon, arms: null, card: null, color: 0, facts: [], gone: true, page: false });
 
 function realmStory(s: Sim, id: number, name: string): StoryView {
   const annal = s.chronicle.annals.realms.get(id);
@@ -142,10 +155,14 @@ function personStory(s: Sim, p: Person): StoryView {
   const words = { race: t(`adjective.${key}`), sex, from: yearOf(Math.max(0, p.born)), to: yearOf(Math.max(0, p.died)) };
   const old = p.born < 0;
   const subtitle = t(p.died < 0 ? (old ? 'story.sub.person.first' : 'story.sub.person') : old ? 'story.sub.person.gone.first' : 'story.sub.person.gone', words);
-  const facts: Fact[] = [{ label: t('story.known'), spans: [t(`fame.${fameOf(p)}`)] }];
+  const facts: Fact[] = [{ label: t('story.known'), spans: [t(`fame.${fameOf(p)}`)], why: p.title < 0 ? undefined : t('inspect.fame.title', { title: epithetOf(p.title), why: t(`epithet.${TITLES[p.title].key}.why`) }) }];
+  const [best, ...others] = greatest(p).slice(0, LEGENDS.deeds).map(deedText);
+  if (best) facts.push({ label: t('story.deeds'), spans: [best], why: others.length > 0 ? t('story.deeds.more', { list: others.join('; ') }) : undefined });
+  if (p.traits.length > 0) facts.push({ label: t('story.nature'), spans: [natureOf(p)] });
   const house = s.houses.get(p.house);
   if (house) facts.push({ label: t('inspect.house'), spans: [link(s, 'house', house.id, t('house.name', { name: house.name }))] });
-  return { ...empty('person', p.id, fullName(p), key), arms: house ? { seed: house.arms, race: house.race } : null, subtitle, facts, gone: p.died >= 0, page: true };
+  const { faces, more } = relativesOf(s, p);
+  return { ...empty('person', p.id, fullName(p), key), arms: house ? { seed: house.arms, race: house.race } : null, card: { likeness: likenessOf(s, p), family: faces, more }, subtitle, facts, gone: p.died >= 0, page: true };
 }
 
 /** What the Inspector says about something serves as its title page. */

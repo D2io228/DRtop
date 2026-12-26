@@ -32,7 +32,7 @@
 
 .chronicle-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
 }
 
@@ -176,9 +176,26 @@
   margin: 4px 0;
 }
 
-.chronicle-facts {
+/* What is worth knowing before the story begins; a person looks out of it. */
+.chronicle-card {
+  display: grid;
+  gap: 0 12px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
+}
+
+.chronicle-card:empty {
+  display: none;
+}
+
+.chronicle-card[data-face] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  padding: 12px 0;
+}
+
+.chronicle-facts {
+  min-width: 0;
 }
 
 /* A story needs height: the panel reaches down to the edge, and the powers move aside. */

@@ -8,6 +8,7 @@ import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { FamilyTree } from './FamilyTree';
 import { Icon } from './Icon';
+import { Portrait } from './Portrait';
 import { usePresence } from './usePresence';
 
 /** Shows any InspectorModel: it knows nothing about tiles, animals or whatever comes later. */
@@ -29,7 +30,9 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
   return (
     <aside className="panel panel-major inspector" aria-label={t('inspect.label')} data-closing={closing || undefined}>
       <header className="inspector-head">
-        {model.arms ? (
+        {model.likeness ? (
+          <Portrait of={model.likeness} />
+        ) : model.arms ? (
           <span className="inspector-icon">
             <Arms of={model.arms} />
           </span>

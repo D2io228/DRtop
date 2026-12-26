@@ -1,8 +1,9 @@
+import { legendRow, notable, type Lives } from '../inspect/legends';
 import { realmStories, storyLines, storyOf, worldStory } from '../inspect/story';
 import { inOrder, topicOf, TOPICS, type TaleLine, type TopicId } from '../inspect/tales';
 import type { Subject } from '../chronicle/Subjects';
 import { yearOf } from './Calendar';
-import { CHRONICLE } from './config';
+import { CALLINGS, CHRONICLE, LEGENDS, type Calling } from './config';
 import { t } from './strings';
 import type { Game } from './Game';
 import { NO_PANEL } from './Commands';
@@ -19,7 +20,10 @@ export class Reader {
   private topics: readonly TopicId[] = TOPICS;
   /** The world is read from its end, a story from its beginning. */
   private latest = { world: true, story: false };
-  private shown: number = CHRONICLE.page;
+  /** Which of the notable people are listed. */
+  private lives: Lives = 'all';
+  private callings: readonly Calling[] = CALLINGS;
+  private shown = 1;
   /** Stories that lie on top of each other, the open one last. */
   private path: readonly Subject[] = [];
   /** What was read last, and what it was read from. */
@@ -30,7 +34,7 @@ export class Reader {
   /** A new world has no past. */
   reset(): void {
     this.path = [];
-    this.shown = CHRONICLE.page;
+    this.shown = 1;
     this.page = null;
   }
 
@@ -78,6 +82,17 @@ export class Reader {
     this.turn({});
   }
 
+  setLives(lives: Lives): void {
+    this.lives = lives;
+    this.turn({});
+  }
+
+  toggleCalling(calling: Calling): void {
+    const rest = CALLINGS.filter((one) => (one === calling) !== this.callings.includes(one));
+    this.callings = rest.length === 0 ? CALLINGS : rest;
+    this.turn({});
+  }
+
   toggleOrder(): void {
     const { world, story } = this.latest;
     this.latest = this.path.length > 0 ? { world, story: !story } : { world: !world, story };
@@ -85,7 +100,7 @@ export class Reader {
   }
 
   more(): void {
-    this.shown += CHRONICLE.page;
+    this.shown++;
     this.g.publishSoon();
   }
 
@@ -104,7 +119,7 @@ export class Reader {
 
   slice(s: Sim): ChronicleSlice {
     const { chronicle, tick } = s;
-    const stamp = [chronicle.version, Math.floor(tick / CHRONICLE.every), this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
+    const stamp = [chronicle.version, Math.floor(tick / CHRONICLE.every), this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.lives, this.callings.join(), this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
     if (this.page?.stamp === stamp) return this.page.slice;
     const slice = this.read(s);
     this.page = { stamp, slice };
@@ -113,23 +128,29 @@ export class Reader {
 
   private turn({ path = this.path }: { path?: readonly Subject[] }): void {
     this.path = path;
-    this.shown = CHRONICLE.page;
+    this.shown = 1;
     this.g.publishSoon();
   }
 
   private read(s: Sim): ChronicleSlice {
-    const { tab, topics, path, shown } = this;
+    const { tab, topics, path, lives, callings } = this;
+    const shown = this.shown * CHRONICLE.page;
     const of = path.at(-1);
     const weight = of ? this.weight.story : this.weight.world;
     const latest = of ? this.latest.story : this.latest.world;
     const { now } = s.chronicle.ages;
-    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], left: 0 };
+    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], legends: [], lives, callings, left: 0 };
     const cut = <T>(list: readonly T[]): T[] => (latest ? list.toReversed() : list).slice(0, shown);
     if (of) {
       const lines: readonly TaleLine[] = storyLines(s, of).filter((line) => line.weight >= weight);
       return { ...base, story: storyOf(s, of), lines: cut(lines), left: Math.max(0, lines.length - shown) };
     }
     if (tab === 'realms') return { ...base, realms: realmStories(s) };
+    if (tab === 'legends') {
+      const people = notable(s, lives, callings);
+      const most = this.shown * LEGENDS.page;
+      return { ...base, legends: people.slice(0, most).map((p) => legendRow(s, p)), left: Math.max(0, people.length - most) };
+    }
     const entries = inOrder(s.chronicle.entries.filter((entry) => entry.type !== 'age.begun' && entry.weight >= weight && topics.includes(topicOf(entry.type))));
     return { ...base, groups: worldStory(s, cut(entries)), left: Math.max(0, entries.length - shown) };
   }

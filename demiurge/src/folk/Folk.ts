@@ -1,9 +1,10 @@
-import { FIRST_RACE, JOBS, PERSON, TICKS_PER_YEAR } from '../engine/config';
+import { FIRST_RACE, JOBS, LEGENDS, PERSON, TICKS_PER_YEAR } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { givenName } from '../civ/Naming';
 import { FLAG, type Cause } from '../sim/Creatures';
+import { guiseOf } from './Guise';
 import { bestow, natureOf } from './Nature';
 import { HEALTHY, ORIGIN, type Person } from './Person';
 import { pastOf } from './Skill';
@@ -55,6 +56,7 @@ export class Folk implements System {
     const home = s.cities.get(s.animals.pool.city[i]);
     person.died = s.tick;
     person.cause = cause;
+    person.guise = guiseOf(s, i);
     if (home) person.home = home.name;
     part(s, person);
     grieve(s, person);
@@ -79,7 +81,7 @@ export class Folk implements System {
       if (!mother) pastOf(skills, seed, race, pool.age[i]);
       const person: Person = {
         id, body: handle, name: givenName(culture, female, seed), race, female, culture: culture.id, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, ills: HEALTHY, after: null, died: -1, cause: null, home,
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, ills: HEALTHY, guise: null, after: null, died: -1, cause: null, home,
       };
       this.all.push(person);
       mother?.children.push(id);
@@ -99,9 +101,10 @@ export class Folk implements System {
     return i < 0 ? null : this.get(pool.who[i]);
   }
 
-  /** The one who has been dead for longest makes room. The dead of ruling houses are never forgotten. */
+  /** The one who has been dead for longest makes room. The dead of ruling houses and those who made a name for themselves are never forgotten. */
   private forget(): void {
     const id = this.dead.shift();
-    if (id !== undefined && this.all[id]?.house === 0) this.all[id] = null;
+    const person = this.get(id ?? 0);
+    if (person && person.house === 0 && person.renown < LEGENDS.from) this.all[person.id] = null;
   }
 }

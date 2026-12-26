@@ -7,6 +7,7 @@ import { nearestFlame } from '../civ/Quench';
 import { STUDY } from '../civ/trades/scholar';
 import { MARCH, PART } from '../civ/Raids';
 import { TRAINING } from '../civ/trades/soldier';
+import { likenessOf } from '../folk/Guise';
 import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -51,6 +52,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
       stage: t(`stage.${stage}`),
     }),
     icon: key,
+    likeness: likenessOf(s, person),
     sections: dead
       ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, ...deedSection(person), natureSection(s, i), skillSection(person, -1, ''), ...familySections(s, person)]
       : [

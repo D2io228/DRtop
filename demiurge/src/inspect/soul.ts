@@ -2,6 +2,7 @@ import { ADULT, RACES } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
+import { likenessOf } from '../folk/Guise';
 import { ageOf, type Person } from '../folk/Person';
 import { cultureRow } from './culture';
 import { faithRow } from './faith';
@@ -23,6 +24,7 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
     title: fullName(p),
     subtitle: t(p.born < 0 ? 'soul.subtitle.before' : 'soul.subtitle', words),
     icon: key,
+    likeness: likenessOf(s, p),
     sections: [
       {
         label: t('inspect.life'),

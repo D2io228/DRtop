@@ -48,13 +48,13 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
 src/chronicle/          [built] section 6: Chronicle (entries), Subjects (whom an event is about), Annals (one tale per kingdom, city, person …), Times (headlines), Ages (named eras)
-src/folk/, culture/, faith/, plague/ [built] section 4: Plagues, Illness, Contagion, Quarantine, Risen (the walking dead); Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles; Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
+src/folk/, culture/, faith/, plague/ [built] section 4: Plagues, Illness, Contagion, Quarantine, Risen (the walking dead); Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles, Guise (how somebody looks, kept after death); Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/realm/              [built] section 12: Character, Rulers, Succession (laws, claims), Houses, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
-src/inspect/            [built] Selection; builders of `InspectorModel` for everything; tales (entry → sentence), life, story: what `engine/Reader` puts into the Chronicle panel
+src/inspect/            [built] Selection; builders of `InspectorModel` for everything; tales (entry → sentence), life, story, legends: what `engine/Reader` puts into the Chronicle panel
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
@@ -66,7 +66,7 @@ src/render/
                         RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
   Backdrop (the void), Water, MapModes (with RelationMap, MindMap for cultures and faiths: colors worked out city by city), Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
-  SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
+  SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn; Portraits puts a face together from the same art
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works
                         (stages, ruins); rows, flags and smoke in Structures, half size in MidTrees, roofs in FarTerrain
   Gallery*, Cursors, EntityLayer [built] rows from north to south; on crowded views `Board` lays all sprites into one pixel buffer; MidTrees

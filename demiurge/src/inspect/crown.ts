@@ -22,7 +22,7 @@ export const rulerIn = (s: Sim, data: GameEvent['data']): string => titled(Numbe
 const reignOf = (s: Sim, { since }: Ruler): string => years(Math.max(1, Math.floor((s.tick - since) / TICKS_PER_YEAR)));
 
 /** "Brave, greedy". */
-export const natureOf = ({ traits }: Ruler): string =>
+export const natureOf = ({ traits }: Pick<Ruler, 'traits'>): string =>
   traits.map((trait, n) => (n === 0 ? t(`trait.${TRAITS[trait].key}`) : t(`trait.${TRAITS[trait].key}`).toLowerCase())).join(', ');
 
 /** Who rules a kingdom, in one line. */

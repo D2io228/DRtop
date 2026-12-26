@@ -1,4 +1,5 @@
-import { ARM, ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
+import { ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
+import { GOLDEN, hasBow, wearsHelmet } from '../folk/Guise';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
 import { CAPE_ART, CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
@@ -8,9 +9,8 @@ import { mirrored } from './art/poses';
 import type { FrameView } from './Renderer';
 import type { SpriteAtlas } from './SpriteAtlas';
 
-/** What the working end of a tool is made of in each age, and what heroes carry. */
-const METALS: readonly RampId[] = [...ERAS.map(({ metal }) => metal), 'gold'];
-export const GOLDEN = ERAS.length;
+/** What the working end of a tool is made of in each age, and what heroes carry (`GOLDEN`). */
+export const METALS: readonly RampId[] = [...ERAS.map(({ metal }) => metal), 'gold'];
 const HOLDS = 4;
 /** Numbers per frame in `joints`. */
 const SPOTS = 6;
@@ -98,7 +98,7 @@ export class Gear {
     const state = pool.state[i];
     if (pool.action[i] === ACTION.quench) return BUCKET;
     if (state === STATE.dine || state === STATE.eat) return JOB.none;
-    if ((pool.arm[i] & ARM.bow) !== 0 && pool.species[i] !== ARCHERS) return JOB.hunter;
+    if (hasBow(pool, i) && pool.species[i] !== ARCHERS) return JOB.hunter;
     if (pool.job[i] === JOB.soldier || (pool.job[i] === JOB.ruler && state === STATE.fight)) return WEAPONS + pool.species[i] - FIRST_RACE;
     if (pool.job[i] === JOB.ruler && state !== STATE.sleep) return JOB.ruler;
     return state === STATE.fight ? pool.job[i] : state === STATE.work ? pool.task[i] : JOB.none;
@@ -127,7 +127,7 @@ export class Gear {
     if (behind && good >= 0 && this.loads[good] >= 0) {
       atlas.draw(ctx, view, this.loads[good] + left, x + side * (joints[at + 2] + HANG.x / NP_NEAR), y + joints[at + 3] + HANG.y / NP_NEAR);
     }
-    if (!behind && (pool.job[i] === JOB.soldier || metal === GOLDEN) && pool.job[i] !== JOB.ruler && (pool.arm[i] & ARM.levy) === 0 && age !== 1) {
+    if (!behind && wearsHelmet(pool, i, metal, age)) {
       atlas.draw(ctx, view, this.helmets[race] + metal * 2 + left, x + side * joints[at + 4], y + joints[at + 5]);
     }
     if (!behind && pool.job[i] === JOB.ruler) atlas.draw(ctx, view, this.crowns[race] + left, x + side * joints[at + 4], y + joints[at + 5]);

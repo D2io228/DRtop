@@ -2,6 +2,7 @@ import { FEAT, TICKS_PER_YEAR, type FeatKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Belief } from '../faith/Faith';
 import type { Afterlife, Ill } from '../plague/Plague';
+import type { Guise } from './Guise';
 import { STATE, type Cause } from '../sim/Creatures';
 
 /** Where a trait comes from. */
@@ -82,6 +83,8 @@ export interface Person {
   title: number;
   /** Sicknesses in order; only the last one can still last. */
   ills: readonly Ill[];
+  /** How they looked in the end; null while they live: then the body says it. */
+  guise: Guise | null;
   /** What became of them after their death, if they did not stay in the grave. */
   after: Afterlife | null;
   /** Tick of death, or -1; how it came, and where they lived last. */

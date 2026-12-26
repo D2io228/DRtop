@@ -1,4 +1,5 @@
 import type { StrKey } from '../engine/strings';
+import type { Likeness } from '../folk/Guise';
 import type { IconId } from '../render/icons';
 
 /** Good, middling or bad news: the color of a bar. */
@@ -61,6 +62,8 @@ export interface InspectorModel {
   subtitle?: string;
   icon?: IconId;
   arms?: Arms;
+  /** Somebody with a face: their portrait instead of an icon. */
+  likeness?: Likeness;
   sections: Array<{ label: string; rows: InspectorRow[]; tree?: TreeRow[] }>;
   actions: Array<{ id: InspectorActionId; labelKey: StrKey; descKey: StrKey; active?: boolean }>;
 }

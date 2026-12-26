@@ -1,16 +1,15 @@
-import { CREATURE_LOOK, DEAD_WALK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, isPerson, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, UNDEAD, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, DEAD_WALK, ECOLOGY, FIRST_RACE, HAND, isPerson, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, UNDEAD, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
-import { metalOf } from '../civ/Supply';
 import { TRAINING } from '../civ/trades/soldier';
+import { metalOn, stageOf } from '../folk/Guise';
 import { suffers } from '../plague/Illness';
-import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
+import { ACTION, FLAG, STATE } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
 import type { Newborn } from './Fx';
 import { WORK } from './art/people';
 import { FRAME } from './art/poses';
-import { GOLDEN } from './Gear';
 import { drawMarkers } from './Markers';
 import type { FrameView } from './Renderer';
 import { LOOK, SPARK, sprites } from './Sprites';
@@ -189,9 +188,8 @@ export class Herds {
     const { pool } = sim.animals;
     const { atlas, gear } = sprites();
     const frame = this.frame(sim, view, i);
-    const age = ageOf(pool, i);
-    const city = sim.cities.get(pool.city[i]);
-    const metal = pool.hero[i] !== 0 ? GOLDEN : city ? metalOf(city) : 0;
+    const age = stageOf(pool, i);
+    const metal = metalOn(sim, i);
     // Envoys carry the colors of their kingdom.
     const leads = pool.errand[i] !== 0 || pool.post[i] === 1 || pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true, leads);
@@ -210,7 +208,7 @@ export class Herds {
     const frame = this.frame(sim, view, i);
     if (kind < FIRST_RACE) return sprites().creature(kind, young, pool.variant[i], frame, left, look);
     if (kind === UNDEAD) return sprites().wardrobe.risen(pool.variant[i], pool.flags[i] & FLAG.female, frame, left, look);
-    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], bannerOf(sim, i), frame, left, look, suffers(pool, i, sim.tick) ? 1 : 0);
+    return sprites().wardrobe.person(kind, stageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], bannerOf(sim, i), frame, left, look, suffers(pool, i, sim.tick) ? 1 : 0);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {
@@ -275,7 +273,3 @@ export class Herds {
     }
   }
 }
-
-/** 0 grown, 1 young, 2 grey. */
-const ageOf = (pool: Creatures, i: number): number =>
-  pool.age[i] < MATURITY[pool.species[i]] ? 1 : pool.age[i] > pool.life[i] * GREY_FROM ? 2 : 0;

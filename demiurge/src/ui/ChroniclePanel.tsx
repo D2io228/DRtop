@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HOTKEYS, RACES } from '../engine/config';
+import { CALLINGS, HOTKEYS, RACES } from '../engine/config';
 import type { ChronicleSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import type { AgeGroup, Fact, RealmStoryRow, StoryView } from '../inspect/story';
@@ -10,6 +10,8 @@ import { Banner } from './Banner';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
+import { Family, LegendFilters, LegendRows } from './Legends';
+import { Portrait } from './Portrait';
 import { usePresence } from './usePresence';
 
 const TOPIC_ICONS: Record<TopicId, IconId> = { war: 'swords', crown: 'crown', city: 'house', faith: 'revelation', folk: 'laurel', doom: 'fire' };
@@ -31,8 +33,9 @@ export function ChroniclePanel() {
       <div className="chronicle-tools">
         {!story && <Tabs tab={tab} />}
         {(story || tab === 'world') && <Filters of={shown} />}
+        {!story && tab === 'legends' && <LegendFilters of={shown} />}
       </div>
-      {story ? <Story of={shown} story={story} /> : tab === 'world' ? <World of={shown} /> : <Realms rows={shown.realms} />}
+      {story ? <Story of={shown} story={story} /> : tab === 'world' ? <World of={shown} /> : tab === 'realms' ? <Realms rows={shown.realms} /> : <Legends of={shown} />}
     </aside>
   );
 }
@@ -79,7 +82,7 @@ function Tabs({ tab }: { tab: ChronicleSlice['tab'] }) {
   const { cmd } = useEngine();
   return (
     <div className="chronicle-tabs" role="tablist" aria-label={t('chronicle.title')}>
-      {(['world', 'realms'] as const).map((id) => (
+      {(['world', 'realms', 'legends'] as const).map((id) => (
         <Button key={id} tab className="chronicle-choice" selected={tab === id} tip={{ title: t(`chronicle.${id}`), desc: t(`chronicle.${id}.desc`) }} onClick={() => cmd.reader.setTab(id)}>
           {t(`chronicle.${id}`)}
         </Button>
@@ -151,18 +154,22 @@ function Age({ group: { name, span, why, lines } }: { group: AgeGroup }) {
 
 function Story({ of: { lines, left, weight }, story }: { of: ChronicleSlice; story: StoryView }) {
   const { cmd } = useEngine();
-  const { to, id, facts, gone, page } = story;
+  const { to, id, facts, gone, page, card } = story;
   const visit = t(to === 'person' ? 'chronicle.visit.person' : 'chronicle.visit');
   return (
     <>
       <div className="inspector-body chronicle-body" key={`${to} ${id}`}>
-        {facts.length > 0 && (
-          <dl className="chronicle-facts">
-            {facts.map((fact) => (
-              <FactRow key={fact.label} fact={fact} />
-            ))}
-          </dl>
-        )}
+        <div className="chronicle-card" data-face={card ? true : undefined}>
+          {card && <Portrait of={card.likeness} large />}
+          {facts.length > 0 && (
+            <dl className="chronicle-facts">
+              {facts.map((fact) => (
+                <FactRow key={fact.label} fact={fact} />
+              ))}
+            </dl>
+          )}
+        </div>
+        {card && <Family of={card} />}
         {lines.length === 0 && <p className="kingdoms-none">{t(weight === 1 ? 'chronicle.none.story' : 'chronicle.none.filter')}</p>}
         <Lines lines={lines} />
         <More left={left} />
@@ -242,13 +249,24 @@ function Sentence({ spans }: { spans: readonly Span[] }) {
   });
 }
 
-function More({ left }: { left: number }) {
+function More({ left, desc = 'chronicle.more.desc' }: { left: number; desc?: 'chronicle.more.desc' | 'legends.more.desc' }) {
   const { cmd } = useEngine();
   if (left === 0) return null;
   return (
-    <Button className="chronicle-more" tip={{ title: t('chronicle.more'), desc: t('chronicle.more.desc', { left: left.toLocaleString('en') }) }} onClick={() => cmd.reader.more()}>
+    <Button className="chronicle-more" tip={{ title: t('chronicle.more'), desc: t(desc, { left: left.toLocaleString('en') }) }} onClick={() => cmd.reader.more()}>
       {t('chronicle.more')}
     </Button>
+  );
+}
+
+function Legends({ of: { legends, left, lives, callings } }: { of: ChronicleSlice }) {
+  const all = lives === 'all' && callings.length === CALLINGS.length;
+  return (
+    <div className="inspector-body chronicle-body" key="legends">
+      {legends.length === 0 && <p className="kingdoms-none">{t(all ? 'chronicle.none.legends' : 'chronicle.none.filter')}</p>}
+      <LegendRows rows={legends} />
+      <More left={left} desc="legends.more.desc" />
+    </div>
   );
 }
 

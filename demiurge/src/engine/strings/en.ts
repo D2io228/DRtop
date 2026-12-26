@@ -15,6 +15,7 @@ import { faiths } from './faiths';
 import { plague } from './plague';
 import { chronicle } from './chronicle';
 import { tales } from './tales';
+import { legends } from './legends';
 import { houses } from './houses';
 import { deeds } from './deeds';
 import { war } from './war';
@@ -43,7 +44,7 @@ export const en = {
   ...deeds,
   ...cultures,
   ...faiths,
-  ...plague, ...chronicle, ...tales,
+  ...plague, ...chronicle, ...tales, ...legends,
   ...houses,
   ...diplomacy,
   ...kingdoms,

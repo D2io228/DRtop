@@ -55,7 +55,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
 - [x] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
 - [x] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
-- [ ] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
+- [x] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
 - [ ] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
 - [ ] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
 - [ ] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
@@ -359,6 +359,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.8 | A sentence has two or three forms, chosen by the number of the event; within one story no form follows itself | varied, but the same event is always told in the same way |
 | 4.8 | Names of kingdoms are never given twice while there is another one | two living kingdoms of one name made wars unreadable |
 | 4.8 | The message of a new age pushes others aside; it gets a button to the Chronicle | it happens once in a generation |
+| 4.9 | Whoever has 22 points of renown or more is one of the notable people, and is never forgotten | the list needs no rule of its own: it follows from the deeds |
+| 4.9 | What the looks of somebody consist of (age, colors, trade, helmet, metal, fever) is written down when they die (`Guise`) | the portrait of a dead ruler still wears the crown, whoever holds their city today |
+| 4.9 | A portrait is put together from the same drawings as the figure in the world, in front of the colors of the kingdom, of the night for the dead, with a golden sun for legends | it looks like its person, and says more than an icon |
+| 4.9 | A story of a person begins with their face, what they are known for, their nature and the faces of their family | every one of them opens the next story |
+| 4.9 | The Inspector shows the same portrait instead of the icon of the people | one face for one person, everywhere |
 
 ## Known limitations
 
