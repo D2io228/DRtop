@@ -1,9 +1,10 @@
 import { legendRow, notable, type Lives } from '../inspect/legends';
+import { statsOf } from '../inspect/stats';
 import { realmStories, storyLines, storyOf, worldStory } from '../inspect/story';
 import { inOrder, topicOf, TOPICS, type TaleLine, type TopicId } from '../inspect/tales';
 import type { Subject } from '../chronicle/Subjects';
 import { yearOf } from './Calendar';
-import { CALLINGS, CHRONICLE, LEGENDS, type Calling } from './config';
+import { CALLINGS, CHRONICLE, LEGENDS, SLOW_TICK, type Calling, type SplitKey } from './config';
 import { t } from './strings';
 import type { Game } from './Game';
 import { NO_PANEL } from './Commands';
@@ -23,6 +24,9 @@ export class Reader {
   /** Which of the notable people are listed. */
   private lives: Lives = 'all';
   private callings: readonly Calling[] = CALLINGS;
+  /** What the numbers are divided by, and how many years they look back. */
+  private split: SplitKey = 'realms';
+  private span = 0;
   private shown = 1;
   /** Stories that lie on top of each other, the open one last. */
   private path: readonly Subject[] = [];
@@ -93,6 +97,16 @@ export class Reader {
     this.turn({});
   }
 
+  setSplit(split: SplitKey): void {
+    this.split = split;
+    this.turn({});
+  }
+
+  setSpan(span: number): void {
+    this.span = span;
+    this.turn({});
+  }
+
   toggleOrder(): void {
     const { world, story } = this.latest;
     this.latest = this.path.length > 0 ? { world, story: !story } : { world: !world, story };
@@ -119,7 +133,9 @@ export class Reader {
 
   slice(s: Sim): ChronicleSlice {
     const { chronicle, tick } = s;
-    const stamp = [chronicle.version, Math.floor(tick / CHRONICLE.every), this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.lives, this.callings.join(), this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
+    // Numbers are read off the living world, so they grow old faster than stories.
+    const every = this.tab === 'stats' && this.path.length === 0 ? SLOW_TICK : CHRONICLE.every;
+    const stamp = [chronicle.version, Math.floor(tick / every), s.ecology.people, this.split, this.span, this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.lives, this.callings.join(), this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
     if (this.page?.stamp === stamp) return this.page.slice;
     const slice = this.read(s);
     this.page = { stamp, slice };
@@ -139,7 +155,7 @@ export class Reader {
     const weight = of ? this.weight.story : this.weight.world;
     const latest = of ? this.latest.story : this.latest.world;
     const { now } = s.chronicle.ages;
-    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], legends: [], lives, callings, left: 0 };
+    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], legends: [], lives, callings, stats: null, left: 0 };
     const cut = <T>(list: readonly T[]): T[] => (latest ? list.toReversed() : list).slice(0, shown);
     if (of) {
       const lines: readonly TaleLine[] = storyLines(s, of).filter((line) => line.weight >= weight);
@@ -151,6 +167,7 @@ export class Reader {
       const most = this.shown * LEGENDS.page;
       return { ...base, legends: people.slice(0, most).map((p) => legendRow(s, p)), left: Math.max(0, people.length - most) };
     }
+    if (tab === 'stats') return { ...base, stats: statsOf(s, this.split, this.span) };
     const entries = inOrder(s.chronicle.entries.filter((entry) => entry.type !== 'age.begun' && entry.weight >= weight && topics.includes(topicOf(entry.type))));
     return { ...base, groups: worldStory(s, cut(entries)), left: Math.max(0, entries.length - shown) };
   }

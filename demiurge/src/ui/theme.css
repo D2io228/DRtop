@@ -29,6 +29,10 @@
   --danger-tint: rgba(229, 83, 75, 0.12);
   --success: #5fc77a;
   --info: #58a6ff;
+  /* Charts: whoever belongs to no group, small groups taken together, and lines behind them. */
+  --chart-none: #3b3f4d;
+  --chart-rest: #6c7080;
+  --chart-grid: rgba(255, 255, 255, 0.1);
 
   --font-title: 'Pixelify Sans', ui-monospace, Menlo, Consolas, monospace;
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

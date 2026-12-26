@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { FIRST_RACE, HOTKEYS, UNDEAD } from '../engine/config';
 import type { SpeciesRow } from '../engine/snapshot';
 import { t } from '../engine/strings';
@@ -7,10 +6,9 @@ import { Button, IconButton } from './Button';
 import { Counter } from './Counter';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
+import { Sparkline } from './Sparkline';
 import { usePresence } from './usePresence';
 
-const LINE_W = 128;
-const LINE_H = 28;
 /** Peoples first, then the animals. */
 const ORDER = DEFS.map((_, k) => (k + FIRST_RACE) % DEFS.length);
 
@@ -71,27 +69,6 @@ function Trend({ trend }: { trend: SpeciesRow['trend'] }) {
   return (
     <svg className="trend" data-trend={word} width="12" height="12" viewBox="0 0 6 6" role="img" aria-label={t(`population.trend.${word}`)}>
       {trend === 0 ? <path d="M1 2.5h4v1H1z" /> : <path d={trend > 0 ? 'M2 1h2v1h1v1h1v1H0V3h1V2h1z' : 'M0 2h6v1H5v1H4v1H2V4H1V3H0z'} />}
-    </svg>
-  );
-}
-
-/** One sample per season, zero at the bottom, so a dying species is seen to die. */
-function Sparkline({ history }: { history: readonly number[] }) {
-  const { line, area } = useMemo(() => {
-    const top = Math.max(1, ...history);
-    const step = history.length > 1 ? LINE_W / (history.length - 1) : 0;
-    const points = history.map((n, i) => `${(i * step).toFixed(1)},${(LINE_H - 2 - (n / top) * (LINE_H - 4)).toFixed(1)}`);
-    const path = `M${points.join('L')}`;
-    return { line: path, area: `${path}L${LINE_W},${LINE_H}L0,${LINE_H}Z` };
-  }, [history]);
-  return (
-    <svg className="sparkline" width={LINE_W} height={LINE_H} viewBox={`0 0 ${LINE_W} ${LINE_H}`} aria-hidden="true">
-      {history.length > 1 && (
-        <>
-          <path className="sparkline-area" d={area} />
-          <path className="sparkline-line" d={line} />
-        </>
-      )}
     </svg>
   );
 }

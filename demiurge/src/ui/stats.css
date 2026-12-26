@@ -1,0 +1,286 @@
+/* The numbers of the world. The chart is drawn in the pixels of the interface: 2 CSS px each. */
+.chronicle-tabs .chronicle-choice {
+  padding: 0 4px;
+}
+
+.stats-choices {
+  flex-wrap: wrap;
+}
+
+.stats-choices .chronicle-choice {
+  flex: 1 1 auto;
+}
+
+/* Numbers read better in the plain font. */
+.stats-spans .chronicle-choice {
+  font: 600 var(--size-13) / 1 var(--font-body);
+}
+
+.stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.stats-tiles li {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.stats-label,
+.stats-axis,
+.stats-years,
+.stats-share,
+.stats-sub {
+  color: var(--text-secondary);
+  font-size: var(--size-12);
+}
+
+.stats-value {
+  font: 600 var(--size-18) / 1.2 var(--font-body);
+}
+
+/* How things stood in the year that is read. */
+.stats-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-height: 2.9em;
+  align-content: end;
+  margin-bottom: 6px;
+}
+
+.stats-now strong {
+  font: 600 var(--size-18) / 1.2 var(--font-body);
+}
+
+.stats-age {
+  color: var(--text-secondary);
+}
+
+.stats-chart {
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.stats-plot {
+  position: relative;
+  border-bottom: 1px solid var(--border-strong);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.stats-plot svg,
+.stats-wars {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.stats-grid {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 0.5;
+}
+
+.stats-layer {
+  transition: opacity var(--ease-hover);
+}
+
+[data-quiet] {
+  opacity: 0.35;
+}
+
+.stats-cross {
+  fill: var(--text);
+  opacity: 0.75;
+}
+
+.stats-name {
+  position: absolute;
+  color: var(--ink);
+  font: 600 var(--size-11) / 1 var(--font-body);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.stats-axis span {
+  position: absolute;
+  left: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.stats-axis {
+  position: absolute;
+  inset: 0 0 20px auto;
+  pointer-events: none;
+}
+
+.stats-years {
+  position: relative;
+  height: 0;
+}
+
+.stats-years span {
+  position: absolute;
+  top: 5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.stats-years span {
+  transform: translateX(-50%);
+}
+
+/* No room for half a number: the line above the chart says it anyway. */
+@media (max-width: 379px) {
+  .stats-axis {
+    display: none;
+  }
+}
+
+/* The first and the last year stay inside the chart. */
+.stats-years [data-edge='start'] {
+  transform: none;
+}
+
+.stats-years [data-edge='end'] {
+  transform: translateX(-100%);
+}
+
+.stats-keys {
+  padding: 4px 0 8px;
+}
+
+.stats-keys li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 5ch;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 4px;
+  border-radius: var(--radius);
+}
+
+.stats-keys [data-hot] {
+  background: var(--panel-raised-hover);
+}
+
+.stats-keys [data-none] {
+  color: var(--text-secondary);
+}
+
+.stats-keys .person-link {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.stats-keys [data-gone] {
+  color: inherit;
+  text-decoration: underline dotted var(--text-secondary);
+  text-underline-offset: 3px;
+}
+
+.stats-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-share {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stats-nothing {
+  padding: 4px 0 8px;
+  color: var(--text-secondary);
+}
+
+.stats-wars {
+  max-width: 100%;
+  margin: 4px 0 8px;
+  touch-action: pan-y;
+}
+
+/* A wider target than what is seen. */
+.stats-reach {
+  opacity: 0;
+}
+
+.stats-war:hover {
+  filter: brightness(1.25);
+}
+
+.stats-sub {
+  margin: 8px 0 2px;
+  font-weight: 400;
+}
+
+.stats-most {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.stats-most li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.stats-most li + li {
+  border-top: 1px solid var(--border);
+}
+
+.stats-flags {
+  display: flex;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.stats-note {
+  display: block;
+}
+
+.stats-deaths {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.stats-deaths li {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 6ch;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+/* One color: these are amounts of the same thing. */
+.stats-bar {
+  height: 10px;
+  border-radius: 0 3px 3px 0;
+  background: var(--gold-2);
+}
+
+.stats-deaths .stats-count {
+  text-align: right;
+}
+
+.chronicle-curve {
+  align-items: end;
+}
+
+.chronicle-curve dd {
+  justify-self: end;
+}

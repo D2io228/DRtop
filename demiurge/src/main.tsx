@@ -12,6 +12,7 @@ import './ui/powers.css';
 import './ui/houses.css';
 import './ui/chronicle.css';
 import './ui/legends.css';
+import './ui/stats.css';
 import './ui/responsive.css';
 import './ui/creator.css';
 

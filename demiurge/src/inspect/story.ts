@@ -12,6 +12,7 @@ import { likenessOf, type Likeness } from '../folk/Guise';
 import { ageOf, type Person } from '../folk/Person';
 import type { IconId } from '../render/icons';
 import { dateOf } from './course';
+import { curveOf } from './stats';
 import { natureOf } from './crown';
 import { describeCulture } from './culture';
 import { deedText } from './deeds';
@@ -46,6 +47,8 @@ export interface StoryView extends Subject {
   readonly arms: Arms | null;
   /** The face of a person, and their family. */
   readonly card: PersonCard | null;
+  /** How many people a kingdom, a faith or a culture had, season by season. */
+  readonly curve: readonly number[];
   /** Number of the banner color + 1, 0 = no banner. */
   readonly color: number;
   readonly facts: readonly Fact[];
@@ -120,7 +123,7 @@ function height({ people: most, best }: Annal<unknown>, realm: boolean): Fact {
   return { label: t('story.height'), spans: [people(most)], why: t(realm ? 'story.height.why' : 'story.height.city.why', { cities: cities(best.cities), date: dateOf(best.at) }) };
 }
 
-const empty = (to: Subject['to'], id: number, name: string, icon: IconId): StoryView => ({ to, id, name, subtitle: '', icon, arms: null, card: null, color: 0, facts: [], gone: true, page: false });
+const empty = (to: Subject['to'], id: number, name: string, icon: IconId): StoryView => ({ to, id, name, subtitle: '', icon, arms: null, card: null, curve: [], color: 0, facts: [], gone: true, page: false });
 
 function realmStory(s: Sim, id: number, name: string): StoryView {
   const annal = s.chronicle.annals.realms.get(id);
@@ -130,7 +133,7 @@ function realmStory(s: Sim, id: number, name: string): StoryView {
   const rulers = rulersOf(s, of);
   if (rulers.length > 0) facts.push({ label: t('story.rulers'), spans: names(rulers) });
   const words = { race: t(`adjective.${RACES[of.race].key}`), from: yearOf(of.founded), to: yearOf(Math.max(0, gone)) };
-  return { ...empty('realm', id, of.name, 'crown'), color: of.color, subtitle: t(gone < 0 ? 'story.sub.realm' : 'story.sub.realm.gone', words), facts, gone: gone >= 0, page: gone < 0 };
+  return { ...empty('realm', id, of.name, 'crown'), color: of.color, curve: curveOf(s, 'realms', id), subtitle: t(gone < 0 ? 'story.sub.realm' : 'story.sub.realm.gone', words), facts, gone: gone >= 0, page: gone < 0 };
 }
 
 const rulersOf = (s: Sim, { reigns }: Kingdom): Span[] => reigns.map(({ person, name }) => {
@@ -181,8 +184,8 @@ export function storyOf(s: Sim, of: Subject): StoryView {
     case 'city': return cityStory(s, id, name);
     case 'person': { const p = s.folk.get(id); return p ? personStory(s, p) : empty(to, id, name, 'laurel'); }
     case 'house': { const house = s.houses.get(id); return pageStory(s, of, house && describeHouse(s, house), name, 'crown'); }
-    case 'faith': { const faith = s.faiths.get(id); return pageStory(s, of, faith && describeFaith(s, faith), name, 'revelation'); }
-    case 'culture': { const culture = s.cultures.get(id); return pageStory(s, of, culture && describeCulture(s, culture), name, 'culture'); }
+    case 'faith': { const faith = s.faiths.get(id); return { ...pageStory(s, of, faith && describeFaith(s, faith), name, 'revelation'), curve: curveOf(s, 'faiths', id) }; }
+    case 'culture': { const culture = s.cultures.get(id); return { ...pageStory(s, of, culture && describeCulture(s, culture), name, 'culture'), curve: curveOf(s, 'cultures', id) }; }
     case 'plague': { const plague = s.plagues.get(id); return pageStory(s, of, plague && describePlague(s, plague), name, 'plague'); }
     case 'dragon': return { ...empty(to, id, name, 'dragon'), subtitle: t('story.sub.dragon', { from: yearOf(tale?.entries[0]?.tick ?? 0) }), gone: goneOf(s, to, id), page: s.dragons.list.some((d) => d.id === id) };
   }

@@ -43,6 +43,8 @@ export interface War {
   readonly parties: Party[];
   /** Points per SCORES for the side of the attacker. */
   readonly marks: Float32Array;
+  /** Everybody who was slain by the enemy, also of kingdoms that are gone. */
+  fallen: number;
   /** Everything of note that has happened in it, from the declaration to the peace. */
   readonly course: GameEvent[];
   /** Tick of its end, or 0 as long as it goes on. */
@@ -131,7 +133,7 @@ export class Wars implements System {
 
   /** The horns are sounded. Friends of both sides are asked to come along. */
   declare(s: Sim, k: Kingdom, o: Kingdom, { cause, goal, prize } = aimOf(s, k, o)): War {
-    const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length), course: [], ended: 0 };
+    const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length), fallen: 0, course: [], ended: 0 };
     this.list.push(war);
     meet(k, o);
     this.join(s, war, k, 0);
@@ -196,6 +198,7 @@ export class Wars implements System {
     const party = war && this.party(war, other);
     if (!party) return;
     party.fallen++;
+    war.fallen++;
     if (job[foe] === JOB.soldier) this.mark(own, other, 'fallen');
   }
 

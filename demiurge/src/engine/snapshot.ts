@@ -4,6 +4,7 @@ import type { ToastView } from './Toasts';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { InspectorModel } from '../inspect/model';
 import type { LegendRow, Lives } from '../inspect/legends';
+import type { StatsView } from '../inspect/stats';
 import type { AgeGroup, RealmStoryRow, StoryView } from '../inspect/story';
 import type { TaleLine, TopicId } from '../inspect/tales';
 import type { RelationState } from '../inspect/relations';
@@ -140,7 +141,7 @@ export interface KingdomsSlice {
 
 /** The open page of the Chronicle. */
 export interface ChronicleSlice {
-  readonly tab: 'world' | 'realms' | 'legends';
+  readonly tab: 'world' | 'realms' | 'legends' | 'stats';
   /** "The Quiet Years, since year 31". */
   readonly age: string;
   /** The least weight that is shown, and the topics. */
@@ -158,6 +159,8 @@ export interface ChronicleSlice {
   readonly legends: readonly LegendRow[];
   readonly lives: Lives;
   readonly callings: readonly Calling[];
+  /** The numbers, while they are being looked at. */
+  readonly stats: StatsView | null;
   /** Lines or people that are not shown yet. */
   readonly left: number;
 }

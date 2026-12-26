@@ -44,5 +44,4 @@ export const legends = {
   'story.family.more': 'and {n} more',
   'story.son': 'Son',
   'story.daughter': 'Daughter',
-  'story.portrait': 'Portrait of {name}',
 } as const;

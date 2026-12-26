@@ -3,7 +3,7 @@ import { CALLINGS, HOTKEYS, RACES } from '../engine/config';
 import type { ChronicleSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import type { AgeGroup, Fact, RealmStoryRow, StoryView } from '../inspect/story';
-import { TOPICS, type Span, type TaleLine, type TopicId } from '../inspect/tales';
+import { TOPICS, type TaleLine, type TopicId } from '../inspect/tales';
 import type { IconId } from '../render/icons';
 import { Arms } from './Arms';
 import { Banner } from './Banner';
@@ -12,6 +12,9 @@ import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
 import { Family, LegendFilters, LegendRows } from './Legends';
 import { Portrait } from './Portrait';
+import { Sentence } from './Sentence';
+import { Sparkline } from './Sparkline';
+import { StatFilters, Statistics } from './Statistics';
 import { usePresence } from './usePresence';
 
 const TOPIC_ICONS: Record<TopicId, IconId> = { war: 'swords', crown: 'crown', city: 'house', faith: 'revelation', folk: 'laurel', doom: 'fire' };
@@ -34,10 +37,18 @@ export function ChroniclePanel() {
         {!story && <Tabs tab={tab} />}
         {(story || tab === 'world') && <Filters of={shown} />}
         {!story && tab === 'legends' && <LegendFilters of={shown} />}
+        {!story && shown.stats && <StatFilters of={shown.stats} />}
       </div>
-      {story ? <Story of={shown} story={story} /> : tab === 'world' ? <World of={shown} /> : tab === 'realms' ? <Realms rows={shown.realms} /> : <Legends of={shown} />}
+      <Body of={shown} />
     </aside>
   );
+}
+
+function Body({ of }: { of: ChronicleSlice }) {
+  const { story, tab, realms, stats } = of;
+  if (story) return <Story of={of} story={story} />;
+  if (stats) return <Statistics of={stats} />;
+  return tab === 'realms' ? <Realms rows={realms} /> : tab === 'legends' ? <Legends of={of} /> : <World of={of} />;
 }
 
 function Close() {
@@ -82,7 +93,7 @@ function Tabs({ tab }: { tab: ChronicleSlice['tab'] }) {
   const { cmd } = useEngine();
   return (
     <div className="chronicle-tabs" role="tablist" aria-label={t('chronicle.title')}>
-      {(['world', 'realms', 'legends'] as const).map((id) => (
+      {(['world', 'realms', 'legends', 'stats'] as const).map((id) => (
         <Button key={id} tab className="chronicle-choice" selected={tab === id} tip={{ title: t(`chronicle.${id}`), desc: t(`chronicle.${id}.desc`) }} onClick={() => cmd.reader.setTab(id)}>
           {t(`chronicle.${id}`)}
         </Button>
@@ -154,7 +165,7 @@ function Age({ group: { name, span, why, lines } }: { group: AgeGroup }) {
 
 function Story({ of: { lines, left, weight }, story }: { of: ChronicleSlice; story: StoryView }) {
   const { cmd } = useEngine();
-  const { to, id, facts, gone, page, card } = story;
+  const { to, id, facts, gone, page, card, curve } = story;
   const visit = t(to === 'person' ? 'chronicle.visit.person' : 'chronicle.visit');
   return (
     <>
@@ -166,6 +177,14 @@ function Story({ of: { lines, left, weight }, story }: { of: ChronicleSlice; sto
               {facts.map((fact) => (
                 <FactRow key={fact.label} fact={fact} />
               ))}
+              {curve.length > 1 && (
+                <div className="inspector-row chronicle-curve">
+                  <dt>{t('story.curve')}</dt>
+                  <dd>
+                    <Sparkline history={curve} />
+                  </dd>
+                </div>
+              )}
             </dl>
           )}
         </div>
@@ -228,25 +247,6 @@ function Line({ line: { icon, tone, weight, when, spans, at }, dated }: { line: 
       </div>
     </li>
   );
-}
-
-/** Punctuation right after a name stays on the same line as the name. */
-const POINT = /^[.,;:]/;
-
-function Sentence({ spans }: { spans: readonly Span[] }) {
-  const { cmd } = useEngine();
-  return spans.map((span, k) => {
-    const [before, after] = [spans[k - 1], spans[k + 1]];
-    if (typeof span === 'string') return typeof before === 'object' ? span.replace(POINT, '') : span;
-    return (
-      <span key={k} className="chronicle-name">
-        <Button className="person-link" tip={{ title: span.text, desc: t('chronicle.link.desc') }} onClick={() => cmd.reader.open({ to: span.to, id: span.id })}>
-          <span data-gone={span.gone || undefined}>{span.text}</span>
-        </Button>
-        {typeof after === 'string' && POINT.exec(after)?.[0]}
-      </span>
-    );
-  });
 }
 
 function More({ left, desc = 'chronicle.more.desc' }: { left: number; desc?: 'chronicle.more.desc' | 'legends.more.desc' }) {

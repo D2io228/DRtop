@@ -56,7 +56,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
 - [x] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
 - [x] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
-- [ ] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
+- [x] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
 - [ ] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
 - [ ] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
@@ -364,6 +364,12 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.9 | A portrait is put together from the same drawings as the figure in the world, in front of the colors of the kingdom, of the night for the dead, with a golden sun for legends | it looks like its person, and says more than an icon |
 | 4.9 | A story of a person begins with their face, what they are known for, their nature and the faces of their family | every one of them opens the next story |
 | 4.9 | The Inspector shows the same portrait instead of the icon of the people | one face for one person, everywhere |
+| 4.10 | Everybody is counted once per season; of 800 counts every second one of the older half goes | a thousand years fit into the same memory, and the last hundred stay exact |
+| 4.10 | The last column of the chart is the living world, not the last count | the chart, the tiles and the counter in the top bar never disagree |
+| 4.10 | "Arrived" is what is left of people then and now, births and deaths | nobody comes in any other way, so the numbers always add up; hovering over "People" shows the sum |
+| 4.10 | One chart with a choice of what to divide the people by, not four charts | the outline stays the same, so faiths and kingdoms can be compared year by year |
+| 4.10 | Seven groups have a color of their own, the banner color they have on the map; names stand inside the layers | red and green banners are hard to tell apart for some, names are not |
+| 4.10 | Pointing at a year changes the numbers below the chart instead of opening a tooltip; arrow keys do the same | nothing covers the chart, and it works with a finger and with the keyboard |
 
 ## Known limitations
 
