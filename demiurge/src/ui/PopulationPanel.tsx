@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FIRST_RACE, HOTKEYS } from '../engine/config';
+import { FIRST_RACE, HOTKEYS, UNDEAD } from '../engine/config';
 import type { SpeciesRow } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { DEFS } from '../sim/Kinds';
@@ -32,7 +32,7 @@ export function PopulationPanel() {
         />
       </header>
       <ul className="population-rows">
-        {ORDER.map((k) => (
+        {ORDER.filter((k) => k !== UNDEAD || population.rows[k].peak > 0).map((k) => (
           <Row key={DEFS[k].key} species={k} row={population.rows[k]} />
         ))}
       </ul>

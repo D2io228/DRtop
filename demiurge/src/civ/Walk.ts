@@ -1,4 +1,6 @@
+import { SICKNESS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { suffers } from '../plague/Illness';
 import { face, go, idle, stay } from '../sim/Travel';
 import { WALK } from '../sim/Kinds';
 import type { City } from './City';
@@ -21,7 +23,7 @@ export function walkTo(s: Sim, i: number, x: number, y: number, close: number, h
     return WAY.there;
   }
   if (!idle(s, i)) return WAY.going;
-  const pace = WALK[pool.species[i]] * haste;
+  const pace = WALK[pool.species[i]] * haste * (suffers(pool, i, s.tick) ? SICKNESS.pace : 1);
   if (pool.tries[i]++ < TRIES && go(s, i, x, y, pace, 4 + (d * 2) / pace)) return WAY.going;
   pool.tries[i] = 0;
   stay(s, i);

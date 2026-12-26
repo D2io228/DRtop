@@ -8,6 +8,7 @@ import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
 import { reportFates } from './FateNews';
+import { reportPlagues } from './PlagueNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
 
@@ -17,6 +18,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportCourts(g, sim);
   reportFolk(g, sim);
   reportFaiths(g, sim);
+  reportPlagues(g, sim);
   reportWars(g, sim);
   reportUnrest(g, sim);
   reportFates(g, sim);

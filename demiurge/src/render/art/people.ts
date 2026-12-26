@@ -1,6 +1,6 @@
 import { FIRST_RACE, RACES, type RaceKey, type RampId } from '../../engine/config';
 import { bakeChars, type Dab, type PixelImage } from '../ascii';
-import { HIGHLIGHT_PIXEL, INK_PIXEL, kingdomRamp, ramp, type Ramp } from '../Palette';
+import { HIGHLIGHT_PIXEL, INK_PIXEL, kingdomRamp, mixRamp, ramp, type Ramp } from '../Palette';
 import { FRAME, FRAMES, flip, lean, squash, turn } from './poses';
 
 /** Frames only people have, after the common ones: tool raised, tool brought down, arm stretched out. */
@@ -113,8 +113,11 @@ const FIGURES: Record<RaceKey, { male: Figure; female: Figure; child: Figure }> 
   },
 };
 
+/** `age` 0 grown, 1 young, 2 grey. */
+export const figureOf = (race: RaceKey, age: number, female: boolean): Figure => FIGURES[race][age === 1 ? 'child' : female ? 'female' : 'male'];
+
 /** Room for lifted arms on every side. */
-const PAD = 2;
+export const PAD = 2;
 /** Where a hand is, relative to the shoulder: from the sleeve to the fingers. */
 type Reach = readonly [upper: readonly [number, number], hand: readonly [number, number]];
 const ARM = {
@@ -128,7 +131,7 @@ const ARM = {
 } as const satisfies Record<string, Reach>;
 type Pose = keyof typeof ARM;
 
-function compose(figure: Figure, legs: Rows, front: Pose, back: Pose): Rows {
+export function compose(figure: Figure, legs: Rows, front: Pose, back: Pose): Rows {
   const w = figure.head[0].length + PAD * 2;
   const rows: string[][] = [];
   for (let k = 0; k < PAD; k++) rows.push(Array.from({ length: w }, () => '.'));
@@ -152,8 +155,7 @@ const shut = (rows: Rows): Rows => rows.map((row) => row.replace(/x/g, 't'));
 
 /** All frames of a figure as character maps, facing right. */
 export function personFrames(race: RaceKey, age: number, female: boolean): Rows[] {
-  const { male, female: woman, child } = FIGURES[race];
-  const f = age === 1 ? child : female ? woman : male;
+  const f = figureOf(race, age, female);
   const above = PAD + f.head.length + f.torso.length;
   const idle = compose(f, f.stand, 'down', 'down');
   const walk = [
@@ -181,13 +183,16 @@ export function personFrames(race: RaceKey, age: number, female: boolean): Rows[
   return frames;
 }
 
+/** Share of the color of sickness in the skin of somebody who has a fever. */
+const PALLOR = 0.8;
 /** Undyed cloth of those without a kingdom. */
 const LINEN = 'linen';
 
-/** Skin and hair of a variant; `color` 0 = undyed, n = kingdom color n - 1. */
-export function paletteOf(kind: number, variant: number, age: number, color: number): (char: string) => Dab | null {
+/** Skin and hair of a variant; `color` 0 = undyed, n = kingdom color n - 1; `sick` = with a fever. */
+export function paletteOf(kind: number, variant: number, age: number, color: number, sick: boolean): (char: string) => Dab | null {
   const race = RACES[kind - FIRST_RACE];
-  const skin = ramp(race.skins[variant % race.skins.length]);
+  const healthy = ramp(race.skins[variant % race.skins.length]);
+  const skin = sick ? mixRamp(healthy, ramp('skinSick'), PALLOR) : healthy;
   const hair = ramp(age === 2 ? 'hairSilver' : race.hairs[Math.floor(variant / race.skins.length) % race.hairs.length]);
   const cloth = color === 0 ? ramp(LINEN) : kingdomRamp(color - 1);
   const of = (from: Ramp, step: number): Dab => ({ color: from.pixels[step], outline: from.pixels[0] });
@@ -217,8 +222,8 @@ export interface Joints {
 const HANDS: Partial<Record<number, Pose>> = { [WORK.raise]: 'up', [WORK.strike]: 'low', [WORK.aim]: 'out', [FRAME.eat]: 'fore', [FRAME.eat + 1]: 'bent' };
 
 export function jointsOf(race: RaceKey, age: number, female: boolean, frame: number): Joints {
-  const { male, female: woman, child } = FIGURES[race];
-  const f = age === 1 ? child : female ? woman : male;
+  const { male } = FIGURES[race];
+  const f = figureOf(race, age, female);
   const reach = ARM[HANDS[frame] ?? 'down'][1];
   const middle = Math.floor(male.head[0].length / 2);
   const shoulder = -f.torso.length - f.stand.length;

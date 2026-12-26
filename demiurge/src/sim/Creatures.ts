@@ -15,7 +15,7 @@ export const STATE = Object.fromEntries(STATE_KEYS.map((k, i) => [k, i])) as Rec
 export const ACTION_KEYS = [
   'wander', 'graze', 'scavenge', 'hunt', 'flee', 'sleep', 'hibernate', 'mate', 'follow',
   // Only people do these.
-  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand', 'march', 'hide', 'protest', 'slay',
+  'eat', 'fight', 'work', 'talk', 'settle', 'quench', 'raid', 'errand', 'march', 'hide', 'protest', 'slay', 'ail',
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 export const ACTION = Object.fromEntries(ACTION_KEYS.map((k, i) => [k, i])) as Record<ActionKey, number>;
@@ -35,7 +35,7 @@ export const FLAG = {
   bound: 64,
 } as const;
 
-export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon'] as const;
+export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon', 'plague', 'undead'] as const;
 export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [
@@ -49,7 +49,7 @@ const BYTES = [
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad', 'who',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad', 'who', 'ill', 'coughs',
 ] as const;
 
 /** Nobody. */
@@ -168,6 +168,9 @@ export class Creatures {
   errand = new Int32Array(0);
   /** Tick until which somebody is out of their mind; 0 = never was. */
   mad = new Int32Array(0);
+  /** People: number of the plague they have, 0 = none, and the tick of the first cough. Of the dead: the one that has raised them. */
+  ill = new Int32Array(0);
+  coughs = new Int32Array(0);
   /** Number of the record that tells who somebody is (`Folk`). */
   who = new Int32Array(0);
   /** Tile or building the work in hand is about. */

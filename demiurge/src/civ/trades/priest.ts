@@ -4,6 +4,7 @@ import type { Sim } from '../../engine/Sim';
 import { teaches, type Faith } from '../../faith/Faith';
 import { weighSermon } from '../../faith/Persuasion';
 import { honor } from '../../folk/Deeds';
+import { shunned, turnedAway } from '../../plague/Quarantine';
 import { sumOf } from '../../realm/Opinions';
 import { STATE } from '../../sim/Creatures';
 import { leave } from '../../sim/Shelter';
@@ -35,7 +36,7 @@ function missionFor(s: Sim, i: number, city: City, faith: Faith): City | null {
   let best: City | null = null;
   let most = 0;
   for (const o of s.cities.list) {
-    if (o === city || o.held !== 0) continue;
+    if (o === city || o.held !== 0 || shunned(city, o)) continue;
     const heathens = o.members.length - (o.creeds.get(faith.id) ?? 0);
     const far = Math.hypot(o.x - city.x, o.y - city.y);
     if (heathens < 4 || far > MISSION.reach) continue;
@@ -95,6 +96,7 @@ export const priest: Trade = {
     switch (stage) {
       case RITE.walk: {
         if (!goal) return finish(s, i);
+        if (goal !== city && turnedAway(s, i, goal)) return next(RITE.back);
         // Every sermon somewhere else around the plaza, so that all hear one.
         const angle = hash01(i, count, goal.id) * Math.PI * 2;
         const [x, y] = [goal.x + Math.cos(angle) * 2.6, goal.y + 1.4 + Math.sin(angle) * 1.8];

@@ -1,4 +1,4 @@
-import { BIOMES, BREEDING, CHUNK, ECOLOGY, FEEDING, FIRST_RACE, HUNT, KIND_COUNT, SLOW_TICK, SPECIES_COUNT, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../engine/config';
+import { BIOMES, BREEDING, CHUNK, ECOLOGY, FEEDING, FIRST_RACE, HUNT, KIND_COUNT, SLOW_TICK, SPECIES_COUNT, TICKS_PER_SEASON, TICKS_PER_YEAR, UNDEAD } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { fishDensity } from '../world/Biomes';
@@ -130,8 +130,10 @@ export class Ecology implements System {
     }
     this.scent.census(s);
     for (let k = 0; k < KIND_COUNT; k++) {
-      if (counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k });
-      else if (counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k });
+      // The dead are announced by whatever has raised them.
+      const told = k !== UNDEAD;
+      if (told && counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k });
+      else if (told && counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k });
       known[k] = counts[k];
       if (counts[k] > this.peak[k]) this.peak[k] = counts[k];
     }
@@ -166,7 +168,7 @@ export class Ecology implements System {
   /** Living people of all races. */
   get people(): number {
     let sum = 0;
-    for (let k = FIRST_RACE; k < KIND_COUNT; k++) sum += this.counts[k];
+    for (let k = FIRST_RACE; k < UNDEAD; k++) sum += this.counts[k];
     return sum;
   }
 

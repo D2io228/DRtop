@@ -6,6 +6,7 @@ import { BLOCKER, blockersOf } from '../civ/Growth';
 import type { Reason } from '../realm/Opinions';
 import { sumOf } from '../realm/Opinions';
 import { FLAG, NONE, STATE } from '../sim/Creatures';
+import { shunned } from '../plague/Quarantine';
 import { related, spouseOf } from './Kin';
 import { ORIGIN, slotOf, type Person } from './Person';
 import { tieOf, warm } from './Ties';
@@ -155,7 +156,7 @@ export function court(s: Sim, c: City): void {
 /** Close enough to look for somebody there, and nobody would be shot at on the way. */
 function neighbors(s: Sim, c: City, d: City, reach: number = WED.reach): boolean {
   if (d.race !== c.race || Math.hypot(c.x - d.x, c.y - d.y) > reach || s.sieges.of(d.id)) return false;
-  if (c.realm !== d.realm && s.wars.between(c.realm, d.realm)) return false;
+  if (shunned(c, d) || (c.realm !== d.realm && s.wars.between(c.realm, d.realm))) return false;
   const { world } = s;
   return world.landmass[world.at(c.x, c.y)] === world.landmass[world.at(d.x, d.y)];
 }

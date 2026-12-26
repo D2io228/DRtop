@@ -9,6 +9,7 @@ import { rulerOf } from '../realm/Rulers';
 import type { Building } from '../world/Building';
 import { rulerRow } from './crown';
 import { cityFate } from './fate';
+import { healthSection } from './plague';
 import { guardRows, siegeRows } from './guard';
 import { loyaltyRow } from './kingdom';
 import { loreRows } from './lore';
@@ -36,6 +37,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
     icon: 'house',
     sections: [
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
+      ...healthSection(s, c),
       ...cityFate(s, c),
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },

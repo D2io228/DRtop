@@ -9,6 +9,7 @@ import { deedSection, skillSection } from './deeds';
 import { familySections } from './family';
 import type { InspectorModel } from './model';
 import { fullName } from './names';
+import { afterRow, immuneRows } from './plague';
 import { birthRow, natureRows } from './nature';
 
 /** What is remembered of somebody whose body is gone. */
@@ -30,6 +31,8 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
           ...cultureRow(s, p.culture),
           ...faithRow(s, p),
           { label: t('soul.died'), value: t('inspect.born.year', { n: yearOf(p.died) }), why: t('soul.died.why', { cause: t(`end.${p.cause ?? 'age'}`), n: age }) },
+          ...afterRow(s, p),
+          ...immuneRows(s, p),
           { label: t('soul.home'), value: p.home || t('soul.home.wild') },
         ],
       },

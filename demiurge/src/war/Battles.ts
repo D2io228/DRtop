@@ -302,6 +302,7 @@ export class Battles implements System {
     const foe = war?.parties.find((p) => p.side !== side);
     if (lead && foe) s.wars.mark(lead.kingdom, foe.kingdom, 'battle', Math.min(1.4, BATTLE.worth[0] + BATTLE.worth[1] * battle.began[1 - side]));
     s.events.emit('battle.ended', 3, { war: battle.war, battle: battle.id, place: battle.place, winner, loser, kingdom: lead?.kingdom ?? 0, people: battle.began[0] + battle.began[1], fallen: battle.fallen }, battle.x, battle.y);
+    s.plagues.haunt(s, battle.x, battle.y, battle.fallen, battle.place);
   }
 
   private finish(s: Sim, battle: Battle): void {

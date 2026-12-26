@@ -5,7 +5,7 @@ import type { Sim } from '../engine/Sim';
 import { givenName } from '../civ/Naming';
 import { FLAG, type Cause } from '../sim/Creatures';
 import { bestow, natureOf } from './Nature';
-import { ORIGIN, type Person } from './Person';
+import { HEALTHY, ORIGIN, type Person } from './Person';
 import { pastOf } from './Skill';
 import { part } from './Couples';
 import { grieve } from './Ties';
@@ -79,7 +79,7 @@ export class Folk implements System {
       if (!mother) pastOf(skills, seed, race, pool.age[i]);
       const person: Person = {
         id, body: handle, name: givenName(culture, female, seed), race, female, culture: culture.id, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, died: -1, cause: null, home,
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, ills: HEALTHY, after: null, died: -1, cause: null, home,
       };
       this.all.push(person);
       mother?.children.push(id);

@@ -11,6 +11,11 @@ export const PENNANT: Sign = ['#......', '####...', '#######', '####...', '#....
 /** Raised fists over a city that has had enough of its crown. */
 export const FIST: Sign = ['.#.#.#.', '######.', '#######', '#######', '.#####.', '..###..', '..###..'];
 
+/** Two bones over a city with the plague. */
+export const BONES: Sign = ['##...##', '###.###', '..###..', '...#...', '..###..', '###.###', '##...##'];
+/** A lock on a city that lets no stranger in. */
+export const LOCK: Sign = ['..###..', '.##.##.', '.#...#.', '#######', '###.###', '###.###', '#######'];
+
 /** Draws a sign with a dark edge of one dot. `left` and `top` belong to the sign without its edge. */
 export function drawSign(ctx: CanvasRenderingContext2D, sign: Sign, left: number, top: number, dot: number, color: string): void {
   for (let pass = 0; pass < 2; pass++) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { personName } from '../src/civ/Naming';
-import { FIRST_RACE, isPerson, KIND_COUNT, RACES, SPECIE, TICKS_PER_YEAR } from '../src/engine/config';
+import { FIRST_RACE, isPerson, KIND_COUNT, RACES, SPECIE, TICKS_PER_YEAR, UNDEAD } from '../src/engine/config';
 import { describePerson } from '../src/inspect/person';
 import { ACTION, FLAG, STATE } from '../src/sim/Creatures';
 import { DEFS } from '../src/sim/Kinds';
@@ -25,7 +25,9 @@ const alone = (s: Sim): void => {
 describe('the four races', () => {
   it('are kinds of creatures like the animals', () => {
     expect(DEFS).toHaveLength(KIND_COUNT);
-    expect(DEFS.slice(FIRST_RACE).map((d) => d.key)).toEqual(['human', 'elf', 'dwarf', 'orc']);
+    expect(DEFS.slice(FIRST_RACE).map((d) => d.key)).toEqual(['human', 'elf', 'dwarf', 'orc', 'undead']);
+    // The dead are not one of the peoples.
+    expect(isPerson(UNDEAD)).toBe(false);
     expect(isPerson(SPECIE.fish)).toBe(false);
     expect(isPerson(HUMAN)).toBe(true);
     // Game is shy of people, and only wolves and bears dare to attack them.

@@ -123,7 +123,7 @@ describe('unrest', () => {
   it('a capital throws its ruler out', () => {
     const { s, k, seat, heard } = realm('cruel');
     const last = rulerOf(s, k);
-    for (let n = 0; n < 20 && !heard.includes('ruler.deposed'); n++) {
+    for (let n = 0; n < 50 && !heard.includes('ruler.deposed'); n++) {
       seat.loyalty = 5;
       run(s, TICKS_PER_SEASON / 2);
     }

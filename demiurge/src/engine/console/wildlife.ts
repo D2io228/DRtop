@@ -1,5 +1,7 @@
 import { yearOf } from '../Calendar';
+import { openGraves } from '../../powers/plague';
 import { DEFS } from '../../sim/Kinds';
+import { UNDEAD } from '../config';
 import type { Game } from '../Game';
 import { t, type StrKey } from '../strings';
 
@@ -22,6 +24,12 @@ export function spawn(g: Game, args: string[]): boolean {
   const { camera } = g.stage;
   if (!sim) {
     log.print(t('cmd.noWorld'), 'error');
+    return true;
+  }
+  if (species === UNDEAD) {
+    const n = openGraves(sim, camera.x, camera.y, Math.max(3, Math.sqrt(wanted)), wanted);
+    log.print(t(n === 0 ? 'cmd.spawn.nowhere' : 'cmd.spawn.done', { n, species: t('species.undead.many') }), n === 0 ? 'error' : 'info');
+    g.publishSoon();
     return true;
   }
   const { group } = DEFS[species];

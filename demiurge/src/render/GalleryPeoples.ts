@@ -75,6 +75,8 @@ export function peopleCells(): Cell[] {
     }
     for (let v = 1; v < race.skins.length * race.hairs.length; v++) walk(v === 1 ? t('gallery.coat', { n: v + 1 }) : '', 0, v & 1, v, 0);
     for (let color = 1; color <= BANNERS; color++) walk(t('gallery.banner', { n: color }), 0, color & 1, color % 3, color);
+    cells.push(sprite(t('gallery.sick'), SIZE, SIZE, (time) => wardrobe.person(kind, 0, 0, 0, 0, FRAME.walk + (Math.floor(time * 4) % 4), 0, LOOK.plain, 1)));
+    for (let remains = 0; remains < 4; remains++) cells.push(sprite(t(remains < 2 ? 'gallery.risen' : 'gallery.bones'), SIZE, SIZE, (time) => wardrobe.risen(k * 2 + (remains >> 1), remains & 1, FRAME.walk + (Math.floor(time * 4) % 4), 0, LOOK.plain)));
     cells.push(sprite(t('gallery.hit'), SIZE, SIZE, (time) => wardrobe.person(kind, 0, 0, 0, 0, 0, 0, time % 1 < 0.15 ? LOOK.flash : LOOK.plain)));
     cells.push(sprite(t('gallery.hover'), SIZE, SIZE, () => wardrobe.person(kind, 0, 0, 0, 0, 0, 0, LOOK.halo)));
   }

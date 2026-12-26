@@ -75,6 +75,7 @@ export class People {
       case ACTION.protest:
         return city ? protest(s, i, city) : this.stroll(s, i);
       case ACTION.hide:
+      case ACTION.ail:
         return this.hide(s, i);
       case ACTION.fight:
         return fight(s, i, this.mind.lookout.threat);
@@ -148,7 +149,7 @@ export class People {
     goToward(s, i, dx, dy, 7, RUN[pool.species[i]] * (pool.stamina[i] > 0 ? 1 : 0.7), MIND.panic);
   }
 
-  /** Behind the own door, or with the others on the plaza, until it is over. */
+  /** Behind the own door, or with the others on the plaza, until it is over: a siege, or a fever. */
   private hide(s: Sim, i: number): void {
     const { pool } = s.animals;
     const city = s.cities.get(pool.city[i]);

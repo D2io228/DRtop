@@ -9,6 +9,8 @@ import { travelTo, WAY, walkTo } from '../Walk';
 import { bag, finish, provide, type Trade } from './trade';
 import { honorBody } from '../../folk/Deeds';
 import { edgeIn } from '../../folk/Skill';
+import { stow } from '../../plague/Contagion';
+import { turnedAway } from '../../plague/Quarantine';
 
 /** Stages of a journey, kept in `strokes`. */
 export const TRIP = { pack: 0, away: 1, stall: 2 } as const;
@@ -61,6 +63,7 @@ export const trader: Trade = {
       case TRIP.pack:
         return pack(s, i, city, other);
       case TRIP.away: {
+        if (turnedAway(s, i, other)) return refused(s, i);
         const to = storageFor(other, pool.load[i] > 0 ? pool.carry[i] : GOOD.wood, pool.x[i], pool.y[i]);
         const way = travelTo(s, i, other, to ? doorX(s.world, to) : other.x, to ? doorY(s.world, to) : other.y + 0.8, 0.9, 1.1);
         if (way === WAY.blocked) return home(s, i);
@@ -73,6 +76,7 @@ export const trader: Trade = {
       default: {
         if (s.tick < pool.until[i]) return;
         const back = bargain(s, city, other, pool.carry[i], pool.load[i], edgeIn(s, i, JOB.trader) * SKILL.haggle);
+        stow(s, i, city, other);
         honorBody(s, i, 'journey');
         pool.load[i] = 0;
         if (back) bag(s, i, back.good, back.amount);
@@ -83,6 +87,14 @@ export const trader: Trade = {
     }
   },
 };
+
+/** The gates are locked: nobody wants what comes from there now. */
+function refused(s: Sim, i: number): void {
+  const { pool } = s.animals;
+  s.effects.burst('talk', pool.x[i], pool.y[i], 1, 1.1);
+  s.events.emit('trader.refused', 0, { city: pool.spot[i] }, pool.x[i], pool.y[i]);
+  home(s, i);
+}
 
 /** The way home begins, with or without a load. */
 function home(s: Sim, i: number): void {

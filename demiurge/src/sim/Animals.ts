@@ -1,8 +1,9 @@
-import { ADULT, ARMY, AURA, BREEDING, COATS, ECOLOGY, ENDURANCE, FATE, FATES, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, WED, yearsToTicks } from '../engine/config';
+import { ADULT, ARMY, AURA, BREEDING, COATS, DEAD_WALK, ECOLOGY, ENDURANCE, FATE, FATES, FIRST_RACE, isPerson, JOB, NEEDS, STAGE, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, secondsToTicks, UNDEAD, WED, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { escape } from '../folk/Nature';
 import { lament } from '../realm/Heroes';
+import { prowl } from '../plague/Risen';
 import { mourn } from '../realm/Rulers';
 import type { World } from '../world/World';
 import { perform, socialize } from './Behavior';
@@ -73,6 +74,7 @@ export class Animals implements System {
   private think(s: Sim, i: number): void {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return this.decay(s, i);
+    if (pool.species[i] === UNDEAD) return pool.state[i] >= STATE.swim ? undefined : prowl(s, i);
     if (!this.live(s, i) || pool.state[i] >= STATE.swim) return;
     if (pool.species[i] >= FIRST_RACE) return s.people.think(s, i);
     if (this.dozes(s, i)) return perform(s, i, pool.action[i]);
@@ -115,7 +117,7 @@ export class Animals implements System {
         this.kill(s, i, 'hunger');
         return false;
       }
-    } else if (pool.hunger[i] < NEEDS.healBelow && pool.health[i] < 1 && s.tick - pool.hurtAt[i] > HEAL_AFTER) {
+    } else if (pool.hunger[i] < NEEDS.healBelow && pool.health[i] < 1 && pool.ill[i] === 0 && s.tick - pool.hurtAt[i] > HEAL_AFTER) {
       pool.health[i] = Math.min(1, pool.health[i] + NEEDS.heal * FATE.heal[fate] * STEP_YEARS);
     }
     if (FATE.ebb[fate] > 0 && pool.health[i] > AURA.floor) pool.health[i] = Math.max(AURA.floor, pool.health[i] - FATE.ebb[fate] * STEP_YEARS);
@@ -125,7 +127,7 @@ export class Animals implements System {
   /** A carcass feeds others for half a year, then the soil. */
   private decay(s: Sim, i: number): void {
     const { pool } = this;
-    if (s.tick < pool.until[i] && (pool.food[i] > 0 || isPerson(pool.species[i]))) return;
+    if (s.tick < pool.until[i] && (pool.food[i] > 0 || pool.species[i] >= FIRST_RACE)) return;
     const tile = s.world.at(pool.x[i], pool.y[i]);
     if (tile >= 0 && !s.world.isDeep(tile)) {
       s.world.fertility[tile] = Math.min(1, s.world.fertility[tile] + ECOLOGY.carcassFertility);
@@ -272,7 +274,7 @@ export class Animals implements System {
   hurt(s: Sim, i: number, share: number, cause: Cause): void {
     const { pool } = this;
     if (pool.state[i] === STATE.dead) return;
-    pool.health[i] -= share * FATE.harm[s.auras.at(s.world, pool.x[i], pool.y[i])] * (pool.hero[i] !== 0 ? FATES.hero.harm : 1) * (1 + pool.frail[i]);
+    pool.health[i] -= share * FATE.harm[s.auras.at(s.world, pool.x[i], pool.y[i])] * (pool.hero[i] !== 0 ? FATES.hero.harm : 1) * (1 + pool.frail[i]) * (cause === 'fire' && pool.species[i] === UNDEAD ? DEAD_WALK.burns : 1);
     // Burning and drowning go on for a while: one wince a second is enough.
     const lingering = cause === 'fire' || cause === 'drowned';
     if (!lingering || s.tick - pool.hurtAt[i] >= TICKS_PER_SECOND) {
@@ -308,6 +310,8 @@ export class Animals implements System {
     const home = s.cities.get(pool.city[i]);
     if (home) home.deaths++;
     if (isPerson(species)) s.folk.close(s, i, cause);
+    if (species === UNDEAD) s.plagues.laid(s, i, cause);
+    else if (pool.ill[i] !== 0) s.plagues.fell(s, i, cause);
     if (pool.job[i] === JOB.ruler) mourn(s, i, cause);
     if (pool.hero[i] !== 0) lament(s, i, cause);
     if (cause === 'erased') {
@@ -320,7 +324,7 @@ export class Animals implements System {
     // Nobody feeds on people; they lie in peace for a moment and fade away.
     const prime = isPerson(species) ? 0 : cause === 'age' || cause === 'hunger' ? ECOLOGY.leanMeat : 1;
     pool.food[i] = DEFS[species].meat * prime * (pool.age[i] < MATURITY[species] ? 0.5 : 1);
-    pool.until[i] = s.tick + yearsToTicks(isPerson(species) ? ECOLOGY.graveYears : ECOLOGY.carcassYears);
+    pool.until[i] = s.tick + yearsToTicks(species >= FIRST_RACE ? ECOLOGY.graveYears : ECOLOGY.carcassYears);
     pool.hurtAt[i] = s.tick;
     pool.flags[i] &= ~FLAG.burning;
     s.effects.burst('dust', pool.x[i], pool.y[i], 0.4);

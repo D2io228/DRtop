@@ -1,8 +1,9 @@
-import { ARMY, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { dares, quarry } from '../dragon/Slayers';
+import { suffers } from '../plague/Illness';
 import { raves } from '../realm/Touched';
 import { foodOf, type City } from './City';
 import { Lookout } from './Lookout';
@@ -101,6 +102,10 @@ export class Mind {
     }
     if (pool.errand[i] !== 0) {
       scores[ACTION.errand] = ENVOY.wish;
+      return;
+    }
+    if (!away && suffers(pool, i, s.tick)) {
+      scores[ACTION.ail] = SICKNESS.wish;
       return;
     }
     if (s.sieges.of(city.id)) {

@@ -1,10 +1,10 @@
-import { CITY_NAMES, HIGHLIGHT, RANKS, UNREST } from '../engine/config';
+import { CITY_NAMES, HIGHLIGHT, RANKS, SICKNESS, UNREST } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { kingdomRamp, ramp, type Ramp } from './Palette';
 import { fontReady, writeText } from './PixelText';
 import type { FrameView, RenderLayer } from './Renderer';
-import { CROWN, drawSign, FIST, PENNANT, SWORDS, type Sign } from './Signs';
+import { BONES, CROWN, drawSign, FIST, LOCK, PENNANT, SWORDS, type Sign } from './Signs';
 
 interface Plate {
   picture: HTMLCanvasElement;
@@ -93,9 +93,13 @@ export class CityNames implements RenderLayer {
     const fight = sim.raids.under(c.id) !== null || (sim.sieges.of(c.id)?.begun ?? 0) > 0;
     const holder = c.held === 0 ? 0 : sim.kingdoms.get(c.held)?.color ?? 0;
     const angry = c.loyalty < UNREST.murmur && c.rank > 0;
-    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${holder} ${angry} ${view.scale}`;
+    const sick = c.sick >= SICKNESS.known;
+    const locked = c.locked !== 0;
+    const key = `${c.name} ${c.rank} ${c.color} ${capital} ${fight} ${holder} ${angry} ${sick} ${locked} ${view.scale}`;
     if (old?.key === key) return old;
-    const plate: Plate = { picture: picture(c, fight ? SWORDS : holder ? PENNANT : angry ? FIST : capital ? CROWN : null, fight ? ramp('danger') : holder ? kingdomRamp(holder - 1) : ramp(angry ? 'ember' : 'gold'), view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
+    // The most urgent first.
+    const [sign, color] = fight ? [SWORDS, ramp('danger')] : sick ? [BONES, ramp('skinSick')] : holder ? [PENNANT, kingdomRamp(holder - 1)] : angry ? [FIST, ramp('ember')] : locked ? [LOCK, ramp('bone')] : [capital ? CROWN : null, ramp('gold')];
+    const plate: Plate = { picture: picture(c, sign, color, view.scale), key, shown: old?.shown ?? 0, room: false, x: 0, y: 0 };
     this.plates.set(c.id, plate);
     return plate;
   }

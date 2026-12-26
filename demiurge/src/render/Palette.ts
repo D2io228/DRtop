@@ -190,3 +190,9 @@ export function mixHex(from: string, to: string, t: number): string {
   const y = a.c * Math.sin(a.h * rad) * (1 - t) + b.c * Math.sin(b.h * rad) * t;
   return oklchToHex({ l: a.l + (b.l - a.l) * t, c: Math.hypot(x, y), h: (Math.atan2(y, x) / rad + 360) % 360 });
 }
+
+/** Every step of a ramp on its way to the same step of another one. */
+export function mixRamp(from: Ramp, to: Ramp, t: number): Ramp {
+  const hex = from.hex.map((color, k) => mixHex(color, to.hex[k], t));
+  return { hex, pixels: Uint32Array.from(hex, (color) => hexToPixel(color)) };
+}

@@ -42,7 +42,7 @@ export const UNREST = {
   /** Below this the people of the capital throw their ruler out. */
   coup: 26,
   /** Chance of it per season, and grown people it takes. */
-  chance: 0.4,
+  chance: 0.24,
   least: 6,
   /** Loyalty of cities that have a new crown, and points a new ruler starts with after a revolt. */
   fresh: 70,

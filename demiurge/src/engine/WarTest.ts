@@ -1,4 +1,4 @@
-import { CAUSES, FIRST_RACE, RACES, TICKS_PER_YEAR, WAR_TEST, type CauseKey } from './config';
+import { CAUSES, FIRST_RACE, RACES, TICKS_PER_YEAR, UNDEAD, WAR_TEST, type CauseKey } from './config';
 import type { City } from '../civ/City';
 import { isAlive, type Dragon } from '../dragon/Dragon';
 import { lairNear } from '../dragon/Lair';
@@ -134,7 +134,7 @@ export class WarTest extends WorldTest<WarResult> {
 
   protected close(sim: Sim, seed: string): WarResult {
     const { facts, beast } = this;
-    facts.people = sim.ecology.counts.slice(FIRST_RACE).reduce((sum, n) => sum + n, 0);
+    facts.people = sim.ecology.counts.slice(FIRST_RACE, UNDEAD).reduce((sum, n) => sum + n, 0);
     facts.kingdoms = sim.kingdoms.list.length;
     if (beast) {
       const { name, raids, people, houses, waste } = beast;

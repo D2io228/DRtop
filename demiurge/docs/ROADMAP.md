@@ -53,7 +53,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
 - [x] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
 - [x] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
-- [ ] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
+- [x] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
 - [ ] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
 - [ ] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
 - [ ] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
@@ -341,6 +341,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.6 | A city far from its holy city grows apart (`strain`) and splits off at 100, keeping the tenets but one | the same rule as cultures and tongues: readable, and slow enough to follow |
 | 4.6 | Holy wars need a tenet of the sword, a holy city in other hands or a pious ruler; a lost one may force the faith of the winner on a city | 0 to 8 in 70 years over four worlds: some worlds are tolerant, others burn |
 | 4.6 | Wars 23 → 29 and revolts 12 → 17 in three worlds over 45 years, compared with 4.5 | faith is a cause among others, not the only one |
+| 4.7 | A plague hatches for half a year to a year before the first cough | people walk about 45 tiles a year: with a shorter one nobody would ever carry it to the next city |
+| 4.7 | It travels with people, and in the bales of traders between two cities | the roads of trade are its roads; a refused trader is a reason to close the gates |
+| 4.7 | What a sickness takes from somebody is an itemized number of points of health (`tollOf`), rolled when they catch it | the Inspector can say who will die, and why |
+| 4.7 | Whoever survives is immune to every fever for life; after 4 to 10 years people have learned to keep away, and it fades | it always burns out, and comes back a generation later: three per hundred years, a third of the sick die, one to eight towns |
+| 4.7 | Cities with gates weigh fear, the sick inside and out, and the temper of the ruler, and close them to strangers | a decision with a cost: trade, envoys and weddings wait |
+| 4.7 | The dead are a kind of their own after the four peoples, not a fifth race | no city, no census, no news of `a new people` |
+| 4.7 | Most who fall to the dead get up as well, with their own name; whoever lays them to rest is remembered (`gravewarden`) | a person can be followed beyond the grave |
+| 4.7 | Twenty dead near a city of sixty kill dozens and are gone within ten years, felled or crumbled | a catastrophe, not the end of the world; fire and blessed ground help |
+| 4.7 | Once a season was in fact every second season for revolts (150 / 20 ticks is no whole number); mended, and the odds adjusted to 0.24 | the same number of revolts as before, and the rule now says what it does |
 
 ## Known limitations
 

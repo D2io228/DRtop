@@ -1,4 +1,4 @@
-import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, JOB, JOBS, RACES, STEP } from '../engine/config';
+import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
@@ -26,6 +26,7 @@ import { fateSection } from './fate';
 import { familySections } from './family';
 import { heroSection, madnessRows } from './hero';
 import { birthRow, natureSection } from './nature';
+import { illnessRows } from './plague';
 import type { InspectorModel, InspectorRow } from './model';
 import { fullName, nameById } from './names';
 import { percent, tone, years } from './tile';
@@ -53,7 +54,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
     sections: dead
       ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, ...deedSection(person), natureSection(s, i), skillSection(person, -1, ''), ...familySections(s, person)]
       : [
-          { label: t('inspect.body'), rows: bodyRows(s, i) },
+          { label: t('inspect.body'), rows: [...bodyRows(s, i), ...illnessRows(s, i)] },
           ...crownSection(s, i),
           ...heroSection(s, i),
           ...armySection(s, i),
@@ -142,6 +143,8 @@ function thought(s: Sim, i: number, action: number): string {
       return t('mind.slay');
     case ACTION.hide:
       return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
+    case ACTION.ail:
+      return t(inside ? 'mind.ail.now' : 'mind.ail');
     case ACTION.errand: {
       const errand = s.envoys.get(pool.errand[i]);
       return errand ? mission(errand) : t('mind.wander');
@@ -225,7 +228,7 @@ function task(s: Sim, i: number, city: City): string {
 
 /** Beasts by their name, people by what they are up to. */
 function foeName(pool: Creatures, i: number): string {
-  if (pool.species[i] < FIRST_RACE) return t(`species.${DEFS[pool.species[i]].key}`).toLowerCase();
+  if (!isPerson(pool.species[i])) return t(`species.${DEFS[pool.species[i]].key}`).toLowerCase();
   return t(pool.raid[i] !== 0 ? 'foe.raider' : pool.job[i] === JOB.soldier ? 'foe.soldier' : 'foe.person');
 }
 

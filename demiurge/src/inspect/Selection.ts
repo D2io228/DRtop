@@ -1,4 +1,4 @@
-import { ARMY_BANNER, BUILDING, CAMERA, isPerson } from '../engine/config';
+import { ARMY_BANNER, BUILDING, CAMERA, isPerson, UNDEAD } from '../engine/config';
 import type { Game } from '../engine/Game';
 import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
@@ -18,6 +18,7 @@ import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
 import { describeCulture } from './culture';
 import { describeFaith } from './faith';
+import { describePlague, describeRisen } from './plague';
 import { describeHouse } from './house';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
@@ -25,6 +26,7 @@ import { describeSoul } from './soul';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 import type { Faith } from '../faith/Faith';
+import type { Plague } from '../plague/Plague';
 
 /** Buildings that open the view of their settlement. */
 const HEARTS: readonly number[] = [BUILDING.hearth, BUILDING.hall];
@@ -42,12 +44,13 @@ export class Selection {
   culture: Culture | null = null;
   house: House | null = null;
   faith: Faith | null = null;
+  plague: Plague | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null && this.faith === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null && this.faith === null && this.plague === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -64,7 +67,7 @@ export class Selection {
     this.building = null;
     this.city = null;
     this.dragon = null;
-    this.culture = this.house = this.faith = null;
+    this.culture = this.house = this.faith = this.plague = null;
     this.g.publishSoon();
   }
 
@@ -156,6 +159,13 @@ export class Selection {
     if (this.faith) this.shown();
   }
 
+  /** Looks at a sickness, or at what is known of it. */
+  probe(id: number): void {
+    this.clear();
+    this.plague = this.g.sim?.plagues.get(id) ?? null;
+    if (this.plague) this.shown();
+  }
+
   /** Looks at a dragon, or at its bones. */
   behold(s: Sim, dragon: Dragon): void {
     if (dragon !== this.dragon) this.clear();
@@ -212,12 +222,14 @@ export class Selection {
     if (this.culture) return describeCulture(s, this.culture);
     if (this.house) return describeHouse(s, this.house);
     if (this.faith) return describeFaith(s, this.faith);
+    if (this.plague) return describePlague(s, this.plague);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
     const slot = this.slot(s);
     if (slot >= 0) {
-      const describe = isPerson(s.animals.pool.species[slot]) ? describePerson : describeCreature;
+      const { [slot]: kind } = s.animals.pool.species;
+      const describe = kind === UNDEAD ? describeRisen : isPerson(kind) ? describePerson : describeCreature;
       return describe(s, slot, this.g.stage.camera.following);
     }
     // The body is gone, the memory stays.
@@ -241,6 +253,12 @@ export class Selection {
       const holy = s.cities.get(this.faith.city) ?? this.faith;
       out.x = holy.x;
       out.y = holy.y;
+      return true;
+    }
+    if (this.plague) {
+      const { x, y } = s.cities.get(this.plague.towns.at(-1)?.city ?? 0) ?? this.plague;
+      out.x = x;
+      out.y = y;
       return true;
     }
     const old = this.culture ?? this.house;

@@ -70,6 +70,8 @@ export const BASE_COLORS = {
   skinOrc: '#5d7f3f',
   skinMire: '#4b7563',
   skinStone: '#8b8a63',
+  skinSick: '#a3ab66',
+  skinDead: '#8a9c86',
   hairBlack: '#4a3f58',
   hairBrown: '#74492f',
   hairBlond: '#dfb65c',

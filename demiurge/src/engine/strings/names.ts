@@ -153,3 +153,13 @@ export const FAITH_NAMES: { readonly forms: readonly string[]; readonly looks: r
     mountain: ['Mountain', 'Stone', 'Summit'], eye: ['Eye', 'Gaze', 'Watcher'], hand: ['Hand', 'Palm', 'Maker'], wheel: ['Wheel', 'Circle', 'Turning'], raven: ['Raven', 'Wing', 'Feather'], horn: ['Horn', 'Bull', 'Herd'],
   },
 };
+
+/** What people call a sickness, and a night on which the graves open: a form with a gap, and what fills it. */
+export const FEVER_NAMES: readonly [readonly string[], readonly string[]] = [
+  ['Red {}', 'Black {}', 'Grey {}', 'Pale {}', 'Sweating {}', 'Winter {}', 'Blue {}', 'Weeping {}', 'Harvest {}', 'Silent {}'],
+  ['Cough', 'Fever', 'Pox', 'Sickness', 'Chills', 'Ague', 'Breath', 'Shivers', 'Flux'],
+];
+export const RISING_NAMES: readonly [readonly string[], readonly string[]] = [
+  ['Pale {}', 'Hollow {}', 'Grey {}', 'Restless {}', 'Silent {}', 'Cold {}', 'Nameless {}', 'Last {}'],
+  ['Host', 'March', 'Waking', 'Procession', 'Legion', 'Crowd', 'Return'],
+];

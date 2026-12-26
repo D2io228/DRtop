@@ -1,6 +1,7 @@
 import { FEAT, TICKS_PER_YEAR, type FeatKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Belief } from '../faith/Faith';
+import type { Afterlife, Ill } from '../plague/Plague';
 import { STATE, type Cause } from '../sim/Creatures';
 
 /** Where a trait comes from. */
@@ -79,11 +80,18 @@ export interface Person {
   readonly deeds: Deed[];
   renown: number;
   title: number;
+  /** Sicknesses in order; only the last one can still last. */
+  ills: readonly Ill[];
+  /** What became of them after their death, if they did not stay in the grave. */
+  after: Afterlife | null;
   /** Tick of death, or -1; how it came, and where they lived last. */
   died: number;
   cause: Cause | null;
   home: string;
 }
+
+/** Nobody is born with an illness: one empty list for all. */
+export const HEALTHY: readonly Ill[] = [];
 
 /** How often somebody has done something; `about` = only this. */
 export function countOf({ deeds }: Person, key: FeatKey, about?: string): number {

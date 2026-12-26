@@ -1,4 +1,4 @@
-import { BODY, FIRST_RACE, HERD, PATHS, ROADS, TICKS_PER_SECOND, WAYS } from '../engine/config';
+import { BODY, FIRST_RACE, HERD, isPerson, PATHS, ROADS, TICKS_PER_SECOND, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { invites } from '../civ/Traffic';
@@ -232,7 +232,7 @@ export class Movement implements System {
     }
     const swims = SWIMS[kind] === 1;
     const wet = pool.state[i] === STATE.swim;
-    const before = kind < FIRST_RACE ? -1 : world.at(x[i], y[i]);
+    const before = !isPerson(kind) ? -1 : world.at(x[i], y[i]);
     const nx = x[i] + vx[i] * DT;
     const ny = y[i] + vy[i] * DT;
     if (wet ? world.at(nx, ny) >= 0 : passable(world, world.at(nx, ny), swims)) {

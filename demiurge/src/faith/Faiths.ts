@@ -1,4 +1,4 @@
-import { AURA_KIND, FAITH, FAMINE, JOB, SCHISM, SIGNS_OF_FAITH, TICKS_PER_YEAR } from '../engine/config';
+import { AURA_KIND, FAITH, FAMINE, JOB, SCHISM, SICKNESS, SIGNS_OF_FAITH, TICKS_PER_YEAR } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -17,7 +17,7 @@ import { chosenIn, PART_OF_YEAR, weighSchism, type SchismKey } from './Persuasio
 /** Looks per year. */
 const LOOKS = Math.round(1 / PART_OF_YEAR);
 /** What made somebody listen to a voice from above. */
-export type CallKey = 'voice' | 'famine' | 'war' | 'sign' | 'revelation';
+export type CallKey = 'voice' | 'plague' | 'famine' | 'war' | 'sign' | 'revelation';
 
 /** All faiths: who preached them first, who believes in them, and how they spread, break apart and end. */
 export class Faiths implements System {
@@ -281,6 +281,7 @@ export class Faiths implements System {
   private callOf(s: Sim, c: City): CallKey {
     const over = s.auras.list.length === 0 ? 0 : s.auras.at(s.world, c.x, c.y);
     if (over & ((1 << AURA_KIND.bless) | (1 << AURA_KIND.curse))) return 'sign';
+    if (c.sick >= SICKNESS.known) return 'plague';
     if (c.famine && c.members.length >= FAMINE.people) return 'famine';
     return s.diplomacy.wars(c.realm) > 0 ? 'war' : 'voice';
   }

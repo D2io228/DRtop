@@ -8,7 +8,7 @@ import { settleLoyalty, weighLoyalty } from './Loyalty';
 import { rulerOf } from './Rulers';
 import { depose, rebel } from './Secession';
 
-const TURN = TICKS_PER_SEASON / CITY.census;
+const TURN = Math.round(TICKS_PER_SEASON / CITY.census);
 const LASTS = secondsToTicks(UNREST.crowd.lasts);
 
 /** What people think of those who rule them, and what they do about it. */

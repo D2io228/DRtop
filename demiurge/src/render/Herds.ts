@@ -1,8 +1,9 @@
-import { CREATURE_LOOK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, WATER, yearsToTicks } from '../engine/config';
+import { CREATURE_LOOK, DEAD_WALK, ECOLOGY, FIRST_RACE, GREY_FROM, HAND, isPerson, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, UNDEAD, WATER, yearsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
 import { metalOf } from '../civ/Supply';
 import { TRAINING } from '../civ/trades/soldier';
+import { suffers } from '../plague/Illness';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { MATURITY, RUN, SWIMS } from '../sim/Kinds';
 import { drawFlameAt } from './FireLayer';
@@ -175,7 +176,8 @@ export class Herds {
     const water = tile < 0 ? WATER.none : sim.world.water[tile];
     if (state === STATE.swim) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * CREATURE_LOOK.swimDepth));
     else if (water !== WATER.none) atlas.drawSunk(ctx, view, id, x, y, CREATURE_LOOK.wadeDepth);
-    else if (pool.species[i] < FIRST_RACE || state === STATE.sleep) atlas.draw(ctx, view, id, x, y);
+    else if (pool.species[i] === UNDEAD && state === STATE.sleep) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * Math.max(0, (pool.until[i] - sim.tick - view.alpha) / DEAD_WALK.climb)));
+    else if (!isPerson(pool.species[i]) || state === STATE.sleep) atlas.draw(ctx, view, id, x, y);
     else this.drawPerson(ctx, sim, view, i, x, y, id);
     if (pool.mad[i] > sim.tick) this.drawHaze(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
     if (state === STATE.dizzy) this.drawStars(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
@@ -207,7 +209,8 @@ export class Herds {
     const look = hit || (this.newborn.length > 0 && this.isNew(i)) ? LOOK.flash : i === this.halo ? LOOK.halo : LOOK.plain;
     const frame = this.frame(sim, view, i);
     if (kind < FIRST_RACE) return sprites().creature(kind, young, pool.variant[i], frame, left, look);
-    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], bannerOf(sim, i), frame, left, look);
+    if (kind === UNDEAD) return sprites().wardrobe.risen(pool.variant[i], pool.flags[i] & FLAG.female, frame, left, look);
+    return sprites().wardrobe.person(kind, ageOf(pool, i), pool.flags[i] & FLAG.female, pool.variant[i], bannerOf(sim, i), frame, left, look, suffers(pool, i, sim.tick) ? 1 : 0);
   }
 
   private frame(sim: Sim, view: FrameView, i: number): number {
@@ -229,7 +232,7 @@ export class Herds {
       }
       case STATE.fight:
         if (pool.vx[i] !== 0 || pool.vy[i] !== 0) break;
-        if (pool.species[i] >= FIRST_RACE && sprites().gear.aims(pool, i)) return WORK.aim;
+        if (isPerson(pool.species[i]) && sprites().gear.aims(pool, i)) return WORK.aim;
         return time % CREATURE_LOOK.blow < CREATURE_LOOK.blow * 0.55 ? WORK.raise : WORK.strike;
       case STATE.work: {
         const busy = pool.step[i] === STEP.labor || pool.action[i] === ACTION.quench;

@@ -39,6 +39,11 @@ export function felled(s: Sim, i: number, foe: number): void {
   const { pool } = s.animals;
   const { key } = DEFS[pool.species[foe]];
   if (key === 'wolf' || key === 'bear') return honorBody(s, i, 'beast', key);
+  if (key === 'undead') {
+    const after = s.folk.get(pool.who[foe])?.after;
+    if (after) after.by = pool.who[i];
+    return honorBody(s, i, 'undead');
+  }
   if (!isPerson(pool.species[foe])) return;
   honorBody(s, i, 'foe');
   if (pool.job[foe] === JOB.ruler || pool.hero[foe] !== 0) honorBody(s, i, 'champion', s.folk.of(s, foe).name);

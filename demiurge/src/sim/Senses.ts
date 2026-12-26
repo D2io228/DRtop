@@ -1,4 +1,4 @@
-import { BIOMES, COURAGE, FIRST_RACE, HUNT, KIND_COUNT, MIND, SPECIE } from '../engine/config';
+import { BIOMES, COURAGE, FIRST_RACE, HUNT, KIND_COUNT, MIND, SPECIE, UNDEAD } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
 import { feelHeat } from './Heat';
@@ -10,7 +10,7 @@ export const HUNTS = new Uint8Array(KIND_COUNT * KIND_COUNT);
 for (let a = 0; a < KIND_COUNT; a++) {
   const { prey, people } = DEFS[a].diet;
   for (const key of prey ?? []) HUNTS[a * KIND_COUNT + SPECIE[key as keyof typeof SPECIE]] = 1;
-  if (people) HUNTS.fill(1, a * KIND_COUNT + FIRST_RACE, (a + 1) * KIND_COUNT);
+  if (people) HUNTS.fill(1, a * KIND_COUNT + FIRST_RACE, a * KIND_COUNT + UNDEAD);
 }
 /** Species that do not matter to each other are skipped before anything is computed. */
 const MATTERS = new Uint8Array(KIND_COUNT * KIND_COUNT);

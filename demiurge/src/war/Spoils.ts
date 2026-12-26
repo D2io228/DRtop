@@ -1,4 +1,4 @@
-import { FIRST_RACE, JOB, SIEGE } from '../engine/config';
+import { isPerson, JOB, SIEGE } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { take, type City } from '../civ/City';
@@ -82,7 +82,7 @@ function escape(s: Sim, war: War, c: City, share: number): void {
   const { pool } = s.animals;
   const party = c.members.filter(
     (i) =>
-      pool.alive[i] === 1 && pool.city[i] === c.id && pool.species[i] >= FIRST_RACE && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 &&
+      pool.alive[i] === 1 && pool.city[i] === c.id && isPerson(pool.species[i]) && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 &&
       pool.trek[i] === 0 && pool.job[i] !== JOB.ruler && hash01(pool.home[i] || i, c.id, 7001) < share,
   );
   if (party.length === 0) return;

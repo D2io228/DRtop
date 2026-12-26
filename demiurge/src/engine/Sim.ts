@@ -12,6 +12,7 @@ import { People } from '../civ/People';
 import { Dragons } from '../dragon/Dragons';
 import { Cultures } from '../culture/Cultures';
 import { Faiths } from '../faith/Faiths';
+import { Plagues } from '../plague/Plagues';
 import { Folk } from '../folk/Folk';
 import { Diplomacy } from '../realm/Diplomacy';
 import { Fates } from '../realm/Fates';
@@ -75,6 +76,7 @@ export class Sim {
   readonly houses = new Houses();
   /** What they believe in. */
   readonly faiths = new Faiths();
+  readonly plagues = new Plagues();
   readonly buildings = new Buildings();
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
@@ -122,7 +124,7 @@ export class Sim {
     this.land = new Terraform(kit);
     for (const system of [
       this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
+      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons, this.plagues,
     ]) {
       this.scheduler.add(system);
     }

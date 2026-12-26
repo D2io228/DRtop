@@ -1,4 +1,5 @@
 import { DISASTERS } from './disasters';
+import { PLAGUES_OF_GOD } from './plague';
 import { REVELATIONS } from './faiths';
 import { KINGDOMS } from './kingdoms';
 import { LIFE } from './life';
@@ -9,7 +10,7 @@ import { TOOLS } from './tools';
 import type { PowerCategory, PowerDef } from './types';
 
 /** Every power there is, in the order of their keys. Interface and hotkeys are made from this list. */
-export const POWERS: readonly PowerDef[] = [...TERRAIN, ...NATURE, ...LIFE, ...PEOPLES, ...REVELATIONS, ...KINGDOMS, ...DISASTERS, ...TOOLS];
+export const POWERS: readonly PowerDef[] = [...TERRAIN, ...NATURE, ...LIFE, ...PEOPLES, ...REVELATIONS, ...KINGDOMS, ...DISASTERS, ...PLAGUES_OF_GOD, ...TOOLS];
 
 const BY_ID = new Map(POWERS.map((power) => [power.id, power]));
 

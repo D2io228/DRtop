@@ -1,6 +1,7 @@
-import { FIRST_RACE, INK, KIND_COUNT, MARKER_COLORS } from '../engine/config';
+import { INK, isPerson, KIND_COUNT, MARKER_COLORS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
+import { suffers } from '../plague/Illness';
 import { rulerOf } from '../realm/Rulers';
 import { STATE } from '../sim/Creatures';
 import { kingdomRamp, ramp } from './Palette';
@@ -36,7 +37,7 @@ export function drawMarkers(ctx: CanvasRenderingContext2D, sim: Sim, view: Frame
     ctx.globalAlpha = solid;
   }
   for (let kind = 0; kind < KIND_COUNT; kind++) {
-    const people = kind >= FIRST_RACE;
+    const people = isPerson(kind);
     let color = -1;
     ctx.fillStyle = DOTS[kind];
     for (let k = 0; k < count; k++) {
@@ -68,10 +69,16 @@ function drawCrowns(ctx: CanvasRenderingContext2D, sim: Sim, { ppt, ox, oy, alph
   }
 }
 
-/** Heroes are golden crosses, and a cloud hangs over everybody who is out of their mind. */
+/** The sick have a pale green spot over them, heroes are golden crosses, and a cloud hangs over everybody who is out of their mind. */
 function drawFates(ctx: CanvasRenderingContext2D, sim: Sim, { ppt, ox, oy, alpha }: FrameView, size: number): void {
   const { pool } = sim.animals;
   const { x, y, prevX, prevY, state } = pool;
+  ctx.fillStyle = ramp('skinSick').hex[4];
+  for (const handle of sim.plagues.sick) {
+    const i = pool.resolve(handle);
+    if (i < 0 || state[i] === STATE.indoors || state[i] === STATE.dead || !suffers(pool, i, sim.tick)) continue;
+    ctx.fillRect(snap(ox, prevX[i] + (x[i] - prevX[i]) * alpha, ppt), snap(oy, prevY[i] + (y[i] - prevY[i]) * alpha, ppt) - size * 2, size, size);
+  }
   for (const [list, color] of [[sim.fates.mad, ramp('gems').hex[3]], [sim.fates.heroes, ramp('gold').hex[4]]] as const) {
     ctx.fillStyle = color;
     for (const handle of list) {

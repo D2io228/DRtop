@@ -22,7 +22,7 @@ export const CREATURE_LOOK = {
   swimDepth: 0.45,
   wadeDepth: 1,
   /** Shadow size per species, -1 = none. */
-  shadow: [0, 1, 1, 1, 2, -1, 0, 0, 1, 1],
+  shadow: [0, 1, 1, 1, 2, -1, 0, 0, 1, 1, 0],
   shadowFade: 6,
   /** Last share of its time in which a carcass fades away. */
   carcassFade: 0.6,
@@ -33,7 +33,7 @@ export const CREATURE_LOOK = {
 /** Colors on the map from far away: easy to tell apart on green, sand and snow. */
 export const MARKER_COLORS: ReadonlyArray<readonly [RampId, 0 | 1 | 2 | 3 | 4]> = [
   ['furFawn', 4], ['wool', 4], ['furDeer', 3], ['danger', 3], ['gold', 2], ['foam', 3],
-  ['skinFair', 4], ['skinElf', 4], ['hairRed', 3], ['skinOrc', 3],
+  ['skinFair', 4], ['skinElf', 4], ['hairRed', 3], ['skinOrc', 3], ['skinDead', 3],
 ];
 
 export const BIRDS = {

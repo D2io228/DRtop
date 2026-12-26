@@ -171,6 +171,7 @@ export class Commands {
     else if (to === 'realm') this.openKingdom(id);
     else if (to === 'house') this.g.selection.trace(id);
     else if (to === 'faith') this.g.selection.ponder(id);
+    else if (to === 'plague') this.g.selection.probe(id);
     else this.g.selection.study(id);
   }
 

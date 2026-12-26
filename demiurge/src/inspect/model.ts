@@ -15,7 +15,7 @@ export interface PersonLink {
   gone: boolean;
 }
 
-export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith';
+export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague';
 
 /** What a coat of arms is drawn from, or the seal of a faith if there is a sign. */
 export interface Arms {

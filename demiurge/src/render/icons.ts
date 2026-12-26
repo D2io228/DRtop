@@ -3,6 +3,7 @@ import * as fateIcons from './icons/fates';
 import * as faithIcons from './icons/faiths';
 import * as giftIcons from './icons/gifts';
 import * as interfaceIcons from './icons/interface';
+import * as plagueIcons from './icons/plague';
 import * as natureIcons from './icons/nature';
 import * as peopleIcons from './icons/peoples';
 import * as seasonIcons from './icons/seasons';
@@ -13,7 +14,7 @@ import * as townIcons from './icons/town';
 import type { AsciiFrame } from './ascii';
 
 export const ICONS = {
-  ...interfaceIcons, ...seasonIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons,
+  ...interfaceIcons, ...seasonIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons, ...plagueIcons,
 } satisfies Record<string, AsciiFrame>;
 export type IconId = keyof typeof ICONS;
 export const ICON_SIZE = 16;

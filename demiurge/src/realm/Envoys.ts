@@ -98,7 +98,7 @@ export class Envoys implements System {
     const seat = s.cities.get(k.capital);
     const i = seat ? messenger(s, seat) : -1;
     const way = this.way(s, k, to);
-    if (!seat || i < 0 || way === Infinity || this.busy(k.id)) return false;
+    if (!seat || i < 0 || way === Infinity || this.busy(k.id) || seat.locked !== 0 || (s.cities.get(to.capital)?.locked ?? 0) !== 0) return false;
     const errand: Errand = {
       id: this.byId.length, from: k.id, to: to.id, fromName: k.name, toName: to.name, kind, envoy: pool.handle(i), until: s.tick + yearsToTicks(ENVOY.giveUp), stage: COURT.out, wait: 0, yes: null,
     };

@@ -4,6 +4,7 @@ import { COURT_VOICES } from './courtVoices';
 import { FAITH_VOICES } from './faithVoices';
 import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
+import { PLAGUE_VOICES } from './plagueVoices';
 import { WAR_VOICES } from './warVoices';
 import type { Synth } from './Synth';
 import { FOLK_VOICES } from './folkVoices';
@@ -24,6 +25,7 @@ export const VOICES: Record<SoundId, Voice> = {
   ...COURT_VOICES,
   ...FATE_VOICES,
   ...DRAGON_VOICES,
+  ...PLAGUE_VOICES,
   ...WAR_VOICES,
   ignite(s, out, at, p) {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });

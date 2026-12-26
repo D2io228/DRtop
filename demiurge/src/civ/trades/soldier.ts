@@ -7,6 +7,7 @@ import { STAND, type Building } from '../../world/Building';
 import type { City } from '../City';
 import { reachOf } from '../Combat';
 import { within } from '../Ring';
+import { intruder } from '../../plague/Risen';
 import { WAY, walkTo } from '../Walk';
 import { finish, middleX, middleY, type Trade } from './trade';
 
@@ -24,7 +25,8 @@ function post(s: Sim, i: number, city: City): number {
   const { rng, raids } = s;
   const { pool } = s.animals;
   const raider = raids.nearest(s, city, pool.x[i], pool.y[i]);
-  if (raider >= 0) return footing(s, pool.x[raider], pool.y[raider]);
+  const enemy = raider >= 0 ? raider : s.plagues.prowled(city.id) ? intruder(s, city, pool.x[i], pool.y[i]) : -1;
+  if (enemy >= 0) return footing(s, pool.x[enemy], pool.y[enemy]);
   const { walls, buildings, ring } = city;
   for (let n = 0; n < 8 && walls.length > 0; n++) {
     const b = walls[rng.int(0, walls.length - 1)];
@@ -57,7 +59,7 @@ export const soldier: Trade = {
     if (!b || b.city !== city.id || b.stand !== STAND.whole) return finish(s, i);
     if (pool.spot[i] === TRAINING) return train(s, i, city, b);
     if (pool.strokes[i] === 0) {
-      const hurry = s.raids.under(city.id) ? 1.7 : 0.9;
+      const hurry = s.raids.under(city.id) || s.plagues.prowled(city.id) ? 1.7 : 0.9;
       const way = walkTo(s, i, middleX(s, pool.spot[i]), middleY(s, pool.spot[i]), 0.6, hurry);
       if (way === WAY.blocked) return finish(s, i);
       if (way === WAY.going) return;

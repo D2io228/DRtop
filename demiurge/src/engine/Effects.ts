@@ -14,6 +14,7 @@ export const SOUNDS = [
   'fanfare', 'knell', 'accord', 'spurn', 'warhorn',
   'madness', 'discord', 'calm', 'inspire', 'heroic', 'sermon', 'prayer', 'prophecy', 'schism', 'revelation',
   'roar', 'wingbeat', 'dragonfire', 'snore', 'chomp', 'scales', 'impact',
+  'plague', 'cough', 'rise', 'groan', 'bite', 'crumble', 'latch',
   'wardrum', 'warcry', 'cheer', 'wedding', 'quarrel', 'mastery', 'acclaim', 'songs',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];

@@ -48,8 +48,18 @@ export type RaceKey = RaceDef['key'];
 
 /** Kinds of creatures in the pool: first the animals, then the peoples. */
 export const FIRST_RACE = SPECIES_COUNT;
-export const KIND_COUNT = SPECIES_COUNT + RACES.length;
-export const isPerson = (kind: number): boolean => kind >= FIRST_RACE;
+/** The one after the last race: those who have left it, and still walk. */
+export const UNDEAD = FIRST_RACE + RACES.length;
+export const KIND_COUNT = UNDEAD + 1;
+export const isPerson = (kind: number): boolean => kind >= FIRST_RACE && kind < UNDEAD;
+
+/** Whoever has risen from the grave. No hunger, no sleep, no fear; slower than anybody who runs from them. */
+export const UNDEAD_DEF: SpeciesDef & { key: 'undead' } = {
+  key: 'undead', ramp: 'skinDead', count: 0, group: [1, 1], social: 0, aquatic: false,
+  habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil', 'swamp', 'taiga', 'tundra', 'jungle', 'desert', 'snow', 'mountains', 'crater'],
+  walk: 1.2, run: 2.05, accel: 6, turn: 7, vision: 9, litter: [0, 0], cooldown: 1, maturity: 0, life: [2.2, 3.6], mating: [false, false, false, false],
+  hungerYears: 1, stamina: 1, health: 60, bite: 10, meat: 0, diet: { people: true }, stride: 0.7, mass: 1.1,
+};
 
 /** Life without a settlement: a band that takes what the land gives. */
 export const NOMADS = {

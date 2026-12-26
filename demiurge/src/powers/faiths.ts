@@ -1,4 +1,4 @@
-import { ADULT, FAITH, FIRST_RACE, REVELATION } from '../engine/config';
+import { ADULT, FAITH, FIRST_RACE, isPerson, REVELATION } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { STATE } from '../sim/Creatures';
@@ -16,7 +16,7 @@ export function hearerAt(s: Sim, x: number, y: number): number {
         const { [k]: i } = hash.items;
         const race = pool.species[i] - FIRST_RACE;
         const far = Math.hypot(pool.x[i] - x, pool.y[i] - y);
-        if (race < 0 || far >= near || pool.alive[i] === 0 || pool.state[i] === STATE.dead || pool.age[i] < ADULT[race] || s.faiths.isProphet(s.folk.of(s, i))) continue;
+        if (!isPerson(pool.species[i]) || far >= near || pool.alive[i] === 0 || pool.state[i] === STATE.dead || pool.age[i] < ADULT[race] || s.faiths.isProphet(s.folk.of(s, i))) continue;
         near = far;
         best = i;
       }

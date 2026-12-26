@@ -91,6 +91,10 @@ export interface City {
   shore: number;
   /** Everybody is starving. */
   famine: boolean;
+  /** People with a cough, by the last count; the plague most of them have (0 = none); tick since which strangers are locked out (0 = they are not). */
+  sick: number;
+  plague: number;
+  locked: number;
   /** Visits of traders from other cities so far. */
   visits: number;
   /** Burning tiles close to home. */
@@ -111,7 +115,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     past: new Float32Array(GOODS.length * 8), seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
-    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
+    beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };
 }
 

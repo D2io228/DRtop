@@ -2,6 +2,7 @@ import { COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION } from
 import type { Sim } from '../engine/Sim';
 import { store, take, wayOf, type City } from './City';
 import { remember } from '../realm/Memory';
+import { shunned } from '../plague/Quarantine';
 import { atOdds } from './Grudges';
 import { learn, meet, witOf } from './Knowledge';
 import { lackOf, spareOf } from './Supply';
@@ -66,7 +67,7 @@ export function* partners(s: Sim, c: City): Generator<City> {
   const { world } = s;
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
-    if (o !== c && o.members.length > 0 && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
+    if (o !== c && o.members.length > 0 && !shunned(c, o) && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
   }
 }
 

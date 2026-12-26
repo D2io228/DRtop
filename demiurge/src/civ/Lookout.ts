@@ -1,4 +1,4 @@
-import { COURAGE, isPerson, KIND_COUNT, MIND } from '../engine/config';
+import { COURAGE, DEAD_WALK, isPerson, KIND_COUNT, MIND, UNDEAD } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { dares } from '../dragon/Slayers';
@@ -31,7 +31,7 @@ export class Lookout implements Heat {
   threatAt = Infinity;
   /** Armed or willing people within reach of a shout. */
   friends = 0;
-  /** Enemies among people within the same distance. */
+  /** Enemies among people within the same distance; the dead count for less, they do not think. */
   foes = 0;
   /** The nearest person of the same race, for those who live without a settlement. */
   companion = NONE;
@@ -89,10 +89,12 @@ export class Lookout implements Heat {
           }
           continue;
         }
+        const dead = kind === UNDEAD;
+        if (dead && d2 < RALLY * RALLY) this.foes += DEAD_WALK.dread;
         // An animal that is after somebody else is only watched.
         const prey = action[j] === ACTION.hunt ? pool.resolve(pool.target[j]) : -1;
         const running = vx[j] * vx[j] + vy[j] * vy[j] > SPRINT;
-        const limit = prey < 0 || !isPerson(species[prey]) ? COURAGE.ease : prey === i || running ? vision : vision * MIND.tolerance;
+        const limit = dead ? vision : prey < 0 || !isPerson(species[prey]) ? COURAGE.ease : prey === i || running ? vision : vision * MIND.tolerance;
         if (d2 < limit * limit && d2 < this.threatAt && state[j] !== STATE.sleep && state[j] !== STATE.hibernate) {
           this.threat = j;
           this.threatAt = d2;

@@ -1,4 +1,4 @@
-import { CIV_TEST, FIRST_RACE, RACES, ROAD, TICKS_PER_YEAR } from './config';
+import { CIV_TEST, FIRST_RACE, RACES, ROAD, TICKS_PER_YEAR, UNDEAD } from './config';
 import { FLAG } from '../sim/Creatures';
 import type { Sim, SimHooks } from './Sim';
 import { t } from './strings';
@@ -75,7 +75,7 @@ export class CivTest extends WorldTest<CivResult> {
     const { tiles } = sim.traffic;
     const facts = {
       settled: this.settled, proclaimed: this.proclaimed, spread: this.spread,
-      people: sim.ecology.counts.slice(FIRST_RACE).reduce((sum, n) => sum + n, 0),
+      people: sim.ecology.counts.slice(FIRST_RACE, UNDEAD).reduce((sum, n) => sum + n, 0),
       cities: sim.cities.list.length,
       buildings: sim.buildings.list.length,
       paths: tiles[ROAD.path],
