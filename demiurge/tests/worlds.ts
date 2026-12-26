@@ -43,8 +43,14 @@ export function meadow(s: Sim): { x: number; y: number } {
   throw new Error('no meadow');
 }
 
+/** Nobody hears a voice on their own: faiths begin only where a test founds one. */
+export function hush(s: Sim): Sim {
+  Object.assign(s.faiths, { listen: () => undefined });
+  return s;
+}
+
 /** Flat grassland without trees and animals: the same conditions everywhere. */
-export const flat = (): Sim => live('meadow', { kind: 'grassland' });
+export const flat = (): Sim => hush(live('meadow', { kind: 'grassland' }));
 
 /** A city with `people` grown inhabitants and full stores. */
 export function city(s: Sim, x: number, y: number, people: number, race = 0): City {

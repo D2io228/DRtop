@@ -26,6 +26,8 @@ export const FEATS = [
   { key: 'journey', points: 0.2 },
   { key: 'escape', points: 3 },
   { key: 'peace', points: 5 },
+  { key: 'faith', points: 45 },
+  { key: 'convert', points: 0.4 },
 ] as const;
 export type FeatKey = (typeof FEATS)[number]['key'];
 export const FEAT = Object.fromEntries(FEATS.map(({ key }, n) => [key, n])) as Record<FeatKey, number>;
@@ -81,12 +83,15 @@ export const TITLES = [
   { key: 'learned', weight: 30 },
   { key: 'swordhand', weight: 30 },
   { key: 'farwalker', weight: 26 },
+  { key: 'prophet', weight: 72 },
+  { key: 'apostle', weight: 46 },
+  { key: 'shepherd', weight: 30 },
 ] as const;
 export type TitleKey = (typeof TITLES)[number]['key'];
 export const GREAT = 50;
 
 export const RENOWN = {
-  /** What a name has to have done: enemies, cities, battles, bears, wolves, escapes, pacts, journeys. */
+  /** What a name has to have done: enemies, cities, battles, bears, wolves, escapes, pacts, journeys, believers. */
   foes: 3,
   cities: 2,
   battles: 2,
@@ -95,6 +100,8 @@ export const RENOWN = {
   escapes: 2,
   pacts: 3,
   journeys: 30,
+  /** People won over by the sermons of one. */
+  converts: 40,
   /** Tens of years under one ruler, of peace and all together, and renown that makes a ruler great. */
   peace: 3,
   reigns: 2,

@@ -1,4 +1,4 @@
-import { GRADES, FEATS, JOB, JOBS, RENOWN, SKILL, TICKS_PER_YEAR, TITLES, type JobKey } from '../engine/config';
+import { GRADES, FEATS, JOB, JOBS, RENOWN, SERMON, SKILL, TICKS_PER_YEAR, TITLES, type JobKey } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -21,6 +21,7 @@ function worth(job: number, level: number): string {
     case 'soldier': return t('inspect.skills.fight', { n: percent(level * SKILL.might) });
     case 'scholar': return t('inspect.skills.study', { n: percent(edge * SKILL.work) });
     case 'trader': return t('inspect.skills.trade', { n: percent(edge * SKILL.haggle) });
+    case 'priest': return t('inspect.skills.preach', { n: signed(Math.round(level * SERMON.skill)) });
     case 'ruler': return t('inspect.skills.rule', { n: signed(Math.round((level - SKILL.crown) * SKILL.statecraft)) });
     default: {
       const n = Math.round(edge * SKILL.work * 100);
@@ -59,6 +60,7 @@ export function deedText({ key, about, n }: Deed): string {
     case 'reign': case 'peace': return t(`deed.${feat}`, { about: realmName(about), n: n * RENOWN.reign });
     case 'crown': case 'throne': return t(`deed.${feat}`, { about: realmName(about) });
     case 'war': case 'pact': return t(n === 1 ? `deed.${feat}` : `deed.${feat}.many`, { about: realmName(about), n });
+    case 'faith': return t('deed.faith', { about });
     case 'dragon': case 'stood': case 'champion': case 'settler': return t(`deed.${feat}`, { about });
     default: return t(n === 1 ? `deed.${feat}` : `deed.${feat}.many`, { about, n });
   }

@@ -1,12 +1,13 @@
-import { CREED, CULTURE, DEEDS, HOUSE, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
+import { ALTAR, CREED, CULTURE, DEEDS, HOUSE, KINSHIP, OPINION, RELATION, TENET, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { memoryOf } from './Memory';
 import { mightOf } from './Might';
 import { swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
+import { standOf, teaches } from '../faith/Faith';
 
-export type OpinionKey = 'kin' | 'custom' | 'house' | 'wed' | 'aloof' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
+export type OpinionKey = 'kin' | 'custom' | 'house' | 'wed' | 'aloof' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'mercy' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
 
 /** One reason to like or dislike somebody, in points. */
 export interface Reason<K extends string = string> {
@@ -26,6 +27,11 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   const [ours, theirs] = [s.houses.on(k), s.houses.on(o)];
   if (ours && ours === theirs) add('house', HOUSE.same);
   else if (ours && theirs && s.houses.bound(ours.id, theirs.id)) add('wed', HOUSE.wed);
+  const [creed, theirCreed] = [s.faiths.of(s, k.id), s.faiths.of(s, o.id)];
+  const stand = standOf(creed, theirCreed);
+  // Whoever has no faith does not mind that others have one.
+  if (stand && (creed || stand !== 'none')) add(`altar.${stand}`, ALTAR.opinion[stand] * (stand !== 'same' && teaches(creed, 'purity') ? TENET.purity.opinion : 1));
+  if (teaches(creed, 'mercy')) add('mercy', TENET.mercy.opinion);
   add('aloof', leanOf(customs, 'isolationist') * CREED.isolationist.opinion);
   const bond = s.diplomacy.bond(k.id, o.id);
   const kind = bond?.kind ?? RELATION.peace;

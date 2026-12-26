@@ -1,4 +1,4 @@
-import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, MASTER, SOLDIER, TRADE } from '../engine/config';
+import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
@@ -100,6 +100,7 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   const guards = Math.round(guardsOf(s, c));
   hire(JOB.soldier, Math.min(more(JOB.soldier, guards), (most === 1 ? guards / 2 : guards) - wanted[JOB.soldier]));
   hire(JOB.scholar, more(JOB.scholar, Math.max(1, Math.round(most * wayOf(c).study))));
+  if (c.faith !== 0) hire(JOB.priest, Math.min(Math.ceil((c.creeds.get(c.faith) ?? 0) / PRIESTS.each) - wanted[JOB.priest], more(JOB.priest)));
 }
 
 const left = new Int16Array(32);
@@ -125,6 +126,15 @@ export function assign(s: Sim, c: City): void {
       // Those who were called from the fields do not replace a guard.
       if ((pool.arm[i] & ARM.levy) === 0) left[JOB.soldier]--;
       jobs[JOB.soldier]++;
+      continue;
+    }
+    // Whoever has heard the voice does nothing else, with or without a temple.
+    if (s.faiths.isProphet(s.folk.of(s, i)) && pool.age[i] >= MATURITY[pool.species[i]]) {
+      if (pool.job[i] !== JOB.priest) dropWork(s, i);
+      pool.job[i] = JOB.priest;
+      if (!keepsPlace(s, c, i)) takesPlace(s, c, i, JOB.priest);
+      left[JOB.priest]--;
+      jobs[JOB.priest]++;
       continue;
     }
     // Heroes know one trade only.

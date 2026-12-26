@@ -1,10 +1,11 @@
 import { BIOMES, ERAS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
 import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
-import { cultureColor } from '../render/CultureMap';
+import { cultureColor, FAITHLESS_COLOR } from '../render/MindMap';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
 import { STANCE_COLORS } from '../render/RelationMap';
+import { Arms } from './Arms';
 import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { tipProps } from './Tooltip';
@@ -99,6 +100,8 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Relations />;
     case 'cultures':
       return <Cultures />;
+    case 'faiths':
+      return <Faiths />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -168,6 +171,27 @@ function Cultures() {
       </ul>
       {cultures.length > NAMED && <p className="legend-note">{t('legend.political.more', { n: cultures.length - NAMED })}</p>}
     </>
+  );
+}
+
+/** Every name opens what is known about its faith. */
+function Faiths() {
+  const faiths = useSlice('faiths');
+  const { cmd } = useEngine();
+  if (faiths.length === 0) return <p className="legend-note">{t('legend.faiths.none')}</p>;
+  return (
+    <ul className="legend-swatches legend-realms legend-faiths">
+      {faiths.map(({ id, name, race, sign, branch, cities, people }) => (
+        <li key={id} className="legend-faith">
+          <Arms of={{ seed: id, race, sign, branch }} />
+          <Button className="person-link" tip={{ title: name, desc: t('legend.faiths.tip') }} onClick={() => cmd.openLink(id, 'faith')}>
+            <span>{name}</span>
+          </Button>
+          <span className="legend-count">{t('legend.faiths.row', countOf(cities, people))}</span>
+        </li>
+      ))}
+      <Swatch color={FAITHLESS_COLOR} label={t('legend.faiths.faithless')} />
+    </ul>
   );
 }
 

@@ -9,6 +9,7 @@ import { sumOf } from '../realm/Opinions';
 import { rulerOf } from '../realm/Rulers';
 import { armyRows, type ArmyRow } from './army';
 import { cultureRow } from './culture';
+import { crownFaithRow } from './faith';
 import { breakdown, type Breakdown } from './breakdown';
 import { nameOf, rulerRow, traitRows } from './crown';
 import type { InspectorRow } from './model';
@@ -117,6 +118,7 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
       { label: t('kingdoms.people'), value: k.people.toLocaleString('en'), why: k.cities.length === 1 ? t('kingdoms.people.one', { land }) : t('kingdoms.people.why', { n: k.cities.length, land }) },
       { label: t('kingdoms.era'), value: t(`era.${ERAS[k.era].key}`) },
       ...cultureRow(s, s.cities.get(k.capital)?.culture ?? 0, t('inspect.culture.realm')),
+      ...crownFaithRow(s, k),
       { label: t('kingdoms.gold'), value: String(Math.round(gold)) },
       { label: t('kingdoms.stability'), value: t('inspect.city.loyalty.of', { n: Math.round(firm) }), bar: firm / 100, tone: firmness(firm), why: t(`kingdoms.stability.${FIRMNESS[firmness(firm)]}`) },
       ...realmFates(k),

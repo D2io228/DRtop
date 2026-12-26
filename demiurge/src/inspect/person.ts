@@ -19,6 +19,8 @@ import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { cultureRow } from './culture';
+import { faithRow } from './faith';
+import { rite } from './rite';
 import { deedSection, skillSection, teacherOf } from './deeds';
 import { fateSection } from './fate';
 import { familySections } from './family';
@@ -209,6 +211,8 @@ function task(s: Sim, i: number, city: City): string {
       const stage = pool.strokes[i];
       return t(stage === STUDY.out ? 'mind.work.scholar' : stage === STUDY.watch ? 'mind.work.scholar.watch' : stage === STUDY.back ? 'mind.work.scholar.back' : 'mind.work.scholar.write');
     }
+    case JOB.priest:
+      return rite(s, i, city);
     case JOB.ruler:
       return t(`mind.work.ruler${pool.spot[i] === 0 ? '.home' : ROUND_WORDS[pool.strokes[i]]}` as const);
     case JOB.soldier:
@@ -275,7 +279,7 @@ function lifeRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = city ? homeRows(s, i, city)
     : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
       : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
-  rows.push(birthRow(s.folk.of(s, i)), ...cultureRow(s, s.folk.of(s, i).culture));
+  rows.push(birthRow(s.folk.of(s, i)), ...cultureRow(s, s.folk.of(s, i).culture), ...faithRow(s, s.folk.of(s, i)));
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

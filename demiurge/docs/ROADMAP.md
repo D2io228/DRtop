@@ -52,7 +52,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
 - [x] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
 - [x] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
-- [ ] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
+- [x] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
 - [ ] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
 - [ ] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
 - [ ] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
@@ -333,6 +333,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.5 | Children of rulers look for a match in other kingdoms up to 110 tiles away | marriages between houses are rare otherwise, and they are what ties kingdoms together |
 | 4.5 | Coats of arms are drawn from the number of the house, in the same 24 colors as kingdoms | no images, and every house looks different |
 | 4.5 | The family tree shows at most 90 people: rulers, the living closest to the crown, and everybody in between; the others are counted | large houses have more than 200 members |
+| 4.6 | A faith is a name, a seal, a holy city and two or three tenets; every tenet changes numbers other systems already read | tenets that only sound different would be decoration |
+| 4.6 | Prophets arise on their own where people long for one (famine, war, a blessing or curse in the sky, a spiritual culture) and by the Revelation power | the god can start a faith, but the world does not wait for it |
+| 4.6 | Priests preach at the fire and walk to other cities; every listener is won or not by an itemized `weighSermon` | conversion can be watched, and its reasons read |
+| 4.6 | Beliefs also spread by company, slowly, and children take the faith of their parents | faiths survive without priests, but do not travel without them |
+| 4.6 | The faith of a crown is the faith of its ruler; a ruler of another faith than the people costs loyalty | the oldest story of religion and power |
+| 4.6 | A city far from its holy city grows apart (`strain`) and splits off at 100, keeping the tenets but one | the same rule as cultures and tongues: readable, and slow enough to follow |
+| 4.6 | Holy wars need a tenet of the sword, a holy city in other hands or a pious ruler; a lost one may force the faith of the winner on a city | 0 to 8 in 70 years over four worlds: some worlds are tolerant, others burn |
+| 4.6 | Wars 23 → 29 and revolts 12 → 17 in three worlds over 45 years, compared with 4.5 | faith is a cause among others, not the only one |
 
 ## Known limitations
 

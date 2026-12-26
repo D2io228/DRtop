@@ -136,6 +136,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+.legend-faiths {
+  max-width: 196px;
+  gap: 8px;
+}
+
+.legend-faith.legend-faith {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 8px;
+}
+
+.legend-faith .arms {
+  grid-row: span 2;
+}
+
+.legend-faith .button.person-link {
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.legend-faith .legend-count {
+  padding-left: 0;
+}
+
 .legend-note {
   max-width: 240px;
   margin: 6px 0 0;

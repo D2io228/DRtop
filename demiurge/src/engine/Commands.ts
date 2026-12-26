@@ -164,12 +164,13 @@ export class Commands {
     this.g.selection.meet(handle);
   }
 
-  /** Whatever a name leads to: somebody from the records, alive or not, a city, a culture. */
+  /** Whatever a name leads to: somebody from the records, alive or not, a city, a culture, a faith. */
   openLink(id: number, to: LinkKind = 'person'): void {
     if (to === 'person') this.g.selection.know(id);
     else if (to === 'city') this.visitCity(id);
     else if (to === 'realm') this.openKingdom(id);
     else if (to === 'house') this.g.selection.trace(id);
+    else if (to === 'faith') this.g.selection.ponder(id);
     else this.g.selection.study(id);
   }
 

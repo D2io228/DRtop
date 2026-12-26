@@ -11,7 +11,7 @@ export type EventType =
   | 'siege.begun' | 'siege.lifted' | 'wall.breached' | 'city.captured' | 'city.razed' | 'city.freed' | 'refugees.fled'
   | 'war.declared' | 'war.joined' | 'war.refused' | 'war.ended' | 'peace.refused' | 'city.ceded'
   | 'city.murmurs' | 'city.revolted' | 'city.returned' | 'ruler.deposed' | 'kingdom.split' | 'kingdom.united'
-  | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
+  | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

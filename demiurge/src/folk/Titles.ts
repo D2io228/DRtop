@@ -41,6 +41,9 @@ export const EARNED: Record<TitleKey, (p: Person) => boolean> = {
   goldhand: (p) => masters(p, JOB.trader),
   learned: (p) => masters(p, JOB.scholar),
   swordhand: (p) => masters(p, JOB.soldier),
+  prophet: (p) => countOf(p, 'faith') > 0,
+  apostle: (p) => countOf(p, 'convert') >= RENOWN.converts,
+  shepherd: (p) => masters(p, JOB.priest),
   farwalker: (p) => countOf(p, 'journey') >= RENOWN.journeys,
 };
 

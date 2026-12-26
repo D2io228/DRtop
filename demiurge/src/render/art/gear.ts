@@ -47,6 +47,10 @@ const SCEPTER = grip(0, 2, '5', 'D', '4', '4');
 const BUCKET = grip(2, 0, '..C..', '.C.C.', 'D454D', 'BCCCB', '.BCB.');
 const POURING = grip(0, 1, '..BC.', 'CCCB4', '..CB5', '...43');
 
+/** A staff with a crook, as shepherds carry it. */
+const CROOK = grip(1, 5, '.34.', '4..3', '4...', '.D..', '.E..', '.D..', '.D..', '.C..');
+const CROOK_HIGH = grip(1, 6, '.34.', '4..3', '4...', '.D..', '.E..', '.D..', '.D..', '.C..');
+
 export const TOOL_ART: Partial<Record<JobKey | 'bucket', ToolArt>> = {
   bucket: { ramp: 'shallow', handle: 'plank', holds: [BUCKET, BUCKET, POURING, BUCKET] },
   gatherer: { ramp: 'thatch', handle: 'thatch', holds: [BASKET, BASKET, BASKET, BASKET] },
@@ -58,6 +62,7 @@ export const TOOL_ART: Partial<Record<JobKey | 'bucket', ToolArt>> = {
   smith: { ramp: 'iron', handle: 'timber', holds: [SLEDGE_UP, SLEDGE_UP, grip(0, 1, '...34', 'CCB34', '...34'), SLEDGE_UP] },
   trader: { ramp: 'gold', handle: 'plank', holds: [STAFF, STAFF, STAFF, STAFF] },
   scholar: { ramp: 'danger', handle: 'marble', holds: [BOOK, BOOK, BOOK, READING] },
+  priest: { ramp: 'gold', handle: 'linen', holds: [CROOK, CROOK_HIGH, CROOK_HIGH, CROOK_HIGH] },
   ruler: { ramp: 'gold', handle: 'danger', holds: [SCEPTER, SCEPTER, SCEPTER, SCEPTER] },
   fisher: { ramp: 'foam', handle: 'plank', slung: true, holds: [ROD, ROD, ROD, ROD_OUT] },
 };

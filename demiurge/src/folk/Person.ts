@@ -1,5 +1,6 @@
 import { FEAT, TICKS_PER_YEAR, type FeatKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import type { Belief } from '../faith/Faith';
 import { STATE, type Cause } from '../sim/Creatures';
 
 /** Where a trait comes from. */
@@ -60,6 +61,9 @@ export interface Person {
   /** Number of the ruling house they belong to, 0 = none; and how many generations they are away from a crown. */
   house: number;
   branch: number;
+  /** Number of the faith they hold, 0 = none, and how they came to it. */
+  faith: number;
+  belief: Belief | null;
   origin: number;
   /** In order; only the last one can still last. */
   readonly marriages: Marriage[];

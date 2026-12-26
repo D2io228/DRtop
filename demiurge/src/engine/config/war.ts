@@ -1,11 +1,11 @@
 import { RACES, type RaceKey } from './races';
 
 /** What a war can be about. A kingdom that has none of these stays at home, however strong it is. */
-export const CAUSES = ['raid', 'felling', 'broken', 'insult', 'border', 'hatred', 'conquest', 'revolt', 'throne', 'divine'] as const;
+export const CAUSES = ['raid', 'felling', 'broken', 'insult', 'border', 'hatred', 'conquest', 'revolt', 'throne', 'divine', 'faith'] as const;
 export type CauseKey = (typeof CAUSES)[number];
 
 /** What the attacker wants to have in the end. */
-export const GOALS_OF_WAR = ['land', 'tribute', 'vassal', 'throne'] as const;
+export const GOALS_OF_WAR = ['land', 'tribute', 'vassal', 'throne', 'creed'] as const;
 export type GoalKey = (typeof GOALS_OF_WAR)[number];
 
 /** Whose sword is loose, before anybody has said a word: points for going to war. */
@@ -33,6 +33,7 @@ export const WAR = {
     revolt: { points: 30, goal: 'land' },
     throne: { points: 40, goal: 'throne' },
     divine: { points: 0, goal: 'land' },
+    faith: { points: 27, goal: 'creed' },
   } as const satisfies Record<CauseKey, { points: number; goal: GoalKey }>,
   /** Tiles of common border from which there is something to quarrel about, and for all the points of it. */
   border: [14, 70],
@@ -59,8 +60,8 @@ export const WAR = {
 
   /** Points that speak for and against peace: from 0 on somebody gives in. */
   peace: { base: -46, losing: 0.7, winning: -0.35, goal: 84, loss: -0.45, pride: -22, war: -14, might: 14 },
-  /** What a treaty costs in points of score: a city, more for the share of the people who live there, less when it is held already or was the reason for the war; tribute; an oath; a crown two fight for. */
-  treaty: { least: 14, city: 22, people: 46, held: 0.45, wanted: 0.7, tribute: 18, vassal: 62, throne: 45 },
+  /** What a treaty costs in points of score: a city, more for the share of the people who live there, less when it is held already or was the reason for the war; tribute; an oath; a crown two fight for; another altar. */
+  treaty: { least: 14, city: 22, people: 46, held: 0.45, wanted: 0.7, tribute: 18, vassal: 62, throne: 45, creed: 34 },
   /** Years of tribute after a lost war, and years for which both sides swear to keep the peace. */
   tribute: 3,
   truce: 8,

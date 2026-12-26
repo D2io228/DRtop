@@ -18,7 +18,7 @@ export const GOOD = Object.fromEntries(GOODS.map((g, i) => [g.key, i])) as Recor
 export const FOODS = 4;
 
 /** Trades. Order is part of the save format: only append. */
-export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier', 'ruler'] as const;
+export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier', 'ruler', 'priest'] as const;
 export type JobKey = (typeof JOBS)[number];
 export const JOB = Object.fromEntries(JOBS.map((k, i) => [k, i])) as Record<JobKey, number>;
 
@@ -89,7 +89,7 @@ export const SETTLE = {
 /** What one pair of hands gets done. Times are strokes of half a second. */
 export const TRADE = {
   /** Most a person carries, by trade. */
-  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1 },
+  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1, priest: 1 },
   /** Food one of each brings home per year, for planning. */
   yields: { farmer: 26, fisher: 13, hunter: 13, gatherer: 9 },
   chop: { strokes: 5, mature: 5, old: 7, sapling: 1 },

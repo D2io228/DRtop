@@ -9,6 +9,7 @@ import { lawFor, leanOf, wayOfLife, type Culture } from './Culture';
 import { driftApart, followers, pullOf, weighDrift } from './Drift';
 import { followHabits, habitsOf } from './Habits';
 import { familiesOf, forge, nameOfPeople, shift } from './Tongues';
+import { wayOfFaith } from '../faith/Faith';
 
 const PART_OF_YEAR = CULTURE.every / TICKS_PER_YEAR;
 
@@ -95,11 +96,16 @@ export class Cultures implements System {
   }
 
   /** A city takes up the customs of its people. */
-  adopt(c: City, culture: Culture): void {
+  adopt(s: Sim, c: City, culture: Culture): void {
     c.culture = culture.id;
     c.apart = 0;
-    c.way = wayOfLife(c.race, culture);
+    this.refresh(s, c);
     if (culture.place === '' && culture.parent === 0) culture.place = c.name;
+  }
+
+  /** How a city lives follows from its customs and its faith. */
+  refresh(s: Sim, c: City): void {
+    c.way = wayOfFaith(wayOfLife(c.race, this.get(c.culture)), s.faiths.get(c.faith));
   }
 
   tick(s: Sim): void {
@@ -118,7 +124,7 @@ export class Cultures implements System {
       if (ripe) this.part(s, culture, ripe, cities);
       else if (yearly) {
         followHabits(s, culture, cities, this.every * 3);
-        for (const c of cities) c.way = wayOfLife(c.race, culture);
+        for (const c of cities) this.refresh(s, c);
       }
     }
   }
@@ -159,7 +165,7 @@ export class Cultures implements System {
   /** Newcomers have become the many: the city lives by other customs now. */
   private turn(s: Sim, c: City, to: Culture): void {
     const from = this.get(c.culture);
-    this.adopt(c, to);
+    this.adopt(s, c, to);
     this.version++;
     if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, to: to.name }, c.x, c.y);
   }
@@ -220,7 +226,7 @@ export class Cultures implements System {
         culture.people++;
         from.people--;
       }
-      this.adopt(c, culture);
+      this.adopt(s, c, culture);
       c.customs.set(culture.id, c.customs.get(from.id) ?? 0);
       c.customs.delete(from.id);
       from.cities--;

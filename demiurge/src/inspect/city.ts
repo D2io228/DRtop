@@ -16,6 +16,7 @@ import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
 import { customRows } from './culture';
+import { creedRows } from './faith';
 import { masterRow } from './deeds';
 
 /** Buildings shown while they are being built. */
@@ -39,6 +40,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.culture'), rows: customRows(s, c) },
+      ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: [...workRows(c), ...masterRow(s, c)] },

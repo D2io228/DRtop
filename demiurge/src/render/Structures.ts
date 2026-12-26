@@ -5,6 +5,7 @@ import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
 import { FLAG_FRAMES } from './art/flags';
 import type { Fx } from './Fx';
+import { bannerOf } from './MindMap';
 import { TYPE } from './Particles';
 import type { FrameView } from './Renderer';
 import { sprites } from './Sprites';
@@ -60,8 +61,12 @@ export class Structures {
   /** The banner of who rules here, or of who has taken the city. */
   private drawFlag(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView, b: Building, x: number, y: number): void {
     const { atlas } = sprites();
-    const holder = sim.cities.get(b.city)?.held ?? 0;
-    const color = (holder !== 0 && sim.kingdoms.get(holder)?.color) || b.color;
+    const city = sim.cities.get(b.city);
+    const temple = b.type === BUILDING.temple;
+    // A temple flies the color of a faith, if there is one.
+    if (temple && (city?.faith ?? 0) === 0) return;
+    const holder = city?.held ?? 0;
+    const color = temple ? bannerOf(city?.faith ?? 0) + 1 : (holder !== 0 && sim.kingdoms.get(holder)?.color) || b.color;
     const frame = Math.floor(view.time * 5 + b.id * 1.7) % FLAG_FRAMES;
     atlas.draw(ctx, view, sprites().masonry.flag(color, frame), x + 1 / NP_NEAR, y);
   }

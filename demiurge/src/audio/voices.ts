@@ -1,6 +1,7 @@
 import { METEOR, type UiSoundId } from '../engine/config';
 import type { SoundId } from '../engine/Effects';
 import { COURT_VOICES } from './courtVoices';
+import { FAITH_VOICES } from './faithVoices';
 import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
 import { WAR_VOICES } from './warVoices';
@@ -19,6 +20,7 @@ const FLIGHT = METEOR.warning + METEOR.flight;
 export const VOICES: Record<SoundId, Voice> = {
   ...TOWN_VOICES,
   ...FOLK_VOICES,
+  ...FAITH_VOICES,
   ...COURT_VOICES,
   ...FATE_VOICES,
   ...DRAGON_VOICES,

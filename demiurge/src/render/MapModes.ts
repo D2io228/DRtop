@@ -5,7 +5,7 @@ import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { toMeters, type World } from '../world/World';
 import { hexToPixel, kingdomRamp, mixHex, ramp, type Pixel } from './Palette';
-import { CultureMap } from './CultureMap';
+import { CULTURES, FAITHS, MindMap } from './MindMap';
 import { LifeMap } from './LifeMap';
 import { RelationMap } from './RelationMap';
 import { SiteMap } from './SiteMap';
@@ -60,8 +60,16 @@ const coarse = (mode: MapModeId): mode is CoarseMode => mode === 'terrain' || mo
 /** Colors that are worked out city by city before the land is painted. */
 interface Maps {
   readonly relations: RelationMap;
-  readonly cultures: CultureMap;
+  readonly cultures: MindMap;
+  readonly faiths: MindMap;
 }
+
+function minds(world: World, i: number, map: MindMap): Pixel {
+  const pixel = map.color(world.owner[i], i % world.w, (i / world.w) | 0);
+  return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : alpha(pixel, world.isDeep(i) ? CULTURE_MAP.deep : CULTURE_MAP.veil);
+}
+
+const byCity = (mode: MapModeId): mode is keyof Maps => mode === 'relations' || mode === 'cultures' || mode === 'faiths';
 
 /** Color of one tile per mode; 0 = transparent. */
 const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, sim: Sim, maps: Maps) => Pixel> = {
@@ -80,10 +88,8 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
     const pixel = relations.color(world.owner[i]);
     return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : world.isDeep(i) ? alpha(pixel, 0.45) : pixel;
   },
-  cultures: (world, i, _, { cultures }) => {
-    const pixel = cultures.color(world.owner[i], i % world.w, (i / world.w) | 0);
-    return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : alpha(pixel, world.isDeep(i) ? CULTURE_MAP.deep : CULTURE_MAP.veil);
-  },
+  cultures: (world, i, _, { cultures }) => minds(world, i, cultures),
+  faiths: (world, i, _, { faiths }) => minds(world, i, faiths),
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
     if (!c) return world.isDeep(i) ? 0 : DIM;
@@ -93,11 +99,11 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false,
 };
 
 /** Maps whose colors already let the land shine through. */
-const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures']);
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths']);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -130,9 +136,9 @@ class ModeMap {
     if (coarse(this.mode)) return;
     const { world } = sim;
     if (this.row === 0) {
-      const now = this.mode === 'political' ? sim.territory.version : this.mode === 'relations' || this.mode === 'cultures' ? maps[this.mode].version(sim) : world.version;
+      const now = this.mode === 'political' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : world.version;
       if (this.seen === now) return;
-      if (this.mode === 'relations' || this.mode === 'cultures') maps[this.mode].read(sim);
+      if (byCity(this.mode)) maps[this.mode].read(sim);
       this.target = now;
     }
     const color = PAINT[this.mode];
@@ -165,7 +171,7 @@ export class MapModes implements RenderLayer {
     return alpha(pixel, claimed ? SITE_MAP.claimed : 0.88);
   });
   private readonly relations = new RelationMap();
-  private readonly maps: Maps = { relations: this.relations, cultures: new CultureMap() };
+  private readonly maps: Maps = { relations: this.relations, cultures: new MindMap(CULTURES), faiths: new MindMap(FAITHS) };
   /** The people whose taste the settlement map shows. */
   race = 0;
 

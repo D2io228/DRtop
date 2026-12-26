@@ -31,7 +31,7 @@ export const BUILDINGS = [
   { key: 'store', w: 3, h: 2, health: 1.6, wood: 14, stone: 0, work: 22, food: 240, goods: 180 },
   { key: 'smithy', w: 2, h: 2, health: 1.4, wood: 10, stone: 8, work: 24, staff: 2 },
   { key: 'barracks', w: 3, h: 2, health: 2, wood: 16, stone: 10, work: 30, beds: 4, staff: 8, era: 2 },
-  { key: 'temple', w: 3, h: 3, health: 2.6, wood: 18, stone: 16, work: 44, staff: 4, era: 1 },
+  { key: 'temple', w: 3, h: 3, health: 2.6, wood: 18, stone: 16, work: 44, staff: 6, era: 1 },
   { key: 'market', w: 3, h: 2, health: 1.2, wood: 14, stone: 0, work: 18, goods: 80, staff: 3, era: 1 },
   { key: 'dock', w: 2, h: 2, health: 1.2, wood: 8, stone: 0, work: 14, food: 30, staff: 3 },
   { key: 'wall', w: 1, h: 1, health: 2.4, wood: 2, stone: 0, work: 3, era: 2, later: { wood: 0, stone: 2 } },

@@ -50,6 +50,7 @@ const LIKES: Partial<Record<JobKey, Partial<Record<GiftKey, number>>>> = {
   soldier: { force: 1, heart: 1 },
   hunter: { heart: 0.4, force: 0.3 },
   scholar: { wits: 1 },
+  priest: { social: 0.6, wits: 0.3 },
   trader: { social: 0.5, wits: 0.4 },
   smith: { force: 0.4, toil: 0.4 },
   miner: { force: 0.6 },

@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { ageOf, type Person } from '../folk/Person';
 import { cultureRow } from './culture';
+import { faithRow } from './faith';
 import { deedSection, skillSection } from './deeds';
 import { familySections } from './family';
 import type { InspectorModel } from './model';
@@ -27,6 +28,7 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
         rows: [
           birthRow(p),
           ...cultureRow(s, p.culture),
+          ...faithRow(s, p),
           { label: t('soul.died'), value: t('inspect.born.year', { n: yearOf(p.died) }), why: t('soul.died.why', { cause: t(`end.${p.cause ?? 'age'}`), n: age }) },
           { label: t('soul.home'), value: p.home || t('soul.home.wild') },
         ],

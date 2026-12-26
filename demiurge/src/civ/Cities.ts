@@ -83,7 +83,7 @@ export class Cities implements System {
     const id = this.byId.length;
     const culture = s.cultures.get(customs) ?? s.cultures.at(s, race, x, y);
     const c = newCity(id, race, cityName(s, culture, this.list), x, y, s.tick);
-    s.cultures.adopt(c, culture);
+    s.cultures.adopt(s, c, culture);
     this.byId.push(c);
     this.list.push(c);
     c.foodRoom = c.goodsRoom = PILE;

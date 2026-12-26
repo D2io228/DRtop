@@ -225,7 +225,8 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.rect(17, 11, 3, 4, 'night', 1);
       m.dot(18, 12, 'gold', 4);
       m.dot(18, 25, 'gold', 4);
-      m.dot(18, 26, 'gold', 4);
+      m.rect(18, 26, 1, 5, 'gold', 3);
+      c.flag = [18, 31];
       s.door(c, 7, 4, 5);
       m.dot(8, 9, 'gold', 3);
       m.dot(9, 9, 'gold', 4);
@@ -240,7 +241,8 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.rect(9, 1, 6, 1, 'marble', 3);
       m.dot(12, 5, 'foam', 4);
       for (const x of [5, 12, 18]) m.dot(x, 9, 'glow', 4);
-      m.dot(12, 24, 'gold', 4);
+      m.rect(12, 23, 1, 6, 'gold', 3);
+      c.flag = [12, 29];
     } else if (race === DWARF) {
       m.wall(0, 0, 24, 3, 'peaks', plain);
       m.rect(0, 2, 24, 1, 'peaks', 4);
@@ -255,6 +257,8 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.roof(0, 12, 24, 9, 6, ramp('slate'), plain);
       m.rect(10, 14, 4, 4, 'gold', look > 0 ? 3 : 1);
       m.rect(11, 15, 2, 2, 'gems', 3);
+      m.rect(12, 20, 1, 7, 'gold', 3);
+      c.flag = [12, 27];
     } else {
       // Great ribs around a totem.
       for (const side of [0, 1]) {
@@ -271,6 +275,8 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
       m.rect(10, 0, 1, 14, 'timber', 4);
       banner(m, 10, 5, 4, 5, cloth);
       skull(m, 10, 14);
+      m.rect(12, 18, 1, 7, 'bone', 3);
+      c.flag = [12, 25];
       m.rect(9, 1, 6, 2, 'glow', 1);
       m.dot(11, 3, 'glow', 4);
     }

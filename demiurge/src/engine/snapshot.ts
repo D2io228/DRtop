@@ -22,6 +22,8 @@ export interface UiSnapshot {
   realms: readonly RealmRow[];
   /** The same for the map of cultures. */
   cultures: readonly CultureRow[];
+  /** The same for the map of faiths. */
+  faiths: readonly FaithRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
   /** null while the Kingdoms panel is closed. */
@@ -108,6 +110,17 @@ export interface CultureRow {
   id: number;
   name: string;
   race: number;
+  cities: number;
+  people: number;
+}
+
+/** One faith in the legend of its map, the largest first. */
+export interface FaithRow {
+  id: number;
+  name: string;
+  race: number;
+  sign: number;
+  branch: boolean;
   cities: number;
   people: number;
 }

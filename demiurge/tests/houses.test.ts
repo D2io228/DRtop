@@ -247,7 +247,7 @@ describe('disputes', () => {
     expect(points(weighRival(s, k, first, second), 'custom')).toBe(0);
     expect(points(weighRival(s, k, { ...first, blood: null }, second), 'blood')).toBe(HOUSE.rival.blood);
     // In the east they hold with the oldest child.
-    s.cultures.adopt(east, s.cultures.at(s, 0, 220, 220));
+    s.cultures.adopt(s, east, s.cultures.at(s, 0, 220, 220));
     law(s, east, 'eldest');
     s.cities.move(s, older, east);
     expect(points(weighRival(s, k, first, second), 'custom')).toBe(HOUSE.rival.custom);

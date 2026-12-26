@@ -15,12 +15,15 @@ export interface PersonLink {
   gone: boolean;
 }
 
-export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm';
+export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith';
 
-/** What a coat of arms is drawn from. */
+/** What a coat of arms is drawn from, or the seal of a faith if there is a sign. */
 export interface Arms {
   readonly seed: number;
   readonly race: number;
+  readonly sign?: number;
+  /** Broken away from another faith. */
+  readonly branch?: boolean;
 }
 
 /** One member of a family; children follow their parent, one step deeper. */

@@ -17,7 +17,7 @@ import { weighWar } from '../src/realm/Causes';
 import { weighLoyalty } from '../src/realm/Loyalty';
 import { opinions, sumOf } from '../src/realm/Opinions';
 import { weigh } from '../src/realm/Terms';
-import { CultureMap } from '../src/render/CultureMap';
+import { CULTURES, MindMap } from '../src/render/MindMap';
 import type { City } from '../src/civ/City';
 import { courts, flat, live, realmOf, run, town } from './worlds';
 
@@ -150,12 +150,12 @@ describe('what a culture cares about', () => {
     const { s, a, b } = cousins();
     const [one, two] = [realmOf(s, a), realmOf(s, b)];
     expect(points(opinions(s, one, two), 'custom')).toBe(CULTURE.other);
-    s.cultures.adopt(b, cultureOf(s, a));
+    s.cultures.adopt(s, b, cultureOf(s, a));
     expect(points(opinions(s, one, two), 'custom')).toBe(CULTURE.same);
     const near = town(s, 12, 90, 100);
     const realm = realmOf(s, near);
     expect(points(weighLoyalty(s, realm, near), 'custom')).toBe(0);
-    s.cultures.adopt(near, s.cultures.at(s, 0, 190, 180));
+    s.cultures.adopt(s, near, s.cultures.at(s, 0, 190, 180));
     s.kingdoms.join(s, near, one);
     if (near.culture !== a.culture) expect(points(weighLoyalty(s, one, near), 'custom')).toBe(CULTURE.rule);
   });
@@ -197,7 +197,7 @@ describe('growing apart', () => {
     const s = flat();
     const a = town(s, 34, 60, 100);
     const b = town(s, 30, 190, 100);
-    s.cultures.adopt(b, cultureOf(s, a));
+    s.cultures.adopt(s, b, cultureOf(s, a));
     for (const i of b.members) s.folk.of(s, i).culture = a.culture;
     s.cultures.tick(s);
     return { s, a, b };
@@ -256,7 +256,7 @@ describe('growing apart', () => {
     const s = live('ember', { kind: 'grassland' });
     const a = town(s, 34, 60, 100);
     const b = town(s, 30, 190, 100);
-    s.cultures.adopt(b, cultureOf(s, a));
+    s.cultures.adopt(s, b, cultureOf(s, a));
     for (const i of b.members) s.folk.of(s, i).culture = a.culture;
     // The look at the customs runs much faster here than the calendar.
     cultureOf(s, a).broke = -DRIFT.rest * TICKS_PER_YEAR;
@@ -286,7 +286,7 @@ describe('cultures on screen', () => {
   it('color the land of their cities, with specks for who else lives there', () => {
     const { s, a, b } = cousins();
     s.cultures.tick(s);
-    const map = new CultureMap();
+    const map = new MindMap(CULTURES);
     map.read(s);
     const shades = (c: City): number => {
       const found = new Map<number, number>();

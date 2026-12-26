@@ -129,8 +129,11 @@ describe('bread', () => {
     // The meadow has roots for everybody.
     run(s, 300);
     expect(army.hunger).toBeLessThan(0.5);
-    starve(0.95);
-    run(s, 10);
+    // And then nothing for anybody.
+    for (let n = 0; n < 60 && army.stage !== STAGE.home; n++) {
+      starve(0.95);
+      run(s, 1);
+    }
     expect(army.stage).toBe(STAGE.home);
   });
 });

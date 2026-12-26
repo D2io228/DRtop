@@ -6,6 +6,7 @@ import type { City } from '../civ/City';
 import { quarryYield, veinsOf } from '../civ/Supply';
 import { PHASE, phaseOf, STAND, type Building } from '../world/Building';
 import { shortage } from './city';
+import { faithLink, sealOf } from './faith';
 import { eraName } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { percent, tone, years } from './tile';
@@ -56,6 +57,8 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     if (residents > 0) list.push({ label: t('inspect.building.residents'), value: t('inspect.city.of', { n: residents, all: def.beds }) });
   }
   if (def.staff > 0 && STAFFED.has(b.type)) list.push({ label: t('inspect.building.workers'), value: t('inspect.city.of', { n: b.people, all: def.staff }) });
+  const faith = b.type === BUILDING.temple ? s.faiths.get(city?.faith ?? 0) : null;
+  if (faith) list.push({ label: t('inspect.building.faith'), value: '', links: [faithLink(faith)], arms: sealOf(faith) });
   if (b.land.length > 0) list.push(fields(s, b));
   if (b.type === BUILDING.mine) list.push(veins(s, b));
   if (b.type === BUILDING.quarry) {

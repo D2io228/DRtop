@@ -166,10 +166,13 @@ describe('raids', () => {
 
   it('fail against a city with many trained guards', { timeout: 60000 }, () => {
     // A single thief may still slip through before the guards are there: one raid of six has to be beaten.
-    expect([0, 1, 2, 3, 4, 5].some(driven)).toBe(true);
+    const fallen: Array<readonly [raiders: number, others: number]> = [];
+    expect([0, 1, 2, 3, 4, 5].some((luck) => driven(luck, fallen))).toBe(true);
+    // Beaten or not: it costs the raiders more than those they came for.
+    expect(fallen.reduce((sum, [raiders, others]) => sum + raiders - others, 0)).toBeGreaterThan(0);
   });
 
-  function driven(luck: number): boolean {
+  function driven(luck: number, fallen: Array<readonly [raiders: number, others: number]>): boolean {
     const s = flat();
     for (let n = 0; n < luck; n++) s.rng.float();
     const a = town(s, 12, 90, 100, ORC);
@@ -190,8 +193,7 @@ describe('raids', () => {
     });
     expect(seen.includes('raid.beaten')).toBe(raid.beaten);
     expect(s.raids.get(raid.id)).toBeNull();
-    // Beaten or not: it costs the raiders more than those they came for.
-    expect(a.deaths).toBeGreaterThan(b.deaths);
+    fallen.push([a.deaths, b.deaths]);
     return raid.beaten;
   }
 

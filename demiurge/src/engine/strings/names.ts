@@ -1,4 +1,4 @@
-import type { RaceKey } from '../config';
+import type { FaithSign, RaceKey } from '../config';
 
 /** Syllables of a language. Names are put together from them, so every culture sounds like itself. */
 export interface Tongue {
@@ -143,3 +143,13 @@ export const SHIFTS: ReadonlyArray<readonly [string, string]> = [
   ['qu', 'k'], ['j', 'y'], ['ch', 'sh'], ['tz', 's'], ['an', 'en'], ['or', 'ur'], ['ar', 'er'], ['el', 'il'], ['nd', 'nn'], ['ld', 'll'],
   ['rn', 'nn'], ['gh', 'g'], ['kh', 'h'], ['rg', 'rk'], ['ie', 'i'], ['st', 'sk'], ['al', 'ol'], ['er', 'ar'], ['in', 'en'],
 ];
+
+/** How a faith calls itself: a form, a look, and the sign it stands for. */
+export const FAITH_NAMES: { readonly forms: readonly string[]; readonly looks: readonly string[]; readonly words: Record<FaithSign, readonly string[]> } = {
+  forms: ['Path of the {sign}', 'Children of the {sign}', 'Order of the {sign}', 'Faith of the {sign}', 'Keepers of the {sign}', 'Way of the {sign}', 'Church of the {sign}', 'Brethren of the {sign}'],
+  looks: ['', '', 'Eternal', 'Silver', 'Hidden', 'First', 'White', 'Burning', 'Silent', 'Broken', 'Golden', 'Lonely'],
+  words: {
+    sun: ['Sun', 'Dawn', 'Morning'], moon: ['Moon', 'Night', 'Tide'], star: ['Star', 'Seven Stars', 'Heavens'], flame: ['Flame', 'Ember', 'Hearth'], tree: ['Oak', 'Root', 'Leaf'], river: ['River', 'Spring', 'Rain'],
+    mountain: ['Mountain', 'Stone', 'Summit'], eye: ['Eye', 'Gaze', 'Watcher'], hand: ['Hand', 'Palm', 'Maker'], wheel: ['Wheel', 'Circle', 'Turning'], raven: ['Raven', 'Wing', 'Feather'], horn: ['Horn', 'Bull', 'Herd'],
+  },
+};

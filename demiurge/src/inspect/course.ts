@@ -23,6 +23,7 @@ export const dateOf = (tick: number): string => t('date', { season: t(`season.${
 function endOf(d: EventData): string {
   if (d.loser === '') return t(d.winner === '' ? 'toast.war.ended.even' : 'toast.war.ended.alone', d);
   const how = d.throne === 1 ? 'throne' : d.cities !== '' ? 'cities' : d.vassal === 1 ? 'vassal' : d.tribute === 1 ? 'tribute' : 'won';
+  if (typeof d.creed === 'string' && d.creed !== '') return t('toast.war.ended.creed', d);
   return t(`toast.war.ended.${how}`, d);
 }
 

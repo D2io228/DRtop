@@ -46,8 +46,8 @@ export function wallLook(c: City): number {
 export const metalOf = (c: City): number => (c.equipped >= KNOWLEDGE.shows ? c.era : Math.max(0, c.era - 1));
 
 /** Buildings of a kind that suit the number of people and their knowledge, before other conditions. */
-export function demandOf(c: City, kind: keyof typeof DEMAND | 'barracks'): number {
-  const { from, each } = kind === 'barracks' ? wayOf(c).barracks : DEMAND[kind];
+export function demandOf(c: City, kind: Exclude<keyof typeof DEMAND, 'altar'> | 'barracks'): number {
+  const { from, each } = kind === 'barracks' ? wayOf(c).barracks : kind === 'temple' && c.faith !== 0 ? DEMAND.altar : DEMAND[kind];
   const people = c.members.length * (kind === 'quarry' || kind === 'mine' || kind === 'smithy' ? wayOf(c).earth : 1);
   return people < from || !knows(c, BUILDING[kind]) ? 0 : 1 + Math.floor((people - from) / each);
 }

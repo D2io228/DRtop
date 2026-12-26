@@ -7,12 +7,13 @@ import { shallowEqual } from './Store';
 import { kingdomRows, kingdomView } from '../inspect/kingdom';
 import { stanceTo } from '../inspect/relations';
 import { pastWars, warViews } from '../inspect/war';
-import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, TimeSlice, UiSnapshot } from './snapshot';
+import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, FaithRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
 const NOBODY: readonly RealmRow[] = [];
 const NONE: readonly CultureRow[] = [];
+const NO_FAITH: readonly FaithRow[] = [];
 /** Maps whose legend names kingdoms. */
 const REALM_MAPS: ReadonlySet<MapModeId> = new Set(['political', 'relations']);
 
@@ -45,6 +46,7 @@ export class Publisher {
       view: { mapMode: g.stage.mapModes.mode, race: g.stage.mapModes.race },
       realms: g.sim && REALM_MAPS.has(g.stage.mapModes.mode) ? this.realms(g.sim) : NOBODY,
       cultures: g.sim && g.stage.mapModes.mode === 'cultures' ? this.cultures(g.sim) : NONE,
+      faiths: g.sim && g.stage.mapModes.mode === 'faiths' ? this.faiths(g.sim) : NO_FAITH,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
@@ -66,6 +68,7 @@ export class Publisher {
       view: { mapMode: 'terrain', race: 0 },
       realms: NOBODY,
       cultures: NONE,
+      faiths: NO_FAITH,
       life: this.life(),
       power: this.power(),
       inspector: null,
@@ -142,6 +145,19 @@ export class Publisher {
       if (!culture || culture.people === 0) continue;
       const { id, name, race, cities, people } = culture;
       const row = { id, name, race, cities, people };
+      const old = former.find((r) => r.id === id);
+      rows.push(old && shallowEqual(old, row) ? old : row);
+    }
+    return rows.sort((a, b) => b.people - a.people || a.id - b.id);
+  }
+
+  private faiths(sim: Sim): readonly FaithRow[] {
+    const former = this.g.store.get().faiths;
+    const rows: FaithRow[] = [];
+    for (const faith of sim.faiths.all) {
+      if (!faith || faith.lost >= 0) continue;
+      const { id, name, race, sign, cities, people, parent } = faith;
+      const row = { id, name, race, sign, branch: parent !== 0, cities, people };
       const old = former.find((r) => r.id === id);
       rows.push(old && shallowEqual(old, row) ? old : row);
     }

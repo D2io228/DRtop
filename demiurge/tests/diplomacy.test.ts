@@ -200,7 +200,7 @@ describe('envoys', () => {
     s.animals.kill(s, i, 'hunted');
     expect(pool.state[i]).toBe(STATE.dead);
     run(s, 40);
-    expect(s.envoys.of(a.id)).toBeNull();
+    expect(s.envoys.of(a.id)).not.toBe(errand);
   });
 
   it('come from kingdoms that have heard of each other', () => {

@@ -12,7 +12,7 @@ export const SOUNDS = [
   'bless', 'curse', 'fertility', 'gift',
   'bells', 'harp', 'deephorn', 'drums', 'dawn', 'cradle', 'quill', 'door', 'stow',
   'fanfare', 'knell', 'accord', 'spurn', 'warhorn',
-  'madness', 'discord', 'calm', 'inspire', 'heroic',
+  'madness', 'discord', 'calm', 'inspire', 'heroic', 'sermon', 'prayer', 'prophecy', 'schism', 'revelation',
   'roar', 'wingbeat', 'dragonfire', 'snore', 'chomp', 'scales', 'impact',
   'wardrum', 'warcry', 'cheer', 'wedding', 'quarrel', 'mastery', 'acclaim', 'songs',
 ] as const;

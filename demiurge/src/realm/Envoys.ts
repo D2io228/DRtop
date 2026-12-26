@@ -1,14 +1,15 @@
-import { ENVOY, FOODS, JOB, RAID, secondsToTicks, STEP, THINK_EVERY, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks, type ErrandKey } from '../engine/config';
+import { ENVOY, JOB, RAID, secondsToTicks, STEP, THINK_EVERY, yearsToTicks, type ErrandKey } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import { appetite, store, take, type City } from '../civ/City';
+import { store, take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { travelTo, WAY } from '../civ/Walk';
 import { STATE } from '../sim/Creatures';
-import { MATURITY, WALK } from '../sim/Kinds';
+import { MATURITY } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { rulerOf } from './Rulers';
 import { honorBody } from '../folk/Deeds';
+import { provide } from '../civ/trades/trade';
 
 /** Errands that take a good tongue. */
 const SWORN = new Set<ErrandKey>(['trade', 'alliance', 'vassal', 'union', 'peace']);
@@ -109,13 +110,7 @@ export class Envoys implements System {
     pool.strokes[i] = pool.tries[i] = 0;
     pool.load[i] = goods ? take(seat, goods.good, goods.amount) : 0;
     if (goods) pool.carry[i] = goods.good;
-    const years = (way * 2 * TICKS_PER_SECOND) / (WALK[pool.species[i]] * ENVOY.haste) / TICKS_PER_YEAR;
-    let need = years * appetite(seat.race) * RAID.ration - pool.rations[i];
-    for (let g = 0; g < FOODS && need > 0; g++) {
-      const got = take(seat, g, need);
-      pool.rations[i] += got;
-      need -= got;
-    }
+    provide(s, i, seat, way * RAID.ration, ENVOY.haste);
     s.events.emit('envoy.sent', 0, { from: k.id, to: to.id, kind }, pool.x[i], pool.y[i]);
     return true;
   }

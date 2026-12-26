@@ -6,7 +6,7 @@ import { takesPlace } from './Places';
 import { dropWork } from './Work';
 
 /** The most urgent trades first. */
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
 
 /** What draws somebody to a trade: how urgent it is, what they know about it, and what they are like. */
 function pull(s: Sim, i: number, skills: Float32Array, line: number): number {

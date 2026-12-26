@@ -1,5 +1,7 @@
 import { hash2 } from '../engine/Rng';
+import { SIGNS_OF_FAITH, type FaithSign } from '../engine/config';
 import { toDataUrl, type IconUrls } from './IconSheet';
+import { bannerOf } from './MindMap';
 import { kingdomRamp, ramp, type Pixel } from './Palette';
 
 /** Width and height of a coat of arms in art pixels: the same as an icon. */
@@ -26,6 +28,22 @@ const CHARGES = {
   skull: ['.######.', '########', '#..##..#', '#..##..#', '########', '.##..##.', '.######.', '..#..#..'],
   fang: ['##....##', '##....##', '###..###', '.##..##.', '.##..##.', '.#....#.', '.#....#.', '........'],
 } as const;
+
+/** Under which sign people pray, 8 × 8. */
+const SIGNS: Record<FaithSign, readonly string[]> = {
+  sun: ['#..##..#', '.#....#.', '..####..', '#.####.#', '#.####.#', '..####..', '.#....#.', '#..##..#'],
+  moon: CHARGES.moon,
+  star: CHARGES.star,
+  flame: CHARGES.flame,
+  tree: CHARGES.tree,
+  river: ['.##...##', '#..#.#..', '....#...', '.##...##', '#..#.#..', '....#...', '.##...##', '#..#.#..'],
+  mountain: ['........', '...#....', '..###...', '..###.#.', '.######.', '.#######', '########', '########'],
+  eye: ['........', '..####..', '.#....#.', '#..##..#', '#..##..#', '.#....#.', '..####..', '........'],
+  hand: ['..#.#...', '..#.#.#.', '..#.#.#.', '#.#####.', '#######.', '.######.', '..####..', '..####..'],
+  wheel: ['..####..', '.#.##.#.', '#..##..#', '########', '########', '#..##..#', '.#.##.#.', '..####..'],
+  raven: ['.....##.', '....####', '#..####.', '##.###..', '######..', '.####...', '...#....', '..##....'],
+  horn: ['#......#', '#......#', '##....##', '.######.', '.######.', '..####..', '..####..', '...##...'],
+};
 
 const OF_RACE: ReadonlyArray<ReadonlyArray<keyof typeof CHARGES>> = [
   ['sword', 'tower', 'star', 'key', 'wolf'], ['leaf', 'moon', 'tree', 'star'], ['hammer', 'tower', 'flame', 'key'], ['skull', 'fang', 'flame', 'wolf', 'sword'],
@@ -67,6 +85,41 @@ export function drawArms(seed: number, race: number): Uint32Array {
     }
   }
   return pixels;
+}
+
+/** The seal of a faith: its sign on a round of its own color, in a ring of gold, or of silver for one that broke away. */
+export function drawSeal(faith: number, sign: number, branch: boolean): Uint32Array {
+  const pixels = new Uint32Array(ARMS_SIZE * ARMS_SIZE);
+  const { pixels: tones } = kingdomRamp(bannerOf(faith));
+  const metal = ramp(branch ? 'marble' : 'gold').pixels;
+  const art = SIGNS[SIGNS_OF_FAITH[sign]];
+  const mid = (ARMS_SIZE - 1) / 2;
+  for (let y = 0; y < ARMS_SIZE; y++) {
+    for (let x = 0; x < ARMS_SIZE; x++) {
+      const r = Math.hypot(x - mid, y - mid);
+      if (r > 8.1) continue;
+      const light = mid * 2 - x - y;
+      let color: Pixel = r > 6.9 ? metal[light > 6 ? 4 : light < -6 ? 1 : 2] : r > 6.1 ? tones[0] : light < -6 ? tones[1] : tones[2];
+      const [cx, cy] = [x - 4, y - 4];
+      if (r <= 6.9 && art[cy]?.[cx] === '#') color = metal[cy < 4 ? 4 : 3];
+      else if (r <= 6.1 && art[cy - 1]?.[cx] === '#') color = tones[0];
+      pixels[y * ARMS_SIZE + x] = color;
+    }
+  }
+  return pixels;
+}
+
+const seals = new Map<number, IconUrls>();
+
+export function sealUrls(faith: number, sign: number, branch: boolean): IconUrls {
+  const key = faith * 32 + sign * 2 + Number(branch);
+  let urls = seals.get(key);
+  if (!urls) {
+    const image = { w: ARMS_SIZE, h: ARMS_SIZE, pixels: drawSeal(faith, sign, branch) };
+    urls = { url2x: toDataUrl(image, 2), url4x: toDataUrl(image, 4) };
+    seals.set(key, urls);
+  }
+  return urls;
 }
 
 const cache = new Map<number, IconUrls>();

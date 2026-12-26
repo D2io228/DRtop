@@ -14,7 +14,7 @@ const SIZE = 18;
 /** What each trade brings home, for the pictures. */
 const HARVEST: Record<JobKey, GoodKey | null> = {
   none: null, gatherer: 'berries', farmer: 'grain', woodcutter: 'wood', builder: 'stone', hunter: 'meat', fisher: 'fish',
-  miner: 'ore', smith: 'tools', trader: 'gold', scholar: null, soldier: null, ruler: null,
+  miner: 'ore', smith: 'tools', trader: 'gold', scholar: null, priest: null, soldier: null, ruler: null,
 };
 
 /** Somebody at work, who carries the harvest home every few seconds. */

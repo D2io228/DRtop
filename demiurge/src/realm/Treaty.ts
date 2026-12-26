@@ -12,7 +12,7 @@ import { rulerOf } from './Rulers';
 /** One thing the loser has to do. */
 export type Term =
   | { readonly kind: 'city'; readonly city: number; readonly name: string; readonly to: number; readonly price: number }
-  | { readonly kind: 'tribute' | 'vassal' | 'throne'; readonly price: number };
+  | { readonly kind: 'tribute' | 'vassal' | 'throne' | 'creed'; readonly price: number };
 
 /** What peace would look like today. */
 export interface Treaty {
@@ -62,6 +62,7 @@ export function treatyOf(s: Sim, war: War): Treaty {
   const take = (c: City): void => buy({ kind: 'city', city: c.id, name: c.name, to: side(c.held) === winner ? c.held : first.id, price: priceOfCity(s, c, c === prize) });
   if (prize) take(prize);
   if (winner === 0 && war.goal === 'vassal' && !s.diplomacy.lordOf(s, loser.id)) buy({ kind: 'vassal', price: treaty.vassal });
+  if (winner === 0 && war.goal === 'creed') buy({ kind: 'creed', price: treaty.creed });
   const held = lands.filter((c) => c !== prize && side(c.held) === winner).sort((a, b) => priceOfCity(s, a, false) - priceOfCity(s, b, false));
   for (const c of held) take(c);
   // Whoever has lost everything has nothing left to send, and whoever is sworn in pays anyway.
@@ -99,11 +100,13 @@ export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
     s.kingdoms.cede(s, c, to);
   }
   for (const c of s.cities.list) if (c.held !== 0 && s.wars.party(war, c.held)) s.wars.hold(s, c, 0);
+  const altar = has('creed') ? s.faiths.of(s, winner.id) : null;
+  if (altar) s.faiths.impose(s, loser, altar);
   if (has('throne')) unite(s, loser, winner, false);
   const seat = s.cities.get(winner.capital);
   const victor = treaty.winner === null ? -1 : rulerOf(s, winner);
   if (victor >= 0) honorBody(s, victor, 'war', loser.name);
   const swords = treaty.winner === null ? { winner: '', loser: '' } : { winner: winner.name, loser: loser.name };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
-  s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0 }, seat?.x, seat?.y);
+  s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '' }, seat?.x, seat?.y);
 }

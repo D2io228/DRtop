@@ -52,6 +52,8 @@ export const DEMAND = {
   dock: { from: 16, each: 90 },
   market: { from: 34, each: 160 },
   temple: { from: 30, each: 120 },
+  /** A city of one faith wants a temple earlier. */
+  altar: { from: 20, each: 90 },
 } as const;
 
 /** Long ways over land. */

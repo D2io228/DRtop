@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, GOOD, JOB } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, GOOD, JOB, PRIESTS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import type { City } from './City';
@@ -11,6 +11,7 @@ const PLACES: ReadonlyMap<number, readonly number[]> = new Map([
   [JOB.smith, [BUILDING.smithy]],
   [JOB.trader, [BUILDING.market]],
   [JOB.scholar, [BUILDING.temple]],
+  [JOB.priest, [BUILDING.temple]],
   [JOB.fisher, [BUILDING.dock]],
   [JOB.soldier, [BUILDING.barracks]],
 ]);
@@ -33,6 +34,10 @@ function call(s: Sim, c: City, b: Building): number {
   }
 }
 
+/** Desks and altars share a roof. */
+const seats = (b: Building, job: number): number => (job === JOB.priest ? PRIESTS.most : BUILDING_DEFS[b.type].staff - (job === JOB.scholar ? PRIESTS.most : 0));
+/** Nobody can preach what they do not believe. */
+const fits = (s: Sim, c: City, i: number, job: number): boolean => job !== JOB.priest || (c.faith !== 0 && s.folk.of(s, i).faith === c.faith);
 const isFull = (b: Building): boolean => b.people >= BUILDING_DEFS[b.type].staff;
 
 /** People that could work in a trade right now. */
@@ -40,7 +45,7 @@ export function openPlaces(s: Sim, c: City, job: number): number {
   const types = PLACES.get(job);
   if (!types || job === HANDY) return Infinity;
   let n = 0;
-  for (const b of c.buildings) if (types.includes(b.type) && call(s, c, b) > 0) n += BUILDING_DEFS[b.type].staff;
+  for (const b of c.buildings) if (types.includes(b.type) && call(s, c, b) > 0) n += seats(b, job);
   return n;
 }
 
@@ -49,6 +54,7 @@ export function keepsPlace(s: Sim, c: City, i: number): boolean {
   const { pool } = s.animals;
   const types = PLACES.get(pool.job[i]);
   if (!types) return true;
+  if (!fits(s, c, i, pool.job[i])) return false;
   const b = s.world.buildings[pool.work[i]];
   if (!b || b.city !== c.id || !types.includes(b.type) || isFull(b) || call(s, c, b) <= 0) return pool.job[i] === HANDY && takesPlace(s, c, i, HANDY);
   b.people++;
@@ -59,6 +65,7 @@ export function keepsPlace(s: Sim, c: City, i: number): boolean {
 export function takesPlace(s: Sim, c: City, i: number, job: number): boolean {
   const types = PLACES.get(job);
   if (!types) return true;
+  if (!fits(s, c, i, job)) return false;
   let best: Building | null = null;
   let most = 0;
   for (const b of c.buildings) {

@@ -1,4 +1,4 @@
-import { CREED, CAUSES, HOSTS, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import { ALTAR, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { resents } from '../civ/Grudges';
@@ -6,12 +6,14 @@ import type { Kingdom } from '../civ/Kingdoms';
 import { recall } from './Memory';
 import { mightOf } from './Might';
 import { opinionOf, sumOf, type Reason } from './Opinions';
-import { swayOf } from './Rulers';
+import { rulerOf, swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
+import { akin, teaches } from '../faith/Faith';
+import { isA } from '../faith/Persuasion';
 
 export type WarKey =
-  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
-export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack';
+  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
+export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack' | 'faith';
 
 const NEVER = -999;
 const { causes } = WAR;
@@ -31,10 +33,26 @@ export function causesOf(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<CauseKey>
   const border = s.territory.border(k.id, o.id);
   if (border >= from) add('border', 0.4 + (0.6 * (border - from)) / (all - from));
   if (KINSHIP[k.race][o.race] <= -14) add('hatred', KINSHIP[k.race][o.race] / -22);
+  add('faith', zealOf(s, k, o));
   // Greed and a loose sword find their own reasons.
   const greed = swayOf(k, 'war') + READINESS[k.race] / 100;
   if (greed > 0.2 && mightOf(k) > mightOf(o) * 1.5) add('conquest', greed * 2);
   return list.sort((a, b) => b.points - a.points || CAUSES.indexOf(a.key) - CAUSES.indexOf(b.key));
+}
+
+/** How much the faith of another crown is a reason to fight, as a share; 0 = none at all. */
+export function zealOf(s: Sim, k: Kingdom, o: Kingdom): number {
+  const [own, other] = [s.faiths.of(s, k.id), s.faiths.of(s, o.id)];
+  if (!own || own === other || teaches(own, 'mercy')) return 0;
+  const { heresy, creed, pious, city, wild, least } = HOLY_WAR;
+  const fervent = teaches(own, 'sword');
+  // Whoever has no faith at all can still be taught; only the sword sees an enemy in them.
+  if (!other && !fervent) return 0;
+  const holy = s.cities.get(own.city);
+  const share = (other && akin(own, other) ? heresy : HOLY_WAR.other) + (fervent ? TENET.sword.zeal : 0) + Math.max(0, leanOf(s.cultures.of(s, k.id), 'spiritual')) * creed
+    + (k.ruler && isA(s.folk.of(s, rulerOf(s, k)), 'pious') ? pious : 0) + (holy?.realm === o.id && holy.faith !== own.id ? city : 0);
+  const full = share * (other ? 1 : wild);
+  return full < least ? 0 : full;
 }
 
 /** Strength a kingdom can count on, its friends included, except those who are bound to `against` as well. */
@@ -79,6 +97,8 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   add('pride', swayOf(k, 'pride') * WAR.traits.pride);
   add('people', READINESS[k.race]);
   add('custom', leanOf(s.cultures.of(s, k.id), 'martial') * CREED.martial.war);
+  const creed = s.faiths.of(s, k.id);
+  add('tenet', teaches(creed, 'mercy') ? TENET.mercy.war : teaches(creed, 'sword') && creed !== s.faiths.of(s, o.id) ? TENET.sword.war : 0);
   add('busy', s.diplomacy.wars(k.id) * WAR.busy);
   add('weary', k.weary * WAR.weary);
   if (starves(k)) add('hunger', WAR.hunger);
@@ -88,6 +108,9 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
 /** What a war would be about: the weightiest cause, what is wanted for it, and the city that is wanted. */
 export function aimOf(s: Sim, k: Kingdom, o: Kingdom): { cause: CauseKey; goal: GoalKey; prize: City | null } {
   const cause = causesOf(s, k, o)[0]?.key ?? 'conquest';
+  const holy = cause === 'faith' ? s.cities.get(s.faiths.of(s, k.id)?.city ?? 0) : null;
+  // A holy city in foreign hands is worth more than a foreign crown on its knees.
+  if (holy?.realm === o.id) return { cause, goal: 'land', prize: holy };
   const { goal } = causes[cause];
   const prize = goal === 'land' ? nearestCity(s, k, o) : null;
   return { cause, goal: goal === 'land' && !prize ? 'tribute' : goal, prize };
@@ -129,6 +152,8 @@ export function weighCall(s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, att
   add('temper', swayOf(k, 'war') * call.war);
   add('weary', k.weary * call.weary);
   if (attack) add('attack', call.attack);
+  const creed = s.faiths.of(s, k.id);
+  if (creed && creed === s.faiths.of(s, friend.id) && creed !== s.faiths.of(s, foe.id)) add('faith', ALTAR.call);
   if (starves(k)) add('hunger', call.hunger);
   return list;
 }

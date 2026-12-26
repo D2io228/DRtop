@@ -17,12 +17,14 @@ import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
 import { describeCulture } from './culture';
+import { describeFaith } from './faith';
 import { describeHouse } from './house';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
 import { describeSoul } from './soul';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
+import type { Faith } from '../faith/Faith';
 
 /** Buildings that open the view of their settlement. */
 const HEARTS: readonly number[] = [BUILDING.hearth, BUILDING.hall];
@@ -39,12 +41,13 @@ export class Selection {
   dragon: Dragon | null = null;
   culture: Culture | null = null;
   house: House | null = null;
+  faith: Faith | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null && this.faith === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -61,7 +64,7 @@ export class Selection {
     this.building = null;
     this.city = null;
     this.dragon = null;
-    this.culture = this.house = null;
+    this.culture = this.house = this.faith = null;
     this.g.publishSoon();
   }
 
@@ -81,8 +84,9 @@ export class Selection {
     const { mode } = this.g.stage.mapModes;
     const realm = mode === 'political' || mode === 'relations' ? s.kingdoms.get(s.cities.get(s.world.owner[tile])?.realm ?? 0) : null;
     if (realm?.proclaimed) return this.g.cmd.openKingdom(realm.id);
-    const owner = mode === 'cultures' ? s.cities.get(s.world.owner[tile]) : null;
-    if (owner) return this.study(owner.culture);
+    const owner = mode === 'cultures' || mode === 'faiths' ? s.cities.get(s.world.owner[tile]) : null;
+    if (owner && mode === 'cultures') return this.study(owner.culture);
+    if (owner && owner.faith !== 0) return this.ponder(owner.faith);
     // Roofs stand higher than the plot.
     this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
     if (!this.building) this.tile = tile;
@@ -145,6 +149,13 @@ export class Selection {
     if (this.house) this.shown();
   }
 
+  /** Looks at a faith, with or without anybody who holds it. */
+  ponder(id: number): void {
+    this.clear();
+    this.faith = this.g.sim?.faiths.get(id) ?? null;
+    if (this.faith) this.shown();
+  }
+
   /** Looks at a dragon, or at its bones. */
   behold(s: Sim, dragon: Dragon): void {
     if (dragon !== this.dragon) this.clear();
@@ -200,6 +211,7 @@ export class Selection {
     if (this.tile >= 0) return describeTile(s, this.tile);
     if (this.culture) return describeCulture(s, this.culture);
     if (this.house) return describeHouse(s, this.house);
+    if (this.faith) return describeFaith(s, this.faith);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
@@ -223,6 +235,12 @@ export class Selection {
     if (this.tile >= 0) {
       out.x = (this.tile % s.world.w) + 0.5;
       out.y = ((this.tile / s.world.w) | 0) + 0.5;
+      return true;
+    }
+    if (this.faith) {
+      const holy = s.cities.get(this.faith.city) ?? this.faith;
+      out.x = holy.x;
+      out.y = holy.y;
       return true;
     }
     const old = this.culture ?? this.house;

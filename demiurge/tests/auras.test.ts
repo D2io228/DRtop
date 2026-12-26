@@ -188,7 +188,7 @@ describe('the powers', () => {
   const sample = (x: number, y: number) => ({ x, y, dt: 0.1, first: true, moved: false });
 
   it('are all in the bar of the peoples, and promise the right number of years', () => {
-    expect(powersOf('peoples').map(({ id }) => id)).toEqual(['human', 'elf', 'dwarf', 'orc', 'fertility', 'bless', 'curse', 'gift']);
+    expect(powersOf('peoples').map(({ id }) => id)).toEqual(['human', 'elf', 'dwarf', 'orc', 'fertility', 'bless', 'curse', 'gift', 'revelation']);
     const words: Record<number, string> = { 10: 'Ten years', 12: 'Twelve years' };
     for (const { key, years } of AURAS) expect(t(`power.${key}.desc`)).toContain(words[years]);
   });
