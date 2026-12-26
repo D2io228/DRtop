@@ -30,6 +30,19 @@ export const FAITH_VOICES = {
     for (const [n, f] of [147, 220, 294, 370, 440].entries()) sing(s, out, at + n * 0.17, f * p, 1.4 - n * 0.17, 0.42 - n * 0.04, n > 2 ? AH : OH);
     return Math.max(at + 2, bell(s, out, at + 0.9, 587 * p, 0.4));
   },
+  /** A whole town sings: four slow chords, the last one open. */
+  hymn(s, out, at, p) {
+    let end = at;
+    for (const [n, chord] of [[147, 220], [165, 247], [147, 294], [196, 294, 392]].entries()) {
+      for (const f of chord) end = sing(s, out, at + n * 0.42, f * p, n === 3 ? 0.9 : 0.26, 0.4, n === 3 ? AH : OH);
+    }
+    return end;
+  },
+  /** The last one who knew the tune hums it, and does not come to its end. */
+  fading(s, out, at, p) {
+    for (const [n, f] of [294, 262, 220, 247].entries()) sing(s, out, at + n * 0.5, f * p, 0.3 - n * 0.04, 0.5 - n * 0.12, OO);
+    return bell(s, out, at + 2.1, 110 * p, 0.5);
+  },
   /** One chant; then two that do not fit together any more, and something cracks between them. */
   schism(s, out, at, p) {
     sing(s, out, at, 196 * p, 0.5, 0.55, OH);

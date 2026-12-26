@@ -8,6 +8,7 @@ import { ORIGIN, type Person } from '../folk/Person';
 import type { IconId } from '../render/icons';
 import { dateOf } from './course';
 import { deedText } from './deeds';
+import { groundsOfBelief, groundsOfWedding, type Grounds } from './grounds';
 import { compose, lasted, tellEntry, type Bearers, type TaleLine, type Voice } from './tales';
 
 /** Deeds that have an entry of their own in the Chronicle. */
@@ -21,8 +22,8 @@ interface Line extends TaleLine {
 export function lifeOf(s: Sim, p: Person, entries: readonly Entry[]): TaleLine[] {
   const voice: Voice = new Map();
   const lines: Line[] = entries.map((entry) => ({ ...tellEntry(s, entry, voice), tick: entry.tick }));
-  const add = (tick: number, icon: IconId, tone: ToastTone, weight: number, key: StrKey, words: StrParams = {}, bearers: Bearers = {}): void => {
-    lines.push({ key: `l${lines.length}`, tick, when: dateOf(Math.max(0, tick)), icon, tone, weight, spans: compose(s, key, p.id * 31 + lines.length, words, bearers, voice), at: null });
+  const add = (tick: number, icon: IconId, tone: ToastTone, weight: number, key: StrKey, words: StrParams = {}, bearers: Bearers = {}, why: Grounds | null = null): void => {
+    lines.push({ key: `l${lines.length}`, tick, when: dateOf(Math.max(0, tick)), icon, tone, weight, spans: compose(s, key, p.id * 31 + lines.length, words, bearers, voice), at: null, why });
   };
   const person = (id: number): { name: string; to: { to: 'person'; id: number } } => ({ name: s.folk.get(id)?.name ?? '', to: { to: 'person', id } });
   const plague = (id: number): { name: string; to: { to: 'plague'; id: number } } => ({ name: s.plagues.get(id)?.name ?? '', to: { to: 'plague', id } });
@@ -37,13 +38,14 @@ export function lifeOf(s: Sim, p: Person, entries: readonly Entry[]): TaleLine[]
     add(p.born, 'heart', 'success', 3, wild ? (known ? 'life.born.wild.of' : 'life.born.wild') : known ? 'life.born.of' : 'life.born', words, { mother: mother.to, father: father.to });
   }
   const faith = s.faiths.get(p.faith);
-  if (faith && p.belief && p.belief.since > p.born && p.belief.how !== 'prophet') add(p.belief.since, 'revelation', 'info', 1, 'life.faith', { to: faith.name }, { to: { to: 'faith', id: faith.id } });
+  if (faith && p.belief && p.belief.since > p.born && p.belief.how !== 'prophet') add(p.belief.since, 'revelation', 'info', 1, 'life.faith', { to: faith.name }, { to: { to: 'faith', id: faith.id } }, groundsOfBelief(p));
 
   const married = new Set(entries.flatMap(({ type, subjects }) => (type === 'person.wed' || type === 'house.wed' ? subjects.filter(({ to }) => to === 'person').map(({ id }) => id) : [])));
-  for (const { to, since, until } of p.marriages) {
+  for (const marriage of p.marriages) {
+    const { to, since, until } = marriage;
     const other = person(to);
     if (other.name === '') continue;
-    if (!married.has(to)) add(since, 'heart', 'success', 2, 'life.wed', { other: other.name }, { other: other.to });
+    if (!married.has(to)) add(since, 'heart', 'success', 2, 'life.wed', { other: other.name }, { other: other.to }, groundsOfWedding(s, p, marriage));
     if (until >= 0 && until !== p.died) add(until, 'heart', 'warning', 2, 'life.widowed', { other: other.name }, { other: other.to });
   }
   for (const id of p.children) {
@@ -53,7 +55,7 @@ export function lifeOf(s: Sim, p: Person, entries: readonly Entry[]): TaleLine[]
   for (const deed of p.deeds) {
     const { key } = FEATS[deed.key];
     if (TOLD[key]?.some((type) => entries.some((entry) => entry.type === type))) continue;
-    lines.push({ key: `d${deed.key} ${deed.about}`, tick: deed.last, when: dateOf(deed.last), icon: 'laurel', tone: 'info', weight: 2, spans: [`${deedText(deed)}.`], at: null });
+    lines.push({ key: `d${deed.key} ${deed.about}`, tick: deed.last, when: dateOf(deed.last), icon: 'laurel', tone: 'info', weight: 2, spans: [`${deedText(deed)}.`], at: null, why: null });
   }
   for (const { plague: id, by, from, end } of p.ills) {
     const [ill, giver] = [plague(id), person(by)];

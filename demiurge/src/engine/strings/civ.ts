@@ -167,8 +167,12 @@ export const civ = {
   'toast.city.grownToo': '{name} is now a {rank}, and one more place has grown',
   'toast.cities.grown': '{name} is now a {rank}, and {n} more places have grown',
   'toast.city.famine': 'Famine in {name}',
+  'toast.city.famineToo': 'Famine in {name} and in one more place',
+  'toast.cities.famine': 'Famine in {name} and in {n} more places',
   'label.city.famine': 'Famine',
   'toast.city.abandoned': '{name} lies abandoned',
+  'toast.city.abandonedToo': '{name} lies abandoned, and one more place with it',
+  'toast.cities.abandoned': '{name} lies abandoned, and {n} more places with it',
   'label.city.grown': '{name}: {rank}',
 
   'inspect.person.job': 'Trade',

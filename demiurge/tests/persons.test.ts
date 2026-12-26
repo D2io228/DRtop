@@ -95,7 +95,7 @@ describe('traits', () => {
     const turned = share(6000, (seed) => {
       const { traits, roots } = natureOf(seed, 0, of('strong'), of('strong'));
       const n = traits.indexOf(weak);
-      return n >= 0 && roots[n] === ROOT.own;
+      return n >= 0 && (roots[n] === ROOT.notMother || roots[n] === ROOT.notFather);
     });
     expect(turned).toBeGreaterThan(0.01);
     expect(turned).toBeLessThan(0.12);
@@ -188,18 +188,20 @@ describe('traits', () => {
     const s = flat();
     const c = town(s, 24);
     run(s, TICKS_PER_YEAR * 8);
-    let from = 0;
+    let inherited = 0;
     for (const i of c.members) {
       const nature = describePerson(s, i, false).sections.find(({ label }) => label === 'Character');
-      const { traits, roots } = s.folk.of(s, i);
+      const { traits, roots, mother } = s.folk.of(s, i);
       expect(nature?.rows).toHaveLength(traits.length);
       nature?.rows.forEach(({ why }, n) => {
         expect(why).not.toMatch(/[{}]|undefined|NaN/);
-        if (roots[n] !== ROOT.own) from++;
-        expect(/From the (mother|father)\./.test(why ?? '')).toBe(roots[n] !== ROOT.own);
+        if (roots[n] !== ROOT.own) inherited++;
+        const from = ['Not from the parents', 'From the mother.', 'From the father.', 'opposite of the mother', 'opposite of the father'];
+        const known = roots[n] !== ROOT.own || mother !== 0;
+        for (const [k, text] of from.entries()) expect(why?.includes(text)).toBe(known && roots[n] === k);
       });
     }
-    expect(from).toBeGreaterThan(0);
+    expect(inherited).toBeGreaterThan(0);
     expect(c.jobs[JOB.ruler]).toBe(1);
   }, 20_000);
 });

@@ -7,7 +7,8 @@ import { lives, type Person } from '../folk/Person';
 import { heldFor, type House, type Reign } from '../realm/Houses';
 import { claimants, lawOf, type Claimant } from '../realm/Succession';
 import type { InspectorModel, InspectorRow, PersonLink, TreeRow } from './model';
-import { fullName, personLinks } from './names';
+import { listOf } from './grounds';
+import { fullName, nameById, personLinks } from './names';
 import { signed } from './stores';
 import { years } from './tile';
 
@@ -51,11 +52,19 @@ export function familyTree(s: Sim, house: House): TreeRow[] {
   return rows;
 }
 
+/** How somebody came to a throne, everything that spoke for them, and who came close. */
+export function claimOf(s: Sim, { claim, after, because, second, secondId, lead }: Reign): string {
+  const list = listOf(because, 'claimant.');
+  const next = list === '' || second === '' ? '' : t('because.claim.next', { second: nameById(s, secondId, second), lead: signed(lead) });
+  return [t(`claim.${CLAIMS[claim]}`, { name: after }), list, next].filter((text) => text !== '').join(' ');
+}
+
 /** "12–40 Berlyn the Bold: Heir of …" */
-export function reignRow(s: Sim, { person, name, since, until, claim, after }: Reign, realm: string): InspectorRow {
+export function reignRow(s: Sim, reign: Reign, realm: string): InspectorRow {
+  const { person, name, since, until } = reign;
   return {
     label: until < 0 ? t('house.span.reign', { n: yearOf(since) }) : span(since, until), value: personLinks(s, person) ? '' : name, links: personLinks(s, person),
-    why: [realm, t(`claim.${CLAIMS[claim]}`, { name: after })].filter((text) => text !== '').join(' '),
+    why: realm === '' ? claimOf(s, reign) : `${realm} ${claimOf(s, reign)}`,
   };
 }
 

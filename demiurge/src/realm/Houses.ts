@@ -23,6 +23,11 @@ export interface Reign {
   readonly claim: number;
   /** Whom, or what, they followed. */
   readonly after: string;
+  /** Everything that spoke for them (`because`), and who came second, with how many points; 0 = nobody. */
+  readonly because: string;
+  readonly second: string;
+  readonly secondId: number;
+  readonly lead: number;
 }
 
 /** A family that has worn a crown. */
@@ -93,8 +98,9 @@ export class Houses implements System {
     if (house.living > 0) return;
     house.ended = s.tick;
     const years = Math.floor(house.reigns.reduce((sum, { since, until }) => sum + (until < 0 ? s.tick : until) - since, 0) / TICKS_PER_YEAR);
-    const { rulers } = HOUSE.notable;
-    s.events.emit('house.ended', house.reigns.length >= rulers || years >= HOUSE.notable.years ? 2 : 1, { house: house.id, name: house.name, race: house.race, rulers: house.reigns.length, years }, house.x, house.y);
+    const great = house.reigns.length >= HOUSE.notable.rulers || years >= HOUSE.notable.years;
+    if (great) s.effects.sound('fading', house.x, house.y, 0.8, 0.75);
+    s.events.emit('house.ended', great ? 2 : 1, { house: house.id, name: house.name, race: house.race, rulers: house.reigns.length, years }, house.x, house.y);
   }
 
   /** A child is born: whose name does it bear? The house that is closer to a crown; if both are, the law of their people decides. */
@@ -118,7 +124,7 @@ export class Houses implements System {
   }
 
   /** Somebody is crowned: a new house begins, or an old one goes on. */
-  enthrone(s: Sim, k: Kingdom, p: Person, claim: number, after: string): Reign {
+  enthrone(s: Sim, k: Kingdom, p: Person, why: Pick<Reign, 'claim' | 'after' | 'because' | 'second' | 'secondId' | 'lead'>): Reign {
     const seat = s.cities.get(k.capital);
     if (p.house === 0) {
       const id = this.all.length;
@@ -131,7 +137,7 @@ export class Houses implements System {
     }
     p.branch = 0;
     this.gather(s, p, 1);
-    const reign: Reign = { person: p.id, name: p.name, female: p.female, kingdom: k.id, realm: k.name, house: p.house, since: s.tick, until: -1, claim, after };
+    const reign: Reign = { person: p.id, name: p.name, female: p.female, kingdom: k.id, realm: k.name, house: p.house, since: s.tick, until: -1, ...why };
     this.get(p.house)?.reigns.push(reign);
     k.reigns.push(reign);
     return reign;

@@ -146,6 +146,9 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   wardrum: rule(0.5, 2, 900, 1, 12, 0.35, { carry: 2 }),
   warcry: rule(0.42, 2, 1500, 1, 13, 0.5, { carry: 2 }),
   cheer: rule(0.36, 1, 2600, 1, 13, 0.5, { carry: 1.5 }),
+  hymn: rule(0.28, 1, 2600, 2, 15, 0.8, { carry: 1.5 }),
+  fading: rule(0.36, 1, 2600, 0, 12, 1, { carry: 3 }),
+  relief: rule(0.32, 1, 2600, 0, 13, 0.7, { carry: 2 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

@@ -23,6 +23,8 @@ export interface Culture {
   readonly y: number;
   place: string;
   readonly why: string;
+  /** What drove its first city away from the old one, in points per year (`because`). */
+  readonly because: string;
   /** Tick of the last time it broke in two. */
   broke: number;
   /** People and cities, from the last look. */

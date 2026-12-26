@@ -213,6 +213,7 @@ export class Plagues implements System {
   private settle(s: Sim, plague: Plague): void {
     if (plague.sick > 0 || plague.walking > 0 || s.tick - plague.since < TICKS_PER_SEASON || this.graves.some((grave) => grave.plague === plague.id)) return;
     plague.over = s.tick;
+    s.effects.sound('relief', plague.x, plague.y);
     const { id, kind, name, dead, well, towns, risen, felled, x, y } = plague;
     s.events.emit('plague.over', Math.max(dead, risen) >= 12 ? 3 : 2, { plague: id, kind, name, dead, well, towns: towns.length, risen, felled, years: (s.tick - plague.since) / TICKS_PER_YEAR }, x, y);
   }

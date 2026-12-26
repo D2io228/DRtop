@@ -108,6 +108,11 @@
     padding-bottom: 8px;
   }
 
+  /* The Chronicle still knows why. */
+  .toast .items {
+    display: none;
+  }
+
   .inspector-actions {
     grid-row: 1;
     grid-column: 2;

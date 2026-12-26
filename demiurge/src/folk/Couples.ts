@@ -3,6 +3,7 @@ import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { BLOCKER, blockersOf } from '../civ/Growth';
+import { because } from '../realm/Because';
 import type { Reason } from '../realm/Opinions';
 import { sumOf } from '../realm/Opinions';
 import { FLAG, NONE, STATE } from '../sim/Creatures';
@@ -60,12 +61,13 @@ export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>
   ] as const).filter(({ points }) => Math.abs(points) >= 0.5);
 }
 
-/** Two become a couple, and live under one roof as soon as there is one. */
-export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only'): void {
+/** Two become a couple, and live under one roof as soon as there is one. It was `i` who looked around. */
+export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reasons: ReadonlyArray<Reason> = weighMatch(s, i, j)): void {
   const { pool } = s.animals;
   const [a, b] = [s.folk.of(s, i), s.folk.of(s, j)];
-  a.marriages.push({ to: b.id, since: s.tick, until: -1, why });
-  b.marriages.push({ to: a.id, since: s.tick, until: -1, why });
+  const seen = { why, by: a.id, because: because(reasons) };
+  a.marriages.push({ to: b.id, since: s.tick, until: -1, ...seen });
+  b.marriages.push({ to: a.id, since: s.tick, until: -1, ...seen });
   a.ties.splice(0, a.ties.length, ...a.ties.filter((tie) => tie.with !== b.id));
   b.ties.splice(0, b.ties.length, ...b.ties.filter((tie) => tie.with !== a.id));
   pool.mate[i] = pool.handle(j);
@@ -78,13 +80,13 @@ export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only'): void 
   s.effects.sound('wedding', pool.x[i], pool.y[i]);
   if (allied(s, a, b)) {
     s.houses.bind(a.house, b.house);
-    s.events.emit('house.wed', 2, { one: a.name, oneId: a.id, other: b.name, otherId: b.id, from: s.houses.get(a.house)?.name ?? '', fromId: a.house, to: s.houses.get(b.house)?.name ?? '', toId: b.house, race: a.race }, pool.x[i], pool.y[i]);
+    s.events.emit('house.wed', 2, { one: a.name, oneId: a.id, other: b.name, otherId: b.id, from: s.houses.get(a.house)?.name ?? '', fromId: a.house, to: s.houses.get(b.house)?.name ?? '', toId: b.house, race: a.race, ...seen }, pool.x[i], pool.y[i]);
   }
   const crowned = pool.job[i] === JOB.ruler ? i : pool.job[j] === JOB.ruler ? j : -1;
   if (crowned < 0) return;
   const [ruler, other] = crowned === i ? [a, b] : [b, a];
   const realm = s.kingdoms.get(s.cities.get(pool.city[crowned])?.realm ?? 0);
-  if (realm) s.events.emit('person.wed', 2, { person: ruler.id, other: other.id, name: ruler.name, spouse: other.name, race: ruler.race, female: ruler.female ? 1 : 0, kingdom: realm.id, realm: realm.name }, pool.x[crowned], pool.y[crowned]);
+  if (realm) s.events.emit('person.wed', 2, { person: ruler.id, other: other.id, name: ruler.name, spouse: other.name, race: ruler.race, female: ruler.female ? 1 : 0, kingdom: realm.id, realm: realm.name, ...seen }, pool.x[crowned], pool.y[crowned]);
 }
 
 /** Death has parted two. */
@@ -147,7 +149,7 @@ export function court(s: Sim, c: City): void {
   const least = WED.least * Math.min(1, (suitors.length - 1) / WED.choice);
   if (!best || best.points < least) return;
   const [why] = [...best.reasons].sort((a, b) => b.points - a.points);
-  wed(s, seeker, best.j, suitors.length === 1 ? 'only' : why.key);
+  wed(s, seeker, best.j, suitors.length === 1 ? 'only' : why.key, best.reasons);
   if (pool.city[seeker] !== pool.city[best.j]) unite(s, seeker, best.j);
   // Whoever almost had it will not forget who took it from them.
   if (second && best.points - second.points < WED.close && second.points >= least) warm(s, s.folk.of(s, second.j), s.folk.of(s, best.j), WED.jealous, 'love');

@@ -8,6 +8,7 @@ import { givenName } from '../civ/Naming';
 import { creedOf, leanOf, type Culture } from '../culture/Culture';
 import { driftOf, yearsLeft } from '../culture/Cultures';
 import { join } from '../culture/Tongues';
+import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { signed, signedFine } from './stores';
 import { percent, years } from './tile';
@@ -84,7 +85,7 @@ export function describeCulture(s: Sim, culture: Culture): InspectorModel {
   people.push({ label: t('culture.began'), value: culture.place || t('culture.began.wild') });
   const law = lawText(lawAt(culture.law));
   people.push({ label: t('law'), value: law.value, why: law.why });
-  if (parent) people.push({ label: t('culture.parent'), value: '', links: [cultureLink(parent)], why: t(`drift.${culture.why as 'time'}.why`) });
+  if (parent) people.push({ label: t('culture.parent'), value: '', links: [cultureLink(parent)], why: `${t(`drift.${culture.why as 'time'}.why`)}${culture.because === '' ? '' : ` ${t('culture.parent.why', { place: culture.place, list: listOf(culture.because, 'drift.', true) })}`}` });
   if (daughters.length > 0) people.push({ label: t('culture.daughters'), value: more(daughters), links: daughters.slice(0, NAMED).map(cultureLink) });
   return {
     key: `culture ${culture.id}`,

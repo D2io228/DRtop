@@ -1,14 +1,14 @@
-import { GRADES, FEATS, JOB, JOBS, RENOWN, SERMON, SKILL, TICKS_PER_YEAR, TITLES, type JobKey } from '../engine/config';
+import { FAME, FEATS, FEATS_MOST, GRADES, JOB, JOBS, RENOWN, SERMON, SKILL, TICKS_PER_YEAR, TITLES, type JobKey } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { City } from '../civ/City';
-import { fameOf } from '../folk/Deeds';
+import { fameOf, worth as renownOf } from '../folk/Deeds';
 import type { Deed, Person } from '../folk/Person';
 import { gradeOf, tradesOf } from '../folk/Skill';
 import type { InspectorModel, InspectorRow } from './model';
 import { epithetOf, realmName } from './names';
-import { signed } from './stores';
+import { signed, signedFine } from './stores';
 
 /** Trades shown at most, and deeds. */
 const SHOWN = 4;
@@ -74,18 +74,24 @@ function when({ key, first, last }: Deed): string {
   return from === to ? t('inspect.deeds.year', { n: from }) : t('inspect.deeds.years', { from, to });
 }
 
+/** "+22", or "+0.4" for small things. */
+const brought = (points: number): string => (points <= 0 ? '' : points < 1 ? signedFine(points) : signed(points));
+
 /** What somebody is known for, and by which name. The latest deeds come first. */
 export function deedSection(p: Person): InspectorModel['sections'] {
   const fame = fameOf(p);
   if (p.deeds.length === 0) return [];
-  const why = [t('inspect.fame.points', { n: Math.round(p.renown) })];
+  const forgotten = p.renown - p.deeds.reduce((sum, deed) => sum + renownOf(deed), 0);
+  const next = FAME[FAME.findIndex(({ key }) => key === fame) + 1];
+  const why = [t(next ? 'inspect.fame.points' : 'inspect.fame.most', next ? { n: Math.round(p.renown), from: next.from, fame: t(`fame.${next.key}`).toLowerCase() } : { n: Math.round(p.renown) })];
   if (p.title >= 0) why.push(t('inspect.fame.title', { title: epithetOf(p.title), why: t(`epithet.${TITLES[p.title].key}.why`) }));
   else if (fame === 'nobody') why.push(t('inspect.fame.none'));
   return [{
     label: t('inspect.deeds'),
     rows: [
       { label: t('inspect.fame'), value: t(`fame.${fame}`), why: why.join(' ') },
-      ...[...p.deeds].sort((a, b) => b.last - a.last).map((deed) => ({ label: deedText(deed), value: '', why: when(deed) })),
+      ...[...p.deeds].sort((a, b) => b.last - a.last).map((deed) => ({ label: deedText(deed), value: brought(renownOf(deed)), why: when(deed) })),
+      ...(forgotten >= 0.5 ? [{ label: t('inspect.deeds.small'), value: brought(forgotten), why: t('inspect.deeds.small.why', { n: FEATS_MOST }) }] : []),
     ],
   }];
 }

@@ -1,5 +1,6 @@
 import { rulerIn } from '../inspect/crown';
 import type { Cause } from '../sim/Creatures';
+import { gistOf } from '../inspect/grounds';
 import { years } from '../inspect/tile';
 import type { ClaimKey, RelationKey } from './config';
 import type { Game } from './Game';
@@ -22,7 +23,7 @@ export function reportCourts(g: Game, sim: Sim): void {
     // The news of a new kingdom, or of a rebellion, says enough about its first ruler.
     if (!HANDED.has(String(data?.claim))) return;
     const house = data?.line === 1 ? null : sim.houses.get(Number(data?.house));
-    g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => (house ? t('toast.ruler.house', { ruler, realm, house: house.name }) : t('toast.ruler.crowned', { ruler, realm })), action: { x, y } });
+    g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => (house ? t('toast.ruler.house', { ruler, realm, house: house.name }) : t('toast.ruler.crowned', { ruler, realm })), why: gistOf('ruler.crowned', data), action: { x, y } });
   });
   sim.events.on('ruler.died', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
@@ -48,7 +49,12 @@ export function reportCourts(g: Game, sim: Sim): void {
     if (quiet()) return;
     const [from, to] = [String(data?.from), String(data?.to)];
     labels.add(t(`label.pact.${kind}`), x, y - 1.6, 'success');
-    g.toasts.push({ key: `pact ${from} ${to}`, icon: 'pact', tone: 'success', text: () => t(`toast.pact.${kind}`, { from, to }), action: { x, y } });
+    // Traders shake hands all the time.
+    const trade = kind === 'trade';
+    g.toasts.push({
+      key: trade ? 'pact.trade' : `pact ${from} ${to}`, icon: 'pact', tone: 'success', light: trade,
+      text: (n) => (trade && n > 1 ? t('toast.pacts.trade', { n, from, to }) : t(`toast.pact.${kind}`, { from, to })), why: trade ? [] : gistOf('pact.signed', data), action: { x, y },
+    });
   });
   sim.events.on('pact.refused', ({ x = 0, y = 0 }) => {
     if (!quiet()) labels.add(t('label.pact.refused'), x, y - 1.6, 'wool');
@@ -58,7 +64,7 @@ export function reportCourts(g: Game, sim: Sim): void {
     const [from, to] = [String(data?.from), String(data?.to)];
     const relation = String(data?.relation) as Exclude<RelationKey, 'peace' | 'war'>;
     labels.add(t('label.pact.ended'), x, y - 1.6, 'ember');
-    g.toasts.push({ key: `pact ${from} ${to}`, icon: 'pact', tone: 'warning', text: () => t(`toast.ended.${relation}`, { from, to }), action: { x, y } });
+    g.toasts.push({ key: `pact ${from} ${to}`, icon: 'pact', tone: 'warning', light: relation === 'trade', text: () => t(`toast.ended.${relation}`, { from, to }), why: gistOf('pact.ended', data), action: { x, y } });
   });
   sim.events.on('court.gesture', ({ data, x = 0, y = 0 }) => {
     const kind = String(data?.kind) as 'gift' | 'insult' | 'tribute';

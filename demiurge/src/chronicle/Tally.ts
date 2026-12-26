@@ -48,17 +48,18 @@ export function take(s: Sim): Count {
   const { ecology } = s;
   const maps: Record<SplitKey, Map<number, number>> = { realms: new Map(), peoples: new Map(), faiths: new Map(), cultures: new Map() };
   const add = (map: Map<number, number>, id: number): Map<number, number> => map.set(id, (map.get(id) ?? 0) + 1);
-  const { count, alive, state, species, city } = pool;
+  const { count, alive, state, species, city, who } = pool;
   let people = 0;
   for (let i = 0; i < count; i++) {
     const race = species[i] - FIRST_RACE;
     if (alive[i] === 0 || state[i] === STATE.dead || race < 0 || species[i] === UNDEAD) continue;
     people++;
-    const { faith, culture } = s.folk.of(s, i);
+    // Whoever has no name yet gets none from being counted: people look at statistics while the world stands still.
+    const p = s.folk.get(who[i]);
     add(maps.realms, s.cities.get(city[i])?.realm ?? 0);
     add(maps.peoples, race + 1);
-    add(maps.faiths, faith);
-    add(maps.cultures, culture);
+    add(maps.faiths, p?.faith ?? 0);
+    add(maps.cultures, p?.culture ?? 0);
   }
   let born = 0;
   const died: number[] = CAUSES.map(() => 0);

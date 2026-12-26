@@ -1,4 +1,5 @@
 import { RELATION, WAR } from '../engine/config';
+import type { EventData } from '../engine/EventBus';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { forgive } from '../civ/Grudges';
@@ -72,7 +73,7 @@ export function treatyOf(s: Sim, war: War): Treaty {
 }
 
 /** Peace is sworn, and everything that was agreed on happens. */
-export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
+export function settle(s: Sim, war: War, treaty = treatyOf(s, war), why: EventData = {}): void {
   const { diplomacy } = s;
   const [first, second] = [s.wars.leader(s, war, 0), s.wars.leader(s, war, 1)];
   if (!first || !second) return;
@@ -108,5 +109,5 @@ export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
   if (victor >= 0) honorBody(s, victor, 'war', loser.name);
   const swords = treaty.winner === null ? { winner: '', winnerId: 0, loser: '', loserId: 0 } : { winner: winner.name, winnerId: winner.id, loser: loser.name, loserId: loser.id };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
-  s.events.emit('war.ended', 3, { war: war.id, from: first.name, fromId: first.id, to: second.name, toId: second.id, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '', creedId: altar?.id ?? 0 }, seat?.x, seat?.y);
+  s.events.emit('war.ended', 3, { war: war.id, from: first.name, fromId: first.id, to: second.name, toId: second.id, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '', creedId: altar?.id ?? 0, ...why }, seat?.x, seat?.y);
 }

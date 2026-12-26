@@ -64,7 +64,7 @@ export function reportNews(g: Game, sim: Sim): void {
     const name = String(data?.name);
     const from = String(data?.from);
     g.stage.fx.labels.add(name, x, y - 1, 'gold');
-    g.toasts.push({ key: 'city.founded', icon: 'house', tone: 'success', text: (n) => (n === 1 ? t(from === '' ? 'toast.city.founded' : 'toast.city.settled', { name, from }) : t('toast.cities.founded', { n })), action: { x, y } });
+    g.toasts.push({ key: 'city.founded', icon: 'house', tone: 'success', light: true, text: (n) => (n === 1 ? t(from === '' ? 'toast.city.founded' : 'toast.city.settled', { name, from }) : t('toast.cities.founded', { n })), action: { x, y } });
   });
   sim.events.on('city.grown', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
@@ -72,18 +72,18 @@ export function reportNews(g: Game, sim: Sim): void {
     const name = String(data?.name);
     g.stage.fx.labels.add(t('label.city.grown', { name, rank }), x, y - 1, 'gold');
     if (Number(data?.rank) < 2) return;
-    g.toasts.push({ key: 'city.grown', icon: 'house', tone: 'success', text: (n) => t(n === 1 ? 'toast.city.grown' : n === 2 ? 'toast.city.grownToo' : 'toast.cities.grown', { name, rank, n: n - 1 }), action: { x, y } });
+    g.toasts.push({ key: 'city.grown', icon: 'house', tone: 'success', light: true, text: (n) => t(n === 1 ? 'toast.city.grown' : n === 2 ? 'toast.city.grownToo' : 'toast.cities.grown', { name, rank, n: n - 1 }), action: { x, y } });
   });
   sim.events.on('city.famine', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const name = String(data?.name);
     g.stage.fx.labels.add(t('label.city.famine'), x, y - 1, 'ember');
-    g.toasts.push({ key: `city.famine ${name}`, icon: 'house', tone: 'danger', text: () => t('toast.city.famine', { name }), action: { x, y } });
+    g.toasts.push({ key: 'city.famine', icon: 'house', tone: 'danger', text: (n) => t(n === 1 ? 'toast.city.famine' : n === 2 ? 'toast.city.famineToo' : 'toast.cities.famine', { name, n: n - 1 }), action: { x, y } });
   });
   sim.events.on('city.abandoned', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const name = String(data?.name);
-    g.toasts.push({ key: `city.abandoned ${name}`, icon: 'house', tone: 'danger', text: () => t('toast.city.abandoned', { name }), action: { x, y } });
+    g.toasts.push({ key: 'city.abandoned', icon: 'house', tone: 'danger', text: (n) => t(n === 1 ? 'toast.city.abandoned' : n === 2 ? 'toast.city.abandonedToo' : 'toast.cities.abandoned', { name, n: n - 1 }), action: { x, y } });
   });
 
   sim.events.on('trek.sent', ({ data, x = 0, y = 0 }) => {
@@ -95,7 +95,7 @@ export function reportNews(g: Game, sim: Sim): void {
       const name = String(data?.name);
       const city = String(data?.city);
       g.toasts.push({
-        key: `kingdom.${what} ${name}`, icon: 'crown', tone: what === 'fallen' ? 'danger' : what === 'founded' ? 'success' : 'info',
+        key: `kingdom.${what} ${name}`, icon: 'crown', tone: what === 'fallen' ? 'danger' : what === 'founded' ? 'success' : 'info', light: what === 'capital',
         text: () => t(`toast.kingdom.${what}`, { name, city }), action: x === undefined || y === undefined ? undefined : { x, y },
       });
     });
@@ -107,7 +107,9 @@ export function reportNews(g: Game, sim: Sim): void {
     const era = t(`era.${ERAS[Number(data?.era)].key}`);
     const action = x === undefined || y === undefined ? undefined : { x, y };
     if (action) g.stage.fx.labels.add(t('label.era', { era }), action.x, action.y - 1.6, 'gold');
-    g.toasts.push({ key: `era ${name}`, icon: 'book', tone: 'success', text: () => t('toast.era', { name, era }), action });
+    // The first kingdom to get there is remembered for it; the others follow.
+    const first = data?.first === 1;
+    g.toasts.push({ key: first ? `era ${name}` : 'era', icon: 'book', tone: 'success', light: !first, text: () => t(first ? 'toast.era.first' : 'toast.era', { name, era }), action });
   });
 
   sim.events.on('raid.sent', ({ data, x = 0, y = 0 }) => {
@@ -124,7 +126,7 @@ export function reportNews(g: Game, sim: Sim): void {
     if (quiet()) return;
     const from = String(data?.from);
     const to = String(data?.to);
-    g.toasts.push({ key: `raid.beaten ${to}`, icon: 'swords', tone: 'success', text: () => t('toast.raid.beaten', { from, to }), action: { x, y } });
+    g.toasts.push({ key: 'raid.beaten', icon: 'swords', tone: 'success', light: true, text: () => t('toast.raid.beaten', { from, to }), action: { x, y } });
   });
   sim.events.on('raid.home', ({ data, x = 0, y = 0 }) => {
     if (!quiet()) g.stage.fx.labels.add(t('label.raid.home', { to: String(data?.to) }), x, y - 1, 'gold');

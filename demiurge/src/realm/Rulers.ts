@@ -9,7 +9,9 @@ import { dropWork } from '../civ/Work';
 import { FLAG, STATE, type Cause } from '../sim/Creatures';
 import { leaning, traitsOf } from './Character';
 import { dispute } from './Secession';
-import { claimants, claimBy, lawOf } from './Succession';
+import { because } from './Because';
+import type { Reason } from './Opinions';
+import { claimants, claimBy, lawOf, type Claimant } from './Succession';
 import { honor, honorBody } from '../folk/Deeds';
 import { countOf } from '../folk/Person';
 
@@ -58,10 +60,10 @@ export function reign(s: Sim, k: Kingdom): void {
   }
   if (s.tick < k.vacant) return;
   const list = claimants(s, k);
-  const [first] = list;
+  const [first, second] = list;
   if (!first) return;
   const { ruler } = k;
-  crown(s, k, first.i, ruler === null ? 'founder' : claimBy(lawOf(s, k), first));
+  crown(s, k, first.i, ruler === null ? 'founder' : claimBy(lawOf(s, k), first), { reasons: first.reasons, second });
   if (ruler) dispute(s, k, list);
   // Proud brothers and sisters who were passed over do not forget it.
   for (const { i: other, heir } of list) if (heir && other !== first.i && leaning(traitsOf(s, other), 'pride') >= RULER.hurt) warm(s, s.folk.of(s, first.i), s.folk.of(s, other), TIES.passed, 'crown');
@@ -89,8 +91,15 @@ function attend(s: Sim, i: number, seat: City): void {
   }
 }
 
-/** A new ruler takes the throne. `after` = whom, or what, they follow. */
-export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, after = k.ruler?.name ?? ''): void {
+/** Whom, or what, a new ruler follows; everything that spoke for them; and who came close. */
+interface Way {
+  readonly after?: string;
+  readonly reasons?: ReadonlyArray<Reason>;
+  readonly second?: Claimant;
+}
+
+/** A new ruler takes the throne. */
+export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, { after = k.ruler?.name ?? '', reasons = [], second }: Way = {}): void {
   const { pool } = s.animals;
   const seat = s.cities.get(k.capital);
   if (!seat) return;
@@ -99,7 +108,9 @@ export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, after = k.
   const p = s.folk.of(s, i);
   const old = k.reigns.at(-1);
   if (old && old.until < 0) old.until = s.tick;
-  const { house } = s.houses.enthrone(s, k, p, CLAIMS.indexOf(claim), after);
+  const other = second ? s.folk.of(s, second.i) : null;
+  const why = { because: because(reasons), second: other?.name ?? '', secondId: other?.id ?? 0, lead: Math.round(second?.points ?? 0) };
+  const { house } = s.houses.enthrone(s, k, p, { claim: CLAIMS.indexOf(claim), after, ...why });
   k.ruler = {
     handle: pool.handle(i), person: p.id, name: personName(s, i), female: (pool.flags[i] & FLAG.female) !== 0, traits: traitsOf(s, i),
     since: s.tick, number: (last?.number ?? 0) + 1, claim: CLAIMS.indexOf(claim), after,
@@ -113,7 +124,7 @@ export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, after = k.
   s.effects.sound('fanfare', x[i], y[i]);
   honorBody(s, i, 'crown', k.name);
   if (claim === 'founder') honorBody(s, i, 'throne', k.name);
-  s.events.emit('ruler.crowned', last ? 2 : 1, { person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, claim, after, house, line: old && old.house === house ? 1 : 0, first: s.houses.get(house)?.reigns.length === 1 ? 1 : 0 }, x[i], y[i]);
+  s.events.emit('ruler.crowned', last ? 2 : 1, { person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, claim, after, house, line: old && old.house === house ? 1 : 0, first: s.houses.get(house)?.reigns.length === 1 ? 1 : 0, ...why }, x[i], y[i]);
 }
 
 /** Nobody sits on the throne from now on. */

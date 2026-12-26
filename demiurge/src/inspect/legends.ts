@@ -2,7 +2,7 @@ import { ADULT, CALLING_OF, CALLINGS, FEATS, JOB, JOBS, LEGENDS, RACES, type Cal
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
-import { fameOf } from '../folk/Deeds';
+import { fameOf, worth } from '../folk/Deeds';
 import { likenessOf, type Likeness } from '../folk/Guise';
 import { siblingsOf } from '../folk/Kin';
 import { ageOf, lives, slotOf, type Deed, type Person } from '../folk/Person';
@@ -31,8 +31,6 @@ export interface Relative {
   readonly name: string;
   readonly likeness: Likeness;
 }
-
-const worth = ({ key, n }: Deed): number => FEATS[key].points * n;
 
 /** What somebody has done, the greatest first; what brought no renown is left out. */
 export const greatest = ({ deeds }: Person): Deed[] => deeds.filter((deed) => worth(deed) > 0).sort((a, b) => worth(b) - worth(a) || a.first - b.first);

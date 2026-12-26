@@ -19,12 +19,16 @@ function effects(trait: number): string {
   return t('inspect.nature.effects', { gifts: list.charAt(0).toUpperCase() + list.slice(1) });
 }
 
+/** From whom somebody has a trait, by ROOT. */
+const FROM = ['inspect.nature.own', 'inspect.nature.mother', 'inspect.nature.father', 'inspect.nature.notMother', 'inspect.nature.notFather'] as const;
+
 /** What kind of person somebody is: one row per trait, what it does, and from whom they have it. */
-export function natureRows(traits: readonly number[], roots: readonly number[], crowned: boolean): InspectorRow[] {
+export function natureRows({ traits, roots, mother, father }: Pick<Person, 'traits' | 'roots' | 'mother' | 'father'>, crowned: boolean): InspectorRow[] {
   return traits.map((trait, n) => {
     const { key } = TRAITS[trait];
     const why = [t(`nature.${key}`), n < roots.length ? effects(trait) : t('inspect.nature.given')];
-    if (n < roots.length && roots[n] !== ROOT.own) why.push(t(roots[n] === ROOT.mother ? 'inspect.nature.mother' : 'inspect.nature.father'));
+    // Whoever has no known parents has nobody to have it from.
+    if (n < roots.length && (roots[n] !== ROOT.own || mother + father > 0)) why.push(t(FROM[roots[n]]));
     if (crowned) why.push(t('inspect.nature.crown', { why: t(`trait.${key}.why`, { n: Math.round(Math.abs(TRAIT_DEFS[trait].wit) * 100) }) }));
     return { label: t(`trait.${key}`), value: '', why: why.join(' ') };
   });
@@ -33,7 +37,7 @@ export function natureRows(traits: readonly number[], roots: readonly number[], 
 /** The character of somebody who is alive, or whose body still lies there. */
 export function natureSection(s: Sim, i: number): InspectorModel['sections'][number] {
   const { job, state } = s.animals.pool;
-  return { label: t('inspect.nature'), rows: natureRows(traitsOf(s, i), s.folk.of(s, i).roots, job[i] === JOB.ruler && state[i] !== STATE.dead) };
+  return { label: t('inspect.nature'), rows: natureRows({ ...s.folk.of(s, i), traits: traitsOf(s, i) }, job[i] === JOB.ruler && state[i] !== STATE.dead) };
 }
 
 /** When and where somebody was born. */

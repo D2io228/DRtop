@@ -57,7 +57,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
 - [x] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
 - [x] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
-- [ ] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
+- [x] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
 - [ ] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -370,6 +370,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.10 | One chart with a choice of what to divide the people by, not four charts | the outline stays the same, so faiths and kingdoms can be compared year by year |
 | 4.10 | Seven groups have a color of their own, the banner color they have on the map; names stand inside the layers | red and green banners are hard to tell apart for some, names are not |
 | 4.10 | Pointing at a year changes the numbers below the chart instead of opening a tooltip; arrow keys do the same | nothing covers the chart, and it works with a finger and with the keyboard |
+| 4.11 | What a decision was weighed by is kept with it as a short text (`because`): in events, weddings, beliefs, reigns, faiths, cultures and wars | asked later, the world would give other reasons than on that day |
+| 4.11 | A city remembers what drove its loyalty down | it sinks slowly: on the day of the revolt the bread may be back, and the reasons would speak for the crown |
+| 4.11 | "Why?" stands behind the sentence and opens below it, with the same list the Kingdoms panel uses | the story stays readable, and points look the same everywhere |
+| 4.11 | Messages show three reasons at most, and none on small screens | there is no room; the Chronicle keeps all of them |
+| 4.11 | Small news come one at a time, 12 seconds apart, and one kind again after 30; it then tells what has happened since. From 10× on two messages at once | measured over 60 years: four messages at once 3 % of the time instead of 14, five a year instead of nine; what is left out was called out on the map or stands in the Chronicle |
+| 4.11 | One message per war for all armies, battles and sieges; something grave stays until it could be read | a war with three fronts filled the screen on its own |
+| 4.11 | A trait can be the very opposite of a parent's, and the Inspector says so | it looked like chance, but it was theirs |
+| 4.11 | New sounds only for what changes a whole town or ends forever (hymn, fading, relief) | conversions of single people are heard as sermons and prayers already |
 
 ## Known limitations
 

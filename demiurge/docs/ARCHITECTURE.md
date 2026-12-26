@@ -32,7 +32,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
-  FastForward, WorldTest (EcoTest, CivTest, WarTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`, `wartest`); events → toasts and labels (wars: a table)
+  FastForward, WorldTest (EcoTest, CivTest, WarTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`, `wartest`); events → toasts and labels (wars: a table); `light` messages rest and keep a distance (`Toasts`)
   Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -54,7 +54,7 @@ src/realm/              [built] section 12: Character, Rulers, Succession (laws,
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
-src/inspect/            [built] Selection; builders of `InspectorModel` for everything; tales (entry → sentence), life, story, legends, stats: what `engine/Reader` puts into the Chronicle panel; `ui/strata` turns numbers into layers
+src/inspect/            [built] Selection; builders of `InspectorModel` for everything; tales (entry → sentence), life, story, legends, stats, grounds (the answer to "Why?"): what `engine/Reader` puts into the Chronicle panel; `ui/strata` turns numbers into layers
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
@@ -236,7 +236,7 @@ trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Rou
 throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` adds what a god has done to the traits of the record;
 whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
 `Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that
-adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. `Terms.weigh` does the same for a pact, from both sides.
+adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. What a decision was weighed by stays with it: `realm/Because` packs the reasons into one text (`because` in event data, `Marriage`, `Belief`, `Reign`, `Faith`, `Culture`, `War`), `inspect/grounds.ts` (`GROUNDS`: question and words per event) unpacks it for the Chronicle, the Inspector and messages. `Terms.weigh` does the same for a pact, from both sides.
 `Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot (one at a time on the way out: `busy`), and `Diplomacy.hear` answers. Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
 `Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`),
 how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` hands a city over by treaty (its people remember it), `Kingdoms.move` for any other reason.

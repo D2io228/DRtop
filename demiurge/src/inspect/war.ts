@@ -1,4 +1,4 @@
-import { TICKS_PER_YEAR, WAR } from '../engine/config';
+import { CAUSES, TICKS_PER_YEAR, WAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { sumOf } from '../realm/Opinions';
@@ -7,6 +7,7 @@ import { treatyOf } from '../realm/Treaty';
 import type { Side, War } from '../realm/Wars';
 import { breakdown, type Breakdown } from './breakdown';
 import { courseOf, dateOf, tell, type CourseLine } from './course';
+import { groundsOf, type Grounds } from './grounds';
 import { years } from './tile';
 
 export interface Fighter {
@@ -24,6 +25,8 @@ export interface WarView {
   readonly sides: readonly [readonly Fighter[], readonly Fighter[]];
   readonly score: number;
   readonly standing: Breakdown;
+  /** What spoke for it on the day it was declared; null = nobody was asked. */
+  readonly why: Grounds | null;
   /** Per leader: how tired they are, and whether they would make peace. */
   readonly moods: readonly Breakdown[];
   /** What a peace of today would bring. */
@@ -67,7 +70,7 @@ export function warView(s: Sim, war: War): WarView {
     ];
   });
   return {
-    id: war.id, sides, moods, treaty: termsOf(s, war), course: courseOf(war),
+    id: war.id, sides, moods, why: groundsOf(s, 'war.declared', { cause: CAUSES.indexOf(war.cause), because: war.because }), treaty: termsOf(s, war), course: courseOf(war),
     note: t('wars.note', { goal: t(`wars.goal.${war.goal}`, { city: war.prizeName }), cause: t(`cause.${war.cause}`), age: years(Math.max(1, Math.floor((s.tick - war.since) / TICKS_PER_YEAR))) }),
     score: Math.max(-100, Math.min(100, sumOf(points))),
     standing: breakdown(t('wars.standing', { name: sides[0][0]?.name ?? '' }), points, (key) => `standing.${key}`),

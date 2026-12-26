@@ -100,6 +100,8 @@ export const war = {
   'label.city.ceded': 'Now part of {to}',
   'toast.war.declared': '{from} declares war on {to} {why}',
   'toast.war.joined': '{name} joins the war beside {side}',
+  'toast.war.joinedToo': '{name} and one more kingdom are drawn into the war',
+  'toast.war.joined.more': '{name} and {n} more kingdoms are drawn into the war',
   'toast.war.refused': '{name} has sworn to stand by {side}, but stays at home',
   'toast.war.refused.vassal': '{name} owes {side} its swords, but stays at home',
   'toast.peace.refused': '{from} asks for peace, and {to} says no',

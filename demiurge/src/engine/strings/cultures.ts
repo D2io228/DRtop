@@ -65,6 +65,8 @@ export const cultures = {
   'inspect.link.city.desc': 'Fly there and look at it',
   'inspect.link.culture.desc': 'Look at this culture',
 
+  'culture.parent.why': 'What drove {place} away in the last year: {list}',
+
   'drift.distance': 'far from home',
   'drift.crown': 'another crown',
   'drift.war': 'war between them',

@@ -5,6 +5,7 @@ import { take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { prize } from '../civ/Plunder';
 import { dropWork } from '../civ/Work';
+import { because } from '../realm/Because';
 import { opinionOf, sumOf, type Reason } from '../realm/Opinions';
 import { swayOf } from '../realm/Rulers';
 import type { War } from '../realm/Wars';
@@ -62,12 +63,13 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
     return;
   }
   if (general >= 0) honorBody(s, general, 'city', c.name);
-  siege.razed = sumOf(fateOf(s, army, c)) >= 0;
+  const reasons = fateOf(s, army, c);
+  siege.razed = sumOf(reasons) >= 0;
   siege.torches = Math.round(SIEGE.fires[0] + SIEGE.fires[1] * c.members.length);
   disarm(s, c);
   if (siege.razed) s.wars.mark(k.id, own.id, 'razed');
   else s.wars.hold(s, c, k.id);
-  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, fromId: own.id, by: k.name, byId: k.id, people: c.members.length }, x, y);
+  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, fromId: own.id, by: k.name, byId: k.id, people: c.members.length, because: because(reasons) }, x, y);
   escape(s, war, c, siege.razed ? 1 : SIEGE.refugees);
 }
 

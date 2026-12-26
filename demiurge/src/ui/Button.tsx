@@ -19,9 +19,11 @@ interface ButtonProps {
   selected?: boolean;
   /** For the tabs of a panel, which say `selected` instead of `pressed`. */
   tab?: boolean;
+  /** For buttons that open something right below them. */
+  expanded?: boolean;
 }
 
-export function Button({ tip, onClick, children, className = '', selected, tab }: ButtonProps) {
+export function Button({ tip, onClick, children, className = '', selected, tab, expanded }: ButtonProps) {
   return (
     <button
       type="button"
@@ -30,6 +32,7 @@ export function Button({ tip, onClick, children, className = '', selected, tab }
       role={tab ? 'tab' : undefined}
       aria-selected={tab ? selected : undefined}
       aria-pressed={tab ? undefined : selected}
+      aria-expanded={expanded}
       onMouseDown={keepFocus}
       onClick={onClick}
       {...tipProps(tip)}

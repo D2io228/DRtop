@@ -24,6 +24,8 @@ export interface Faith {
   readonly place: string;
   readonly city: number;
   readonly why: string;
+  /** What drove its first city away from the old faith, in points per year (`because`). */
+  readonly because: string;
   /** Tick of the last time it broke in two. */
   broke: number;
   /** Believers and cities, from the last look, and people who were won over by a sermon. */
@@ -42,6 +44,8 @@ export interface Belief {
   /** Record of whoever won them over, or 0; and what spoke for it most. */
   readonly by: number;
   readonly why: string;
+  /** Everything that opened their heart to a sermon, or closed it, in percent (`because`). */
+  readonly because: string;
 }
 export type Turn = 'born' | 'first' | 'sermon' | 'neighbors' | 'court' | 'sword' | 'schism' | 'prophet';
 

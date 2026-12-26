@@ -4,6 +4,7 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Person } from '../folk/Person';
+import { because } from '../realm/Because';
 import { sumOf } from '../realm/Opinions';
 import { lawFor, leanOf, wayOfLife, type Culture } from './Culture';
 import { driftApart, followers, pullOf, weighDrift } from './Drift';
@@ -78,10 +79,10 @@ export class Cultures implements System {
     const values = Float32Array.from(VALUES, (key, n) => LEANS_OF[race][key] + (hash01(n, seed, 17) * 2 - 1) * CULTURE.sway);
     const dearest = VALUES.map((_, n) => n).sort((a, b) => hash01(a, seed, 23) - hash01(b, seed, 23));
     for (const [k, points] of CULTURE.heart.entries()) values[dearest[k]] += points;
-    return this.add(s, seed, { race, tongue: forge(race, (first + before) % families, seed), shifts: [], values, law: lawFor(race, values, seed), parent: 0, x, y, place: '', why: '' });
+    return this.add(s, seed, { race, tongue: forge(race, (first + before) % families, seed), shifts: [], values, law: lawFor(race, values, seed), parent: 0, x, y, place: '', why: '', because: '' });
   }
 
-  private add(s: Sim, seed: number, roots: Pick<Culture, 'race' | 'tongue' | 'shifts' | 'values' | 'law' | 'parent' | 'x' | 'y' | 'place' | 'why'>): Culture {
+  private add(s: Sim, seed: number, roots: Pick<Culture, 'race' | 'tongue' | 'shifts' | 'values' | 'law' | 'parent' | 'x' | 'y' | 'place' | 'why' | 'because'>): Culture {
     const { tongue, values } = roots;
     for (let n = 0; n < values.length; n++) values[n] = Math.max(4, Math.min(96, values[n]));
     let name = '';
@@ -167,7 +168,8 @@ export class Cultures implements System {
     const from = this.get(c.culture);
     this.adopt(s, c, to);
     this.version++;
-    if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, fromId: from.id, to: to.name }, c.x, c.y);
+    if (from) s.effects.sound('songs', c.x, c.y, 0.6, 1.12);
+    if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, fromId: from.id, to: to.name, n: c.customs.get(to.id) ?? 0, all: c.members.length }, c.x, c.y);
   }
 
   /** People take on what they see around them, children first; and what is told of the capital, of partners and neighbors. */
@@ -209,14 +211,15 @@ export class Cultures implements System {
     const heart = s.cities.get(from.heart);
     const list = followers(s, from, leader, cities);
     const seed = hash2(this.all.length, from.id, s.world.params.seed.value ^ 0x3b9d);
-    const why = heart ? weighDrift(s, leader, heart).sort((a, b) => b.points - a.points)[0].key : 'time';
+    const reasons = heart ? weighDrift(s, leader, heart).sort((a, b) => b.points - a.points) : [];
+    const [why, all] = [reasons[0]?.key ?? 'time', because(reasons)];
     const { tongue, shifts } = shift(from.tongue, seed);
     const habits = habitsOf(s, list);
     // What sets their life apart most becomes what they are proud of.
     const pride = VALUES.reduce<ValueKey>((best, key) => (habits[key] + hash01(VALUES.indexOf(key), seed, 31) * 14 > habits[best] + hash01(VALUES.indexOf(best), seed, 31) * 14 ? key : best), 'martial');
     const values = Float32Array.from(VALUES, (key, n) => from.values[n] + (hash01(n, seed, 29) * 2 - 1) * DRIFT.sway + (key === pride ? DRIFT.push : 0));
     const law = hash01(seed, 7, 59) < HOUSE.reform ? lawFor(from.race, values, seed) : from.law;
-    const culture = this.add(s, seed, { race: from.race, tongue, shifts, values, law, parent: from.id, x: leader.x, y: leader.y, place: leader.name, why });
+    const culture = this.add(s, seed, { race: from.race, tongue, shifts, values, law, parent: from.id, x: leader.x, y: leader.y, place: leader.name, why, because: all });
     from.broke = s.tick;
     for (const c of list) {
       for (const i of c.members) {
@@ -235,7 +238,7 @@ export class Cultures implements System {
     culture.heart = leader.id;
     s.effects.sound('songs', leader.x, leader.y);
     for (const c of list) s.effects.burst('insight', c.x, c.y - 1, 1.4, 1.6);
-    s.events.emit('culture.born', 2, { culture: culture.id, name: culture.name, from: from.name, fromId: from.id, race: from.race, place: leader.name, placeId: leader.id, cities: list.length, why }, leader.x, leader.y);
+    s.events.emit('culture.born', 2, { culture: culture.id, name: culture.name, from: from.name, fromId: from.id, race: from.race, place: leader.name, placeId: leader.id, cities: list.length, why, because: all }, leader.x, leader.y);
   }
 
   /** Nobody is left who remembers the old songs. Wanderers who have not settled yet still do. */
@@ -243,7 +246,9 @@ export class Cultures implements System {
     for (const p of s.folk.all) if (p && p.died < 0 && p.culture === culture.id) return;
     culture.lost = s.tick;
     this.version++;
-    if (culture.place !== '') s.events.emit('culture.lost', 2, { culture: culture.id, name: culture.name, race: culture.race }, culture.x, culture.y);
+    if (culture.place === '') return;
+    s.effects.sound('fading', culture.x, culture.y, 1, 0.84);
+    s.events.emit('culture.lost', 2, { culture: culture.id, name: culture.name, race: culture.race }, culture.x, culture.y);
   }
 }
 

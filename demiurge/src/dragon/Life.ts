@@ -1,6 +1,7 @@
 import { DRAGON, GOOD, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, take, type City } from '../civ/City';
+import { because } from '../realm/Because';
 import { NONE, STATE } from '../sim/Creatures';
 import { STAND } from '../world/Building';
 import { choose, preyNear } from './Aims';
@@ -146,7 +147,7 @@ function approach(s: Sim, d: Dragon): void {
   effects.sound('roar', d.x, d.y, 1.2);
   effects.shake(0.25, d.x, d.y);
   effects.scatterBirds(c.x, c.y, radiusOf(c) + 6);
-  events.emit('dragon.raid', 3, { dragon: d.id, name: d.name, city: c.name, cityId: c.id }, c.x, c.y);
+  events.emit('dragon.raid', 3, { dragon: d.id, name: d.name, city: c.name, cityId: c.id, because: because(d.reasons) }, c.x, c.y);
 }
 
 /** Somebody has come to the lair while it was away: it treats them like a city. */

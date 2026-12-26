@@ -4,7 +4,8 @@ import { DEFS } from '../sim/Kinds';
 import type { Deed, Person } from './Person';
 import { entitle } from './Titles';
 
-const worth = ({ key, n }: Deed): number => FEATS[key].points * n;
+/** The renown a deed has brought. */
+export const worth = ({ key, n }: Deed): number => FEATS[key].points * n;
 
 /** Somebody has done something others will talk about. `about` = who, what or where: a name, or the key of a trade, an age or a building. */
 export function honor(s: Sim, p: Person, key: FeatKey, about = ''): void {

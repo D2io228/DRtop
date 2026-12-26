@@ -32,7 +32,7 @@ export function reportPlagues(g: Game, sim: Sim): void {
     if (quiet()) return;
     const [name, plague, from] = [String(data?.name), String(data?.plague), String(data?.from)];
     labels.add(t('label.locked'), x, y - 2, 'wool');
-    if (plague !== '') g.toasts.push({ key: 'city.locked', icon: 'house', tone: 'info', light: true, text: () => t('toast.locked', { name, plague, from }), action: { x, y } });
+    if (plague !== '') g.toasts.push({ key: 'city.locked', icon: 'house', tone: 'info', light: true, text: (n) => t(n === 1 ? 'toast.locked' : n === 2 ? 'toast.lockedToo' : 'toast.locked.more', { name, plague, from, n: n - 1 }), action: { x, y } });
   });
   sim.events.on('city.unlocked', ({ x = 0, y = 0 }) => {
     if (!quiet()) labels.add(t('label.unlocked'), x, y - 2, 'wool');

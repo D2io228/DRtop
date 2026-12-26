@@ -56,6 +56,7 @@ function Entry({ war }: { war: WarView }) {
       {open && (
         <div className="relation-why">
           <Course lines={war.course} />
+          {war.why && <Why of={war.why} />}
           {sides.map(
             ([first, ...others]) =>
               others.length > 0 && (

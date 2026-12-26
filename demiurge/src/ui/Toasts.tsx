@@ -4,6 +4,7 @@ import type { ToastView } from '../engine/Toasts';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
 import { Icon } from './Icon';
+import { Items } from './Items';
 
 export function Toasts() {
   const toasts = useSlice('toasts');
@@ -34,6 +35,7 @@ function Toast({ toast }: { toast: ToastView }) {
       </span>
       <div className="toast-main">
         <p className="toast-text">{toast.text}</p>
+        {toast.why.length > 0 && <Items items={toast.why} />}
         {toast.action && (
           <Button
             className="toast-action"

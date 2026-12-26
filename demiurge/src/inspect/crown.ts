@@ -1,4 +1,4 @@
-import { CLAIMS, RACES, RANKS, TICKS_PER_YEAR, TRAIT_DEFS, TRAITS } from '../engine/config';
+import { RACES, RANKS, TICKS_PER_YEAR, TRAIT_DEFS, TRAITS } from '../engine/config';
 import type { GameEvent } from '../engine/EventBus';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -7,7 +7,7 @@ import { rulerOf, type Ruler } from '../realm/Rulers';
 import type { InspectorModel, InspectorRow } from './model';
 import { nameById } from './names';
 import { years } from './tile';
-import { claimRows } from './house';
+import { claimOf, claimRows } from './house';
 
 /** "Queen Agwen". */
 export function titled(race: number, name: string, female: boolean): string {
@@ -52,11 +52,12 @@ export function crownSection(s: Sim, i: number): InspectorModel['sections'] {
     return rows.length > 0 ? [{ label: t('inspect.crown'), rows }] : [];
   }
   const { ruler } = k;
+  const reign = k.reigns.at(-1);
   return [{
     label: t('inspect.crown'),
     rows: [
       { label: t('inspect.crown.rules'), value: k.name, why: t('inspect.crown.rules.why', { n: ruler.number }) },
-      { label: t('inspect.crown.reign'), value: reignOf(s, ruler), why: t(`claim.${CLAIMS[ruler.claim]}`, { name: ruler.after }) },
+      { label: t('inspect.crown.reign'), value: reignOf(s, ruler), why: reign ? claimOf(s, reign) : undefined },
     ],
   }];
 }

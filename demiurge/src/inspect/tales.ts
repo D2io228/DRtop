@@ -12,6 +12,7 @@ import { lives } from '../folk/Person';
 import { MANY_REALMS } from '../engine/strings/names';
 import type { IconId } from '../render/icons';
 import { dateOf } from './course';
+import { groundsOf, type Grounds } from './grounds';
 import { epithetOf, nameById, realmName } from './names';
 import { years } from './tile';
 
@@ -33,6 +34,8 @@ export interface TaleLine {
   readonly spans: readonly Span[];
   /** Where it happened; null when it was nowhere in particular. */
   readonly at: { readonly x: number; readonly y: number } | null;
+  /** What it was weighed by; null when nobody had to decide anything. */
+  readonly why: Grounds | null;
 }
 
 /** Names that lead somewhere: placeholder → what bears the name. */
@@ -233,5 +236,5 @@ export function tellEntry(s: Sim, entry: Entry, voice?: Voice): TaleLine {
   const [key, words, more] = say(data, s, entry);
   const bearers: Record<string, Bearers[string]> = {};
   for (const [name, [to, at]] of Object.entries(factOf(type).refs)) bearers[name] = { to, id: Number(data[at] ?? 0) };
-  return { key: `e${id}`, when: dateOf(tick), icon: typeof icon === 'function' ? icon(data) : icon, tone, weight, spans: compose(s, key, id, { ...data, ...words }, { ...bearers, ...more }, voice), at: x < 0 ? null : { x, y } };
+  return { key: `e${id}`, when: dateOf(tick), icon: typeof icon === 'function' ? icon(data) : icon, tone, weight, spans: compose(s, key, id, { ...data, ...words }, { ...bearers, ...more }, voice), at: x < 0 ? null : { x, y }, why: groundsOf(s, type, data) };
 }

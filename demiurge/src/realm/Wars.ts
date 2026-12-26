@@ -3,12 +3,13 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
-import type { GameEvent } from '../engine/EventBus';
+import type { EventData, GameEvent } from '../engine/EventBus';
 import { meet } from '../civ/Knowledge';
-import { aimOf, goesAlong, weighWar } from './Causes';
+import { because } from './Because';
+import { aimOf, weighCall, weighWar } from './Causes';
 import { CHAPTERS, record } from './Course';
 import { remember } from './Memory';
-import { sumOf } from './Opinions';
+import { sumOf, type Reason } from './Opinions';
 import { settle, TRUCE, type Treaty } from './Treaty';
 import { weariness, weighPeace } from './Peace';
 import { rulerOf } from './Rulers';
@@ -35,6 +36,8 @@ export interface War {
   readonly id: number;
   readonly since: number;
   readonly cause: CauseKey;
+  /** Everything that spoke for and against it when it was declared (`because`); empty = nobody was asked. */
+  readonly because: string;
   readonly goal: GoalKey;
   /** The city that is wanted, or 0. */
   readonly prize: number;
@@ -119,21 +122,24 @@ export class Wars implements System {
     if (wars.length === 0) k.weary *= WAR.exhaustion.rest;
     if (!k.proclaimed || rulerOf(s, k) < 0) return;
     let victim: Kingdom | null = null;
+    let reasons: ReadonlyArray<Reason> = [];
     let most = 0;
     for (const id of k.met) {
       const o = s.kingdoms.get(id);
       if (!o?.proclaimed || s.diplomacy.relation(k.id, id) !== RELATION.peace) continue;
-      const wish = sumOf(weighWar(s, k, o));
+      const all = weighWar(s, k, o);
+      const wish = sumOf(all);
       if (wish < most) continue;
       most = wish;
       victim = o;
+      reasons = all;
     }
-    if (victim) this.declare(s, k, victim);
+    if (victim) this.declare(s, k, victim, aimOf(s, k, victim), reasons);
   }
 
   /** The horns are sounded. Friends of both sides are asked to come along. */
-  declare(s: Sim, k: Kingdom, o: Kingdom, { cause, goal, prize } = aimOf(s, k, o)): War {
-    const war: War = { id: ++this.count, since: s.tick, cause, goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length), fallen: 0, course: [], ended: 0 };
+  declare(s: Sim, k: Kingdom, o: Kingdom, { cause, goal, prize } = aimOf(s, k, o), reasons: ReadonlyArray<Reason> = []): War {
+    const war: War = { id: ++this.count, since: s.tick, cause, because: because(reasons), goal, prize: prize?.id ?? 0, prizeName: prize?.name ?? '', parties: [], marks: new Float32Array(SCORES.length), fallen: 0, course: [], ended: 0 };
     this.list.push(war);
     meet(k, o);
     this.join(s, war, k, 0);
@@ -141,7 +147,7 @@ export class Wars implements System {
     remember(o, k, 'war');
     const seat = s.cities.get(k.capital);
     if (seat) s.effects.sound('warhorn', seat.x, seat.y);
-    s.events.emit('war.declared', 3, { war: war.id, from: k.name, fromId: k.id, to: o.name, toId: o.id, cause: CAUSES.indexOf(cause), goal: GOALS_OF_WAR.indexOf(goal), prize: war.prizeName }, seat?.x, seat?.y);
+    s.events.emit('war.declared', 3, { war: war.id, from: k.name, fromId: k.id, to: o.name, toId: o.id, cause: CAUSES.indexOf(cause), goal: GOALS_OF_WAR.indexOf(goal), prize: war.prizeName, because: war.because }, seat?.x, seat?.y);
     this.call(s, war, o, k, 1);
     this.call(s, war, k, o, 0);
     return war;
@@ -155,14 +161,16 @@ export class Wars implements System {
       // A friend of both sides stays out of it, and nobody blames them.
       if (!friend || this.party(war, friend.id) || s.diplomacy.friends(friend.id, foe.id)) continue;
       const seat = s.cities.get(friend.capital);
-      if (goesAlong(s, friend, k, foe, side === ATTACK)) {
+      const reasons = weighCall(s, friend, k, foe, side === ATTACK);
+      const why = because(reasons);
+      if (sumOf(reasons) >= 0) {
         this.join(s, war, friend, side);
         remember(k, friend, 'rescued');
-        s.events.emit('war.joined', 2, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, foe: foe.name, foeId: foe.id }, seat?.x, seat?.y);
+        s.events.emit('war.joined', 2, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, foe: foe.name, foeId: foe.id, because: why }, seat?.x, seat?.y);
         continue;
       }
       remember(k, friend, 'deserted');
-      s.events.emit('war.refused', 1, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, vassal: kind === RELATION.vassal ? 1 : 0 }, seat?.x, seat?.y);
+      s.events.emit('war.refused', 1, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, vassal: kind === RELATION.vassal ? 1 : 0, because: why }, seat?.x, seat?.y);
       if (kind === RELATION.alliance) s.diplomacy.loosen(k.id, friend.id);
     }
   }
@@ -217,26 +225,33 @@ export class Wars implements System {
     party.offer = s.tick + PAUSE;
     if (s.envoys.send(s, k, foe, 'peace', null)) return;
     // Nobody can be sent: if both have had enough, the swords are simply put away.
-    if (!s.envoys.busy(k.id) && sumOf(weighPeace(s, war, foe)) >= 0) this.end(s, war);
+    if (!s.envoys.busy(k.id)) this.agree(s, war, foe);
   }
 
   /** An envoy of `k` asks for peace. Returns the answer. */
   answer(s: Sim, k: Kingdom, foe: Kingdom): boolean {
     const war = this.between(k.id, foe.id);
     if (!war) return true;
-    if (sumOf(weighPeace(s, war, foe)) < 0) {
+    if (!this.agree(s, war, foe)) {
       const seat = s.cities.get(foe.capital);
       s.events.emit('peace.refused', 1, { war: war.id, from: k.name, fromId: k.id, to: foe.name, toId: foe.id }, seat?.x, seat?.y);
       return false;
     }
-    this.end(s, war);
+    return true;
+  }
+
+  /** Does the one who was asked for peace want it as well? Then there is peace, and everybody knows why. */
+  private agree(s: Sim, war: War, k: Kingdom): boolean {
+    const reasons = weighPeace(s, war, k);
+    if (sumOf(reasons) < 0) return false;
+    this.end(s, war, undefined, { by: k.name, because: because(reasons) });
     return true;
   }
 
   /** Peace, on the terms the war has earned, or on others. */
-  end(s: Sim, war: War, treaty?: Treaty): void {
+  end(s: Sim, war: War, treaty?: Treaty, why?: EventData): void {
     this.over(s, war);
-    settle(s, war, treaty);
+    settle(s, war, treaty, why);
   }
 
   /** A god has seen enough: all wars of a kingdom are over, and nobody has won anything. Returns how many. */

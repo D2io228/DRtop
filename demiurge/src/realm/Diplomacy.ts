@@ -6,12 +6,13 @@ import { foodOf } from '../civ/City';
 import { atOdds } from '../civ/Grudges';
 import type { Kingdom } from '../civ/Kingdoms';
 import { meet } from '../civ/Knowledge';
+import { because } from './Because';
 import { fadeDeeds, recall, remember } from './Memory';
 import { mightOf } from './Might';
-import { opinionOf } from './Opinions';
+import { opinionOf, opinions, sumOf } from './Opinions';
 import { rulerOf, swayOf } from './Rulers';
 import { unite } from './Secession';
-import { agrees, type PactKey } from './Terms';
+import { agrees, weigh, type PactKey } from './Terms';
 
 /** What binds two kingdoms. Whoever has none lives in peace. */
 export interface Bond {
@@ -250,22 +251,24 @@ export class Diplomacy implements System {
         // Two envoys with the same idea met on the way.
         if (this.relation(from.id, to.id) === RELATION[kind]) return true;
         if (!this.open(s, from, to, kind, this.relation(from.id, to.id))) return false;
-        if (agrees(s, kind, to, from, false) < 0) {
+        const reasons = weigh(s, kind, to, from, false);
+        if (sumOf(reasons) < 0) {
           remember(from, to, 'refused');
           say('pact.refused', 1, 'spurn');
           return false;
         }
         this.bind(s, from, to, RELATION[kind], kind === 'vassal' ? { lord: to.id } : {});
-        say('pact.signed', 2, 'accord');
+        say('pact.signed', 2, 'accord', { because: because(reasons) });
         return true;
       case 'union':
         if (!this.open(s, from, to, kind, this.relation(from.id, to.id))) return false;
-        if (agrees(s, kind, to, from, false) < 0) {
+        const terms = weigh(s, kind, to, from, false);
+        if (sumOf(terms) < 0) {
           say('pact.refused', 1, 'spurn');
           return false;
         }
         if (seat) s.effects.sound('accord', seat.x, seat.y);
-        unite(s, to, from, true);
+        unite(s, to, from, true, because(terms));
         return true;
       case 'gift':
       case 'tribute':
@@ -281,9 +284,10 @@ export class Diplomacy implements System {
       case 'end': {
         const before = this.relation(from.id, to.id);
         if (before === RELATION.peace || before === RELATION.war) return true;
+        const reasons = because(opinions(s, from, to));
         this.loosen(from.id, to.id);
         remember(to, from, 'broken', before === RELATION.trade ? 0.4 : 1);
-        say('pact.ended', 2, 'spurn', { relation: RELATIONS[before] });
+        say('pact.ended', 2, 'spurn', { relation: RELATIONS[before], because: reasons });
         return true;
       }
     }

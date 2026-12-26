@@ -2,9 +2,10 @@ import { HOUSE, LAWS, LOYALTY, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import { because } from './Because';
 import { meet } from '../civ/Knowledge';
 import { MATURITY } from '../sim/Kinds';
-import { stabilityOf, weighLoyalty } from './Loyalty';
+import { griefOf, stabilityOf } from './Loyalty';
 import { remember } from './Memory';
 import { sumOf, type Reason } from './Opinions';
 import { crown, rulerOf } from './Rulers';
@@ -36,8 +37,9 @@ export function split(s: Sim, k: Kingdom, seat: City, followers: readonly City[]
 /** A city has had enough of its crown. It goes back to where it came from, or it goes its own way with others who feel the same. */
 export function rebel(s: Sim, k: Kingdom, c: City): void {
   const old = s.kingdoms.get(c.before);
-  const [worst] = weighLoyalty(s, k, c).filter(({ points }) => points < 0).sort((a, b) => a.points - b.points);
-  const why = worst?.key ?? 'habit';
+  const [reasons, loyalty] = [griefOf(s, k, c), Math.round(c.loyalty)];
+  const [worst] = reasons.filter(({ points }) => points < 0).sort((a, b) => a.points - b.points);
+  const [why, all] = [worst?.key ?? 'habit', because(reasons)];
   s.effects.burst('embers', c.x, c.y, 4, 2);
   s.effects.sound('warhorn', c.x, c.y, 0.8, 1.25);
   if (old && old !== k && old.race === c.race && !s.diplomacy.friends(old.id, k.id)) {
@@ -45,7 +47,7 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
     c.loyalty = UNREST.fresh;
     c.taken = c.before = 0;
     remember(k, old, 'seceded');
-    s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: old.name, toId: old.id, why }, c.x, c.y);
+    s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: old.name, toId: old.id, why, loyalty, because: all }, c.x, c.y);
     return;
   }
   const seat = s.cities.get(k.capital);
@@ -53,8 +55,8 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
   const followers = k.cities.filter((o) => o !== c && o !== seat && o.race === c.race && free(s, o) && (o.loyalty < UNREST.rises || (o.loyalty < UNREST.follows && near(o))));
   const o = split(s, k, c, followers);
   const [first] = claimants(s, o);
-  if (first) crown(s, o, first.i, 'rebel', k.name);
-  s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length, why }, c.x, c.y);
+  if (first) crown(s, o, first.i, 'rebel', { after: k.name, reasons: first.reasons });
+  s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length, why, loyalty, because: all }, c.x, c.y);
 }
 
 /** The people of the capital throw their ruler out and choose another one. */
@@ -63,12 +65,13 @@ export function depose(s: Sim, k: Kingdom, seat: City): void {
   const next = claimants(s, k).find(({ i, blood }) => i !== last && blood === null);
   if (last < 0 || !next || !k.ruler) return;
   const { name, female, person } = k.ruler;
+  const [why, loyalty] = [because(griefOf(s, k, seat)), Math.round(seat.loyalty)];
   const { x, y } = s.animals.pool;
   s.effects.burst('dust', x[last], y[last], 1.5, 1);
   s.effects.sound('spurn', x[last], y[last]);
-  crown(s, k, next.i, 'revolt');
+  crown(s, k, next.i, 'revolt', { reasons: next.reasons });
   for (const c of k.cities) c.loyalty = Math.min(100, c.loyalty + UNREST.relief);
-  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, person, name, race: k.race, female: female ? 1 : 0 }, seat.x, seat.y);
+  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, person, name, race: k.race, female: female ? 1 : 0, city: seat.id, seat: seat.name, loyalty, because: why }, seat.x, seat.y);
 }
 
 /** Is one of them closer to the last ruler? */
@@ -106,13 +109,15 @@ export function dispute(s: Sim, k: Kingdom, list: readonly Claimant[]): void {
   // Whoever is of the blood does not wait in the capital: the most discontent city takes them in.
   const [refuge] = k.cities.filter((c) => c !== seat && c.race === k.race && free(s, c)).sort((a, b) => a.loyalty - b.loyalty || a.id - b.id);
   let [rival, home]: [Claimant | null, City | null] = [null, null];
+  let reasons: ReadonlyArray<Reason> = [];
   let [most, heard] = [0, 0];
   for (const one of list) {
     const lives = s.cities.get(pool.city[one.i]);
     const from: City | null = lives === seat && one.blood !== null ? refuge : lives;
     if (one === first || !from || from === seat || from.race !== k.race || !free(s, from) || pool.age[one.i] < MATURITY[pool.species[one.i]]) continue;
-    const worth = sumOf(weighRival(s, k, first, one));
-    if (worth >= most) [rival, home, most] = [one, from, worth];
+    const all = weighRival(s, k, first, one);
+    const worth = sumOf(all);
+    if (worth >= most) [rival, home, most, reasons] = [one, from, worth, all];
     if (++heard >= UNREST.rival.heard) break;
   }
   if (!rival || !home) return;
@@ -120,13 +125,13 @@ export function dispute(s: Sim, k: Kingdom, list: readonly Claimant[]): void {
   const near = (c: City): boolean => Math.hypot(c.x - stronghold.x, c.y - stronghold.y) < Math.hypot(c.x - seat.x, c.y - seat.y);
   const o = split(s, k, home, k.cities.filter((c) => c !== seat && c !== home && free(s, c) && (near(c) || c.loyalty < UNREST.follows)));
   for (const c of o.cities) c.loyalty = Math.max(c.loyalty, UNREST.fresh);
-  crown(s, o, rival.i, 'rival', k.ruler?.name);
-  s.events.emit('kingdom.split', 3, { from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length }, home.x, home.y);
-  s.wars.declare(s, k, o, { cause: 'throne', goal: 'throne', prize: null });
+  crown(s, o, rival.i, 'rival', { after: k.ruler?.name, reasons: rival.reasons });
+  s.events.emit('kingdom.split', 3, { from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length, rival: o.ruler?.name ?? '', rivalId: o.ruler?.person ?? 0, because: because(reasons) }, home.x, home.y);
+  s.wars.declare(s, k, o, { cause: 'throne', goal: 'throne', prize: null }, reasons);
 }
 
-/** Two kingdoms become one: all cities of `from` belong to `to` from now on. */
-export function unite(s: Sim, from: Kingdom, to: Kingdom, sworn: boolean): void {
+/** Two kingdoms become one: all cities of `from` belong to `to` from now on. `why` = what spoke for it (`because`). */
+export function unite(s: Sim, from: Kingdom, to: Kingdom, sworn: boolean, why = ''): void {
   for (const c of [...from.cities]) {
     s.kingdoms.cede(s, c, to);
     c.taken = c.before = 0;
@@ -134,5 +139,5 @@ export function unite(s: Sim, from: Kingdom, to: Kingdom, sworn: boolean): void 
   }
   s.kingdoms.dissolve(s, from);
   const seat = s.cities.get(to.capital);
-  s.events.emit('kingdom.united', 3, { from: from.name, fromId: from.id, to: to.name, toId: to.id, sworn: sworn ? 1 : 0 }, seat?.x, seat?.y);
+  s.events.emit('kingdom.united', 3, { from: from.name, fromId: from.id, to: to.name, toId: to.id, sworn: sworn ? 1 : 0, because: why }, seat?.x, seat?.y);
 }

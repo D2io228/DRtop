@@ -3,7 +3,7 @@ import { CALLINGS, HOTKEYS, RACES } from '../engine/config';
 import type { ChronicleSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import type { AgeGroup, Fact, RealmStoryRow, StoryView } from '../inspect/story';
-import { TOPICS, type TaleLine, type TopicId } from '../inspect/tales';
+import { TOPICS, type TopicId } from '../inspect/tales';
 import type { IconId } from '../render/icons';
 import { Arms } from './Arms';
 import { Banner } from './Banner';
@@ -15,6 +15,7 @@ import { Portrait } from './Portrait';
 import { Sentence } from './Sentence';
 import { Sparkline } from './Sparkline';
 import { StatFilters, Statistics } from './Statistics';
+import { Lines } from './TaleLines';
 import { usePresence } from './usePresence';
 
 const TOPIC_ICONS: Record<TopicId, IconId> = { war: 'swords', crown: 'crown', city: 'house', faith: 'revelation', folk: 'laurel', doom: 'fire' };
@@ -214,38 +215,6 @@ function FactRow({ fact: { label, spans, why } }: { fact: Fact }) {
       </dd>
       {why && <dd className="inspector-why">{why}</dd>}
     </div>
-  );
-}
-
-function Lines({ lines }: { lines: readonly TaleLine[] }) {
-  return (
-    <ol className="chronicle-lines">
-      {lines.map((line, k) => (
-        <Line key={line.key} line={line} dated={line.when !== lines[k - 1]?.when} />
-      ))}
-    </ol>
-  );
-}
-
-/** One thing that happened. The icon flies there; names in the sentence open their own stories. */
-function Line({ line: { icon, tone, weight, when, spans, at }, dated }: { line: TaleLine; dated: boolean }) {
-  const { cmd } = useEngine();
-  return (
-    <li className="chronicle-line" data-weight={weight} data-tone={tone}>
-      {at ? (
-        <IconButton icon={icon} className="chronicle-icon" tip={{ title: t('chronicle.fly'), desc: t('chronicle.fly.desc') }} onClick={() => cmd.flyTo(at.x, at.y)} />
-      ) : (
-        <span className="chronicle-icon">
-          <Icon id={icon} />
-        </span>
-      )}
-      <div className="chronicle-text">
-        {dated && <time className="chronicle-when">{when}</time>}
-        <p>
-          <Sentence spans={spans} />
-        </p>
-      </div>
-    </li>
   );
 }
 

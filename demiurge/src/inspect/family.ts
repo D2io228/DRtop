@@ -6,6 +6,7 @@ import type { MatchKey } from '../folk/Couples';
 import { siblingsOf, spouseOf } from '../folk/Kin';
 import { ageOf, lives, slotOf, type Person, type Tie } from '../folk/Person';
 import { isFriend, isRival } from '../folk/Ties';
+import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { houseRow } from './house';
 
@@ -24,10 +25,12 @@ function people(s: Sim, one: string, many: string, ids: readonly number[], why?:
 
 /** One row per wedding, the last one first. */
 function marriages(s: Sim, p: Person): InspectorRow[] {
-  return [...p.marriages].reverse().flatMap(({ to, since, until, why }) => {
+  return [...p.marriages].reverse().flatMap(({ to, since, until, why, by, because }) => {
     const other = s.folk.get(to);
     if (!other) return [];
-    const reason = t(`match.${why as Exclude<MatchKey, 'unlike' | 'age' | 'far'> | 'only'}`);
+    const list = listOf(because, 'suit.');
+    const asked = by === p.id ? p : other;
+    const reason = `${t(`match.${why as Exclude<MatchKey, 'unlike' | 'age' | 'far'> | 'only'}`)}${list === '' ? '' : ` ${t('family.wed.saw', { name: asked.name, list })}`}`;
     const note = until < 0 ? t('family.wed', { year: yearOf(since), why: reason }) : t('family.wed.past', { from: yearOf(since), to: yearOf(until), why: reason });
     return people(s, t(other.female ? 'family.wife' : 'family.husband'), '', [to], note);
   });

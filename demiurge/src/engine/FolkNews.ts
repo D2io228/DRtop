@@ -1,5 +1,6 @@
 import { GREAT, JOBS, TITLES } from './config';
 import { rulerIn } from '../inspect/crown';
+import { gistOf } from '../inspect/grounds';
 import { epithetOf, fullName } from '../inspect/names';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -14,13 +15,13 @@ export function reportFolk(g: Game, sim: Sim): void {
     if (quiet()) return;
     const ruler = rulerIn(sim, data);
     const realm = String(data?.realm);
-    g.toasts.push({ key: `ruler ${realm}`, icon: 'heart', tone: 'success', text: () => t('toast.ruler.wed', { ruler, realm, spouse: String(data?.spouse) }), action: { x, y } });
+    g.toasts.push({ key: `wed ${realm}`, icon: 'heart', tone: 'success', light: true, text: () => t('toast.ruler.wed', { ruler, realm, spouse: String(data?.spouse) }), why: gistOf('person.wed', data), action: { x, y } });
   });
   sim.events.on('culture.born', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const [name, from] = [String(data?.name), String(data?.from)];
     labels.add(t('culture.name', { name }), x, y - 2, 'gold');
-    g.toasts.push({ key: `culture ${name}`, icon: 'culture', tone: 'info', text: () => t('toast.culture.born', { name, from, why: t(`drift.${String(data?.why) as 'time'}.why`) }), action: { x, y } });
+    g.toasts.push({ key: `culture ${name}`, icon: 'culture', tone: 'info', text: () => t('toast.culture.born', { name, from, why: t(`drift.${String(data?.why) as 'time'}.why`) }), why: gistOf('culture.born', data), action: { x, y } });
   });
   sim.events.on('culture.lost', ({ data, x = 0, y = 0 }) => {
     if (!quiet()) g.toasts.push({ key: `culture ${String(data?.name)}`, icon: 'culture', tone: 'warning', text: () => t('toast.culture.lost', { name: String(data?.name) }), action: { x, y } });
@@ -37,6 +38,10 @@ export function reportFolk(g: Game, sim: Sim): void {
     const { key, weight } = TITLES[Number(data?.title)];
     labels.add(t('label.titled', { name: fullName(p) }), x, y - 1.8, 'gold');
     if (weight < GREAT) return;
-    g.toasts.push({ key: `title ${p.id}`, icon: 'laurel', tone: 'info', light: key !== 'dragonslayer', text: () => t('toast.titled', { name: p.name, title: epithetOf(Number(data?.title)), why: t(`epithet.${key}.why`) }), action: { x, y } });
+    const slayer = key === 'dragonslayer';
+    g.toasts.push({
+      key: slayer ? `title ${p.id}` : 'title', icon: 'laurel', tone: 'info', light: !slayer,
+      text: (n) => t(n === 1 ? 'toast.titled' : n === 2 ? 'toast.titledToo' : 'toast.titled.more', { name: p.name, title: epithetOf(Number(data?.title)), why: t(`epithet.${key}.why`), n: n - 1 }), action: { x, y },
+    });
   });
 }

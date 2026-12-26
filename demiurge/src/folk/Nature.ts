@@ -25,7 +25,7 @@ export function natureOf(seed: number, race: number, mother: Person | null, fath
       if (hash01(seed, trait, 3361 + root) >= PERSON.inherit || taken.has(trait >> 1)) continue;
       const turned = hash01(seed, trait, 3371 + root) < PERSON.mutate;
       taken.add(trait >> 1);
-      kept.push({ trait: turned ? trait ^ 1 : trait, root: turned ? ROOT.own : root, weight: hash01(seed, trait, 3389) });
+      kept.push({ trait: turned ? trait ^ 1 : trait, root: turned ? root + (ROOT.notMother - ROOT.mother) : root, weight: hash01(seed, trait, 3389) });
     }
   }
   kept.sort((a, b) => b.weight - a.weight).splice(PERSON.most);

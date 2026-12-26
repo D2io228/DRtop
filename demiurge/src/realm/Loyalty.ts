@@ -1,7 +1,8 @@
-import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, SICKNESS, SKILL, TENET, TICKS_PER_YEAR } from '../engine/config';
+import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import { because, reasonsIn } from './Because';
 import { sumOf, type Reason } from './Opinions';
 import { weariness } from './Peace';
 import { rulerOf, swayOf } from './Rulers';
@@ -74,9 +75,17 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   return list;
 }
 
+/** Why a city has had enough: loyalty sinks slowly, and what drove it down may be better by now. */
+export function griefOf(s: Sim, k: Kingdom, c: City): ReadonlyArray<Reason<LoyaltyKey>> {
+  const now = weighLoyalty(s, k, c);
+  return sumOf(now) > c.loyalty && c.grief !== '' ? reasonsIn(c.grief) : now;
+}
+
 /** A little closer to where the reasons lead. */
 export function settleLoyalty(s: Sim, k: Kingdom, c: City, ticks: number): void {
-  const aim = Math.max(0, Math.min(100, sumOf(weighLoyalty(s, k, c))));
+  const reasons = weighLoyalty(s, k, c);
+  const aim = Math.max(0, Math.min(100, sumOf(reasons)));
+  if (aim < c.loyalty && aim < UNREST.murmur) c.grief = because(reasons);
   const step = (LOYALTY.pace * ticks) / TICKS_PER_YEAR;
   c.loyalty = c.loyalty < aim ? Math.min(aim, c.loyalty + step) : Math.max(aim, c.loyalty - step);
 }

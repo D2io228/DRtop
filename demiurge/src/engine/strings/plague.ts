@@ -35,6 +35,8 @@ export const plague = {
   'toast.undead.begun.town': 'The dead rise near {town}: the {name}',
   'toast.undead.over': 'The last of the {name} lies still. {risen} had risen, {felled} were struck down',
   'toast.locked': '{name} closes its gates: the {plague} is in {from}',
+  'toast.lockedToo': '{name} and one more place close their gates: the {plague} is in {from}',
+  'toast.locked.more': '{name} and {n} more places close their gates: the {plague} is in {from}',
 
   'plague.origin': 'Its beginning',
   'plague.origin.crowd': 'too many people and too few beds',

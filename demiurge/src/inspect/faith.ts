@@ -1,4 +1,4 @@
-import { RACES, SCHISM, TENET, TENETS, type TenetKey } from '../engine/config';
+import { RACES, SCHISM, SERMON, TENET, TENETS, type TenetKey } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -8,7 +8,9 @@ import type { Faith } from '../faith/Faith';
 import type { CallKey } from '../faith/Faiths';
 import { weighSchism, yearsToSchism, type SchismKey, type SermonKey } from '../faith/Persuasion';
 import { slotOf, type Person } from '../folk/Person';
+import { reasonsIn } from '../realm/Because';
 import { sumOf } from '../realm/Opinions';
+import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { nameById } from './names';
 import { signed, signedFine } from './stores';
@@ -70,7 +72,7 @@ function rootRows(s: Sim, faith: Faith): InspectorRow[] {
   const holy = s.cities.get(faith.city);
   rows.push(holy ? { label: t('faith.holy'), value: '', links: [{ id: holy.id, name: holy.name, gone: false, to: 'city' }], why: holy.faith === faith.id ? undefined : t('faith.holy.fallen') }
     : { label: t('faith.holy'), value: faith.city === 0 ? t('faith.holy.wild') : '', why: faith.city === 0 ? undefined : t('faith.holy.lost', { name: faith.place }) });
-  if (parent) rows.push({ label: t('faith.parent'), value: '', links: [faithLink(parent)], arms: sealOf(parent) });
+  if (parent) rows.push({ label: t('faith.parent'), value: '', links: [faithLink(parent)], arms: sealOf(parent), why: faith.because === '' ? undefined : t('faith.parent.why', { place: faith.place, list: listOf(faith.because, 'schism.', true) }) });
   const daughters = s.faiths.all.filter((other): other is Faith => other !== null && other.parent === faith.id);
   if (daughters.length > 0) rows.push({ label: t('faith.daughters'), value: more(daughters), links: daughters.slice(0, NAMED).map(faithLink) });
   return rows;
@@ -93,12 +95,19 @@ export function describeFaith(s: Sim, faith: Faith): InspectorModel {
   };
 }
 
+/** "The chance was 23 %: the word itself +6, …" */
+function odds(because: string): string {
+  const list = listOf(because, 'plea.');
+  const chance = Math.max(SERMON.least, Math.min(SERMON.top, sumOf(reasonsIn(because))));
+  return list === '' ? '' : t('belief.odds', { n: Math.round(chance), list: list.charAt(0).toLowerCase() + list.slice(1) });
+}
+
 /** How somebody came to believe what they do. */
 function beliefOf(s: Sim, { belief }: Person): string {
   if (!belief) return '';
   const { how, by, why, since } = belief;
   const [name, n] = [nameById(s, by, ''), yearOf(since)];
-  if (how === 'sermon') return t('belief.sermon', { name, n, why: t(`sermon.${why as SermonKey}`) });
+  if (how === 'sermon') return [t('belief.sermon', { name, n, why: t(`sermon.${why as SermonKey}`) }), odds(belief.because)].filter((text) => text !== '').join(' ');
   return how === 'born' && name === '' ? t('belief.born.home') : t(`belief.${how}`, { name, n });
 }
 

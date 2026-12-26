@@ -58,6 +58,7 @@ export const diplomacy = {
   'label.court.insult': 'An insult from {from}!',
   'label.court.tribute': 'Tribute from {from}',
   'toast.pact.trade': '{from} and {to} agree on a trade pact',
+  'toast.pacts.trade': '{n} trade pacts, the last one between {from} and {to}',
   'toast.pact.alliance': '{from} and {to} are allies now',
   'toast.pact.vassal': '{from} becomes a vassal of {to}',
   'toast.ended.trade': '{from} ends the trade pact with {to}',

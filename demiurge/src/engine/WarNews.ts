@@ -1,5 +1,6 @@
 import { isAlive } from '../dragon/Dragon';
 import { tell, toneOf } from '../inspect/course';
+import { gistOf } from '../inspect/grounds';
 import type { IconId } from '../render/icons';
 import type { RampId } from './config';
 import type { EventData } from './EventBus';
@@ -36,27 +37,30 @@ const CALLS = {
 
 type Topic = (d: EventData) => string;
 const war: Topic = (d) => `war ${d.war}`;
-const army: Topic = (d) => `army ${d.army}`;
-const battle: Topic = (d) => `battle ${d.battle}`;
-const siege: Topic = (d) => `siege ${d.siege}`;
+/** Armies, battles and sieges of one war: the map shows where they are, one message tells what has come of it. */
+const front: Topic = (d) => `front ${d.war}`;
+const army: Topic = (d) => (Number(d.war) === 0 ? `army ${d.army}` : front(d));
 
 /** Messages with the same topic take each other's place: whoever looks up reads how it stands now. */
 const TOPICS = {
   'war.declared': war,
-  'war.joined': (d) => `war ${d.war} ${d.name}`,
+  'war.joined': (d) => `joined ${d.war}`,
   'army.home': army,
-  'battle.begun': battle,
-  'battle.ended': battle,
+  'battle.begun': front,
+  'battle.ended': front,
   'general.fell': army,
-  'siege.begun': siege,
-  'siege.lifted': siege,
-  'wall.breached': siege,
-  'city.captured': siege,
-  'city.razed': siege,
-  'city.freed': siege,
+  'siege.begun': front,
+  'siege.lifted': front,
+  'wall.breached': front,
+  'city.captured': front,
+  'city.razed': front,
+  'city.freed': front,
   'peace.refused': war,
   'war.ended': war,
 } as const satisfies Record<string, Topic>;
+
+/** Whatever decides nothing yet: the map calls it out on the spot. */
+const SMALL: ReadonlySet<string> = new Set(['army.home', 'peace.refused', 'general.fell', 'battle.begun', 'wall.breached', 'siege.lifted'] satisfies Array<keyof typeof TOPICS>);
 
 const keys = <K extends string>(table: Record<K, unknown>): K[] => Object.keys(table) as K[];
 
@@ -76,7 +80,11 @@ export function reportWars(g: Game, sim: Sim): void {
     sim.events.on(type, ({ data = {}, x, y }) => {
       if (quiet()) return;
       const text = tell(type, data);
-      g.toasts.push({ key: TOPICS[type](data), icon, tone: toneOf(type), text: () => text, action: x === undefined || y === undefined ? undefined : { x, y } });
+      const more = (n: number): string => t(n === 2 ? 'toast.war.joinedToo' : 'toast.war.joined.more', { name: String(data.name), n: n - 1 });
+      g.toasts.push({
+        key: TOPICS[type](data), icon, tone: toneOf(type), light: SMALL.has(type), text: (n) => (type === 'war.joined' && n > 1 ? more(n) : text),
+        why: type === 'war.declared' ? gistOf(type, data) : [], action: x === undefined || y === undefined ? undefined : { x, y },
+      });
     });
   }
   // Not every army marches against people.
@@ -85,6 +93,6 @@ export function reportWars(g: Game, sim: Sim): void {
     const hunts = Number(data.prey) !== 0;
     const dragon = sim.dragons.get(Number(data.prey));
     const text = !hunts ? tell('army.marches', data) : t(dragon && isAlive(dragon) ? 'toast.dragon.hunt' : 'toast.dragon.fetch', data);
-    g.toasts.push({ key: army(data), icon: hunts ? 'dragon' : 'swords', tone: 'warning', text: () => text, action: { x, y } });
+    g.toasts.push({ key: army(data), icon: hunts ? 'dragon' : 'swords', tone: 'warning', light: !hunts, text: () => text, action: { x, y } });
   });
 }

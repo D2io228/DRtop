@@ -9,6 +9,7 @@ import { dropWork } from '../civ/Work';
 import { honor } from '../folk/Deeds';
 import { spouseOf } from '../folk/Kin';
 import { slotOf, type Person } from '../folk/Person';
+import { because } from '../realm/Because';
 import { sumOf } from '../realm/Opinions';
 import { rulerOf } from '../realm/Rulers';
 import { tenetsFor, type Faith, type Turn } from './Faith';
@@ -69,15 +70,15 @@ export class Faiths implements System {
   }
 
   /** Somebody believes something else from now on. */
-  convert(s: Sim, p: Person, faith: Faith, how: Turn, by = 0, why = ''): void {
+  convert(s: Sim, p: Person, faith: Faith, how: Turn, by = 0, why = '', all = ''): void {
     if (p.faith === faith.id) return;
     p.faith = faith.id;
-    p.belief = { since: s.tick, how, by, why };
+    p.belief = { since: s.tick, how, by, why, because: all };
     if (how === 'sermon') faith.won++;
   }
 
   /** Somebody begins to speak of what nobody has heard before. `mother` = the faith they break with. */
-  arise(s: Sim, i: number, why: CallKey | SchismKey, mother: Faith | null): Faith {
+  arise(s: Sim, i: number, why: CallKey | SchismKey, mother: Faith | null, all = ''): Faith {
     const { pool } = s.animals;
     const p = s.folk.of(s, i);
     const home = s.cities.get(pool.city[i]);
@@ -86,7 +87,7 @@ export class Faiths implements System {
     const sign = mother?.sign ?? this.freeSign(seed);
     const faith: Faith = {
       id, name: this.nameFor(sign, seed), sign, tenets: tenetsFor(p, s.cultures.get(p.culture), seed, mother), parent: mother?.id ?? 0, prophet: p.id, race: p.race, culture: p.culture,
-      born: s.tick, x: pool.x[i], y: pool.y[i], place: home?.name ?? '', city: home?.id ?? 0, why, broke: s.tick, people: 0, cities: 0, won: 0, lost: -1,
+      born: s.tick, x: pool.x[i], y: pool.y[i], place: home?.name ?? '', city: home?.id ?? 0, why, because: all, broke: s.tick, people: 0, cities: 0, won: 0, lost: -1,
     };
     this.all.push(faith);
     this.prophets.add(p.id);
@@ -100,7 +101,7 @@ export class Faiths implements System {
     this.version++;
     s.effects.sound(mother ? 'schism' : 'prophecy', pool.x[i], pool.y[i]);
     s.effects.burst('insight', pool.x[i], pool.y[i], 2.4, 1.4);
-    s.events.emit(mother ? 'faith.split' : 'faith.founded', 3, { faith: id, name: faith.name, person: p.id, prophet: p.name, place: faith.place, race: p.race, why, from: mother?.name ?? '', fromId: mother?.id ?? 0, placeId: faith.city }, pool.x[i], pool.y[i]);
+    s.events.emit(mother ? 'faith.split' : 'faith.founded', 3, { faith: id, name: faith.name, person: p.id, prophet: p.name, place: faith.place, race: p.race, why, from: mother?.name ?? '', fromId: mother?.id ?? 0, placeId: faith.city, because: all }, pool.x[i], pool.y[i]);
     return faith;
   }
 
@@ -182,7 +183,8 @@ export class Faiths implements System {
     c.strain = 0;
     s.cultures.refresh(s, c);
     this.version++;
-    if (faith) s.events.emit('city.faith', 1, { city: c.id, name: c.name, faith: to, to: faith.name, from: from?.name ?? '', fromId: from?.id ?? 0 }, c.x, c.y);
+    if (faith) s.effects.sound('hymn', c.x, c.y, 0.7);
+    if (faith) s.events.emit('city.faith', 1, { city: c.id, name: c.name, faith: to, to: faith.name, from: from?.name ?? '', fromId: from?.id ?? 0, n: c.creeds.get(to) ?? 0, all: c.members.length }, c.x, c.y);
   }
 
   /** People come to believe what everybody around them believes. */
@@ -216,7 +218,8 @@ export class Faiths implements System {
       if (kin && slot >= 0 && kin !== p && s.cities.get(s.animals.pool.city[slot])?.realm === k.id && s.rng.float() < FAITH.court) this.convert(s, kin, now, 'court', p.id);
     }
     const seat = s.cities.get(k.capital);
-    s.events.emit('crown.faith', 2, { realm: k.name, kingdom: k.id, person: p.id, name: p.name, race: p.race, female: p.female ? 1 : 0, faith: now.id, to: now.name, from: this.get(before)?.name ?? '', fromId: before }, seat?.x, seat?.y);
+    if (seat) s.effects.sound('hymn', seat.x, seat.y, 1, 0.84);
+    s.events.emit('crown.faith', 2, { realm: k.name, kingdom: k.id, person: p.id, name: p.name, race: p.race, female: p.female ? 1 : 0, faith: now.id, to: now.name, from: this.get(before)?.name ?? '', fromId: before, how: p.belief?.how ?? '', by: p.belief?.by ?? 0, since: p.belief?.since ?? s.tick, because: p.belief?.because ?? '' }, seat?.x, seat?.y);
   }
 
   /** The believers of every city grow away from the holy one, or closer to it, until some of them go their own way. */
@@ -234,8 +237,8 @@ export class Faiths implements System {
   private part(s: Sim, from: Faith, leader: City): void {
     const i = chosenIn(s, leader, [FAITH.prophet.ages[0], 0.8], from.id);
     if (i < 0) return;
-    const why = weighSchism(s, from, leader).sort((a, b) => b.points - a.points)[0].key;
-    const faith = this.arise(s, i, why, from);
+    const reasons = weighSchism(s, from, leader).sort((a, b) => b.points - a.points);
+    const faith = this.arise(s, i, reasons[0].key, from, because(reasons));
     from.broke = s.tick;
     for (const c of s.cities.list) {
       if (c.faith !== from.id || c.id === from.city || (c !== leader && (c.strain < SCHISM.along * 100 || Math.hypot(c.x - leader.x, c.y - leader.y) > Math.hypot(c.x - from.x, c.y - from.y)))) continue;
@@ -292,6 +295,7 @@ export class Faiths implements System {
     faith.lost = s.tick;
     this.prophets.delete(faith.prophet);
     this.version++;
+    s.effects.sound('fading', faith.x, faith.y);
     s.events.emit('faith.lost', 2, { faith: faith.id, name: faith.name }, faith.x, faith.y);
   }
 }

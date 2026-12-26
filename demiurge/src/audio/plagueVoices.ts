@@ -13,6 +13,12 @@ export const PLAGUE_VOICES = {
     }
     return s.hiss(out, at + 0.3, { color: 'pink', filter: { type: 'bandpass', f: 340 * p, to: 210 * p, q: 1.6 }, gain: 0.3, rise: 0.7, hold: 0.4, fall: 1.1 });
   },
+  /** The same bell, whole again, and others answer it: whoever is left comes out of the houses. */
+  relief(s, out, at, p) {
+    let end = at;
+    for (const [when, f, gain] of [[0, 233, 0.5], [0.7, 349, 0.36], [1.05, 466, 0.3], [1.3, 587, 0.26], [1.55, 698, 0.24]] as const) end = bell(s, out, at + when, f * p, gain);
+    return end;
+  },
   /** Two barks out of a sore chest. */
   cough(s, out, at, p) {
     let end = at;

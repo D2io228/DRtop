@@ -1,4 +1,5 @@
 import { rulerIn } from '../inspect/crown';
+import { gistOf } from '../inspect/grounds';
 import type { SchismKey } from '../faith/Persuasion';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -21,7 +22,7 @@ export function reportFaiths(g: Game, sim: Sim): void {
     const [name, prophet, from, why] = [String(data?.name), String(data?.prophet), String(data?.from), String(data?.why)];
     const reason = why === 'revelation' ? t('faith.call.revelation') : t(`schism.${why as Exclude<SchismKey, 'priest' | 'realm' | 'prophet'>}.why`);
     if (why !== 'revelation') labels.add(t('label.faith.split'), x, y - 3.2, 'ember');
-    g.toasts.push({ key: `faith ${name}`, icon: 'revelation', tone: 'warning', text: () => t('toast.faith.split', { name, prophet, from, why: reason }), action: { x, y } });
+    g.toasts.push({ key: `faith ${name}`, icon: 'revelation', tone: 'warning', text: () => t('toast.faith.split', { name, prophet, from, why: reason }), why: gistOf('faith.split', data), action: { x, y } });
   });
   sim.events.on('faith.lost', ({ data, x = 0, y = 0 }) => {
     if (!quiet()) g.toasts.push({ key: `faith ${String(data?.name)}`, icon: 'revelation', tone: 'warning', text: () => t('toast.faith.lost', { name: String(data?.name) }), action: { x, y } });
@@ -33,6 +34,6 @@ export function reportFaiths(g: Game, sim: Sim): void {
     if (quiet()) return;
     const [ruler, realm, to, from] = [rulerIn(sim, data), String(data?.realm), String(data?.to), String(data?.from)];
     labels.add(t('label.crown.faith'), x, y - 2, 'gold');
-    g.toasts.push({ key: `crown faith ${realm}`, icon: 'crown', tone: 'info', light: true, text: () => t(from === '' ? 'toast.crown.faith' : 'toast.crown.faith.from', { ruler, realm, to, from }), action: { x, y } });
+    g.toasts.push({ key: `crown faith ${realm}`, icon: 'crown', tone: 'info', light: true, text: () => t(from === '' ? 'toast.crown.faith' : 'toast.crown.faith.from', { ruler, realm, to, from }), why: gistOf('crown.faith', data), action: { x, y } });
   });
 }

@@ -29,7 +29,7 @@ import { Quality } from './Quality';
 import type { UiSnapshot } from './snapshot';
 import { Store } from './Store';
 import { t } from './strings';
-import { roomAbove, Toasts } from './Toasts';
+import { roomFor, Toasts } from './Toasts';
 import { WorldFlow } from './WorldFlow';
 import { reportNews } from './WorldNews';
 
@@ -181,7 +181,7 @@ export class Game implements LoopHost {
     if (!this.forward.active) this.sim?.frame(dtMs);
     const { shell, inspector } = this.store.get();
     const { width, height } = this.stage.camera;
-    this.toasts.update(dtMs, shell.kingdomsOpen || shell.chronicleOpen || inspector ? roomAbove(width, height, shell.chronicleOpen) : undefined);
+    this.toasts.update(dtMs, roomFor(width, height, this.loop.speed, shell.kingdomsOpen || shell.chronicleOpen || inspector !== null, shell.chronicleOpen));
   }
 
   tickOnce(): void {

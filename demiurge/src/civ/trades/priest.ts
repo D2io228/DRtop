@@ -5,6 +5,7 @@ import { teaches, type Faith } from '../../faith/Faith';
 import { weighSermon } from '../../faith/Persuasion';
 import { honor } from '../../folk/Deeds';
 import { shunned, turnedAway } from '../../plague/Quarantine';
+import { because } from '../../realm/Because';
 import { sumOf } from '../../realm/Opinions';
 import { STATE } from '../../sim/Creatures';
 import { leave } from '../../sim/Shelter';
@@ -60,7 +61,7 @@ export function preach(s: Sim, i: number, c: City, faith: Faith): number {
     if (p.faith === faith.id || s.faiths.isProphet(p)) continue;
     const reasons = weighSermon(s, faith, i, j, c);
     if (s.rng.float() * 100 >= Math.max(SERMON.least, Math.min(SERMON.top, sumOf(reasons)))) continue;
-    s.faiths.convert(s, p, faith, 'sermon', speaker.id, reasons.slice(1).sort((a, b) => b.points - a.points)[0]?.key ?? 'word');
+    s.faiths.convert(s, p, faith, 'sermon', speaker.id, reasons.slice(1).sort((a, b) => b.points - a.points)[0]?.key ?? 'word', because(reasons));
     honor(s, speaker, 'convert');
     s.effects.burst('insight', pool.x[j], pool.y[j], 0.4, 1.2);
     won++;

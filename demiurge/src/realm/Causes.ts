@@ -5,7 +5,7 @@ import { resents } from '../civ/Grudges';
 import type { Kingdom } from '../civ/Kingdoms';
 import { recall } from './Memory';
 import { mightOf } from './Might';
-import { opinionOf, sumOf, type Reason } from './Opinions';
+import { opinionOf, type Reason } from './Opinions';
 import { rulerOf, swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
 import { akin, teaches } from '../faith/Faith';
@@ -157,5 +157,3 @@ export function weighCall(s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, att
   if (starves(k)) add('hunger', call.hunger);
   return list;
 }
-
-export const goesAlong = (s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, attack: boolean): boolean => sumOf(weighCall(s, k, friend, foe, attack)) >= 0;

@@ -21,6 +21,8 @@ export interface City {
   held: number;
   /** What its people think of their crown, 0..100; tick at which it was taken by treaty, 0 = never; and number of the kingdom it was taken from. */
   loyalty: number;
+  /** What it held against the crown when its loyalty last sank to where people begin to shout. */
+  grief: string;
   taken: number;
   before: number;
   /** Number of the culture most of its people live by, how many live by which, how far it has grown away from the heart of that culture (0..100), and its way of life. */
@@ -108,7 +110,7 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], era: 0, nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, grief: '', taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], era: 0, nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),

@@ -25,8 +25,11 @@ export const deeds = {
   'inspect.deeds': 'Deeds and renown',
   'inspect.fame': 'Renown',
   'inspect.fame.none': 'Nobody beyond the neighbors knows this name.',
-  'inspect.fame.points': '{n} points.',
+  'inspect.fame.points': '{n} points. From {from} on: {fame}.',
+  'inspect.fame.most': '{n} points. Nobody is known better.',
   'inspect.fame.title': 'Called {title}: {why}',
+  'inspect.deeds.small': 'Many small things',
+  'inspect.deeds.small.why': 'People remember {n} deeds of one person, not more. The renown stays.',
   'inspect.deeds.year': 'Year {n}',
   'inspect.deeds.years': 'Years {from} to {to}',
 
@@ -145,4 +148,6 @@ export const deeds = {
   'label.mastered': 'Master {job}!',
   'label.titled': '{name}!',
   'toast.titled': '{name} is called {title} now: {why}',
+  'toast.titledToo': '{name} is called {title} now, and one more has earned a name',
+  'toast.titled.more': '{name} is called {title} now, and {n} more have earned a name',
 } as const;
