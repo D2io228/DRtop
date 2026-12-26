@@ -1,11 +1,12 @@
-import { DEEDS, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
+import { CREED, CULTURE, DEEDS, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { memoryOf } from './Memory';
 import { mightOf } from './Might';
 import { swayOf } from './Rulers';
+import { leanOf } from '../culture/Culture';
 
-export type OpinionKey = 'kin' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
+export type OpinionKey = 'kin' | 'custom' | 'aloof' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
 
 /** One reason to like or dislike somebody, in points. */
 export interface Reason<K extends string = string> {
@@ -20,11 +21,14 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
     if (Math.abs(points) >= 0.5) list.push({ key, points });
   };
   add('kin', KINSHIP[k.race][o.race]);
+  const customs = s.cultures.of(s, k.id);
+  if (k.race === o.race) add('custom', customs === s.cultures.of(s, o.id) ? CULTURE.same : CULTURE.other);
+  add('aloof', leanOf(customs, 'isolationist') * CREED.isolationist.opinion);
   const bond = s.diplomacy.bond(k.id, o.id);
   const kind = bond?.kind ?? RELATION.peace;
   const close = kind === RELATION.alliance || kind === RELATION.vassal;
   const { border, fear } = OPINION;
-  add('border', Math.max(border.most, s.territory.border(k.id, o.id) * border.perTile) * (close ? border.allied : 1));
+  add('border', Math.max(border.most, s.territory.border(k.id, o.id) * border.perTile) * (close ? border.allied : 1) * (1 + leanOf(customs, 'expansionist') * CREED.expansionist.border));
   const ratio = mightOf(o) / mightOf(k);
   if (!close && ratio > fear.from && k.met.has(o.id)) add('fear', Math.max(fear.most, fear.points * (ratio / fear.from)));
   add('charm', swayOf(o, 'charm'));

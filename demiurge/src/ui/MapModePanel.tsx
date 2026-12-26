@@ -1,10 +1,11 @@
 import { BIOMES, ERAS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
 import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
+import { cultureColor } from '../render/CultureMap';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
 import { STANCE_COLORS } from '../render/RelationMap';
-import { IconButton, Keycap } from './Button';
+import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { tipProps } from './Tooltip';
 import { usePresence } from './usePresence';
@@ -96,6 +97,8 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Realms />;
     case 'relations':
       return <Relations />;
+    case 'cultures':
+      return <Cultures />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -129,14 +132,41 @@ function Realms() {
             <span className="legend-count">
               {t('legend.political.row', {
                 era: t(`era.${ERAS[era].key}`),
-                cities: cities === 1 ? t('legend.political.city') : t('legend.political.cities', { n: cities }),
-                people: people === 1 ? t('legend.political.person') : t('legend.political.people', { n: people.toLocaleString('en') }),
+                ...countOf(cities, people),
               })}
             </span>
           </li>
         ))}
       </ul>
       {realms.length > NAMED && <p className="legend-note">{t('legend.political.more', { n: realms.length - NAMED })}</p>}
+    </>
+  );
+}
+
+const countOf = (cities: number, people: number) => ({
+  cities: cities === 1 ? t('legend.political.city') : t('legend.political.cities', { n: cities }),
+  people: people === 1 ? t('legend.political.person') : t('legend.political.people', { n: people.toLocaleString('en') }),
+});
+
+/** Every name opens what is known about its culture. */
+function Cultures() {
+  const cultures = useSlice('cultures');
+  const { cmd } = useEngine();
+  if (cultures.length === 0) return <p className="legend-note">{t('legend.cultures.none')}</p>;
+  return (
+    <>
+      <ul className="legend-swatches legend-realms">
+        {cultures.slice(0, NAMED).map(({ id, name, race, cities, people }) => (
+          <li key={id}>
+            <span className="legend-swatch" style={{ background: cultureColor(id) }} />
+            <Button className="person-link" tip={{ title: t('culture.name', { name }), desc: t('legend.cultures.tip') }} onClick={() => cmd.openLink(id, 'culture')}>
+              <span>{name}</span>
+            </Button>
+            <span className="legend-count">{t('legend.cultures.row', { race: t(`adjective.${RACES[race].key}`), ...countOf(cities, people) })}</span>
+          </li>
+        ))}
+      </ul>
+      {cultures.length > NAMED && <p className="legend-note">{t('legend.political.more', { n: cultures.length - NAMED })}</p>}
     </>
   );
 }

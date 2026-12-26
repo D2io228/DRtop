@@ -10,6 +10,8 @@ import { percent, tone } from './tile';
 const round = (n: number): number => Math.round(n);
 /** "+12" or "−3": a real minus sign, so that the numbers line up. */
 export const signed = (n: number): string => (n < 0 ? `\u2212${round(-n)}` : `+${round(n)}`);
+/** "+0.7": for what happens slowly. */
+export const signedFine = (n: number): string => `${n < 0 ? '\u2212' : '+'}${Math.abs(n).toFixed(1)}`;
 /** Share of its goal below which a store needs an explanation. */
 const SHORT = 0.5;
 /** Buildings where goods come from, for the explanations. */

@@ -10,6 +10,7 @@ import { Traffic } from '../civ/Traffic';
 import { Treks } from '../civ/Treks';
 import { People } from '../civ/People';
 import { Dragons } from '../dragon/Dragons';
+import { Cultures } from '../culture/Cultures';
 import { Folk } from '../folk/Folk';
 import { Diplomacy } from '../realm/Diplomacy';
 import { Fates } from '../realm/Fates';
@@ -66,6 +67,8 @@ export class Sim {
   readonly people = new People();
   /** Who everybody is, and was. */
   readonly folk = new Folk();
+  /** What they have in common, and what sets them apart. */
+  readonly cultures = new Cultures();
   readonly buildings = new Buildings();
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
@@ -112,7 +115,7 @@ export class Sim {
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
     for (const system of [
-      this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
+      this.cultures, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
     ]) {
       this.scheduler.add(system);

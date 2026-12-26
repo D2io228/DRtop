@@ -4,19 +4,23 @@ import type { IconId } from '../render/icons';
 /** Good, middling or bad news: the color of a bar. */
 export type Tone = 'good' | 'fair' | 'bad' | 'plain';
 
-/** The name of somebody whose own record opens with a click. */
+/** A name that opens with a click: somebody's own record, a city, a culture. */
 export interface PersonLink {
   /** Number of the record. */
   id: number;
   name: string;
+  /** What it leads to; a person if nothing is said. */
+  to?: LinkKind;
   /** No longer alive. */
   gone: boolean;
 }
 
+export type LinkKind = 'person' | 'city' | 'culture';
+
 export interface InspectorRow {
   label: string;
   value: string;
-  /** People instead of a value. */
+  /** Names instead of a value, or in front of it. */
   links?: PersonLink[];
   /** 0..1 */
   bar?: number;

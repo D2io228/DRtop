@@ -74,7 +74,7 @@ describe('knowledge', () => {
     const equal = fromContact(s, o);
     enter(s, k, 2);
     // Whoever lags behind learns most from the others.
-    expect(fromContact(s, o)).toBeCloseTo(equal + 2 * KNOWLEDGE.ahead * KNOWLEDGE.wit.orc);
+    expect(fromContact(s, o)).toBeCloseTo(equal + 2 * KNOWLEDGE.ahead * KNOWLEDGE.wit.orc * b.way.wit);
     const before = o.knowledge;
     for (let n = 0; n < TICKS_PER_SEASON * 4; n++) s.step();
     expect(o.knowledge - before).toBeGreaterThan(1);

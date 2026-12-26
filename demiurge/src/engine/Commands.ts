@@ -12,6 +12,7 @@ import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
+import type { LinkKind } from '../inspect/model';
 
 const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
 
@@ -163,9 +164,11 @@ export class Commands {
     this.g.selection.meet(handle);
   }
 
-  /** Somebody from the records, alive or not. */
-  meetPerson(id: number): void {
-    this.g.selection.know(id);
+  /** Whatever a name leads to: somebody from the records, alive or not, a city, a culture. */
+  openLink(id: number, to: LinkKind = 'person'): void {
+    if (to === 'person') this.g.selection.know(id);
+    else if (to === 'city') this.visitCity(id);
+    else this.g.selection.study(id);
   }
 
   visitRuler(id: number): void {

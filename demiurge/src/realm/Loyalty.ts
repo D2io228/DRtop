@@ -1,4 +1,4 @@
-import { AURA_KIND, JOB, KINSHIP, LOYALTY, SKILL, TICKS_PER_YEAR } from '../engine/config';
+import { AURA_KIND, CREED, CULTURE, JOB, KINSHIP, LOYALTY, SKILL, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -7,8 +7,9 @@ import { weariness } from './Peace';
 import { rulerOf, swayOf } from './Rulers';
 import { fervorOf, quarrelOf } from './Touched';
 import { edgeIn } from '../folk/Skill';
+import { leanOf } from '../culture/Culture';
 
-export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'craft' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'craft' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -40,7 +41,11 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   const people = Math.max(1, c.members.length);
   add('homeless', Math.max(0, 1 - c.beds / people - 0.1) * LOYALTY.homeless);
   add('guard', Math.min(LOYALTY.guard[1], (c.jobs[JOB.soldier] / people) * LOYALTY.guard[0]));
-  add('weary', tiredOf(s, k) * LOYALTY.weary);
+  const customs = s.cultures.get(c.culture);
+  const faith = leanOf(customs, 'spiritual');
+  add('weary', tiredOf(s, k) * LOYALTY.weary * (1 + faith * CREED.spiritual.weary));
+  add('creed', faith * CREED.spiritual.loyalty);
+  if (c.race === k.race && customs !== s.cultures.of(s, k.id)) add('custom', CULTURE.rule);
   if (c.race !== k.race) add('foreign', LOYALTY.foreign + KINSHIP[c.race][k.race] * LOYALTY.kin);
   if (c.taken !== 0) add('conquered', LOYALTY.conquered[0] * Math.max(0, 1 - (s.tick - c.taken) / (LOYALTY.conquered[1] * TICKS_PER_YEAR)));
   add('sprawl', Math.max(LOYALTY.sprawl[2], Math.max(0, k.cities.length - LOYALTY.sprawl[0]) * LOYALTY.sprawl[1]));

@@ -1,4 +1,4 @@
-import { CAUSES, HOSTS, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import { CREED, CAUSES, HOSTS, JOB, KINSHIP, READINESS, RELATION, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { resents } from '../civ/Grudges';
@@ -7,9 +7,10 @@ import { recall } from './Memory';
 import { mightOf } from './Might';
 import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
+import { leanOf } from '../culture/Culture';
 
 export type WarKey =
-  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
+  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
 export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack';
 
 const NEVER = -999;
@@ -77,6 +78,7 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   add('temper', swayOf(k, 'war') * WAR.traits.war);
   add('pride', swayOf(k, 'pride') * WAR.traits.pride);
   add('people', READINESS[k.race]);
+  add('custom', leanOf(s.cultures.of(s, k.id), 'martial') * CREED.martial.war);
   add('busy', s.diplomacy.wars(k.id) * WAR.busy);
   add('weary', k.weary * WAR.weary);
   if (starves(k)) add('hunger', WAR.hunger);

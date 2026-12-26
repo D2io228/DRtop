@@ -10,6 +10,7 @@ import { diplomacy } from './diplomacy';
 import { kingdoms } from './kingdoms';
 import { rulers } from './rulers';
 import { persons } from './persons';
+import { cultures } from './cultures';
 import { deeds } from './deeds';
 import { war } from './war';
 import { army } from './army';
@@ -35,6 +36,7 @@ export const en = {
   ...rulers,
   ...persons,
   ...deeds,
+  ...cultures,
   ...diplomacy,
   ...kingdoms,
   ...war,

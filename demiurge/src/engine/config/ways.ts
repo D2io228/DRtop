@@ -39,6 +39,13 @@ export interface Way {
   tread: number;
   /** Years for which a wrong is remembered. */
   grudge: number;
+  /** Share of what others wait for before they send out settlers: people in town, and years since the last time. */
+  crowd: number;
+  rest: number;
+  /** How quickly they learn, how many scholars they want, and how long strangers from afar think about coming. */
+  wit: number;
+  study: number;
+  strangers: number;
   /** Who they march against: everybody for loot, only those who wronged them, or nobody. */
   marches: 'loot' | 'debt' | null;
 }
@@ -46,7 +53,7 @@ export interface Way {
 const EVERYBODY: Way = {
   farming: 1, hunting: 1, gathering: 1, mining: 1, smithing: 1, earth: 1, trading: 1,
   bow: 0, aim: 0.75, guards: 0.06, drill: 0, arms: 1, barracks: { from: 40, each: 110 },
-  gold: 0.2, hoards: false, masonry: 0, replant: 0, forest: false, tread: 1, grudge: 15, marches: null,
+  gold: 0.2, hoards: false, masonry: 0, replant: 0, forest: false, tread: 1, grudge: 15, crowd: 1, rest: 1, wit: 1, study: 1, strangers: 1, marches: null,
 };
 
 const OF: Record<RaceKey, Way> = {

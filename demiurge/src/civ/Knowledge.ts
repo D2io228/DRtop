@@ -10,8 +10,8 @@ import { STATE } from '../sim/Creatures';
 /** Share of a year's sum that a season keeps: the sum of the last year, about. */
 const FADE = 0.75;
 
-/** How quickly the people of a kingdom learn, led by the ruler they have. */
-export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit'));
+/** How quickly the people of a kingdom learn, led by the ruler they have and by what their culture thinks of books. */
+export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit')) * (k.cities.find(({ id }) => id === k.capital)?.way.wit ?? 1);
 
 /** What living together teaches in a year. */
 export const fromPeople = (k: Kingdom): number => Math.sqrt(k.people) * KNOWLEDGE.perHead * witOf(k);

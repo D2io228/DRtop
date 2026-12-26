@@ -246,6 +246,10 @@
   font: inherit;
 }
 
+.link-more {
+  margin-left: 6px;
+}
+
 .person-link:hover span,
 .person-link:focus-visible span {
   text-decoration: underline;

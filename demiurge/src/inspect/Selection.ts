@@ -6,6 +6,7 @@ import { dragonAt, isAlive, MOOD, type Dragon } from '../dragon/Dragon';
 import { creatureAt } from '../powers/Hand';
 import { rulerOf } from '../realm/Rulers';
 import type { City } from '../civ/City';
+import type { Culture } from '../culture/Culture';
 import type { Kingdom } from '../civ/Kingdoms';
 import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
@@ -14,6 +15,7 @@ import { slotOf } from '../folk/Person';
 import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
+import { describeCulture } from './culture';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
 import { describeSoul } from './soul';
@@ -33,12 +35,13 @@ export class Selection {
   building: Building | null = null;
   city: City | null = null;
   dragon: Dragon | null = null;
+  culture: Culture | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -55,6 +58,7 @@ export class Selection {
     this.building = null;
     this.city = null;
     this.dragon = null;
+    this.culture = null;
     this.g.publishSoon();
   }
 
@@ -74,6 +78,8 @@ export class Selection {
     const { mode } = this.g.stage.mapModes;
     const realm = mode === 'political' || mode === 'relations' ? s.kingdoms.get(s.cities.get(s.world.owner[tile])?.realm ?? 0) : null;
     if (realm?.proclaimed) return this.g.cmd.openKingdom(realm.id);
+    const owner = mode === 'cultures' ? s.cities.get(s.world.owner[tile]) : null;
+    if (owner) return this.study(owner.culture);
     // Roofs stand higher than the plot.
     this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
     if (!this.building) this.tile = tile;
@@ -120,6 +126,13 @@ export class Selection {
     this.clear();
     this.person = id;
     this.shown();
+  }
+
+  /** Looks at a culture, with or without anybody who lives by it. */
+  study(id: number): void {
+    this.clear();
+    this.culture = this.g.sim?.cultures.get(id) ?? null;
+    if (this.culture) this.shown();
   }
 
   /** Looks at a dragon, or at its bones. */
@@ -175,6 +188,7 @@ export class Selection {
   /** For the Inspector; null when nothing is chosen or it no longer exists. */
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
+    if (this.culture) return describeCulture(s, this.culture);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
@@ -198,6 +212,12 @@ export class Selection {
     if (this.tile >= 0) {
       out.x = (this.tile % s.world.w) + 0.5;
       out.y = ((this.tile / s.world.w) | 0) + 0.5;
+      return true;
+    }
+    if (this.culture) {
+      const heart = s.cities.get(this.culture.heart) ?? this.culture;
+      out.x = heart.x;
+      out.y = heart.y;
       return true;
     }
     if (this.city && !this.building) {

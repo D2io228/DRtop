@@ -1,12 +1,13 @@
-import { OPINION, PACTS, RELATION, yearsToTicks, type ErrandKey } from '../engine/config';
+import { CREED, OPINION, PACTS, RELATION, yearsToTicks, type ErrandKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { stabilityOf } from './Loyalty';
 import { mightOf } from './Might';
 import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
+import { leanOf } from '../culture/Culture';
 
-export type TermKey = 'opinion' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough' | 'blood' | 'equal' | 'young' | 'small' | 'sworn' | 'shaky';
+export type TermKey = 'opinion' | 'custom' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough' | 'blood' | 'equal' | 'young' | 'small' | 'sworn' | 'shaky';
 /** What two kingdoms can agree on. */
 export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal' | 'union'>;
 
@@ -37,6 +38,8 @@ export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boole
   const add = (key: TermKey, points: number): void => {
     if (Math.abs(points) >= 0.5) list.push({ key, points });
   };
+  const customs = s.cultures.of(s, k.id);
+  add('custom', leanOf(customs, 'isolationist') * CREED.isolationist.pact + (pact === 'trade' ? leanOf(customs, 'mercantile') * CREED.mercantile.pact : 0));
   add('caution', -(asks ? PACTS[pact].ask : PACTS[pact].accept));
   if (pact === 'trade') {
     add('trade', swayOf(k, 'trade') * traits.trade);

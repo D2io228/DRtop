@@ -46,6 +46,8 @@ export interface Person {
   /** Counted from 0. */
   readonly race: number;
   readonly female: boolean;
+  /** Number of the culture whose customs they live by; their name keeps the sound of the one they were born into. */
+  culture: number;
   /** Skin and hair: `variant` of the body. */
   readonly looks: number;
   /** Tick of birth; below 0 for those who were grown when the world began. */

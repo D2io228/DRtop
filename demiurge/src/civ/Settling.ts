@@ -80,7 +80,7 @@ export function settle(s: Sim, i: number): void {
   if (pool.age[i] < MATURITY[pool.species[i]]) return;
   const site = findSite(s, race, pool.x[i], pool.y[i], SETTLE.reach);
   if (site) {
-    const city = s.cities.found(s, race, site.x + 1, site.y + 1);
+    const city = s.cities.found(s, race, site.x + 1, site.y + 1, null, s.folk.of(s, i).culture);
     honorBody(s, i, 'settler', city.name);
     return s.cities.join(s, i, city);
   }

@@ -50,7 +50,9 @@ export function city(s: Sim, x: number, y: number, people: number, race = 0): Ci
   const { pool } = s.animals;
   const c = s.cities.found(s, race, x, y);
   for (let n = 0; n < people; n++) {
-    const i = s.animals.spawn(s, 6 + race, x + (n % 7) - 3, y + 3 + Math.floor(n / 7), 0);
+    const spot = s.animals.spawn(s, 6 + race, x + (n % 7) - 3, y + 3 + Math.floor(n / 7), 0);
+    // Nobody can stand in a brook.
+    const i = spot < 0 ? s.animals.spawn(s, 6 + race, x, y + 3, 0) : spot;
     pool.age[i] = 20;
     pool.flags[i] = n % 2 === 0 ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
     s.cities.join(s, i, c);

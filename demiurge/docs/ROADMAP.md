@@ -50,7 +50,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.1 Persons** — a record for everybody that outlives the body: name, age, sex, parents, traits with real effects on body, work and courage, inherited with mutation; "Character" in the Inspector. *Done when* everybody can be asked who they are and why they act so, and people with opposite traits fare measurably differently
 - [x] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
 - [x] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
-- [ ] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
+- [x] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
 - [ ] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
 - [ ] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
 - [ ] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
@@ -315,6 +315,16 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.3 | Long reigns are named after the character of the ruler (the Good, the Cruel, the Careful …) | "the Peaceful" for nearly everybody told nothing |
 | 4.3 | Only great names make news; small ones and new masters are a word over their heads | 25 against 160 in 45 years with four peoples |
 | 4.3 | Fixed: good tools and blessings never made builders faster | the second stroke was only given to trades that count their strokes |
+| 4.4 | Every people has three families of languages of 40 to 60 syllables; a culture uses a part of one and makes up some of its own | two families share less than a sixth of their first syllables, and every name of a culture is made of the same parts |
+| 4.4 | A daughter language is the mother's with three sounds changed (b → p, g → k …) | one hears where they come from: Dubgorod and Dupgorod |
+| 4.4 | Values shift the way of life of a race, they do not replace it; every rule asks `leanOf(culture, value)` | a warlike elven culture is still elven |
+| 4.4 | Customs spread only within one people | children come from one people too (4.2), and names of another people would not fit their looks |
+| 4.4 | A city breaks with its culture after 15 to 40 years of living apart; at most one break per culture in 12 years and seven living cultures per people | the first new culture appears after 50 to 75 years, a map after 200 years stays readable |
+| 4.4 | Kingdoms take the customs of their capital; a city with other customs is a burden of 9 points | revolts now also have a cultural reason, without a rule of their own |
+| 4.4 | The map shows people of other customs as specks, by share | a second color per city is worth more than a list |
+| 4.4 | A click on the culture map opens the culture, not the city | as on the political map |
+| 4.4 | Fixed: on phones the legend of every map lay under the minimap | seen while checking the new legend |
+| 4.4 | The test of a burning house lights a second fire if the first one dies down | measured: one fire in three does, before and after this step |
 
 ## Known limitations
 

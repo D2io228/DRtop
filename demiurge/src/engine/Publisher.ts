@@ -7,11 +7,12 @@ import { shallowEqual } from './Store';
 import { kingdomRows, kingdomView } from '../inspect/kingdom';
 import { stanceTo } from '../inspect/relations';
 import { pastWars, warViews } from '../inspect/war';
-import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, TimeSlice, UiSnapshot } from './snapshot';
+import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
 const NOBODY: readonly RealmRow[] = [];
+const NONE: readonly CultureRow[] = [];
 /** Maps whose legend names kingdoms. */
 const REALM_MAPS: ReadonlySet<MapModeId> = new Set(['political', 'relations']);
 
@@ -43,6 +44,7 @@ export class Publisher {
       time: this.time(),
       view: { mapMode: g.stage.mapModes.mode, race: g.stage.mapModes.race },
       realms: g.sim && REALM_MAPS.has(g.stage.mapModes.mode) ? this.realms(g.sim) : NOBODY,
+      cultures: g.sim && g.stage.mapModes.mode === 'cultures' ? this.cultures(g.sim) : NONE,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
@@ -63,6 +65,7 @@ export class Publisher {
       creator: g.creator.slice(),
       view: { mapMode: 'terrain', race: 0 },
       realms: NOBODY,
+      cultures: NONE,
       life: this.life(),
       power: this.power(),
       inspector: null,
@@ -130,6 +133,19 @@ export class Publisher {
         return old && shallowEqual(old, row) ? old : row;
       })
       .sort((a, b) => b.people - a.people);
+  }
+
+  private cultures(sim: Sim): readonly CultureRow[] {
+    const former = this.g.store.get().cultures;
+    const rows: CultureRow[] = [];
+    for (const culture of sim.cultures.all) {
+      if (!culture || culture.people === 0) continue;
+      const { id, name, race, cities, people } = culture;
+      const row = { id, name, race, cities, people };
+      const old = former.find((r) => r.id === id);
+      rows.push(old && shallowEqual(old, row) ? old : row);
+    }
+    return rows.sort((a, b) => b.people - a.people || a.id - b.id);
   }
 
   private flow(): FlowSlice {

@@ -1,10 +1,11 @@
 import {
-  BIOME, BIOMES, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, CULTURE_MAP, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, WATER, type MapModeId, type ScaleId,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { toMeters, type World } from '../world/World';
 import { hexToPixel, kingdomRamp, mixHex, ramp, type Pixel } from './Palette';
+import { CultureMap } from './CultureMap';
 import { LifeMap } from './LifeMap';
 import { RelationMap } from './RelationMap';
 import { SiteMap } from './SiteMap';
@@ -56,8 +57,14 @@ const DIM = alpha(ramp('voidMist').pixels[0], 0.62);
 type CoarseMode = 'terrain' | 'life' | 'sites';
 const coarse = (mode: MapModeId): mode is CoarseMode => mode === 'terrain' || mode === 'life' || mode === 'sites';
 
+/** Colors that are worked out city by city before the land is painted. */
+interface Maps {
+  readonly relations: RelationMap;
+  readonly cultures: CultureMap;
+}
+
 /** Color of one tile per mode; 0 = transparent. */
-const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, sim: Sim, relations: RelationMap) => Pixel> = {
+const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, sim: Sim, maps: Maps) => Pixel> = {
   biomes: (world, i) => BIOME_PIXELS[world.water[i] === WATER.lake ? BIOME.lake : world.biome[i]],
   elevation: (world, i) => shade(LUTS.elevation, toMeters(world.height[i])),
   temperature: (world, i) => shade(LUTS.temperature, world.temperature[i]),
@@ -69,9 +76,13 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
     return fish > 24 ? alpha(FISH, 0.25 + (fish / 255) * 0.65) : DIM;
   },
   // Neighboring cities of one kingdom differ a little, so that their lands can be told apart.
-  relations: (world, i, _, relations) => {
+  relations: (world, i, _, { relations }) => {
     const pixel = relations.color(world.owner[i]);
     return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : world.isDeep(i) ? alpha(pixel, 0.45) : pixel;
+  },
+  cultures: (world, i, _, { cultures }) => {
+    const pixel = cultures.color(world.owner[i], i % world.w, (i / world.w) | 0);
+    return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : alpha(pixel, world.isDeep(i) ? CULTURE_MAP.deep : CULTURE_MAP.veil);
   },
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
@@ -82,11 +93,11 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false,
 };
 
 /** Maps whose colors already let the land shine through. */
-const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations']);
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures']);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -115,20 +126,20 @@ class ModeMap {
     this.seen = -1;
   }
 
-  paint(sim: Sim, relations: RelationMap): void {
+  paint(sim: Sim, maps: Maps): void {
     if (coarse(this.mode)) return;
     const { world } = sim;
     if (this.row === 0) {
-      const now = this.mode === 'political' ? sim.territory.version : this.mode === 'relations' ? relations.version(sim) : world.version;
+      const now = this.mode === 'political' ? sim.territory.version : this.mode === 'relations' || this.mode === 'cultures' ? maps[this.mode].version(sim) : world.version;
       if (this.seen === now) return;
-      if (this.mode === 'relations') relations.read(sim);
+      if (this.mode === 'relations' || this.mode === 'cultures') maps[this.mode].read(sim);
       this.target = now;
     }
     const color = PAINT[this.mode];
     const rows = Math.min(MAP_MODES.rowsPerFrame, world.h - this.row);
     const count = rows * world.w;
     const start = this.row * world.w;
-    for (let k = 0; k < count; k++) this.pixels[k] = color(world, start + k, sim, relations);
+    for (let k = 0; k < count; k++) this.pixels[k] = color(world, start + k, sim, maps);
     this.ctx.putImageData(this.image, 0, this.row, 0, 0, world.w, rows);
     this.row += rows;
     if (this.row < world.h) return;
@@ -154,6 +165,7 @@ export class MapModes implements RenderLayer {
     return alpha(pixel, claimed ? SITE_MAP.claimed : 0.88);
   });
   private readonly relations = new RelationMap();
+  private readonly maps: Maps = { relations: this.relations, cultures: new CultureMap() };
   /** The people whose taste the settlement map shows. */
   race = 0;
 
@@ -199,7 +211,7 @@ export class MapModes implements RenderLayer {
     else if (current.mode === 'sites') {
       this.sites.update(world, this.race, view.dtMs);
       current.ready = this.sites.ready;
-    } else current.paint(sim, this.relations);
+    } else current.paint(sim, this.maps);
     const step = view.reduceMotion ? 1 : view.dtMs / MAP_MODES.fadeMs;
     if (current.ready) {
       current.strength = Math.min(1, current.strength + step);

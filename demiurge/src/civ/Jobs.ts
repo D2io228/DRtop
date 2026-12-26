@@ -99,7 +99,7 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   hire(JOB.trader, more(JOB.trader));
   const guards = Math.round(guardsOf(s, c));
   hire(JOB.soldier, Math.min(more(JOB.soldier, guards), (most === 1 ? guards / 2 : guards) - wanted[JOB.soldier]));
-  hire(JOB.scholar, more(JOB.scholar));
+  hire(JOB.scholar, more(JOB.scholar, Math.max(1, Math.round(most * wayOf(c).study))));
 }
 
 const left = new Int16Array(32);

@@ -72,11 +72,13 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
   );
 }
 
-/** Names that lead to the people who bear them. */
+const LINK_TIPS = { person: 'inspect.link.desc', city: 'inspect.link.city.desc', culture: 'inspect.link.culture.desc' } as const;
+
+/** Names that lead to whatever bears them. */
 function Names({ links }: { links: PersonLink[] }) {
   const { cmd } = useEngine();
-  return links.map(({ id, name, gone }) => (
-    <Button key={id} className="person-link" selected={undefined} tip={{ title: name, desc: t(gone ? 'inspect.link.gone' : 'inspect.link.desc') }} onClick={() => cmd.meetPerson(id)}>
+  return links.map(({ id, name, gone, to = 'person' }) => (
+    <Button key={id} className="person-link" selected={undefined} tip={{ title: name, desc: t(gone && to === 'person' ? 'inspect.link.gone' : LINK_TIPS[to]) }} onClick={() => cmd.openLink(id, to)}>
       <span data-gone={gone || undefined}>{name}</span>
     </Button>
   ));
@@ -88,7 +90,7 @@ export function Row({ row: { label, value, links, bar, tone, why } }: { row: Ins
       <dt>{label}</dt>
       <dd className="inspector-value">
         {links && <Names links={links} />}
-        {value}
+        {links && value !== '' ? <span className="link-more">{value}</span> : value}
       </dd>
       {bar !== undefined && (
         <dd className="inspector-bar" data-tone={tone ?? 'plain'} aria-hidden="true">

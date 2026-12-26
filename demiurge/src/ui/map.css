@@ -124,6 +124,11 @@
   row-gap: 0;
 }
 
+.legend-realms .button.person-link {
+  margin-left: 0;
+  padding: 0;
+}
+
 .legend-count {
   flex-basis: 100%;
   padding-left: 20px;

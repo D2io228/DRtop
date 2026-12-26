@@ -79,9 +79,11 @@ export class Cities implements System {
   }
 
   /** The first fire of a new settlement. Settlers stay loyal, and so does who settles on the land of their own kind. */
-  found(s: Sim, race: number, x: number, y: number, trek: Trek | null = null): City {
+  found(s: Sim, race: number, x: number, y: number, trek: Trek | null = null, customs = trek?.culture ?? 0): City {
     const id = this.byId.length;
-    const c = newCity(id, race, cityName(s, race, this.list), x, y, s.tick);
+    const culture = s.cultures.get(customs) ?? s.cultures.at(s, race, x, y);
+    const c = newCity(id, race, cityName(s, culture, this.list), x, y, s.tick);
+    s.cultures.adopt(c, culture);
     this.byId.push(c);
     this.list.push(c);
     c.foodRoom = c.goodsRoom = PILE;

@@ -106,7 +106,7 @@ export class Kingdoms implements System {
   found(s: Sim, city: City, from: Kingdom | null = null): Kingdom {
     const id = this.byId.length;
     const k: Kingdom = {
-      id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
+      id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
       era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
       met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, vacant: 0, calm: s.tick, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
     };

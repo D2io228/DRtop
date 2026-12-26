@@ -18,6 +18,7 @@ import { raves } from '../realm/Touched';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
+import { cultureRow } from './culture';
 import { deedSection, skillSection, teacherOf } from './deeds';
 import { fateSection } from './fate';
 import { familySections } from './family';
@@ -274,7 +275,7 @@ function lifeRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = city ? homeRows(s, i, city)
     : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
       : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
-  rows.push(birthRow(s.folk.of(s, i)));
+  rows.push(birthRow(s.folk.of(s, i)), ...cultureRow(s, s.folk.of(s, i).culture));
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

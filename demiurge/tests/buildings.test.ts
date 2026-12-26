@@ -101,8 +101,14 @@ describe('buildings', () => {
     const b = put(s, BUILDING.house);
     const plot = tiles(s, b);
     s.world.wet.fill(0);
-    for (const i of plot) s.fire.ignite(s, i);
-    for (let k = 0; k < 1200 && b.stand !== STAND.ruin; k++) s.step();
+    // One fire in three dies down before the roof gives way, and nothing burns twice under its ash: then the next one.
+    for (let k = 0; k < 1200 && b.stand !== STAND.ruin; k++) {
+      if (plot.every((i) => s.world.fire[i] === 0)) for (const i of plot) {
+        s.world.ash[i] = 0;
+        s.fire.ignite(s, i);
+      }
+      s.step();
+    }
     expect(b.stand).toBe(STAND.ruin);
     expect(s.buildings.list).not.toContain(b);
     expect(passable(s.world, plot[0], false)).toBe(true);

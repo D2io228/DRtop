@@ -47,7 +47,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
-src/folk/               [built] section 4: Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles
+src/folk/, src/culture/ [built] section 4: Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles; Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
@@ -63,7 +63,7 @@ src/render/
   Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
                         RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
-  Backdrop (the void), Water, MapModes, Minimap, WorldPreview, CreatorBackdrop   [built]
+  Backdrop (the void), Water, MapModes (with RelationMap, CultureMap: colors worked out city by city), Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works
@@ -104,9 +104,9 @@ or the effects queue (section 6).
 
 ### Tick order (registration order in `Sim`)
 
-`wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
+`cultures` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
 → `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
-Later: [P4] `characters`, `culture`, `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
+Later: [P4] `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
 when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
@@ -149,7 +149,7 @@ creatures and landed dragons by foot row) → arrows in flight → `dragons` →
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
 - People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike.
-  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`, from the average of the race) into the body. `Couples` weds (`weighMatch` is itemized), parts and reunites; only `civ/Births` makes children of couples, `civ/Households` gives them one roof. `Ties` grow in `mingle` (each decision of a city) and `converse`; what is shown and why comes from the record alone, so the dead stay readable (`inspect/soul`). `Skill.practise` is called with every stroke and blow, `paceOf`, `prowess` and `edgeIn` are what others ask for; `civ/Vocation` picks trades. `Deeds.honor` is the only way to renown and calls `Titles.entitle` (conditions in `EARNED`); others see `inspect/names.fullName`.
+  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`, from the average of the race) into the body. `Couples` weds (`weighMatch` is itemized), parts and reunites; only `civ/Births` makes children of couples, `civ/Households` gives them one roof. `Ties` grow in `mingle` (each decision of a city) and `converse`; what is shown and why comes from the record alone, so the dead stay readable (`inspect/soul`). `Skill.practise` is called with every stroke and blow, `paceOf`, `prowess` and `edgeIn` are what others ask for; `civ/Vocation` picks trades. `Deeds.honor` is the only way to renown and calls `Titles.entitle` (conditions in `EARNED`); others see `inspect/names.fullName`. `Cultures`: `Person.culture` is counted into `City.customs`, the majority is `City.culture`; `leanOf(culture, value)` (−1..1) is what every rule asks for, and `City.way` holds the way of life of the race as this culture lives it (`wayOf(c)`, never `WAYS[c.race]`). Names come from `culture.tongue` only (`civ/Naming`). `weighDrift` is itemized; at `City.apart` 100 `Tongues.shift` makes a daughter language and `Cultures` a daughter culture.
 - Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
   with sorted copies of x, y and kind so that queries read memory in order.
 
@@ -171,7 +171,7 @@ systems of the tick; the last 512 are kept.
 | Phase | Event types |
 |---|---|
 | built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* peace.*` … |
-| 4–5 | `person.*` · `culture.*` · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
+| 4–5 | `person.*` · `culture.*` (built) · `religion.*` · `plague.*` · `disaster.*` · `season.weather` |
 
 Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,

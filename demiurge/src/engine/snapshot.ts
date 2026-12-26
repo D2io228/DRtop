@@ -20,6 +20,8 @@ export interface UiSnapshot {
   life: LifeSlice;
   /** Empty while neither the map of kingdoms nor that of relations is shown. */
   realms: readonly RealmRow[];
+  /** The same for the map of cultures. */
+  cultures: readonly CultureRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
   /** null while the Kingdoms panel is closed. */
@@ -99,6 +101,15 @@ export interface RealmRow {
   era: number;
   /** On the map of relations; null on the map of kingdoms. */
   stance: Stance | null;
+}
+
+/** One culture in the legend of its map, the largest first. */
+export interface CultureRow {
+  id: number;
+  name: string;
+  race: number;
+  cities: number;
+  people: number;
 }
 
 export interface KingdomsSlice {

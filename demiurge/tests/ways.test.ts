@@ -63,6 +63,7 @@ describe('the four peoples', () => {
     c.goodsRoom = 1000;
     const as = <T>(race: number, of: () => T): T => {
       (c as { race: number }).race = race;
+      c.way = WAYS[race];
       return of();
     };
     expect(as(DWARF, () => demandOf(c, 'smithy'))).toBeGreaterThan(as(ELF, () => demandOf(c, 'smithy')));

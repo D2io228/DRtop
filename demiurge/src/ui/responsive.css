@@ -207,6 +207,18 @@
     bottom: calc(158px + 3 * var(--gutter));
   }
 
+  /* Side by side, not one on top of the other. */
+  .hud:has(.minimap[data-open]) .legend {
+    min-width: 0;
+    max-width: calc(100% - var(--minimap) - 3 * var(--gutter));
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+
+  .legend-swatches[data-dense] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .controls-row {
     grid-template-columns: 132px 1fr;
   }

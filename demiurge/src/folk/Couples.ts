@@ -152,7 +152,7 @@ function invite(s: Sim, c: City, woman: boolean): void {
   const { rng, animals, world } = s;
   const { pool } = animals;
   if (c.strangers >= STRANGERS.most || c.members.length >= STRANGERS.people || s.tick < c.nextStranger) return;
-  c.nextStranger = s.tick + PAUSE;
+  c.nextStranger = s.tick + PAUSE * c.way.strangers;
   const home = world.landmass[world.at(c.x, c.y)];
   for (let n = 0; n < STRANGERS.tries; n++) {
     const angle = rng.range(0, Math.PI * 2);

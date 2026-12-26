@@ -10,12 +10,15 @@ import { findSite, worthOf } from './Settling';
 import { travelTo, WAY, walkTo } from './Walk';
 import { dropWork } from './Work';
 import { honorBody } from '../folk/Deeds';
+import { wayOf } from './City';
 
 /** People on their way to found a new settlement. */
 export interface Trek {
   readonly id: number;
   readonly from: string;
   readonly realm: number;
+  /** The customs they take along. */
+  readonly culture: number;
   readonly race: number;
   readonly color: number;
   /** Goal: the middle of the future plaza. */
@@ -90,7 +93,7 @@ export class Treks implements System {
     if (!site) return;
     const party = settlers(s, c);
     if (party.length < 4) return;
-    c.nextTrek = s.tick + yearsToTicks(EXPAND.years[key]);
+    c.nextTrek = s.tick + yearsToTicks(EXPAND.years[key] * wayOf(c).rest);
     const trek = this.send(c, party, site.x, site.y, 0, false);
     this.leave(s, c, trek, party);
     s.effects.sound(SIGNATURE[c.race], c.x, c.y, 0.7);
@@ -107,7 +110,7 @@ export class Treks implements System {
     let food = 0;
     for (let g = 0; g < GOOD.wood && food < EXPAND.food; g++) food += take(c, g, EXPAND.food - food);
     const trek: Trek = {
-      id: this.byId.length, from: c.name, realm: c.realm, race: c.race, color: c.color, x, y,
+      id: this.byId.length, from: c.name, realm: c.realm, culture: c.culture, race: c.race, color: c.color, x, y,
       food, wood: take(c, GOOD.wood, EXPAND.wood), people: party.length, until: 0, weary: false, city: to, flight,
     };
     this.byId.push(trek);
@@ -198,7 +201,7 @@ export class Treks implements System {
 }
 
 /** People from which a city feels crowded. */
-export const crowdOf = (c: City): number => EXPAND.crowd[RACES[c.race].key];
+export const crowdOf = (c: City): number => Math.round(EXPAND.crowd[RACES[c.race].key] * wayOf(c).crowd);
 
 /** Couples with their small children, and as many young people without a family as it takes. */
 function settlers(s: Sim, c: City): number[] {

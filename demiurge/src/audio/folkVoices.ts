@@ -15,6 +15,16 @@ export const FOLK_VOICES = {
     for (const [k, f] of [659, 880, 1109].entries()) s.tone(out, at + k * 0.1, { wave: 'triangle', from: f * p, gain: 0.3, rise: 0.002, fall: 0.22 });
     return bell(s, out, at + 0.32, 1319 * p, 0.34);
   },
+  /** A few voices without words find a tune nobody has sung before. */
+  songs(s, out, at, p) {
+    let end = at;
+    for (const [n, tune] of [[330, 392, 440, 523, 494], [220, 262, 294, 262, 247]].entries()) {
+      for (const [k, f] of tune.entries()) {
+        end = s.tone(out, at + k * 0.34 + n * 0.03, { wave: 'triangle', from: f * p, gain: 0.3 - n * 0.08, rise: 0.07, hold: 0.16, fall: k === tune.length - 1 ? 0.9 : 0.2, vibrato: [5.2, 14], filter: { type: 'lowpass', f: 1500, q: 0.7 } });
+      }
+    }
+    return end;
+  },
   /** A short call of horns, and a bell over it: remember this name. */
   acclaim(s, out, at, p) {
     let end = at;

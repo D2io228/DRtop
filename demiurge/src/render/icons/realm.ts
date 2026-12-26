@@ -71,3 +71,27 @@ export const laurel: AsciiFrame = {
     '................',
   ],
 };
+
+/** A lyre: songs, customs, a way to speak. */
+export const culture: AsciiFrame = {
+  primary: 'gold',
+  secondary: 'leather',
+  rows: [
+    '................',
+    '..EE........EE..',
+    '.EDD........DDE.',
+    '.DC..........CD.',
+    '.DCCDDDDDDDDCCD.',
+    '.CD.4.4..4.4.DC.',
+    '..DC4.4..4.4CD..',
+    '..DC4.4..4.4CD..',
+    '..CD4.4..4.4DC..',
+    '...D4.4..4.4D...',
+    '...DD33333333D..',
+    '..D2322222232D..',
+    '..C2221111222C..',
+    '...C22222222C...',
+    '....BBCCCCBB....',
+    '................',
+  ],
+};
