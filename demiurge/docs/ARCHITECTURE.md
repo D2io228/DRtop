@@ -32,7 +32,7 @@ src/engine/             no React, no drawing
   Creator               [built] the draft of the next world: choices, live preview, preset cards
   WorldFlow             [built] generates worlds in slices between frames, reports to the console
   Effects               [built] ring of particle, sound and shake wishes the simulation emits
-  FastForward, WorldTest (EcoTest, CivTest, WarTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`, `wartest`); events → toasts and labels (wars: a table); `light` messages rest and keep a distance (`Toasts`)
+  FastForward, WorldTest (EcoTest, CivTest, WarTest, HistTest), WorldNews, WarNews [built] undrawn jobs in slices (`ff`, `ecotest`, `civtest`, `wartest`, `histtest`: `inspect/proof` reads the whole Chronicle); events → toasts and labels (wars: a table); `light` messages rest and keep a distance (`Toasts`)
   Loop, Quality         [built] fixed timestep, budget, tick dropping, effective speed; fewer extras on slow machines
   Scheduler, Fault      [built] ordered systems, staggering, suspension after 3 failures
   Rng, Seed, Noise      [built] sfc32 streams, integer hash, simplex / fBm / ridged / warp
@@ -40,7 +40,7 @@ src/engine/             no React, no drawing
   Commands              [built] the typed command API (`game.cmd`)
   Input, Gesture, Calendar [built] hotkeys by code; pointer, wheel and pinch accumulators; tick → season
   Toasts, Settings, Fullscreen, Clipboard, Diagnostics, PerfMonitor, CrashTest, console/   [built]
-  config/, strings/     [built] tunables and texts by domain, re-exported by config.ts, strings.ts
+  config/, strings/     [built] tunables and texts by domain, re-exported by config.ts, strings.ts; `t()` fills in {names} and lets "[keeps|keep]" agree with them
 src/world/              [built] World (layers), WorldGen (stages), Heightmap, Erosion, Climate, Hydrology, Heap,
                         Biomes, Landmass, Names, Woods, Founders, BeautySpot
 src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry lightning), Strike, Trees (`setTree`)
@@ -100,7 +100,7 @@ or the effects queue (section 6).
 
 - Accumulator: real `dt` (≤ 250 ms) times the speed; ticks run until it is empty or 7 ms are spent. At most 100 ms stay as debt, the rest is dropped.
 - `SimCommand`s and powers change the simulation from outside, between ticks and on real time, so a paused world can be edited.
-- Terrain baking gets 3 ms per frame: the nearest missing chunk, then outdated ones, then the far map. Hit-stop
+- Terrain baking gets 3 ms per frame for missing chunks and after an edit, 1.2 ms for outdated ones; then comes the far map. Hit-stop
   (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)

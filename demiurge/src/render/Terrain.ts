@@ -55,11 +55,12 @@ export class Terrain implements RenderLayer {
     this.midBlend.update(view.zoom, view.dtMs);
     const start = performance.now();
     const deadline = start + TIERS.bakeBudgetMs;
+    const calm = this.hurry ? deadline : start + TIERS.calmBudgetMs;
     const { nearAlpha, midAlpha } = this;
-    if (nearAlpha > 0 && view.zoom >= near - fade) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
-    if (nearAlpha < 1 && midAlpha > 0 && view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline);
+    if (nearAlpha > 0 && view.zoom >= near - fade) this.near.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline, calm);
+    if (nearAlpha < 1 && midAlpha > 0 && view.zoom >= mid - fade) this.mid.bake(world, view.x0, view.y0, view.x1, view.y1, this.nowMs, deadline, calm);
     // Under a finer tier only the minimap shows the far map: one chunk per frame keeps it fresh.
-    this.far.update(world, this.hurry || view.zoom < mid + fade ? deadline : start);
+    this.far.update(world, this.hurry || view.zoom < mid + fade ? calm : start);
     this.bakeMs = performance.now() - start;
 
     const nearHides = nearAlpha === 1 && this.near.covers(world, view, this.nowMs);

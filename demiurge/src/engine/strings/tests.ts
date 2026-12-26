@@ -1,4 +1,4 @@
-/** What the console says about series of worlds that live unseen: `ecotest`, `civtest`, `wartest`. */
+/** What the console says about series of worlds that live unseen: `ecotest`, `civtest`, `wartest`, `histtest`. */
 export const tests = {
   'cmd.ecotest.desc': 'let fresh worlds live for a century and judge the balance of nature',
   'cmd.ecotest.start': 'Testing the balance of nature for {years} years. Worlds of {size}×{size} tiles: {n}',
@@ -34,4 +34,21 @@ export const tests = {
   'wartest.dragon': '  {name}: {raids} raids, {houses} houses burned, {people} people killed, {waste} tiles of ash around its lair',
   'wartest.dragon.slain': '  {name}, slain: {raids} raids, {houses} houses burned, {people} people killed, {waste} tiles of ash around its lair',
   'wartest.verdict': '  wars for a reason: {reasons} · armies march and besiege: {armies} · treaties move borders: {treaties} · the dragon changes a region: {dragon}',
+  'cmd.histtest.desc': 'let four peoples live for two hundred years, then read the whole Chronicle and look for mistakes',
+  'cmd.histtest.start': 'Four peoples have {years} years; then somebody reads everything that was written down. Worlds of {size}×{size} tiles: {n}',
+  'cmd.histtest.pass': 'PASS · worlds with a story that holds together: {passed} of {n} · {seconds} s',
+  'cmd.histtest.fail': 'FAIL · worlds with a story that holds together: {passed} of {n} · {seconds} s',
+  'cmd.histtest.cancelled': 'Stopped. Finished worlds with a story that holds together: {passed} of {n}',
+  'histtest.world': '{seed}: {events} events in {n} ages ({ages})',
+  'histtest.facts': '  {realms} kingdoms with {rulers} reigns, {wars} wars, {faiths} faiths, {cultures} cultures, {plagues} plagues · at the end {people} people',
+  'histtest.read': '  read {lines} sentences on {pages} pages, among them {legends} lives of renown · {links} links, {whys} answers to "Why?"',
+  'histtest.more': '  … and {n} more mistakes',
+  'histtest.verdict': '  every sentence is sound: {readable} · it hangs together: {coherent} · everything leads somewhere: {clickable} · every kingdom and life can be traced: {traced}',
+  'proof.text': 'A broken sentence: {text}',
+  'proof.echo': 'Said twice: {text}',
+  'proof.order': 'Out of order: {text}',
+  'proof.after': 'Happened after the end: {text}',
+  'proof.war': 'A war without an end, or an end without its war: {text}',
+  'proof.link': 'Leads nowhere: {text}',
+  'proof.lost': 'Cannot be traced: {text}',
 } as const;

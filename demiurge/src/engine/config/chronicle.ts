@@ -64,3 +64,6 @@ export const AGE = {
   /** Points for perfect peace, and what everything that disturbs it takes away. */
   calm: [80, 16],
 } as const;
+
+/** `histtest`: ages there must have been, the share of events that lead somewhere, and mistakes the console lists. */
+export const HIST_TEST = { seeds: 1, years: 200, ages: 3, live: 0.95, flaws: 8 } as const;

@@ -38,7 +38,9 @@ export function lifeOf(s: Sim, p: Person, entries: readonly Entry[]): TaleLine[]
     add(p.born, 'heart', 'success', 3, wild ? (known ? 'life.born.wild.of' : 'life.born.wild') : known ? 'life.born.of' : 'life.born', words, { mother: mother.to, father: father.to });
   }
   const faith = s.faiths.get(p.faith);
-  if (faith && p.belief && p.belief.since > p.born && p.belief.how !== 'prophet') add(p.belief.since, 'revelation', 'info', 1, 'life.faith', { to: faith.name }, { to: { to: 'faith', id: faith.id } }, groundsOfBelief(p));
+  // When a ruler kneels before a new faith, the whole kingdom hears of it.
+  const knelt = entries.some(({ type, data, tick }) => type === 'crown.faith' && data.faith === p.faith && Math.abs(tick - (p.belief?.since ?? 0)) < TICKS_PER_YEAR);
+  if (faith && p.belief && p.belief.since > p.born && p.belief.how !== 'prophet' && !knelt) add(p.belief.since, 'revelation', 'info', 1, 'life.faith', { to: faith.name }, { to: { to: 'faith', id: faith.id } }, groundsOfBelief(p));
 
   const married = new Set(entries.flatMap(({ type, subjects }) => (type === 'person.wed' || type === 'house.wed' ? subjects.filter(({ to }) => to === 'person').map(({ id }) => id) : [])));
   for (const marriage of p.marriages) {

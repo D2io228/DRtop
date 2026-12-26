@@ -9,6 +9,7 @@ import type { EventData } from '../src/engine/EventBus';
 import type { Game } from '../src/engine/Game';
 import { Reader } from '../src/engine/Reader';
 import type { Sim } from '../src/engine/Sim';
+import { t } from '../src/engine/strings';
 import { slotOf } from '../src/folk/Person';
 import { wed } from '../src/folk/Couples';
 import { realmStories, storyLines, storyOf, whyOf, worldStory } from '../src/inspect/story';
@@ -47,6 +48,7 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'refugees.fled': [{ people: 1 }, { people: 12, to: '' }],
   'battle.ended': [{ people: 20 }, { people: 200, fallen: 30 }, { fallen: 0 }],
   'dragon.slain': [{}, { realm: '' }, { slayer: '' }],
+  'kingdom.founded': [{}, { name: 'Oakford', seat: 'Oakford' }],
   'house.ended': [{}, { rulers: 1 }],
   'grudge.begun': [{ why: 'felling' }, { why: 'insult' }],
   'person.titled': TITLES.map((_, title) => ({ title })),
@@ -58,7 +60,7 @@ describe('every kind of event', () => {
     for (const type of FACT_TYPES) {
       for (const own of OWN[type] ?? [{}]) {
         for (let id = 1; id <= 24; id++) {
-          const entry: Entry = { id, type, tick: 900, weight: 2, x: 5, y: 5, data: { ...WORDS, ...own }, subjects: [] };
+          const entry: Entry = { id, nth: id, type, tick: 900, weight: 2, x: 5, y: 5, data: { ...WORDS, ...own }, subjects: [] };
           const { spans, when, at } = tellEntry(s, entry);
           const text = plain(spans);
           expect(spans, `${type}: ${text}`).not.toContain('');
@@ -70,24 +72,44 @@ describe('every kind of event', () => {
     }
   });
 
-  it('is said in more than one way, and always in the same way for the same event', () => {
+  it('is said in more than one way, never twice in a row, and always in the same way for the same event', () => {
     const { s, a, b } = courts(HUMAN, DWARF);
     const said = new Set<string>();
+    let last = '';
     for (let id = 1; id <= 30; id++) {
-      const entry: Entry = { id, type: 'war.declared', tick: 0, weight: 3, x: -1, y: -1, data: { from: a.name, fromId: a.id, to: b.name, toId: b.id, cause: 0 }, subjects: [] };
+      const entry: Entry = { id, nth: id, type: 'war.declared', tick: 0, weight: 3, x: -1, y: -1, data: { from: a.name, fromId: a.id, to: b.name, toId: b.id, cause: 0 }, subjects: [] };
       const [text, again] = texts(s, [entry, entry]);
       expect(text).toBe(again);
+      expect(text).not.toBe(last);
+      last = text;
       said.add(text);
     }
     expect(said.size).toBe(3);
-    // Some kingdoms are many, but a reign is always one.
-    const halls = (type: FactType, data: EventData): string[] => texts(s, Array.from({ length: 12 }, (_, id) => ({ id, type, tick: 0, weight: 3, x: -1, y: -1, data, subjects: [] })));
+    // Some kingdoms are many, others are one, and a reign is always one.
+    const halls = (type: FactType, data: EventData): string[] => texts(s, Array.from({ length: 12 }, (_, id) => ({ id, nth: id, type, tick: 0, weight: 3, x: -1, y: -1, data, subjects: [] })));
     expect(halls('kingdom.fallen', { name: 'Halls of Mordum', kingdom: 3, by: '' })).toContain('The Halls of Mordum were no more.');
+    expect(halls('war.joined', { name: 'Halls of Mordum', nameId: 3, side: 'Oakford', sideId: 1, foe: 'Westmoor', foeId: 2 })).toContain('The Halls of Mordum kept their word to Oakford and took up arms against Westmoor.');
+    expect(halls('war.joined', { name: 'Oakford', nameId: 1, side: 'Halls of Mordum', sideId: 3, foe: 'Westmoor', foeId: 2 })).toContain('Oakford kept its word to the Halls of Mordum and took up arms against Westmoor.');
+    expect([t('toast.war.declared', { from: 'Riders of Suk', to: 'Oakford', why: '' }), t('toast.war.declared', { from: 'Oakford', to: 'Riders of Suk', why: '' })]).toEqual(['Riders of Suk declare war on Oakford ', 'Oakford declares war on Riders of Suk ']);
+    expect(halls('kingdom.founded', { name: 'Oakford', kingdom: 1, seat: 'Oakford', city: 1 }).join(' ')).not.toMatch(/Oakford[^.]*Oakford/);
     expect(halls('ruler.died', { name: 'Zar', person: 0, realm: 'Halls of Mordum', kingdom: 3, years: 4, age: 50, cause: 'age' }).join(' ')).not.toMatch(/ were over/);
   });
 });
 
 describe('the Chronicle', () => {
+  it('tells a founding, a prophet and a wedding of two houses once', () => {
+    const { s, a, b, from, to } = courts(HUMAN, HUMAN);
+    const told = (id: number): string[] => (s.chronicle.tale('realm', id)?.entries ?? []).map(({ type }) => type);
+    expect(told(a.id)).toContain('ruler.crowned');
+    expect(s.folk.get(a.reigns[0].person)?.title).toBeGreaterThanOrEqual(0);
+    expect(told(a.id)).not.toContain('person.titled');
+    const [one, other, before] = [rulerOf(s, a), rulerOf(s, b), told(a.id).length];
+    wed(s, one, other, 'only');
+    run(s, 1);
+    expect(told(a.id).slice(before)).toEqual(['house.wed']);
+    expect([from.realm, to.realm]).toEqual([a.id, b.id]);
+  });
+
   it('writes down what happens, to whom and where, and leaves out what is too small', () => {
     const { s, a, b, from } = courts(HUMAN, DWARF);
     const founded = s.chronicle.entries.filter(({ type }) => type === 'kingdom.founded');
@@ -199,7 +221,7 @@ describe('the life of a person', () => {
 
 describe('an age', () => {
   const calm: Times = { tick: 0, people: 400, kingdoms: 9, wars: 0, giant: { name: '', realm: 0, person: 0, share: 0.1, cities: 1 }, elder: { name: '', realm: 0, person: 0, share: 0, years: 0 }, plague: { name: '', realm: 0, person: 0, share: 0 }, undead: { name: '', realm: 0, person: 0, share: 0 } };
-  const event = (type: FactType, year: number, data: EventData = {}): Entry => ({ id: 0, type, tick: year * TICKS_PER_YEAR, weight: 3, x: -1, y: -1, data, subjects: [] });
+  const event = (type: FactType, year: number, data: EventData = {}): Entry => ({ id: 0, nth: 0, type, tick: year * TICKS_PER_YEAR, weight: 3, x: -1, y: -1, data, subjects: [] });
   /** Lives through years of which only the headlines are known. */
   const through = (years: number, entries: Entry[], at: (year: number) => Partial<Times> = () => ({})): Ages => {
     const ages = new Ages();

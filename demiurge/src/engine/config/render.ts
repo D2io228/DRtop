@@ -15,7 +15,9 @@ export const TIERS = {
   /** Chunk canvases kept, at least; grows with the number of visible ones. */
   cache: 128,
   cacheFactor: 1.5,
+  /** Time per frame for holes in the picture and for what the player has just changed; and for ground that is only a little out of date. */
   bakeBudgetMs: 3,
+  calmBudgetMs: 1.2,
   /** Chunks whose trees alone have changed wait this long before they are baked again. */
   treeDelayMs: 1000,
   /** The same for grass and fading ash, which change all the time everywhere. */

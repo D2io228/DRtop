@@ -19,6 +19,8 @@ interface Chunk {
 
 interface Job {
   key: number;
+  /** There is no picture of it at all yet. */
+  hole: boolean;
   ground: number;
   grass: number;
   trees: number;
@@ -59,18 +61,20 @@ export class ChunkTier {
     this.job = null;
   }
 
-  /** Works on missing and outdated chunks in the rectangle of tiles until the deadline. */
-  bake(world: World, x0: number, y0: number, x1: number, y1: number, nowMs: number, deadline: number): boolean {
+  /** Works on missing chunks in the rectangle of tiles until the deadline, and on outdated ones until `calm`. */
+  bake(world: World, x0: number, y0: number, x1: number, y1: number, nowMs: number, deadline: number, calm = deadline): boolean {
     this.frame++;
+    let hole = false;
     do {
       this.job ??= this.choose(world, x0, y0, x1, y1, nowMs);
       const { job } = this;
       if (!job) return true;
+      ({ hole } = job);
       if (job.work.next().done) {
         this.job = null;
         this.store(world, job, nowMs);
       }
-    } while (performance.now() < deadline);
+    } while (performance.now() < (hole ? deadline : calm));
     return false;
   }
 
@@ -98,7 +102,7 @@ export class ChunkTier {
     }
     if (best < 0) return null;
     const work = this.baker.bake(world, best % world.chunksX, (best / world.chunksX) | 0);
-    return { key: best, ground: world.groundVersion[best], grass: world.grassVersion[best], trees: world.treeVersion[best], work };
+    return { key: best, hole: !this.chunks.has(best), ground: world.groundVersion[best], grass: world.grassVersion[best], trees: world.treeVersion[best], work };
   }
 
   private isFresh(world: World, chunk: Chunk, nowMs: number): boolean {

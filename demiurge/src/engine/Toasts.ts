@@ -76,7 +76,8 @@ export function roomAbove(width: number, height: number, story = false): number 
 /** How many messages have room: fewer in a low window, above a sheet, and while years rush by. */
 export function roomFor(width: number, height: number, speed: number, sheet: boolean, story: boolean): number {
   const free = sheet ? roomAbove(width, height, story) : TOAST_MAX;
-  return Math.min(free, height < TOAST_LOW.height ? TOAST_LOW.room : TOAST_MAX, speed >= TOAST_RUSH.speed ? TOAST_RUSH.room : TOAST_MAX);
+  const tall = Math.max(1, Math.floor((height - TOAST_SHEET.bar) / TOAST_SHEET.each));
+  return Math.min(free, tall, height < TOAST_LOW.height ? TOAST_LOW.room : TOAST_MAX, speed >= TOAST_RUSH.speed ? TOAST_RUSH.room : TOAST_MAX);
 }
 
 /**

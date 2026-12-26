@@ -45,7 +45,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **3.11 Sound and polish** — a course of events per war (running and past), one message per front instead of many, marks of battles, sieges and old battlefields on the map and the minimap, war drums and the din of battle, a key that flies to the news, banners that can be clicked. *Done when* a war can be followed from the news alone
 - [x] **3.12 Performance and verification** — `wartest`, speed with armies in the field, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
-## Phase 4 — Characters, culture and history (in progress)
+## Phase 4 — Characters, culture and history (complete)
 
 - [x] **4.1 Persons** — a record for everybody that outlives the body: name, age, sex, parents, traits with real effects on body, work and courage, inherited with mutation; "Character" in the Inspector. *Done when* everybody can be asked who they are and why they act so, and people with opposite traits fare measurably differently
 - [x] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
@@ -58,7 +58,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
 - [x] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
 - [x] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
-- [ ] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+- [x] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -378,6 +378,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.11 | One message per war for all armies, battles and sieges; something grave stays until it could be read | a war with three fronts filled the screen on its own |
 | 4.11 | A trait can be the very opposite of a parent's, and the Inspector says so | it looked like chance, but it was theirs |
 | 4.11 | New sounds only for what changes a whole town or ends forever (hymn, fading, relief) | conversions of single people are heard as sermons and prayers already |
+| 4.12 | `histtest` lets four peoples live for 200 years and then reads the whole Chronicle: every page, every link, the order of things, nobody who acts after their end, no war without an end | seventy thousand sentences are too many to read by hand, and one dead link is enough to lose the thread |
+| 4.12 | Coronations, the ends of reigns and depositions belong to the story of the ruling house as well | its page told of weddings and its end, but never of its crowns |
+| 4.12 | Animals and peoples that appear or die out carry the place where they were seen first or last | the first lines of every Chronicle led nowhere |
+| 4.12 | The forms of a sentence take turns instead of being drawn by lot | the same words stood three times in a row, and nobody can count on luck |
+| 4.12 | Strings may offer two verbs, "[keeps\|keep]", and the name before them decides | the Riders of Sukkhot "keeps" its word; messages and Chronicle now share one rule |
+| 4.12 | A founder, a prophet, and a wedding that binds two houses are told once; cities make no story of their customs in their first year | three lines in a row said the same thing, and the first page of every Chronicle was full of it |
+| 4.12 | Messages are reckoned with three lines each, and use the full width on small screens | on a phone a third one covered the name and the close button of the Inspector |
+| 4.12 | Ground that is only a little out of date gets 1.2 ms per frame instead of 3; holes and what the player has just changed keep all of it | at 5× something changes everywhere all the time, so the whole allowance was spent in every frame |
 
 ## Known limitations
 
@@ -386,7 +394,8 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - Performance was measured on a CPU-only machine at 1280×720. Nature alone, 512² at 10× with 1,600–2,400 animals:
   58–60 FPS. Four peoples at war at 5× with 2,100–3,100 beings and up to 80 people in armies: 56–60 FPS once the quality
   has adapted, which takes up to three seconds after a change of view. The speed of this machine varies: one run with
-  3,000 beings gave 51–54, and well above 3,000 single views fell to 43. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
+  3,000 beings gave 51–54, and well above 3,000 single views fell to 43. In Phase 4 the same views gave 60 on the quiet machine with 2,500–2,800
+  beings, and 49–59 while other programs were running. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
   drawn without a GPU there. To be confirmed on a real graphics card.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.

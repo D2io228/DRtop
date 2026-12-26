@@ -83,8 +83,8 @@ export const unrest = {
   'cause.throne.for': 'over the throne',
   'opinion.seceded': 'They tore the kingdom apart',
   'wars.goal.throne': 'For the throne',
-  'wars.treaty.throne': '{to} takes the throne, and {from} is no more.',
-  'toast.war.ended.throne': '{winner} wins the war for the throne. {loser} is no more',
+  'wars.treaty.throne': '{to} [takes|take] the throne, and {from} [is|are] no more.',
+  'toast.war.ended.throne': '{winner} [wins|win] the war for the throne. {loser} [is|are] no more',
 
   'term.blood': 'Not of the same blood',
   'term.equal': 'Both are equally strong',
@@ -105,6 +105,6 @@ export const unrest = {
   'toast.city.revolted.more': '{name} and others break away from {from}: {why}',
   'toast.city.returned': '{name} rises against {from} and returns to {to}',
   'toast.ruler.deposed': 'The people of {realm} have thrown out {ruler}',
-  'toast.kingdom.split': 'Two crowns in {from}: {to} goes its own way, and there is civil war',
+  'toast.kingdom.split': 'Two crowns in {from}: {to} [goes its|go their] own way, and there is civil war',
   'toast.kingdom.united': '{from} and {to} become one kingdom',
 } as const;

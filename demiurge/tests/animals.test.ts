@@ -204,12 +204,20 @@ describe('ecology', () => {
   it('reports when a species dies out and when it returns', () => {
     const sim = live('last ones');
     const news: string[] = [];
-    sim.events.on('species.extinct', ({ data }) => news.push(`-${data?.species}`));
-    sim.events.on('species.returned', ({ data }) => news.push(`+${data?.species}`));
+    let last = { x: 0, y: 0 };
+    sim.events.on('species.extinct', ({ data, x = 0, y = 0 }) => {
+      news.push(`-${data?.species}`);
+      last = { x, y };
+    });
+    sim.events.on('species.returned', ({ data, x, y }) => news.push(`+${data?.species}${x === undefined || y === undefined ? ' nowhere' : ''}`));
     run(sim, 40);
+    const { pool } = sim.animals;
+    const homes = Array.from({ length: pool.count }, (_, i) => i).filter((i) => pool.alive[i] === 1 && pool.species[i] === SPECIE.wolf).map((i) => ({ x: pool.x[i], y: pool.y[i] }));
     expect(sim.animals.eraseAll(sim, SPECIE.wolf)).toBeGreaterThan(0);
     run(sim, 100);
     expect(news).toEqual([`-${SPECIE.wolf}`]);
+    // The news lead to where the last ones were seen.
+    expect(Math.min(...homes.map(({ x, y }) => Math.hypot(x - last.x, y - last.y)))).toBeLessThan(6);
     const spot = sim.world.founders.find((f) => f.species === SPECIE.wolf);
     expect(sim.animals.spawn(sim, SPECIE.wolf, spot?.x ?? 0, spot?.y ?? 0)).toBeGreaterThanOrEqual(0);
     run(sim, 100);

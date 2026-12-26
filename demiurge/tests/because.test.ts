@@ -203,7 +203,7 @@ describe('small news', () => {
   });
 
   it('have less room in a low window, above a sheet, and while years rush by', () => {
-    expect([roomFor(1440, 900, 1, false, false), roomFor(1280, 720, 1, false, false), roomFor(1440, 900, 25, false, false), roomFor(390, 667, 5, true, true)]).toEqual([4, 3, 2, 1]);
+    expect([roomFor(1440, 900, 1, false, false), roomFor(1280, 720, 1, false, false), roomFor(1440, 900, 25, false, false), roomFor(390, 667, 5, true, true), roomFor(844, 390, 1, false, false)]).toEqual([4, 3, 2, 1, 2]);
   });
 
   it('carry their reasons with them', () => {

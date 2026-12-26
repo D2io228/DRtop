@@ -62,7 +62,7 @@ describe('the news of a war', () => {
     expect(read[0]).toMatch(new RegExp(`^${a.name} declares war on ${b.name} `));
     expect(read.some((text) => text.includes(`people of ${a.name} march on`))).toBe(true);
     expect(read.some((text) => /meet in battle near/.test(text))).toBe(true);
-    expect(read.some((text) => /^.* (beats|drives) .* near /.test(text))).toBe(true);
+    expect(read.some((text) => /^.* (beats?|drives?) .* near /.test(text))).toBe(true);
     expect(called).toEqual(expect.arrayContaining(['War!', 'To the banner!', 'To battle!', 'They run!']));
     for (const text of [...read, ...called]) expect(text).not.toMatch(/[{}]|undefined|NaN/);
   });
@@ -70,7 +70,7 @@ describe('the news of a war', () => {
   it('keeps the same story in the war itself, the latest first, and each battle once', () => {
     expect(during.at(-1)?.text).toBe(read[0]);
     expect(during.filter(({ text }) => /meet in battle/.test(text))).toEqual([]);
-    expect(during.filter(({ text }) => /(beats|drives) .* near /.test(text))).toHaveLength(1);
+    expect(during.filter(({ text }) => /(beats?|drives?) .* near /.test(text))).toHaveLength(1);
     expect(during.every(({ when }) => /^(Spring|Summer|Autumn|Winter) \d+$/.test(when))).toBe(true);
     expect(warView(s, war).course).toBe(during);
   });

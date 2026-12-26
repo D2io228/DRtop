@@ -155,7 +155,7 @@ describe('Toasts', () => {
   it('leaves the head of a panel free on a phone, and shows the rest later', () => {
     const { toasts, push, views } = setup();
     const room = roomAbove(390, 667);
-    expect([roomAbove(1280, 720), roomAbove(390, 844), room]).toEqual([TOAST_MAX, 3, 2]);
+    expect([roomAbove(1280, 720), roomAbove(390, 844), room]).toEqual([TOAST_MAX, 2, 2]);
     for (let i = 0; i < TOAST_MAX; i++) push(`e${i}`);
     toasts.update(100);
     expect(views()).toHaveLength(TOAST_MAX);

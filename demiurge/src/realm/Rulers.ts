@@ -148,7 +148,7 @@ export function mourn(s: Sim, i: number, cause: Cause): void {
   endReign(s, k);
   s.effects.sound('knell', pool.x[i], pool.y[i]);
   s.events.emit('ruler.died', 2, {
-    person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, age: Math.floor(pool.age[i]), cause, years: Math.floor((s.tick - k.ruler.since) / TICKS_PER_YEAR),
+    person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, age: Math.floor(pool.age[i]), cause, years: Math.floor((s.tick - k.ruler.since) / TICKS_PER_YEAR), house: s.houses.on(k)?.id ?? 0,
   }, pool.x[i], pool.y[i]);
 }
 

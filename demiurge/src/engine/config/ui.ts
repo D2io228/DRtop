@@ -1,6 +1,6 @@
 export const TOAST_MAX = 4;
-/** On screens this narrow a panel is a sheet that leaves this share of the height free, the Chronicle a little less; pixels taken by the bar above, and by one message. */
-export const TOAST_SHEET = { width: 800, free: 0.54, story: 0.42, bar: 100, each: 100 } as const;
+/** On screens this narrow a panel is a sheet that leaves this share of the height free, the Chronicle a little less; pixels taken by the bar above, and by one message of three lines. */
+export const TOAST_SHEET = { width: 800, free: 0.54, story: 0.42, bar: 100, each: 125 } as const;
 /** In a window lower than this so many messages with their reasons fit above the minimap. */
 export const TOAST_LOW = { height: 800, room: 3 } as const;
 /** From this speed on years rush by, and only so many messages share the screen. */

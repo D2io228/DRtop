@@ -39,8 +39,8 @@ export const eras = {
 
   'lack.era': 'Nobody in {city} knows how to build a {building} yet. That takes the {era}.',
 
-  'toast.era': '{name} enters the {era}',
-  'toast.era.first': '{name} is the first to enter the {era}',
+  'toast.era': '{name} [enters|enter] the {era}',
+  'toast.era.first': '{name} [is|are] the first to enter the {era}',
   'label.era': '{era}',
 
   'cmd.era.desc': 'lift every kingdom to an age',

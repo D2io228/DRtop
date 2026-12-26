@@ -108,6 +108,11 @@
     padding-bottom: 8px;
   }
 
+  /* Wider messages break into fewer lines. */
+  .toasts {
+    width: min(400px, calc(100% - 2 * var(--gutter)));
+  }
+
   /* The Chronicle still knows why. */
   .toast .items {
     display: none;

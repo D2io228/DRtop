@@ -51,7 +51,7 @@ export const ways = {
   'toast.raid.struck': 'Warriors from {from} attack {to}',
   'toast.raids.struck': '{n} raids, the last one on {to}',
   'toast.raid.beaten': '{to} beats back the warriors from {from}',
-  'toast.grudge.felling': '{name} bears a grudge: {other} fells its trees',
+  'toast.grudge.felling': '{name} [bears|bear] a grudge: {other} [fells|fell] too many trees there',
   'label.raid.sent': '{n} warriors march on {to}',
   'label.raid.struck': 'Raid!',
   'label.raid.home': 'Loot from {to}',

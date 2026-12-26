@@ -78,15 +78,17 @@ export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reason
   for (const k of [i, j]) s.effects.burst('petals', pool.x[k], pool.y[k], 0.7, 1);
   s.effects.burst('heart', pool.x[i], pool.y[i], 1, 1);
   s.effects.sound('wedding', pool.x[i], pool.y[i]);
-  if (allied(s, a, b)) {
-    s.houses.bind(a.house, b.house);
-    s.events.emit('house.wed', 2, { one: a.name, oneId: a.id, other: b.name, otherId: b.id, from: s.houses.get(a.house)?.name ?? '', fromId: a.house, to: s.houses.get(b.house)?.name ?? '', toId: b.house, race: a.race, ...seen }, pool.x[i], pool.y[i]);
-  }
   const crowned = pool.job[i] === JOB.ruler ? i : pool.job[j] === JOB.ruler ? j : -1;
-  if (crowned < 0) return;
+  const realm = crowned < 0 ? null : s.kingdoms.get(s.cities.get(pool.city[crowned])?.realm ?? 0);
+  const court = { kingdom: realm?.id ?? 0, realm: realm?.name ?? '' };
+  const bound = allied(s, a, b);
+  if (bound) {
+    s.houses.bind(a.house, b.house);
+    s.events.emit('house.wed', 2, { one: a.name, oneId: a.id, other: b.name, otherId: b.id, from: s.houses.get(a.house)?.name ?? '', fromId: a.house, to: s.houses.get(b.house)?.name ?? '', toId: b.house, race: a.race, ...court, ...seen }, pool.x[i], pool.y[i]);
+  }
+  if (!realm) return;
   const [ruler, other] = crowned === i ? [a, b] : [b, a];
-  const realm = s.kingdoms.get(s.cities.get(pool.city[crowned])?.realm ?? 0);
-  if (realm) s.events.emit('person.wed', 2, { person: ruler.id, other: other.id, name: ruler.name, spouse: other.name, race: ruler.race, female: ruler.female ? 1 : 0, kingdom: realm.id, realm: realm.name, ...seen }, pool.x[crowned], pool.y[crowned]);
+  s.events.emit('person.wed', 2, { person: ruler.id, other: other.id, name: ruler.name, spouse: other.name, race: ruler.race, female: ruler.female ? 1 : 0, bound: bound ? 1 : 0, ...court, ...seen }, pool.x[crowned], pool.y[crowned]);
 }
 
 /** Death has parted two. */

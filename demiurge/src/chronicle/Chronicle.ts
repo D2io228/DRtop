@@ -11,6 +11,8 @@ import { FACT_TYPES, factOf, subjectsOf, type FactType, type Subject, type Subje
 /** Something that has happened, as it is remembered. */
 export interface Entry {
   readonly id: number;
+  /** How many events of its kind were written down before it: the wording takes turns. */
+  readonly nth: number;
   readonly type: FactType;
   readonly tick: number;
   /** 1 = a detail, 2 = notable, 3 = historic. */
@@ -48,6 +50,7 @@ export class Chronicle implements System {
   /** Grows with everything that is written down or forgotten. */
   version = 0;
   private count = 0;
+  private readonly kinds = new Map<FactType, number>();
   private readonly tales = new Map<string, Tale>();
   /** City → tick of the last famine that was told. */
   private readonly hungry = new Map<number, number>();
@@ -56,6 +59,7 @@ export class Chronicle implements System {
     this.entries = [];
     this.tales.clear();
     this.hungry.clear();
+    this.kinds.clear();
     this.annals.clear();
     this.version = this.count = 0;
     for (const type of FACT_TYPES) s.events.on(type, (event) => this.record(s, type, event));
@@ -88,10 +92,12 @@ export class Chronicle implements System {
       if (last) ({ x, y } = last);
     }
     if (ends) this.drop(this.entries.findLast((e) => e.type === ends[0] && e.data[ends[1]] === data[ends[1]]));
-    const entry: Entry = { id: ++this.count, type, tick: event.tick, weight: worth, x, y, data, subjects };
+    const nth = this.kinds.get(type) ?? 0;
+    this.kinds.set(type, nth + 1);
+    const entry: Entry = { id: ++this.count, nth, type, tick: event.tick, weight: worth, x, y, data, subjects };
     this.entries.push(entry);
     for (const [name, [to, id]] of Object.entries(refs)) this.file(entry, to, Number(data[id] ?? 0), String(data[name] ?? ''));
-    for (const { to, id } of subjects) if (to === 'realm') this.file(entry, to, id, s.kingdoms.get(id)?.name ?? '');
+    for (const { to, id } of subjects) if (to === 'realm' || to === 'house') this.file(entry, to, id, (to === 'realm' ? s.kingdoms : s.houses).get(id)?.name ?? '');
     this.version++;
     if (this.entries.length > CHRONICLE.limit) this.forget();
   }

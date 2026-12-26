@@ -180,6 +180,7 @@ describe('customs spread', () => {
     const before = a.culture;
     const turned: string[] = [];
     s.events.on('city.culture', ({ data }) => turned.push(String(data?.to)));
+    Object.assign(a, { founded: s.tick - TICKS_PER_YEAR });
     for (const i of a.members.slice(0, 16)) s.folk.of(s, i).culture = b.culture;
     s.cultures.tick(s);
     expect(a.culture).toBe(before);
@@ -188,6 +189,12 @@ describe('customs spread', () => {
     run(s, 1);
     expect(a.culture).toBe(b.culture);
     expect(turned).toEqual([cultureOf(s, b).name]);
+    // In their first year people only find out who they are, and nobody makes a story of it.
+    Object.assign(a, { founded: s.tick });
+    for (const i of a.members) s.folk.of(s, i).culture = before;
+    s.cultures.tick(s);
+    run(s, 1);
+    expect([a.culture, turned.length]).toEqual([before, 1]);
   });
 });
 

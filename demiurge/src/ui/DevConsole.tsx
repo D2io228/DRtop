@@ -32,7 +32,7 @@ function Body({ closing }: { closing: boolean }) {
         <Log />
         {errors.length > 0 && <Errors errors={errors} />}
       </div>
-      <Prompt />
+      <Prompt closing={closing} />
     </section>
   );
 }
@@ -90,11 +90,18 @@ function Errors({ errors }: { errors: readonly ErrorEntry[] }) {
   );
 }
 
-function Prompt() {
+function Prompt({ closing }: { closing: boolean }) {
   const { cmd, console: log } = useEngine();
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   /** Steps back in the history; 0 is the line being typed. */
   const [back, setBack] = useState(0);
+
+  /** While the console slides shut, the keys belong to the game again. */
+  useLayoutEffect(() => {
+    if (closing) input.current?.blur();
+    else input.current?.focus();
+  }, [closing]);
 
   const submit = (): void => {
     cmd.runConsole(text);
@@ -119,6 +126,7 @@ function Prompt() {
     <div className="console-prompt">
       <span className="console-caret" aria-hidden />
       <input
+        ref={input}
         className="console-input"
         type="text"
         value={text}
@@ -129,7 +137,6 @@ function Prompt() {
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        autoFocus
       />
     </div>
   );

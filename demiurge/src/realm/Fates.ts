@@ -89,7 +89,7 @@ export class Fates implements System {
       const k = this.temper(s, i);
       if (!k?.ruler) continue;
       thrones.push(k);
-      s.events.emit('ruler.maddened', 2, { person: k.ruler.person, kingdom: k.id, realm: k.name, race: k.race, name: k.ruler.name, female: k.ruler.female ? 1 : 0 }, pool.x[i], pool.y[i]);
+      s.events.emit('ruler.maddened', 2, { person: k.ruler.person, kingdom: k.id, realm: k.name, race: k.race, name: k.ruler.name, female: k.ruler.female ? 1 : 0, house: s.houses.on(k)?.id ?? 0 }, pool.x[i], pool.y[i]);
     }
     return { people, thrones };
   }

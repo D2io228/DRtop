@@ -17,8 +17,8 @@ export const realms = {
   'legend.political.cities': '{n} cities',
 
   'toast.kingdom.founded': 'A new kingdom rises: {name}',
-  'toast.kingdom.fallen': '{name} is no more',
-  'toast.kingdom.capital': '{name} has a new capital: {city}',
+  'toast.kingdom.fallen': '{name} [is|are] no more',
+  'toast.kingdom.capital': '{name} [has|have] a new capital: {city}',
   'toast.city.settled': 'Settlers from {from} found {name}',
   'label.trek': '{n} settlers set out',
 

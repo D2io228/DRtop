@@ -168,8 +168,10 @@ export class Cultures implements System {
     const from = this.get(c.culture);
     this.adopt(s, c, to);
     this.version++;
-    if (from) s.effects.sound('songs', c.x, c.y, 0.6, 1.12);
-    if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, fromId: from.id, to: to.name, n: c.customs.get(to.id) ?? 0, all: c.members.length }, c.x, c.y);
+    // In their first year people only find out who they are.
+    if (!from || s.tick - c.founded < TICKS_PER_YEAR) return;
+    s.effects.sound('songs', c.x, c.y, 0.6, 1.12);
+    s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, fromId: from.id, to: to.name, n: c.customs.get(to.id) ?? 0, all: c.members.length }, c.x, c.y);
   }
 
   /** People take on what they see around them, children first; and what is told of the capital, of partners and neighbors. */

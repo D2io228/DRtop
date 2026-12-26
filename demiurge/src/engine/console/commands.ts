@@ -1,5 +1,5 @@
 import { seasonOf, yearOf } from '../Calendar';
-import { CIV_TEST, ECO_TEST, SPECIES, TICKS_PER_YEAR, WAR_TEST, yearsToTicks } from '../config';
+import { CIV_TEST, ECO_TEST, HIST_TEST, SPECIES, TICKS_PER_YEAR, WAR_TEST, yearsToTicks } from '../config';
 import { YearsJob } from '../FastForward';
 import type { Game } from '../Game';
 import { Loop } from '../Loop';
@@ -7,7 +7,7 @@ import type { Sim } from '../Sim';
 import { t, type StrKey } from '../strings';
 import { describeWorld } from '../WorldFlow';
 import { plague, undead } from './plague';
-import { civTest, ecoTest, warTest } from './series';
+import { civTest, ecoTest, histTest, warTest } from './series';
 import { build, era, raid } from './settle';
 import { events, kill, spawn } from './wildlife';
 
@@ -28,6 +28,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'ecotest', usage: `[seeds=${ECO_TEST.seeds}] [years=${ECO_TEST.years}]`, descKey: 'cmd.ecotest.desc', run: ecoTest },
   { name: 'civtest', usage: `[seeds=${CIV_TEST.seeds}] [years=${CIV_TEST.years}] [race]`, descKey: 'cmd.civtest.desc', run: civTest },
   { name: 'wartest', usage: `[seeds=${WAR_TEST.seeds}] [years=${WAR_TEST.years}]`, descKey: 'cmd.wartest.desc', run: warTest },
+  { name: 'histtest', usage: `[seeds=${HIST_TEST.seeds}] [years=${HIST_TEST.years}]`, descKey: 'cmd.histtest.desc', run: histTest },
   { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
   { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },
   { name: 'build', usage: '<race> <building> [look 1-3]', descKey: 'cmd.build.desc', run: build },

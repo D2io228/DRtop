@@ -154,8 +154,8 @@ export const faiths = {
   'cause.faith.for': 'in the name of faith',
   'war.tenet': 'What our faith says about war',
   'wars.goal.creed': 'For the true faith',
-  'wars.treaty.creed': 'The crown of {from}, and many of its people, take on the faith of {to}.',
-  'toast.war.ended.creed': '{winner} wins the holy war. {loser} kneels before the {creed}',
+  'wars.treaty.creed': 'The crown and many people of {from} take on the faith of {to}.',
+  'toast.war.ended.creed': '{winner} [wins|win] the holy war. {loser} [kneels|kneel] before the {creed}',
 
   'toast.faith.founded': '{prophet} of {place} speaks of a new faith: {name}',
   'toast.faith.founded.wild': '{prophet} speaks of a new faith: {name}',

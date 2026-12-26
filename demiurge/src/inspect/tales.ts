@@ -1,15 +1,13 @@
 import { CAUSES, CHRONICLE, ERAS, RANKS, TITLES } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
-import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
-import { t, type StrKey, type StrParams } from '../engine/strings';
+import { agree, t, type StrKey, type StrParams } from '../engine/strings';
 import type { ToastTone } from '../engine/Toasts';
 import type { Entry } from '../chronicle/Chronicle';
 import { factOf, type FactType, type Subject, type SubjectKind } from '../chronicle/Subjects';
 import { isAlive } from '../dragon/Dragon';
 import { lives } from '../folk/Person';
-import { MANY_REALMS } from '../engine/strings/names';
 import type { IconId } from '../render/icons';
 import { dateOf } from './course';
 import { groundsOf, type Grounds } from './grounds';
@@ -65,38 +63,33 @@ const textOf = (span: Span): string => (typeof span === 'string' ? span : span.t
 export type Voice = Map<StrKey, number>;
 
 /** One of several ways to say the same thing. The same thing is always said in the same way. */
-function formOf(key: StrKey, seed: number, voice?: Voice): string {
+function formOf(key: StrKey, turn: number, voice?: Voice): string {
   const forms = t(key).split(' | ');
-  let form = Math.floor(hash01(seed, key.length, 0x7a1e) * forms.length);
+  let form = (turn + key.length) % forms.length;
   if (voice?.get(key) === form) form = (form + 1) % forms.length;
   voice?.set(key, form);
   return forms[form];
 }
 
-/** Puts a sentence together from its form, its words and its names. */
-export function compose(s: Sim, key: StrKey, seed: number, words: StrParams, bearers: Bearers = {}, voice?: Voice): Span[] {
+/** Puts a sentence together from its form, its words and its names. Forms take turns: `turn` = how often something like it was told before. */
+export function compose(s: Sim, key: StrKey, turn: number, words: StrParams, bearers: Bearers = {}, voice?: Voice): Span[] {
   const spans: Span[] = [];
-  for (const part of formOf(key, seed, voice).split(/(\{\w+\})/)) {
+  let last = '';
+  for (const part of formOf(key, turn, voice).split(/(\{\w+\})/)) {
     const name = /^\{(\w+)\}$/.exec(part)?.[1];
     if (name === undefined) {
-      if (part !== '') spans.push(part);
+      if (part !== '') spans.push(agree(part, last));
       continue;
     }
     const { [name]: word = '' } = words;
-    const text = typeof word === 'number' ? word.toLocaleString('en') : word;
+    const text = (last = typeof word === 'number' ? word.toLocaleString('en') : word);
     const { [name]: who } = bearers;
     if (!who || who.id <= 0) spans.push(text);
     else spans.push({ text: who.plain ? text : calledIn(s, who.to, who.id, text), to: who.to, id: who.id, gone: goneOf(s, who.to, who.id) });
   }
   /** Whether a sentence starts with this part. */
   const starts = (k: number): boolean => k === 0 || /[.!] $/.test(textOf(spans[k - 1]));
-  return spans.map((span, k) => {
-    if (typeof span !== 'string') return starts(k) ? { ...span, text: upper(span.text) } : span;
-    if (k === 0) return upper(span);
-    const { [k - 1]: before } = spans;
-    // "The Halls of Mordum were no more", but "the reign of Zar in the Halls of Mordum was over".
-    return typeof before !== 'string' && before.to === 'realm' && starts(k - 1) && MANY_REALMS.test(before.text) ? span.replace(/^ was\b/, ' were') : span;
-  });
+  return spans.map((span, k) => (typeof span !== 'string' ? (starts(k) ? { ...span, text: upper(span.text) } : span) : k === 0 ? upper(span) : span));
 }
 
 /** The words of a sentence without its links. */
@@ -164,7 +157,7 @@ const TELLERS: Record<FactType, Teller> = {
   'raid.beaten': teller('swords', 'success', 'war', () => ['tale.raid.beaten']),
   'grudge.begun': teller('swords', 'warning', 'crown', (d) => [d.why === 'felling' ? 'tale.grudge.felling' : 'tale.grudge']),
 
-  'kingdom.founded': teller('crown', 'success', 'crown', () => ['tale.kingdom.founded']),
+  'kingdom.founded': teller('crown', 'success', 'crown', (d) => [d.name === d.seat ? 'tale.kingdom.founded.city' : 'tale.kingdom.founded']),
   'kingdom.capital': teller('crown', 'info', 'crown', () => ['tale.kingdom.capital']),
   'kingdom.fallen': teller('crown', 'danger', 'crown', (d) => [d.by === '' ? 'tale.kingdom.fallen' : 'tale.kingdom.fallen.by']),
   'kingdom.split': teller('crown', 'danger', 'crown', () => ['tale.kingdom.split']),
@@ -231,10 +224,10 @@ export const topicOf = (type: FactType): TopicId => TELLERS[type].topic;
 
 /** The sentence for one entry, with everything around it. */
 export function tellEntry(s: Sim, entry: Entry, voice?: Voice): TaleLine {
-  const { id, type, tick, weight, x, y, data } = entry;
+  const { id, nth, type, tick, weight, x, y, data } = entry;
   const { icon, tone, say } = TELLERS[type];
   const [key, words, more] = say(data, s, entry);
   const bearers: Record<string, Bearers[string]> = {};
   for (const [name, [to, at]] of Object.entries(factOf(type).refs)) bearers[name] = { to, id: Number(data[at] ?? 0) };
-  return { key: `e${id}`, when: dateOf(tick), icon: typeof icon === 'function' ? icon(data) : icon, tone, weight, spans: compose(s, key, id, { ...data, ...words }, { ...bearers, ...more }, voice), at: x < 0 ? null : { x, y }, why: groundsOf(s, type, data) };
+  return { key: `e${id}`, when: dateOf(tick), icon: typeof icon === 'function' ? icon(data) : icon, tone, weight, spans: compose(s, key, nth, { ...data, ...words }, { ...bearers, ...more }, voice), at: x < 0 ? null : { x, y }, why: groundsOf(s, type, data) };
 }

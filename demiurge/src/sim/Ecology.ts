@@ -42,6 +42,9 @@ export class Ecology implements System {
   private cols = 0;
   private rows = 0;
   private readonly known = new Int32Array(KIND_COUNT);
+  /** Where one of each kind was last seen: news of them have a place, even of those who are gone. */
+  private readonly seenX = new Float32Array(KIND_COUNT);
+  private readonly seenY = new Float32Array(KIND_COUNT);
   private readonly caps = new Float32Array(SPECIES_COUNT);
 
   init(s: Sim): void {
@@ -110,7 +113,7 @@ export class Ecology implements System {
 
   private census(s: Sim): void {
     const { pool } = s.animals;
-    const { load, crowd, prey, hunters, known, counts } = this;
+    const { load, crowd, prey, hunters, known, counts, seenX, seenY } = this;
     load.fill(0);
     crowd.fill(0);
     prey.fill(0);
@@ -120,6 +123,8 @@ export class Ecology implements System {
       if (alive[i] === 0 || state[i] === STATE.dead) continue;
       const c = this.chunkAt(x[i], y[i]);
       const kind = species[i];
+      seenX[kind] = x[i];
+      seenY[kind] = y[i];
       if (kind >= FIRST_RACE) continue;
       crowd[c * SPECIES_COUNT + kind] += ECOLOGY.weight[kind];
       if (IS_PREDATOR[kind] === 1) hunters[c] += ECOLOGY.weight[kind];
@@ -132,8 +137,8 @@ export class Ecology implements System {
     for (let k = 0; k < KIND_COUNT; k++) {
       // The dead are announced by whatever has raised them.
       const told = k !== UNDEAD;
-      if (told && counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k });
-      else if (told && counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k });
+      if (told && counts[k] === 0 && known[k] > 0) s.events.emit('species.extinct', 3, { species: k }, seenX[k], seenY[k]);
+      else if (told && counts[k] > 0 && known[k] === 0) s.events.emit(this.peak[k] === 0 ? 'species.arrived' : 'species.returned', 2, { species: k }, seenX[k], seenY[k]);
       known[k] = counts[k];
       if (counts[k] > this.peak[k]) this.peak[k] = counts[k];
     }

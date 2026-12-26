@@ -45,10 +45,10 @@ export function reportNews(g: Game, sim: Sim): void {
     wildfires(x, y, n === 1 ? t('toast.fireEnded', { tiles: fires.tiles }) : t('toast.firesEnded', { n, tiles: fires.tiles }), false);
   });
 
-  sim.events.on('species.extinct', ({ data }) => news('extinct', Number(data?.species)));
-  sim.events.on('species.returned', ({ data }) => news('returned', Number(data?.species)));
-  sim.events.on('species.arrived', ({ data }) => news('arrived', Number(data?.species)));
-  const news = (what: 'extinct' | 'returned' | 'arrived', species: number): void => {
+  sim.events.on('species.extinct', ({ data, x, y }) => news('extinct', Number(data?.species), x, y));
+  sim.events.on('species.returned', ({ data, x, y }) => news('returned', Number(data?.species), x, y));
+  sim.events.on('species.arrived', ({ data, x, y }) => news('arrived', Number(data?.species), x, y));
+  const news = (what: 'extinct' | 'returned' | 'arrived', species: number, x?: number, y?: number): void => {
     if (quiet()) return;
     const { key } = DEFS[species];
     g.toasts.push({
@@ -56,6 +56,7 @@ export function reportNews(g: Game, sim: Sim): void {
       icon: key,
       tone: what === 'extinct' ? 'danger' : 'success',
       text: () => t(`toast.${what}`, { species: t(`species.${key}.many`).toLowerCase() }),
+      action: x === undefined || y === undefined ? undefined : { x, y },
     });
   };
 

@@ -1,4 +1,4 @@
-import { CHRONICLE } from '../engine/config';
+import { CHRONICLE, TITLES } from '../engine/config';
 import type { EventData, EventType, Importance } from '../engine/EventBus';
 
 /** Whatever has a story of its own. */
@@ -14,6 +14,8 @@ export type Refs = Readonly<Record<string, readonly [to: SubjectKind, id: string
 
 interface Fact {
   readonly refs: Refs;
+  /** The number of a ruling house whose story it belongs to as well. */
+  readonly house?: string;
   /** 1 = a detail, 2 = notable, 3 = historic, 0 = not worth telling. */
   readonly weight: Importance | ((d: EventData, importance: Importance) => Importance);
   /** It takes the place of what was said when the same thing began: type, and the number both carry. */
@@ -27,6 +29,8 @@ const REALM = ['realm', 'kingdom'] as const;
 const PERSON = ['person', 'person'] as const;
 
 const bySize = (key: string, [small, large]: readonly [number, number]) => (d: EventData): Importance => (Number(d[key]) >= large ? 3 : Number(d[key]) >= small ? 2 : 1);
+
+const SPOKEN: ReadonlySet<string> = new Set(['founder', 'prophet'] satisfies Array<(typeof TITLES)[number]['key']>);
 
 /** Everything the Chronicle writes down. What is missing here happens too often, or matters to nobody later. */
 export const FACTS = {
@@ -52,10 +56,10 @@ export const FACTS = {
   'kingdom.split': { refs: REALMS, weight: 3 },
   'kingdom.united': { refs: REALMS, weight: 3 },
   'era.reached': { refs: { name: REALM }, weight: (d) => (d.first === 1 ? 3 : 1) },
-  'ruler.crowned': { refs: { name: PERSON, realm: REALM }, weight: (_, importance) => (importance >= 2 ? 2 : 1) },
-  'ruler.died': { refs: { name: PERSON, realm: REALM }, weight: 2 },
-  'ruler.deposed': { refs: { name: PERSON, realm: REALM }, weight: 3 },
-  'ruler.maddened': { refs: { name: PERSON, realm: REALM }, weight: 2 },
+  'ruler.crowned': { refs: { name: PERSON, realm: REALM }, house: 'house', weight: (_, importance) => (importance >= 2 ? 2 : 1) },
+  'ruler.died': { refs: { name: PERSON, realm: REALM }, house: 'house', weight: 2 },
+  'ruler.deposed': { refs: { name: PERSON, realm: REALM }, house: 'house', weight: 3 },
+  'ruler.maddened': { refs: { name: PERSON, realm: REALM }, house: 'house', weight: 2 },
   'pact.signed': { refs: REALMS, weight: (d) => (d.kind === 'trade' ? 1 : 2) },
   'pact.ended': { refs: REALMS, weight: (d) => (d.relation === 'trade' ? 1 : 2) },
 
@@ -83,9 +87,11 @@ export const FACTS = {
   'city.faith': { refs: { name: CITY, to: ['faith', 'faith'], from: ['faith', 'fromId'] }, weight: 1 },
   'crown.faith': { refs: { name: PERSON, realm: REALM, to: ['faith', 'faith'], from: ['faith', 'fromId'] }, weight: 2 },
   'house.ended': { refs: { name: ['house', 'house'] }, weight: (d) => (Number(d.rulers) > 1 ? 2 : 1) },
-  'house.wed': { refs: { one: ['person', 'oneId'], other: ['person', 'otherId'], from: ['house', 'fromId'], to: ['house', 'toId'] }, weight: 1 },
-  'person.wed': { refs: { name: PERSON, spouse: ['person', 'other'], realm: REALM }, weight: 1 },
-  'person.titled': { refs: { name: PERSON }, weight: (_, importance) => (importance >= 2 ? 1 : 0) },
+  'house.wed': { refs: { one: ['person', 'oneId'], other: ['person', 'otherId'], from: ['house', 'fromId'], to: ['house', 'toId'], realm: REALM }, weight: 1 },
+  // A wedding that binds two houses is told as such.
+  'person.wed': { refs: { name: PERSON, spouse: ['person', 'other'], realm: REALM }, weight: (d) => (d.bound === 1 ? 0 : 1) },
+  // Who founds a kingdom or a faith earns a name by it, and is spoken of already.
+  'person.titled': { refs: { name: PERSON }, weight: (d, importance) => (importance >= 2 && !SPOKEN.has(TITLES[Number(d.title)].key) ? 1 : 0) },
   'hero.fell': { refs: { name: PERSON, realm: ['realm', 'realmId'], place: ['city', 'placeId'] }, weight: 2 },
   'culture.born': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], place: ['city', 'placeId'] }, weight: 2 },
   'culture.lost': { refs: { name: ['culture', 'culture'] }, weight: 2 },
@@ -109,8 +115,8 @@ export const factOf = (type: FactType): Fact => FACTS[type];
 /** Everybody and everything an event is about. */
 export function subjectsOf(type: FactType, data: EventData): Subject[] {
   const list: Subject[] = [];
-  const { refs } = factOf(type);
-  for (const [to, key] of Object.values(refs)) {
+  const { refs, house } = factOf(type);
+  for (const [to, key] of [...Object.values(refs), ...(house ? [['house', house] as const] : [])]) {
     const id = Number(data[key] ?? 0);
     if (id > 0 && !list.some((one) => one.to === to && one.id === id)) list.push({ to, id });
   }

@@ -66,12 +66,13 @@ export function depose(s: Sim, k: Kingdom, seat: City): void {
   if (last < 0 || !next || !k.ruler) return;
   const { name, female, person } = k.ruler;
   const [why, loyalty] = [because(griefOf(s, k, seat)), Math.round(seat.loyalty)];
+  const house = s.houses.on(k)?.id ?? 0;
   const { x, y } = s.animals.pool;
   s.effects.burst('dust', x[last], y[last], 1.5, 1);
   s.effects.sound('spurn', x[last], y[last]);
   crown(s, k, next.i, 'revolt', { reasons: next.reasons });
   for (const c of k.cities) c.loyalty = Math.min(100, c.loyalty + UNREST.relief);
-  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, person, name, race: k.race, female: female ? 1 : 0, city: seat.id, seat: seat.name, loyalty, because: why }, seat.x, seat.y);
+  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, person, name, house, race: k.race, female: female ? 1 : 0, city: seat.id, seat: seat.name, loyalty, because: why }, seat.x, seat.y);
 }
 
 /** Is one of them closer to the last ruler? */

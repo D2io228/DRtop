@@ -20,7 +20,7 @@ export const dragon = {
   'toast.dragon.slain': 'The dragon {name} is dead',
   'toast.dragon.hunt': '{people} people of {name} march out to slay {goal}',
   'toast.dragon.fetch': '{people} people of {name} set out for the hoard of {goal}',
-  'toast.dragon.hoard': '{realm} carries home the hoard of {name}: {gold} gold',
+  'toast.dragon.hoard': '{realm} [carries|carry] home the hoard of {name}: {gold} gold',
 
   'inspect.dragon': 'Dragon',
   'inspect.dragon.dead': 'Bones of a dragon',

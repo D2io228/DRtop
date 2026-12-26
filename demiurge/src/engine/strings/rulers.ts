@@ -15,7 +15,7 @@ export const rulers = {
 
   'trait.brave': 'Brave',
   'trait.brave.why': 'Quick to draw the sword. Armies fight harder under a brave ruler.',
-  'trait.craven': 'Craven',
+  'trait.craven': 'Cowardly',
   'trait.craven.why': 'Gives way before it comes to blows, and nobody likes to fight for a coward.',
   'trait.kind': 'Kind',
   'trait.kind.why': 'Loved at home, welcome abroad, and merciful to those who are beaten.',
