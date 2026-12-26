@@ -159,7 +159,7 @@
   top: calc(var(--topbar) + var(--gutter));
   right: var(--gutter);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   width: min(var(--drawer), calc(100% - 2 * var(--gutter)));
   max-height: calc(100% - var(--topbar) - var(--minimap) - 3 * var(--gutter));
   padding: 12px;
@@ -299,6 +299,7 @@
 
 .inspector-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--border);

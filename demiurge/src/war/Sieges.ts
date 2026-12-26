@@ -327,7 +327,7 @@ export class Sieges implements System {
       if (b.type !== BUILDING.tower || b.stand !== STAND.whole || (s.tick + b.id * 7) % ARROWS !== 0) continue;
       for (let n = 0; n < c.members.length && hand < 0; n++) {
         const i = c.members[(b.id + n) % c.members.length];
-        if (pool.alive[i] === 1 && pool.city[i] === c.id && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.job[i] !== JOB.none) hand = i;
+        if (pool.alive[i] === 1 && pool.city[i] === c.id && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.boat[i] === 0 && pool.job[i] !== JOB.none) hand = i;
       }
       if (hand < 0) return;
       const from = { x: b.x + 0.5, y: b.y + 0.5, z: high };

@@ -49,7 +49,7 @@ export const DEMAND = {
   quarry: { from: 14, each: 70 },
   smithy: { from: 20, each: 80 },
   mine: { from: 24, each: 60 },
-  dock: { from: 16, each: 90 },
+  dock: { from: 13, each: 90 },
   market: { from: 34, each: 160 },
   temple: { from: 30, each: 120 },
   /** A city of one faith wants a temple earlier. */

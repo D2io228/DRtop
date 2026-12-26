@@ -1,6 +1,7 @@
 import { BUILDING, BUILDINGS, FIRE, isRampart, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { pierAt, pierDoor, pierLook } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
 import { phaseOf, STAND, type Building } from '../world/Building';
@@ -66,7 +67,7 @@ export class Buildings implements System {
   fits(world: World, type: number, x: number, y: number): boolean {
     const { w, h } = BUILDINGS[type];
     if (x < 1 || y < 1 || x + w >= world.w || y + h + 1 >= world.h) return false;
-    if (type === BUILDING.dock) return this.fitsPier(world, x, y);
+    if (type === BUILDING.dock) return pierAt(world, x, y) !== 0;
     const land = world.landmass[y * world.w + x];
     if (land <= 0) return false;
     let low = Infinity;
@@ -83,21 +84,6 @@ export class Buildings implements System {
     return passable(world, (y + h) * world.w + x + (w >> 1), false);
   }
 
-  /** A pier stands on piles in the water; only its foot is on the shore. */
-  private fitsPier(world: World, x: number, y: number): boolean {
-    const { w, h } = BUILDINGS[BUILDING.dock];
-    let wet = 0;
-    for (let ty = y; ty < y + h; ty++) {
-      for (let tx = x; tx < x + w; tx++) {
-        const i = ty * world.w + tx;
-        if (world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] !== ROAD.none) return false;
-        if (world.water[i] !== WATER.none) wet++;
-      }
-    }
-    const foot = (y + h) * world.w + x + (w >> 1);
-    return wet >= w && world.landmass[foot] > 0 && world.water[foot] === WATER.none && passable(world, foot, false);
-  }
-
   /** Could a piece of a wall stand on this tile? Walls climb hills, but keep to dry land and off the doorsteps. */
   fitsWall(world: World, i: number): boolean {
     const house = this.at(world, i - world.w);
@@ -111,7 +97,7 @@ export class Buildings implements System {
     const { w, h } = BUILDINGS[plot.type];
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
-      ...plot, id, w, h, variant: s.rng.int(0, 7), door: (plot.y + h) * world.w + plot.x + (w >> 1),
+      ...plot, id, w, h, variant: s.rng.int(0, 7) + (plot.type === BUILDING.dock ? pierLook(world, plot.x, plot.y) : 0), door: plot.type === BUILDING.dock ? pierDoor(world, plot.x, plot.y) : (plot.y + h) * world.w + plot.x + (w >> 1),
       stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
     };
     world.buildings[id] = b;

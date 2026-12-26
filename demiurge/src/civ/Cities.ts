@@ -105,7 +105,8 @@ export class Cities implements System {
 
   join(s: Sim, i: number, c: City): void {
     const { pool } = s.animals;
-    leave(s, i);
+    // Whoever is at sea comes back to their old harbor first.
+    if (pool.boat[i] === 0) leave(s, i);
     dropWork(s, i);
     pool.city[i] = c.id;
     pool.home[i] = 0;

@@ -68,7 +68,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.4 Climate** — a slider for the temperature of the world, Ice Age and Heatwave; biomes that move gradually; droughts, famines, river floods; told in the Chronicle. *Done when* an ice age visibly pushes snow and tundra toward the equator and people feel it, and all of it returns afterwards
 - [x] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
 - [x] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
-- [ ] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
+- [x] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
 - [ ] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
 - [ ] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
 - [ ] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
@@ -446,6 +446,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.6 | A blizzard is a front of the weather: slower, colder and denser than others, for 32 to 48 seconds | clouds, snow, melting and the news of the sky work for it without a second machine |
 | 5.6 | It takes health from whoever is outside, less in furs, among trees and at the fire of a town; people go home and stay there | it can be survived, and the reason why somebody did not is visible |
 | 5.6 | Dead of cold are a cause of death of their own | statistics and tales name it |
+| 5.7 | Boats are bodies of their own (`Fleet`), and what a boat does on a trip is a `Duty` | the next steps add trade, war and landings by adding duties, not machines |
+| 5.7 | One flow field per harbor or shoal on a coarse chart of the sea, worked out in slices | all boats bound for one place share it, and no frame has to wait |
+| 5.7 | The first dock comes with 13 people, or with 7 who go hungry, before the quarry | the sea feeds small towns, and what comes later needs harbors early |
+| 5.7 | Boats are drawn from points in space in 16 headings, baked when they are first seen, 2 ms per frame at most | they look right from every side, and a fleet that comes into view does not stall |
+| 5.7 | Large ships row against the wind | an army that never arrives is no army |
+| 5.7 | Fishers go home before a thunderstorm or a blizzard and stay there; a storm wears down who stays out, a tornado breaks what it meets | the weather belongs to the sea as well, and a boat that is lost has a reason |
+| 5.7 | The sea does not freeze | rivers and lakes do so only in the picture, and a dock that rests for a season would starve its town |
 
 ## Known limitations
 

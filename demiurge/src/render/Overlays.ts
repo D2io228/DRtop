@@ -1,4 +1,4 @@
-import { DRAGON, INK, NP_NEAR, OVERLAY, STAGE, TREE } from '../engine/config';
+import { BOAT_DEFS, DRAGON, INK, NP_NEAR, OVERLAY, STAGE, TREE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Selection } from '../inspect/Selection';
 import { outline } from '../powers/Brush';
@@ -59,7 +59,7 @@ export class Overlays implements RenderLayer {
         brackets(ctx, view, preview.x, preview.y, 1, ramp(color).hex[3], 0);
         break;
       case 'pick':
-        brackets(ctx, view, preview.x, preview.y, 1, ramp(color).hex[3], 0);
+        brackets(ctx, view, preview.x, preview.y, Math.max(1, preview.radius), ramp(color).hex[3], 0);
         break;
       case 'realm':
         drawRealm(ctx, sim, view, preview);
@@ -155,6 +155,8 @@ export class Overlays implements RenderLayer {
     const breath = view.reduceMotion ? 0 : Math.sin(view.time * 4) * OVERLAY.breathe * view.scale;
     if (selection.building) return brackets(ctx, view, at.x, at.y - 0.3, Math.max(selection.building.w, selection.building.h) + 0.6, GOLD, breath);
     if (selection.dragon) return brackets(ctx, view, at.x, at.y, DRAGON.body * 3, GOLD, breath);
+    const boat = selection.boat(sim);
+    if (boat >= 0) return brackets(ctx, view, at.x, at.y, BOAT_DEFS[sim.boats.fleet.kind[boat]].long + 0.5, GOLD, breath);
     if (slot < 0) return brackets(ctx, view, at.x, at.y, 1, GOLD, breath);
     const { atlas } = sprites();
     const id = this.herds.look(sim, view, slot);

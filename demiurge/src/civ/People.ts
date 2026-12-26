@@ -3,6 +3,7 @@ import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
 import { slay } from '../dragon/Slayers';
 import { MATURITY, RUN, WALK } from '../sim/Kinds';
+import { crewman } from '../sea/Crews';
 import { leave } from '../sim/Shelter';
 import { go, goToward, idle, stay } from '../sim/Travel';
 import { foodOf } from './City';
@@ -29,6 +30,7 @@ export class People {
   think(s: Sim, i: number): void {
     const { pool } = s.animals;
     pool.lonely[i] = Math.min(1, pool.lonely[i] + MISS * (1 + pool.social[i]));
+    if (pool.boat[i] !== 0) return crewman(s, i);
     if (this.dozes(s, i)) return this.sleep(s, i);
     // Nobody gets up from the table halfway through.
     if (pool.state[i] === STATE.indoors && pool.action[i] === ACTION.eat && s.tick < pool.until[i]) return;

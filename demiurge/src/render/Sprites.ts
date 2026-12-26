@@ -1,5 +1,6 @@
 import { isPerson, SPECIES } from '../engine/config';
 import { bakeAscii, type PixelImage } from './ascii';
+import { Boathouse } from './Boathouse';
 import { PUFF_SIZES, PUFF_VARIANTS, shapePuff } from './art/clouds';
 import { FLAME_FRAMES, FLAME_SIZES, shapeFlame } from './art/flames';
 import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
@@ -59,6 +60,7 @@ class Sprites {
   readonly wardrobe = new Wardrobe(this.atlas);
   readonly masonry = new Masonry(this.atlas);
   readonly workshop = new Workshop(this.atlas);
+  readonly boathouse = new Boathouse(this.atlas);
   readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;

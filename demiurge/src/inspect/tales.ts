@@ -1,4 +1,4 @@
-import { CAUSES, CHRONICLE, ERAS, RANKS, TITLES } from '../engine/config';
+import { CAUSES, CHRONICLE, ERAS, RACES, RANKS, TITLES } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
 import type { Sim } from '../engine/Sim';
@@ -9,6 +9,7 @@ import { factOf, type FactType, type Subject, type SubjectKind } from '../chroni
 import { isAlive } from '../dragon/Dragon';
 import { lives } from '../folk/Person';
 import type { IconId } from '../render/icons';
+import { boatName } from './boat';
 import { dateOf } from './course';
 import { groundsOf, type Grounds } from './grounds';
 import { epithetOf, nameById, realmName } from './names';
@@ -142,6 +143,9 @@ function warOver(d: EventData): StrKey {
   return d.throne === 1 ? 'tale.war.won.throne' : d.cities === d.loser ? 'tale.war.won.all' : d.cities !== '' ? 'tale.war.won.cities' : d.vassal === 1 ? 'tale.war.won.vassal' : d.tribute === 1 ? 'tale.war.won.tribute' : 'tale.war.won';
 }
 
+/** Ends of a boat that have words of their own. */
+const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon']);
+
 /** What is said about each kind of event, and how it is shown. */
 const TELLERS: Record<FactType, Teller> = {
   'age.begun': teller('hourglass', 'info', 'crown', () => ['tale.age']),
@@ -249,6 +253,10 @@ const TELLERS: Record<FactType, Teller> = {
   'volcano.ended': teller('volcano', 'info', 'doom', (d) => [Number(d.dead) + Number(d.ruined) > 0 ? 'tale.volcano.ended.toll' : 'tale.volcano.ended', { toll: toll(d) }]),
   'city.scorched': teller('volcano', 'danger', 'doom', (d) => ['tale.city.scorched', { toll: toll(d) }]),
   'island.formed': teller('island', 'success', 'doom', () => ['tale.island']),
+  'sea.taken': teller('boat', 'success', 'folk', (d) => [d.first === 1 ? 'tale.sea.first' : 'tale.sea.taken', { people: t(`species.${RACES[Number(d.race)].key}.many`).toLowerCase() }]),
+  'boat.lost': teller('boat', 'warning', 'folk', (d) => [
+    FATES.has(String(d.cause)) ? `tale.boat.lost.${d.cause as 'fire'}` : 'tale.boat.lost', { boat: boatName(Number(d.race), Number(d.boat)), crew: people(Number(d.people)) },
+  ]),
 
   'dragon.came': teller('dragon', 'danger', 'doom', () => ['tale.dragon.came']),
   'dragon.raid': teller('dragon', 'danger', 'doom', () => ['tale.dragon.raid']),

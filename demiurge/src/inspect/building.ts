@@ -5,6 +5,7 @@ import { billOf } from '../civ/Bill';
 import type { City } from '../civ/City';
 import { quarryYield, veinsOf } from '../civ/Supply';
 import { PHASE, phaseOf, STAND, type Building } from '../world/Building';
+import { dockRows } from './boat';
 import { shortage } from './city';
 import { faithLink, sealOf } from './faith';
 import { eraName } from './lore';
@@ -60,6 +61,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   const faith = b.type === BUILDING.temple ? s.faiths.get(city?.faith ?? 0) : null;
   if (faith) list.push({ label: t('inspect.building.faith'), value: '', links: [faithLink(faith)], arms: sealOf(faith) });
   if (b.land.length > 0) list.push(fields(s, b));
+  if (b.type === BUILDING.dock) list.push(...dockRows(s, b, city));
   if (b.type === BUILDING.mine) list.push(veins(s, b));
   if (b.type === BUILDING.quarry) {
     const rock = quarryYield(s.world, b);

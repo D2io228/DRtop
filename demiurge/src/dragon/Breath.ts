@@ -24,6 +24,7 @@ export function breathe(s: Sim, d: Dragon): void {
     if (i < 0) continue;
     if (world.water[i] !== 0) {
       if (n === 0) effects.burst('steam', x, y, 0.8);
+      s.boats.scorch(s, x, y);
       continue;
     }
     if (world.scorch[i] < 160) {

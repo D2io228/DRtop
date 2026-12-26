@@ -1,5 +1,6 @@
-import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
+import { ARM, BUILDING, BUILDING_DEFS, CITY, FISHING, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { benchesOf } from '../sea/Shipyard';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, radiusOf, wayOf, type City } from './City';
@@ -70,12 +71,15 @@ function want(s: Sim, c: City): void {
     if (due[GOOD.wood] > c.stock[GOOD.wood] || c.stock[GOOD.wood] < c.goodsRoom * 0.3) hire(JOB.woodcutter, 1 + people / 14);
   };
   // Nobody eats boards: hungry cities feed themselves first, the others keep at least one hand for it.
-  let food = need - hire(JOB.farmer, Math.min(fields, starving ? need / reap : 1)) * reap;
+  // Whoever has boats lives off them, at least in part: they bring more than a rod, and leave the fields to others.
+  const benches = benchesOf(s, c);
+  let food = need - hire(JOB.fisher, Math.min(benches, 1 + people / 8, Math.max(1, (need * FISHING.diet) / FISHING.yields))) * FISHING.yields;
+  food -= hire(JOB.farmer, Math.min(fields, starving ? Math.max(1, food / reap) : 1)) * reap;
   if (wanted[JOB.farmer] === 0) food -= hire(JOB.gatherer, 1) * gathered;
   if (!starving || hands > c.hands * 0.6) build();
   food -= hire(JOB.farmer, Math.min(fields - wanted[JOB.farmer], Math.max(0, food / reap))) * reap;
   const land = s.world.landmass[s.world.at(c.x, c.y)];
-  if (food > 0 && findShore(s, c.x, c.y, radiusOf(c), land) >= 0) food -= hire(JOB.fisher, Math.min(1 + people / 12, food / yields.fisher)) * yields.fisher;
+  if (food > 0 && wanted[JOB.fisher] === 0 && findShore(s, c.x, c.y, radiusOf(c), land) >= 0) food -= hire(JOB.fisher, Math.min(1 + people / 12, food / yields.fisher)) * yields.fisher;
   if (food > 0 && c.members.length > 0 && findGame(s, c.members[0], c.x, c.y, radiusOf(c)) >= 0) {
     food -= hire(JOB.hunter, Math.min(1 + people / 14, food / hunted)) * hunted;
   }
@@ -86,6 +90,8 @@ function want(s: Sim, c: City): void {
   hire(JOB.builder, Math.min(people / 12, sites * 3 - wanted[JOB.builder]));
   if (c.stock[GOOD.wood] < c.goodsRoom * 0.6) hire(JOB.woodcutter, people / 10);
   if (!starving) industry(s, c, hire, 1 + people / 40);
+  // Whoever is left over finds an empty bench in a boat.
+  hire(JOB.fisher, Math.min(benches, people / FISHING.each) - wanted[JOB.fisher]);
   hire(JOB.gatherer, hands * (years < CITY.birthFood ? 1 : 0.5));
 }
 

@@ -1,4 +1,4 @@
-import { ARMY_BANNER, BUILDING, CAMERA, isPerson, UNDEAD } from '../engine/config';
+import { ARMY_BANNER, BOAT_LOOK, BUILDING, CAMERA, isPerson, UNDEAD } from '../engine/config';
 import type { Game } from '../engine/Game';
 import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
@@ -10,6 +10,7 @@ import type { Culture } from '../culture/Culture';
 import type { House } from '../realm/Houses';
 import type { Kingdom } from '../civ/Kingdoms';
 import { STAND, type Building } from '../world/Building';
+import { describeBoat } from './boat';
 import { describeBuilding } from './building';
 import { describeCity } from './city';
 import { slotOf } from '../folk/Person';
@@ -42,6 +43,8 @@ export class Selection {
   building: Building | null = null;
   city: City | null = null;
   dragon: Dragon | null = null;
+  /** Handle of a boat; 0 = none. */
+  private vessel = 0;
   culture: Culture | null = null;
   house: House | null = null;
   faith: Faith | null = null;
@@ -51,7 +54,7 @@ export class Selection {
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null && this.faith === null && this.plague === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.vessel === 0 && this.culture === null && this.house === null && this.faith === null && this.plague === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -59,15 +62,21 @@ export class Selection {
     return this.creature === NONE ? -1 : s.animals.pool.resolve(this.creature);
   }
 
+  /** Slot of the chosen boat, or -1. */
+  boat(s: Sim): number {
+    return s.boats.fleet.resolve(this.vessel);
+  }
+
   clear(): void {
     if (this.empty) return;
-    if (this.creature !== NONE || this.dragon) this.g.stage.camera.stopFollow();
+    if (this.creature !== NONE || this.dragon || this.vessel !== 0) this.g.stage.camera.stopFollow();
     this.tile = -1;
     this.creature = NONE;
     this.person = 0;
     this.building = null;
     this.city = null;
     this.dragon = null;
+    this.vessel = 0;
     this.culture = this.house = this.faith = this.plague = null;
     this.g.publishSoon();
   }
@@ -77,8 +86,13 @@ export class Selection {
     // A dragon hides everybody below it.
     const dragon = s.dragons.list.length > 0 ? dragonAt(s.dragons.list, x, y, zoom) : null;
     if (dragon) return this.behold(s, dragon);
+    // On the deck, or else whoever stands or swims there, or else a boat nearby.
+    const deck = s.boats.at(x, y, 0);
+    if (deck >= 0) return this.board(s, deck);
     const slot = creatureAt(s, x, y, zoom);
     if (slot >= 0) return this.choose(s, slot);
+    const boat = s.boats.at(x, y, BOAT_LOOK.reachPx / zoom);
+    if (boat >= 0) return this.board(s, boat);
     const general = this.bannerAt(s, x, y, zoom);
     if (general >= 0) return this.choose(s, general);
     const tile = s.world.at(x, y);
@@ -159,6 +173,16 @@ export class Selection {
     this.shown();
   }
 
+  /** Looks at a boat. */
+  board(s: Sim, b: number): void {
+    const { fleet } = s.boats;
+    const handle = fleet.handle(b);
+    if (handle !== this.vessel) this.clear();
+    this.vessel = handle;
+    s.effects.sound('creak', fleet.x[b], fleet.y[b], 0.7);
+    this.shown();
+  }
+
   /** The panels on the right share one place. */
   private shown(): void {
     this.g.store.patch('shell', NO_PANEL);
@@ -170,7 +194,7 @@ export class Selection {
   toggleFollow(): void {
     const { camera } = this.g.stage;
     if (camera.following) camera.stopFollow();
-    else if (this.creature !== NONE || this.dragon) camera.startFollow(this.track, Math.max(camera.zoom, CAMERA.revealZoom));
+    else if (this.creature !== NONE || this.dragon || this.vessel !== 0) camera.startFollow(this.track, Math.max(camera.zoom, CAMERA.revealZoom));
     this.g.publishSoon();
   }
 
@@ -229,6 +253,8 @@ export class Selection {
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
+    const boat = this.boat(s);
+    if (boat >= 0) return describeBoat(s, boat, this.g.stage.camera.following);
     const slot = this.slot(s);
     if (slot >= 0) {
       const { [slot]: kind } = s.animals.pool.species;
@@ -286,6 +312,13 @@ export class Selection {
       const d = this.dragon;
       out.x = d.prevX + (d.x - d.prevX) * alpha;
       out.y = d.prevY + (d.y - d.prevY) * alpha - (d.prevZ + (d.z - d.prevZ) * alpha);
+      return true;
+    }
+    const b = this.boat(s);
+    if (b >= 0) {
+      const { x, y, prevX, prevY } = s.boats.fleet;
+      out.x = prevX[b] + (x[b] - prevX[b]) * alpha;
+      out.y = prevY[b] + (y[b] - prevY[b]) * alpha - 0.6;
       return true;
     }
     const i = this.slot(s);

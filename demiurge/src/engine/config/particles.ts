@@ -73,6 +73,8 @@ export const PARTICLES = {
   vapor: { ...base, shape: 'puff', tracks: [[['snow', 4], ['foam', 4], ['cloud', 4], ['cloud', 3]], [['foam', 4], ['cloud', 4], ['cloud', 3]]], alpha: [0.72, 0], size: [3, 11], life: [1.4, 3], gravity: -1.1, drag: 1.1, wind: 0.8, wobble: 0.6 },
   fume: { ...base, shape: 'puff', tracks: [[['ash', 4], ['rock', 2], ['rock', 3], ['cloud', 3]], [['rock', 1], ['rock', 2], ['cloud', 3], ['cloud', 4]]], alpha: [0.6, 0.02], size: [3, 10], life: [3, 5.5], gravity: -0.4, drag: 0.9, wind: 0.9, wobble: 0.5 },
   scale: { ...base, tracks: [[['hideRed', 3], ['hideRed', 2]], [['steel', 4], ['steel', 2]]], alpha: [1, 0.4], size: [1.4, 1], life: [0.5, 1.1], gravity: 14, drag: 1, bounce: 0.2 },
+  plank: { ...base, tracks: [[['timber', 3], ['timber', 2]], [['plank', 3], ['plank', 2]], [['bark', 2], ['bark', 1]]], alpha: [1, 0.5], size: [2.2, 1.4], life: [0.7, 1.5], gravity: 16, drag: 0.8, bounce: 0.2 },
+  silver: { ...base, tracks: [[['scaleBlue', 4], ['foam', 3], ['scaleBlue', 3]], [['foam', 4], ['scaleBlue', 4]]], size: [1.4, 1], life: [0.45, 0.8], gravity: 17, drag: 0.5, flicker: true },
 } as const satisfies Record<string, ParticleDef>;
 export type ParticleId = keyof typeof PARTICLES;
 
@@ -134,6 +136,8 @@ export const BURST_PARTS = {
   powder: [part('powder', 4, [0.1, 0.5], [0, 0.4], 0.3)],
   boil: [part('vapor', 3, [0.2, 0.8], [0.8, 2.6], 0.5), part('steam', 2, [0.2, 0.8], [0.4, 1.4], 0.5)],
   scales: [part('scale', 4, [0.8, 2.4], [0.6, 2.6], 0.4), part('spark', 2, [0.8, 2.4], [0.6, 2], 0.3)],
+  planks: [part('plank', 9, [0.6, 2.8], [1.6, 4.6], 0.5), part('chip', 6, [0.6, 2.6], [1.4, 4], 0.4)],
+  catch: [part('silver', 5, [0.2, 0.9], [1.6, 3], 0.3), part('droplet', 3, [0.3, 1], [1.4, 3], 0.3)],
   fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
 } as const satisfies Record<string, readonly BurstPart[]>;
 export type BurstId = keyof typeof BURST_PARTS;

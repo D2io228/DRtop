@@ -18,7 +18,7 @@ export interface Fighter {
 /** Can this person take up arms now? At home, before the own door, many more can. */
 function free(s: Sim, i: number, home: boolean): boolean {
   const { pool } = s.animals;
-  return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0
+  return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0 && pool.boat[i] === 0
     && pool.mad[i] <= s.tick && pool.health[i] > (home ? 0.4 : 0.7) && pool.hunger[i] < (home ? 0.9 : 0.7) && pool.job[i] !== JOB.ruler;
 }
 
@@ -62,7 +62,7 @@ export function arm(s: Sim, race: number, band: readonly Fighter[]): void {
 export function warlord(s: Sim, k: Kingdom): number {
   const i = rulerOf(s, k);
   const { pool } = s.animals;
-  return i >= 0 && swayOf(k, 'war') >= ARMY.leads && pool.age[i] < pool.life[i] * ARMY.oldest && pool.health[i] > 0.7 && pool.state[i] <= STATE.indoors ? i : -1;
+  return i >= 0 && swayOf(k, 'war') >= ARMY.leads && pool.age[i] < pool.life[i] * ARMY.oldest && pool.health[i] > 0.7 && pool.boat[i] === 0 && pool.state[i] <= STATE.indoors ? i : -1;
 }
 
 /** How well somebody leads others: what they are known for, years with a weapon in hand, a temper for war, a crown. */

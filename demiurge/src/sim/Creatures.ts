@@ -49,7 +49,7 @@ const BYTES = [
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
-  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad', 'who', 'ill', 'coughs',
+  'city', 'home', 'work', 'spot', 'inside', 'arrivedAt', 'trek', 'raid', 'errand', 'army', 'post', 'mad', 'who', 'ill', 'coughs', 'boat',
 ] as const;
 
 /** Nobody. */
@@ -171,6 +171,8 @@ export class Creatures {
   /** People: number of the plague they have, 0 = none, and the tick of the first cough. Of the dead: the one that has raised them. */
   ill = new Int32Array(0);
   coughs = new Int32Array(0);
+  /** People: handle of the boat they are on (`src/sea`); 0 = none. */
+  boat = new Int32Array(0);
   /** Number of the record that tells who somebody is (`Folk`). */
   who = new Int32Array(0);
   /** Tile or building the work in hand is about. */

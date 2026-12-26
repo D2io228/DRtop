@@ -195,7 +195,7 @@ export class Bodies implements System {
     const kind = pool.species[i];
     const deep = world.landmass[tile] <= 0;
     if (pool.state[i] === STATE.indoors) {
-      if (!deep) return;
+      if (!deep || pool.boat[i] !== 0) return;
       leave(s, i);
     }
     if (world.fire[tile] !== 0) pool.flags[i] |= FLAG.burning;

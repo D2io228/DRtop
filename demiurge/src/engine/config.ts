@@ -21,6 +21,7 @@ export * from './config/buildings';
 export * from './config/civ';
 export * from './config/eras';
 export * from './config/industry';
+export * from './config/boats';
 export * from './config/roads';
 export * from './config/realms';
 export * from './config/ways';

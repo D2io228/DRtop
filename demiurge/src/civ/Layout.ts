@@ -1,6 +1,7 @@
 import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import { pierPlot } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -88,7 +89,8 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
 export function findPlot(s: Sim, city: City, type: number): { x: number; y: number } | null {
   const { world, rng } = s;
   const { w, h } = BUILDING_DEFS[type];
-  if (type === BUILDING.dock) return pier(s, city);
+  // A pier begins at the shore the people have found.
+  if (type === BUILDING.dock) return city.shore < 0 ? null : pierPlot(s, city.shore);
   // A mine is dug where the vein is, everything else stands around the plaza.
   const vein = type === BUILDING.mine ? (city.ore >= 0 && (city.gold < 0 || countOf(city, type, true) % 2 === 0) ? city.ore : city.gold) : -1;
   if (type === BUILDING.mine && vein < 0) return null;
@@ -120,19 +122,6 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
 function inTheWay(ring: Ring, x: number, y: number, w: number, h: number): boolean {
   for (let ty = y; ty <= y + h; ty++) for (let tx = x; tx < x + w; tx++) if (reserved(ring, tx, ty)) return true;
   return false;
-}
-
-/** A pier begins at the shore tile the people have found, or right beside it. */
-function pier(s: Sim, city: City): { x: number; y: number } | null {
-  if (city.shore < 0) return null;
-  const { world } = s;
-  const { w, h } = BUILDING_DEFS[BUILDING.dock];
-  const y = ((city.shore / world.w) | 0) - h;
-  for (const dx of [0, -1, 1]) {
-    const x = (city.shore % world.w) - (w >> 1) + dx;
-    if (s.buildings.fits(world, BUILDING.dock, x, y)) return { x, y };
-  }
-  return null;
 }
 
 /** Claims tiles around a farm, the most fertile and nearest first, so that a field follows the land. */

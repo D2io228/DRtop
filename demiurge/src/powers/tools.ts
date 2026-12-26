@@ -1,4 +1,4 @@
-import { CREATURE_LOOK, STAGE } from '../engine/config';
+import { BOAT_DEFS, CREATURE_LOOK, STAGE } from '../engine/config';
 import { STATE } from '../sim/Creatures';
 import { clearTree } from '../sim/Trees';
 import { ANY_BRUSH, area, eachTile } from './common';
@@ -14,6 +14,16 @@ export const TOOLS: readonly PowerDef[] = [
     input: 'click', cursor: 'inspect',
     canApply: ({ s }, x, y) => s.world.at(x, y) >= 0,
     preview({ s, x, y, zoom, out }) {
+      const boat = s.boats.at(x, y, 0);
+      if (boat >= 0) {
+        const { fleet } = s.boats;
+        out.shape = 'pick';
+        out.tint = 'foam';
+        out.x = fleet.x[boat];
+        out.y = fleet.y[boat] - 0.6;
+        out.radius = BOAT_DEFS[fleet.kind[boat]].long + 0.3;
+        return;
+      }
       const slot = creatureAt(s, x, y, zoom);
       // From far above there is no outline to see: brackets around the animal instead.
       if (slot >= 0 && zoom >= CREATURE_LOOK.haloZoom) {
@@ -22,6 +32,7 @@ export const TOOLS: readonly PowerDef[] = [
       }
       out.shape = 'pick';
       out.tint = 'foam';
+      out.radius = 1;
       out.x = slot >= 0 ? s.animals.pool.x[slot] : Math.floor(x) + 0.5;
       out.y = slot >= 0 ? s.animals.pool.y[slot] - 0.4 : Math.floor(y) + 0.5;
     },
@@ -63,7 +74,7 @@ export const TOOLS: readonly PowerDef[] = [
         else animals.kill(s, i, 'erased');
       }
       const inside = (x: number, y: number): boolean => Math.abs(x - brush.x) < half + 1 && Math.abs(y - brush.y) < half + 1;
-      puffs -= s.dragons.erase(s, inside) + s.battles.clear(s, inside);
+      puffs -= s.dragons.erase(s, inside) + s.battles.clear(s, inside) + s.boats.erase(s, inside);
       eachTile(ctx, (i) => {
         if (world.building[i] !== 0) s.buildings.erase(s, world.building[i]);
         if (world.treeStage[i] === STAGE.none) return;

@@ -3,6 +3,7 @@ import type { Sim } from '../engine/Sim';
 import type { Camera } from './Camera';
 import type { FarTerrain } from './FarTerrain';
 import { isAlive } from '../dragon/Dragon';
+import { AFLOAT } from '../sea/Fleet';
 import { inField } from '../war/Army';
 import { kingdomRamp, ramp } from './Palette';
 import { drawSign, SWORDS } from './Signs';
@@ -77,6 +78,7 @@ export class Minimap {
     drawn[3] = h;
     ctx.drawImage(base, 0, 0);
     this.drawLava(ctx, sim, k, side);
+    this.drawBoats(ctx, sim, k, side);
     this.drawCities(ctx, sim, k, side);
     this.drawWars(ctx, sim, k, side);
     this.drawDragons(ctx, sim, k, side);
@@ -84,13 +86,14 @@ export class Minimap {
   }
 
   /** Changes when a dragon or an army has moved by a pixel, or a battle or a siege begins or ends. */
-  private movement({ dragons, armies, battles, sieges, lava }: Sim, k: number): number {
+  private movement({ dragons, armies, battles, sieges, lava, boats: { fleet } }: Sim, k: number): number {
     let sum = 0;
     const add = (n: number): void => {
       sum = (Math.imul(sum, 31) + n + 1) | 0;
     };
     for (const d of dragons.list) if (isAlive(d)) add(Math.round(d.x * k) * 4096 + Math.round(d.y * k));
     for (const { x, y } of armies.list) add(Math.round(x * k) * 4096 + Math.round(y * k));
+    for (let b = 0; b < fleet.count; b++) if (fleet.alive[b] === 1) add(Math.round(fleet.x[b] * k) * 4096 + Math.round(fleet.y[b] * k));
     for (const { id } of battles.list) add(id);
     if (lava.tiles.length > 0) add(lava.version);
     for (const { id, begun } of sieges.list) if (begun > 0) add(id);
@@ -127,6 +130,13 @@ export class Minimap {
       if (c) mark(c.x, c.y);
     }
     for (const { x, y } of battles.list) mark(x, y);
+  }
+
+  /** A sail in the sun for every boat that is out. */
+  private drawBoats(ctx: CanvasRenderingContext2D, { boats: { fleet } }: Sim, k: number, side: number): void {
+    const unit = Math.max(1, Math.round(side / MINIMAP.size));
+    ctx.fillStyle = HIGHLIGHT;
+    for (let b = 0; b < fleet.count; b++) if (fleet.alive[b] === 1 && fleet.state[b] > AFLOAT.boarding) ctx.fillRect(Math.round(fleet.x[b] * k), Math.round(fleet.y[b] * k), unit, unit);
   }
 
   /** A dot in the color of the kingdom for every settlement, larger with its rank. */

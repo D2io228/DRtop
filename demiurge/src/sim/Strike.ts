@@ -25,6 +25,7 @@ export function strike(s: Sim, x: number, y: number, force = 1): void {
   } else {
     effects.burst('splash', x, y);
   }
+  s.boats.bolt(s, x, y);
   shock(s, x, y);
   const d = s.dragons.near(x, y, DRAGON.near, true);
   if (d) wound(s, d, DRAGON.bolt, -1);

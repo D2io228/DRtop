@@ -1,5 +1,6 @@
 import { BUILDING, GOOD, INDUSTRY, TRADE, WATER } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
+import { harborWork, tendBoat } from '../../sea/Shipyard';
 import { passable } from '../../sim/Ground';
 import { face } from '../../sim/Travel';
 import { STAND, type Building } from '../../world/Building';
@@ -79,6 +80,7 @@ function nearSea({ world }: Sim, x: number, y: number): boolean {
 
 export const fisher: Trade = {
   begin(s, i, city: City) {
+    if (harborWork(s, i, city)) return true;
     if (city.foodRoom > 0 && foodOf(city) >= city.foodRoom * 0.95) return false;
     const { pool } = s.animals;
     const land = s.world.landmass[s.world.at(city.x, city.y)];
@@ -97,9 +99,10 @@ export const fisher: Trade = {
     pool.spot[i] = tile;
     return true;
   },
-  labor(s, i) {
+  labor(s, i, city) {
     const { world, effects, rng } = s;
     const { pool } = s.animals;
+    if (pool.spot[i] < 0) return tendBoat(s, i, city);
     const tile = pool.spot[i];
     const pier = pierOf(s, i);
     const own = pier !== null && pier.door === tile;

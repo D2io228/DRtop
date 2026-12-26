@@ -157,6 +157,7 @@ export class Tornadoes implements System {
     const { x, y, radius } = tornado;
     const reach = radius * (0.4 + 0.6 * force);
     const span = PASS * DT * force;
+    s.boats.whirl(s, x, y, reach + 0.6, span);
     let former = 0;
     for (let ty = Math.max(0, Math.floor(y - reach)); ty <= Math.min(world.h - 1, y + reach); ty++) {
       for (let tx = Math.max(0, Math.floor(x - reach)); tx <= Math.min(world.w - 1, x + reach); tx++) {

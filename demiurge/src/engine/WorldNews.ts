@@ -12,6 +12,7 @@ import type { Sim } from './Sim';
 import { t } from './strings';
 import { reportFates } from './FateNews';
 import { reportPlagues } from './PlagueNews';
+import { reportSeas } from './SeaNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
 import { reportWeather } from './WeatherNews';
@@ -29,6 +30,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportDragons(g, sim);
   reportWeather(g, sim);
   reportEarth(g, sim);
+  reportSeas(g, sim);
   reportAges(g, sim);
   reportClimate(g, sim);
 

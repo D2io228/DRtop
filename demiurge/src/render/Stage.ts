@@ -172,6 +172,7 @@ export class Stage {
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
     this.terrain.hurry = this.powers.idleMs < TIERS.hurryMs || (sim?.volcanoes.rising ?? false);
     this.fog.dawn = mistAt(this.day.watch);
+    this.entities.flotilla.night = this.day.night;
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
     const race = RACES.findIndex(({ key }) => key === this.powers.power.id);

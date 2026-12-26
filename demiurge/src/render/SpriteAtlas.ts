@@ -173,13 +173,13 @@ export class SpriteAtlas {
     ctx.drawImage(this.pages[this.page[id]], this.sx[id], this.sy[id], w, h, left, top, Math.round(w * s), Math.round(h * s));
   }
 
-  /** Draws a sprite at whole native pixels of another canvas (row strips, gallery). */
-  stamp(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, scale = 1): void {
+  /** Draws a sprite at whole native pixels of another canvas (row strips, gallery), without its lowest `cut` rows. */
+  stamp(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, scale = 1, cut = 0): void {
     const w = this.w[id];
-    const h = this.h[id];
+    const h = this.h[id] - cut;
     ctx.drawImage(
       this.pages[this.page[id]], this.sx[id], this.sy[id], w, h,
-      (x - this.ax[id]) * scale, (y - this.ay[id]) * scale, w * scale, h * scale,
+      (x - this.ax[id]) * scale, (y - this.ay[id] + cut) * scale, w * scale, h * scale,
     );
   }
 }

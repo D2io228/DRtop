@@ -210,7 +210,7 @@ function settlers(s: Sim, c: City): number[] {
   const { pool } = s.animals;
   const kind = c.race + FIRST_RACE;
   const fit = (i: number): boolean =>
-    pool.alive[i] === 1 && pool.city[i] === c.id && pool.age[i] >= MATURITY[kind] && pool.age[i] <= pool.life[i] * EXPAND.oldest && pool.health[i] >= 0.7 && pool.raid[i] === 0 && pool.army[i] === 0 && pool.errand[i] === 0 && pool.job[i] !== JOB.ruler;
+    pool.alive[i] === 1 && pool.city[i] === c.id && pool.age[i] >= MATURITY[kind] && pool.age[i] <= pool.life[i] * EXPAND.oldest && pool.health[i] >= 0.7 && pool.raid[i] === 0 && pool.army[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 && pool.job[i] !== JOB.ruler;
   const party = new Set<number>();
   const children: number[] = [];
   for (const i of c.members) {

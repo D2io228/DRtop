@@ -13,6 +13,7 @@ import { healthSection } from './plague';
 import { guardRows, siegeRows } from './guard';
 import { loyaltyRow } from './kingdom';
 import { loreRows } from './lore';
+import { fleetRow } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
@@ -45,7 +46,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
-      { label: t('inspect.city.work'), rows: [...workRows(c), ...masterRow(s, c)] },
+      { label: t('inspect.city.work'), rows: [...workRows(c), ...fleetRow(s, c), ...masterRow(s, c)] },
     ],
     actions: [
       { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },

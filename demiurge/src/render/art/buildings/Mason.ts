@@ -34,6 +34,8 @@ export interface BuildingImage extends PixelImage {
 export class Mason {
   readonly w: number;
   readonly h: number;
+  /** Everything is drawn this many pixels higher: for what stands on a quay. */
+  lift = 0;
   private readonly pixels: Uint32Array;
   /** Color the outline takes next to each pixel. */
   private readonly rims: Uint32Array;
@@ -59,7 +61,7 @@ export class Mason {
 
   private at(x: number, y: number): number {
     const px = Math.round(x) + SIDE;
-    const py = this.h - BELOW - 1 - Math.round(y);
+    const py = this.h - BELOW - 1 - Math.round(y + this.lift);
     return px < 1 || py < 1 || px >= this.w - 1 || py >= this.h - 1 ? -1 : py * this.w + px;
   }
 

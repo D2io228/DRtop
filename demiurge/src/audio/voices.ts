@@ -6,6 +6,7 @@ import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
 import { EARTH_VOICES } from './earthVoices';
 import { PLAGUE_VOICES } from './plagueVoices';
+import { SEA_VOICES } from './seaVoices';
 import { WAR_VOICES } from './warVoices';
 import { SKY_VOICES } from './skyVoices';
 import type { Synth } from './Synth';
@@ -31,6 +32,7 @@ export const VOICES: Record<SoundId, Voice> = {
   ...PLAGUE_VOICES,
   ...SKY_VOICES,
   ...WAR_VOICES,
+  ...SEA_VOICES,
   ignite(s, out, at, p) {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 1500 * p, q: 0.9 }, gain: 1.1, rise: 0.08, fall: 0.38 });
     s.tone(out, at, { from: 130 * p, to: 58, gain: 0.45, rise: 0.02, fall: 0.22 });

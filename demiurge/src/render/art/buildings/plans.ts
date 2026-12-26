@@ -4,15 +4,16 @@ import { PHASE } from '../../../world/Building';
 import { ramp, type Ramp } from '../../Palette';
 import { halls } from './halls';
 import { Mason, type BuildingImage } from './Mason';
+import { dock } from './pier';
 import {
-  anvil, banner, barrel, crate, fence, forge, hay, lantern, logPile, pole, sack, skull, stakes, stall, stones, target, weapons,
+  anvil, banner, barrel, crate, forge, hay, lantern, logPile, pole, sack, skull, stakes, stall, stones, target, weapons,
 } from './props';
 import { STYLES, type Site } from './styles';
 import { boards, logs, plain } from './textures';
 import { drawGate, drawWall, tower } from './ramparts';
 import { halfBuilt, ruin, scaffold, stakeOut, wear } from './works';
 
-type Plan = (c: Site) => void;
+type Plan = (c: Site, variant: number) => void;
 
 const HUMAN = 0;
 const ELF = 1;
@@ -305,23 +306,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
     for (const [x, y] of [[4, 9], [18, 9], [11, 3]] as const) lantern(m, x, y);
   },
 
-  dock(c) {
-    const { m, race } = c;
-    const id = race === DWARF ? 'peaks' : 'plank';
-    // Boards on piles, drawn from above.
-    m.rect(1, 0, 14, 5, id, 2);
-    for (let y = 0; y < 5; y++) for (let x = 1; x < 15; x++) if (x % 3 === 0) m.dot(x, y, id, 1);
-    m.rect(1, 4, 14, 1, id, 4);
-    for (const x of [1, 14]) m.rect(x, -2, 1, 3, 'timber', 1);
-    STYLES[race].shell(c, 4, 9, 4 + 3, 6);
-    STYLES[race].door(c, 7, 3, 5);
-    barrel(m, 0, 4);
-    // Nets and fish hung to dry.
-    pole(m, 14, 3, 8, 'timber');
-    for (let k = 0; k < 3; k++) m.dot(15, 9 - k * 2, 'scaleBlue', 4);
-    fence(m, -1, 0, 4, 'timber');
-    lantern(m, 13, 9);
-  },
+  dock: (c, variant) => dock(c, variant),
 
   tower(c) {
     c.flag = tower(c.m, c.race, c.look, c.cloth);
@@ -347,7 +332,7 @@ export function drawBuilding(type: number, race: number, look: number, variant: 
   const m = new Mason(w * 8, h * 8, variant);
   const site: Site = { m, race, look, cloth, seed: hash2(variant, type, 5), smoke: null, flag: null };
   if (phase === PHASE.staked) stakeOut(m);
-  else PLANS[key](site);
+  else PLANS[key](site, variant);
   age(m, phase, type, race);
   // What is under construction or broken has no hearth to smoke.
   const alive = phase === PHASE.whole || phase === PHASE.renewed;

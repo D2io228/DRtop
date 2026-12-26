@@ -1,5 +1,6 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -10,6 +11,8 @@ import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, wayOf, type City } f
 const METAL = [false, true, true, false, false];
 /** Tiles around the plaza searched for deposits: miners walk far. */
 const PROSPECT = 34;
+/** Farther than any shore, in tiles squared. */
+const INLAND = 1e5;
 
 const ROCKY = Float32Array.from(BIOMES, ({ key }) => (key === 'mountains' || key === 'peaks' ? 1.2 : key === 'hills' || key === 'crater' || key === 'basalt' ? 0.9 : 0));
 
@@ -198,6 +201,7 @@ export function prospect(s: Sim, c: City): void {
   let ore = Infinity;
   let gold = Infinity;
   let shore = Infinity;
+  const reach = (radiusOf(c) + HARBOR.beyond) ** 2;
   c.ore = c.gold = c.shore = -1;
   for (let y = cy - PROSPECT; y <= cy + PROSPECT; y++) {
     for (let x = cx - PROSPECT; x <= cx + PROSPECT; x++) {
@@ -215,19 +219,14 @@ export function prospect(s: Sim, c: City): void {
           c.gold = i;
         }
       }
-      if (d < shore && d < radiusOf(c) ** 2 && beach(world, i) && passable(world, i, false)) {
-        shore = d;
-        c.shore = i;
-      }
+      if (d >= shore || d >= reach || !passable(world, i, false)) continue;
+      // A harbor for boats is worth a long walk; a place for a rod is better than nothing.
+      const use = shoreAt(s, c, i);
+      if (use === 0 || (use === 1 && d + INLAND >= shore)) continue;
+      shore = use === 2 ? d : d + INLAND;
+      c.shore = i;
     }
   }
-}
-
-/** Dry ground with enough water to the north for a pier, and fish in it. */
-function beach({ water, fish, w }: World, i: number): boolean {
-  const north = i - w * 2;
-  if (north < w || water[i] !== WATER.none || water[i - w] === WATER.none || water[north] === WATER.none) return false;
-  return Math.max(fish[i - w], fish[north], fish[north - w]) >= TRADE.fish.least;
 }
 
 /** A season wears out tools and weapons; how well people are equipped follows with some delay. */

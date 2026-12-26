@@ -29,6 +29,7 @@ import { familySections } from './family';
 import { heroSection, madnessRows } from './hero';
 import { birthRow, natureSection } from './nature';
 import { illnessRows } from './plague';
+import { sailorsThought } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
 import { fullName, nameById } from './names';
 import { percent, tone, years } from './tile';
@@ -186,6 +187,8 @@ const ROUND_WORDS = ['', '.court', '.sits', '', '.listens'] as const;
 /** What a working person has in hand right now. */
 function task(s: Sim, i: number, city: City): string {
   const { pool } = s.animals;
+  // Whatever their trade is by now: first they come home.
+  if (pool.boat[i] !== 0) return sailorsThought(s, i) ?? t('mind.work.none');
   const good = (): string => t(`good.${GOODS[pool.carry[i]].key}`).toLowerCase();
   if (pool.action[i] !== ACTION.work) return t('mind.work.want', { city: city.name, jobs: t(`jobs.${JOBS[pool.job[i]]}`).toLowerCase() });
   if (pool.step[i] === STEP.haul) return t('mind.carry', { good: good() });
@@ -207,7 +210,7 @@ function task(s: Sim, i: number, city: City): string {
       return t('mind.work.hunter', { prey: t(`species.${DEFS[pool.species[prey]].key}`).toLowerCase() });
     }
     case JOB.fisher:
-      return t('mind.work.fisher');
+      return sailorsThought(s, i) ?? t('mind.work.fisher');
     case JOB.miner: {
       const b = s.world.buildings[pool.spot[i]];
       if (!b || b.type === BUILDING.quarry) return t('mind.work.miner');

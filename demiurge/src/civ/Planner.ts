@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, ERAS, RENEW, TRADE } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, ERAS, RENEW, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
@@ -8,6 +8,8 @@ import { demandOf, reapOf } from './Supply';
 const counts = new Uint16Array(BUILDINGS.length);
 /** Beds kept free for the children to come. */
 const SPARE_BEDS = 2;
+/** People from which short stores are a reason for a pier. */
+const HUNGRY = 7;
 
 /** What a settlement would build next, or -1. Standing buildings and open sites both count. `fire`: is there room for the hearth? */
 export function nextBuilding(c: City, fire: boolean): number {
@@ -24,6 +26,8 @@ export function nextBuilding(c: City, fire: boolean): number {
   // Where a field brings far less than what grows wild, nobody clears one; better seed opens such land later.
   const reap = reapOf(c);
   const farmers = reap < TRADE.yields.gatherer / 2 ? 0 : Math.ceil((hungerOf(c) * 0.75) / reap);
+  // Hungry people with a sea before their doors build a pier rather than another farm.
+  if (people >= HUNGRY && c.shore >= 0 && counts[BUILDING.dock] === 0 && foodOf(c) < hungerOf(c) * CITY.reserve * 0.5) return BUILDING.dock;
   if (people >= 4 && counts[BUILDING.farm] * BUILDING_DEFS[BUILDING.farm].staff < farmers) return BUILDING.farm;
   // Nobody sleeps outside; beds for the children to come can wait a little.
   if (beds < Math.min(wanted, people + 1)) return BUILDING.house;
@@ -38,10 +42,10 @@ export function nextBuilding(c: City, fire: boolean): number {
 /** What the land offers and the trades ask for, or -1. */
 function workshop(c: City): number {
   const armed = counts[BUILDING.barracks] >= demandOf(c, 'barracks');
+  if (c.shore >= 0 && counts[BUILDING.dock] < demandOf(c, 'dock')) return BUILDING.dock;
   if (counts[BUILDING.quarry] < demandOf(c, 'quarry')) return BUILDING.quarry;
   // Warlike peoples arm before they do anything else.
   if (!armed && wayOf(c).drill > 0) return BUILDING.barracks;
-  if (c.shore >= 0 && counts[BUILDING.dock] < demandOf(c, 'dock')) return BUILDING.dock;
   if (counts[BUILDING.smithy] < demandOf(c, 'smithy')) return BUILDING.smithy;
   if ((c.ore >= 0 || c.gold >= 0) && counts[BUILDING.mine] < demandOf(c, 'mine')) return BUILDING.mine;
   if (!armed) return BUILDING.barracks;
