@@ -146,7 +146,7 @@ function approach(s: Sim, d: Dragon): void {
   effects.sound('roar', d.x, d.y, 1.2);
   effects.shake(0.25, d.x, d.y);
   effects.scatterBirds(c.x, c.y, radiusOf(c) + 6);
-  events.emit('dragon.raid', 3, { dragon: d.id, name: d.name, city: c.name, id: c.id }, c.x, c.y);
+  events.emit('dragon.raid', 3, { dragon: d.id, name: d.name, city: c.name, cityId: c.id }, c.x, c.y);
 }
 
 /** Somebody has come to the lair while it was away: it treats them like a city. */
@@ -221,7 +221,7 @@ const beaten = (d: Dragon): boolean => d.fresh - d.health > DRAGON.enough || d.h
 function leave(s: Sim, d: Dragon, c: City | null): void {
   const driven = beaten(d);
   const raid = d.raids.at(-1);
-  if (c && raid) s.events.emit(driven ? 'dragon.beaten' : 'dragon.left', driven ? 2 : 1, { dragon: d.id, name: d.name, city: c.name, people: raid.people, houses: raid.houses }, d.x, d.y);
+  if (c && raid) s.events.emit(driven ? 'dragon.beaten' : 'dragon.left', driven ? 2 : 1, { dragon: d.id, name: d.name, city: c.name, cityId: c.id, people: raid.people, houses: raid.houses }, d.x, d.y);
   if (driven) s.effects.sound('roar', d.x, d.y, 0.9, 1.3);
   if (!c) d.desperate = true;
   enter(s, d, MOOD.home);

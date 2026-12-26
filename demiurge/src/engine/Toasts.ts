@@ -7,7 +7,7 @@ interface Place {
   readonly y: number;
 }
 /** What the button of a toast does: open the console, or fly to a place. */
-export type ToastAction = 'openConsole' | Place;
+export type ToastAction = 'openConsole' | 'openChronicle' | Place;
 
 export interface ToastSpec {
   /** Toasts with the same key merge into one and count up. */
@@ -16,6 +16,8 @@ export interface ToastSpec {
   tone: ToastTone;
   /** Makes room for everything else, whatever its tone. */
   light?: boolean;
+  /** Happens once in a generation: nothing else pushes it aside. */
+  grand?: boolean;
   /** Receives how many similar events the toast stands for. */
   text: (count: number) => string;
   action?: ToastAction;
@@ -44,14 +46,15 @@ interface Live {
 
 /** Bad news stays on screen while good news makes room. */
 const WEIGHT: Record<ToastTone, number> = { info: 0, success: 0, warning: 1, danger: 2 };
-const weightOf = ({ spec: { light, tone } }: Live): number => (light ? 0 : WEIGHT[tone]);
+const weightOf = ({ spec: { light, grand, tone } }: Live): number => (light ? 0 : grand ? 3 : WEIGHT[tone]);
 /** The first of the lightest, or of the weightiest. */
 const lightest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) < weightOf(a) ? b : a));
 const weightiest = (list: readonly Live[]): Live => list.reduce((a, b) => (weightOf(b) > weightOf(a) ? b : a));
 
 /** How many messages fit above a sheet at the bottom edge of a small screen. */
-export function roomAbove(width: number, height: number): number {
-  const { width: narrow, free, bar, each } = TOAST_SHEET;
+export function roomAbove(width: number, height: number, story = false): number {
+  const { width: narrow, bar, each } = TOAST_SHEET;
+  const free = story ? TOAST_SHEET.story : TOAST_SHEET.free;
   return width > narrow ? TOAST_MAX : Math.max(1, Math.min(TOAST_MAX, Math.floor((height * free - bar) / each)));
 }
 
@@ -173,7 +176,7 @@ export class Toasts {
   }
 
   private note({ key, action }: ToastSpec): void {
-    if (!action || action === 'openConsole') return;
+    if (!action || typeof action === 'string') return;
     this.places = [{ key, x: action.x, y: action.y }, ...this.places.filter((p) => p.key !== key)].slice(0, TOAST_PLACES);
     this.visited = 0;
   }

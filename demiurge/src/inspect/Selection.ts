@@ -27,6 +27,7 @@ import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
 import type { Faith } from '../faith/Faith';
 import type { Plague } from '../plague/Plague';
+import type { Subject } from '../chronicle/Subjects';
 
 /** Buildings that open the view of their settlement. */
 const HEARTS: readonly number[] = [BUILDING.hearth, BUILDING.hall];
@@ -88,8 +89,8 @@ export class Selection {
     const realm = mode === 'political' || mode === 'relations' ? s.kingdoms.get(s.cities.get(s.world.owner[tile])?.realm ?? 0) : null;
     if (realm?.proclaimed) return this.g.cmd.openKingdom(realm.id);
     const owner = mode === 'cultures' || mode === 'faiths' ? s.cities.get(s.world.owner[tile]) : null;
-    if (owner && mode === 'cultures') return this.study(owner.culture);
-    if (owner && owner.faith !== 0) return this.ponder(owner.faith);
+    if (owner && mode === 'cultures') return this.study(owner.culture, 'culture');
+    if (owner && owner.faith !== 0) return this.study(owner.faith, 'faith');
     // Roofs stand higher than the plot.
     this.building = s.buildings.at(s.world, tile) ?? s.buildings.at(s.world, s.world.at(x, y + 0.8));
     if (!this.building) this.tile = tile;
@@ -138,32 +139,15 @@ export class Selection {
     this.shown();
   }
 
-  /** Looks at a culture, with or without anybody who lives by it. */
-  study(id: number): void {
+  /** Looks at a culture, a ruling house, a faith or a sickness, or at what is remembered of it. */
+  study(id: number, of: 'culture' | 'house' | 'faith' | 'plague'): void {
+    const s = this.g.sim;
     this.clear();
-    this.culture = this.g.sim?.cultures.get(id) ?? null;
-    if (this.culture) this.shown();
-  }
-
-  /** Looks at a ruling house, or at what is remembered of it. */
-  trace(id: number): void {
-    this.clear();
-    this.house = this.g.sim?.houses.get(id) ?? null;
-    if (this.house) this.shown();
-  }
-
-  /** Looks at a faith, with or without anybody who holds it. */
-  ponder(id: number): void {
-    this.clear();
-    this.faith = this.g.sim?.faiths.get(id) ?? null;
-    if (this.faith) this.shown();
-  }
-
-  /** Looks at a sickness, or at what is known of it. */
-  probe(id: number): void {
-    this.clear();
-    this.plague = this.g.sim?.plagues.get(id) ?? null;
-    if (this.plague) this.shown();
+    if (of === 'culture') this.culture = s?.cultures.get(id) ?? null;
+    else if (of === 'house') this.house = s?.houses.get(id) ?? null;
+    else if (of === 'faith') this.faith = s?.faiths.get(id) ?? null;
+    else this.plague = s?.plagues.get(id) ?? null;
+    if (!this.empty) this.shown();
   }
 
   /** Looks at a dragon, or at its bones. */
@@ -194,6 +178,7 @@ export class Selection {
     const { sim } = this.g;
     if (!sim) return;
     if (id === 'follow') return this.toggleFollow();
+    if (id === 'story') return this.subject ? this.g.reader.open(this.subject) : undefined;
     const realm = sim.kingdoms.get(this.city?.realm ?? 0);
     if (id === 'ruler') return realm ? this.meetRuler(realm) : undefined;
     if (id === 'realm') return realm ? this.g.cmd.openKingdom(realm.id) : undefined;
@@ -216,8 +201,26 @@ export class Selection {
     if (this.locate(s, this.spot)) this.g.cmd.flyTo(this.spot.x, this.spot.y);
   }
 
+  /** What the Chronicle could tell more about. */
+  get subject(): Subject | null {
+    const { culture, house, faith, plague, city, dragon, person } = this;
+    if (culture) return { to: 'culture', id: culture.id };
+    if (house) return { to: 'house', id: house.id };
+    if (faith) return { to: 'faith', id: faith.id };
+    if (plague) return { to: 'plague', id: plague.id };
+    if (city) return { to: 'city', id: city.id };
+    if (dragon) return { to: 'dragon', id: dragon.id };
+    return person > 0 ? { to: 'person', id: person } : null;
+  }
+
   /** For the Inspector; null when nothing is chosen or it no longer exists. */
   model(s: Sim): InspectorModel | null {
+    const model = this.describe(s);
+    if (model && this.subject) model.actions.push({ id: 'story', labelKey: 'chronicle.story', descKey: 'chronicle.story.desc' });
+    return model;
+  }
+
+  private describe(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
     if (this.culture) return describeCulture(s, this.culture);
     if (this.house) return describeHouse(s, this.house);

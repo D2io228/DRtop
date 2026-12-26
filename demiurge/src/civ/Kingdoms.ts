@@ -62,11 +62,14 @@ export class Kingdoms implements System {
   feuds = false;
   /** By number; 0 is never used. */
   private readonly byId: Array<Kingdom | null> = [null];
+  /** Every name there has ever been. */
+  private readonly names = new Set<string>();
 
   init(): void {
     this.feuds = false;
     this.list.length = 0;
     this.byId.length = 1;
+    this.names.clear();
   }
 
   tick(s: Sim): void {
@@ -109,12 +112,13 @@ export class Kingdoms implements System {
   found(s: Sim, city: City, from: Kingdom | null = null): Kingdom {
     const id = this.byId.length;
     const k: Kingdom = {
-      id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
+      id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name, this.names), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
       era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
       met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, reigns: [], vacant: 0, calm: s.tick, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
     };
     from?.cities.splice(from.cities.indexOf(city), 1);
     this.byId.push(k);
+    this.names.add(k.name);
     this.list.push(k);
     this.join(s, city, k);
     if (from) s.territory.touched();
@@ -149,13 +153,13 @@ export class Kingdoms implements System {
     if (home || !this.get(city.before)) city.before = home ? 0 : (from?.id ?? 0);
     city.taken = home ? 0 : s.tick;
     city.loyalty = home ? LOYALTY.start : Math.min(city.loyalty, LOYALTY.taken);
-    s.events.emit('city.ceded', 2, { city: city.id, name: city.name, from: from?.name ?? '', to: to.name }, city.x, city.y);
+    s.events.emit('city.ceded', 2, { city: city.id, name: city.name, from: from?.name ?? '', fromId: from?.id ?? 0, to: to.name, toId: to.id }, city.x, city.y);
   }
 
   private proclaim(s: Sim, k: Kingdom): void {
     const seat = s.cities.get(k.capital);
     k.proclaimed = true;
-    s.events.emit('kingdom.founded', 2, { kingdom: k.id, race: k.race, name: k.name }, seat?.x, seat?.y);
+    s.events.emit('kingdom.founded', 2, { kingdom: k.id, race: k.race, name: k.name, seat: seat?.name ?? '', seatId: k.capital }, seat?.x, seat?.y);
   }
 
   /** The seat is lost: the largest city takes its place. */
@@ -163,7 +167,7 @@ export class Kingdoms implements System {
     let next = k.cities[0];
     for (const c of k.cities) if (c.members.length > next.members.length) next = c;
     k.capital = next.id;
-    s.events.emit('kingdom.capital', 1, { kingdom: k.id, name: k.name, city: next.name }, next.x, next.y);
+    s.events.emit('kingdom.capital', 1, { kingdom: k.id, name: k.name, city: next.name, cityId: next.id }, next.x, next.y);
   }
 
   /** A kingdom is no more. */
@@ -175,9 +179,12 @@ export class Kingdoms implements System {
     this.list.splice(this.list.indexOf(k), 1);
   }
 
+  /** Its last city is empty, or belongs to somebody else. */
   private fall(s: Sim, k: Kingdom): void {
     this.dissolve(s, k);
-    if (k.proclaimed) s.events.emit('kingdom.fallen', 2, { kingdom: k.id, name: k.name });
+    const seat = s.cities.get(k.capital);
+    const by = this.get(seat?.realm ?? 0);
+    if (k.proclaimed) s.events.emit('kingdom.fallen', 3, { kingdom: k.id, name: k.name, by: by?.name ?? '', byId: by?.id ?? 0 }, seat?.x, seat?.y);
   }
 }
 

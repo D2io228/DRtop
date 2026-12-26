@@ -3,6 +3,8 @@ import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
 import type { InspectorModel } from '../inspect/model';
+import type { AgeGroup, RealmStoryRow, StoryView } from '../inspect/story';
+import type { TaleLine, TopicId } from '../inspect/tales';
 import type { RelationState } from '../inspect/relations';
 import type { PastWarView, WarView } from '../inspect/war';
 import type { BrushShape } from '../powers/Brush';
@@ -28,6 +30,8 @@ export interface UiSnapshot {
   population: PopulationSlice | null;
   /** null while the Kingdoms panel is closed. */
   kingdoms: KingdomsSlice | null;
+  /** null while the Chronicle is closed. */
+  chronicle: ChronicleSlice | null;
   power: PowerSlice;
   /** null while nothing is selected. */
   inspector: InspectorModel | null;
@@ -133,6 +137,26 @@ export interface KingdomsSlice {
   open: KingdomView | null;
 }
 
+/** The open page of the Chronicle. */
+export interface ChronicleSlice {
+  readonly tab: 'world' | 'realms';
+  /** "The Quiet Years, since year 31". */
+  readonly age: string;
+  /** The least weight that is shown, and the topics. */
+  readonly weight: number;
+  readonly topics: readonly TopicId[];
+  readonly latest: boolean;
+  /** How many stories lie on top of each other. */
+  readonly depth: number;
+  /** The open story and its lines; null = the whole world, age by age, or the list of kingdoms. */
+  readonly story: StoryView | null;
+  readonly lines: readonly TaleLine[];
+  readonly groups: readonly AgeGroup[];
+  readonly realms: readonly RealmStoryRow[];
+  /** Lines that are not shown yet. */
+  readonly left: number;
+}
+
 /** The power in hand and the brush it uses. */
 export interface PowerSlice {
   category: PowerCategory;
@@ -173,6 +197,7 @@ export interface ShellSlice {
   mapMenuOpen: boolean;
   populationOpen: boolean;
   kingdomsOpen: boolean;
+  chronicleOpen: boolean;
   /** Number of the kingdom opened in the panel; 0 = the list. */
   kingdom: number;
   consoleOpen: boolean;

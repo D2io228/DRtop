@@ -95,7 +95,7 @@ describe('cultures', () => {
       expect(place.some((word) => c.name.startsWith(word.slice(0, -1)))).toBe(true);
       expect(ends.some((word) => c.name.endsWith(word.slice(1)))).toBe(true);
       expect(cityName(s, culture, s.cities.list)).not.toBe(c.name);
-      expect(realmName(s, culture, c.name)).toContain(c.name);
+      expect(realmName(s, culture, c.name, new Set())).toContain(c.name);
     }
   });
   it('are handed down by the parents', () => {

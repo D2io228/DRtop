@@ -54,7 +54,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
 - [x] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
 - [x] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
-- [ ] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
+- [x] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
 - [ ] **4.9 Legends** — notable people, living and dead, with portraits from their sprites, their deeds and their family. *Done when* the list fits what happened, and every portrait looks like its person
 - [ ] **4.10 Statistics** — population per kingdom over time as stacked areas, wars, deaths by cause, faiths and cultures. *Done when* every number matches the world it was taken from
 - [ ] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
@@ -350,6 +350,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.7 | Most who fall to the dead get up as well, with their own name; whoever lays them to rest is remembered (`gravewarden`) | a person can be followed beyond the grave |
 | 4.7 | Twenty dead near a city of sixty kill dozens and are gone within ten years, felled or crumbled | a catastrophe, not the end of the world; fire and blessed ground help |
 | 4.7 | Once a season was in fact every second season for revolts (150 / 20 ticks is no whole number); mended, and the odds adjusted to 0.24 | the same number of revolts as before, and the rule now says what it does |
+| 4.8 | Entries keep facts and numbers; the sentence is made when somebody reads it | names, titles and links are always up to date, and a world of 200 years stays small |
+| 4.8 | The weight of an entry is its own table, not the importance of the news | a wedding of a ruler is no message on the screen, but it belongs into the story |
+| 4.8 | Every kingdom, city, person, house, faith, culture, plague and dragon has its own story, reached from every name in a sentence | the past is explored by following names, with a way back |
+| 4.8 | Beyond 6,000 entries small things are forgotten first, historic ones never | the story of a kingdom always has its beginning and its end |
+| 4.8 | An age is named after what weighed most in the last ten years, lasts at least 14, and tells why it has its name | ages come from events, not from the clock; about ten in 200 years |
+| 4.8 | A new age has to outweigh what is left of the present one; the same theme never follows itself | no flicker between two themes of equal strength |
+| 4.8 | A sentence has two or three forms, chosen by the number of the event; within one story no form follows itself | varied, but the same event is always told in the same way |
+| 4.8 | Names of kingdoms are never given twice while there is another one | two living kingdoms of one name made wars unreadable |
+| 4.8 | The message of a new age pushes others aside; it gets a button to the Chronicle | it happens once in a generation |
 
 ## Known limitations
 

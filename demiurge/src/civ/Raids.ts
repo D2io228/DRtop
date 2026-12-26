@@ -174,7 +174,7 @@ export class Raids implements System {
     raid.beaten = true;
     const own = s.cities.get(raid.from);
     if (own) s.wars.mark(raid.realm, own.realm, 'battle', 0.4);
-    s.events.emit('raid.beaten', 2, { from: raid.fromName, to: raid.toName }, target?.x, target?.y);
+    s.events.emit('raid.beaten', 2, { from: raid.fromName, fromId: raid.from, to: raid.toName, toId: raid.to }, target?.x, target?.y);
   }
 
   /** Would this city send warriors out now, and against whom? */
@@ -263,7 +263,7 @@ export class Raids implements System {
       s.wars.mark(own.realm, target.realm, 'raid');
     }
     s.effects.sound('horn', pool.x[i], pool.y[i], 1, 0.9);
-    s.events.emit('raid.struck', 3, { war: s.wars.between(own?.realm ?? 0, target.realm)?.id ?? 0, from: raid.fromName, to: raid.toName, people: raid.people }, target.x, target.y);
+    s.events.emit('raid.struck', 3, { war: s.wars.between(own?.realm ?? 0, target.realm)?.id ?? 0, from: raid.fromName, fromId: raid.from, to: raid.toName, toId: raid.to, people: raid.people }, target.x, target.y);
   }
 
   private plunder(s: Sim, i: number, raid: Raid, target: City): void {
@@ -322,7 +322,7 @@ export class Raids implements System {
   /** The first one back with a load brings the news. A debt that has been collected is settled. */
   private welcome(s: Sim, raid: Raid, home: City): void {
     if (raid.loot === 0) return;
-    s.events.emit('raid.home', 1, { from: raid.fromName, to: raid.toName, worth: Math.round(raid.loot) }, home.x, home.y);
+    s.events.emit('raid.home', 1, { from: raid.fromName, fromId: raid.from, to: raid.toName, toId: raid.to, worth: Math.round(raid.loot) }, home.x, home.y);
     raid.loot = 0;
     const leader = s.animals.pool.resolve(raid.leader);
     if (leader >= 0 && s.animals.pool.state[leader] !== STATE.dead) honorBody(s, leader, 'raid', raid.toName);

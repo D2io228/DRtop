@@ -4,6 +4,7 @@ import { Selection } from '../inspect/Selection';
 import { PowerControl } from '../powers/PowerControl';
 import { cursorStyle } from '../render/Cursors';
 import { Gallery } from '../render/Gallery';
+import { Reader } from './Reader';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
@@ -65,6 +66,7 @@ export class Game implements LoopHost {
   readonly flow: WorldFlow;
   readonly creator: Creator;
   readonly gallery = new Gallery();
+  readonly reader = new Reader(this);
   readonly forward = new FastForward();
   readonly powers: PowerControl;
   readonly selection = new Selection(this);
@@ -179,7 +181,7 @@ export class Game implements LoopHost {
     if (!this.forward.active) this.sim?.frame(dtMs);
     const { shell, inspector } = this.store.get();
     const { width, height } = this.stage.camera;
-    this.toasts.update(dtMs, shell.kingdomsOpen || inspector ? roomAbove(width, height) : undefined);
+    this.toasts.update(dtMs, shell.kingdomsOpen || shell.chronicleOpen || inspector ? roomAbove(width, height, shell.chronicleOpen) : undefined);
   }
 
   tickOnce(): void {
@@ -255,6 +257,7 @@ export class Game implements LoopHost {
     });
     reportNews(this, sim);
     this.sim = sim;
+    this.reader.reset();
     this.seed = kit.world.params.seed;
     this.loop.resetTime();
     this.loop.setPaused(false);

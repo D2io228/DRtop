@@ -58,7 +58,7 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   if (s.wars.party(war, own.id)?.side === s.wars.party(war, k.id)?.side) {
     s.wars.hold(s, c, 0);
     if (general >= 0) honorBody(s, general, 'freed', c.name);
-    s.events.emit('city.freed', 2, { war: war.id, siege: siege.id, city: c.id, name: c.name, by: k.name }, x, y);
+    s.events.emit('city.freed', 2, { war: war.id, siege: siege.id, city: c.id, name: c.name, by: k.name, byId: k.id }, x, y);
     return;
   }
   if (general >= 0) honorBody(s, general, 'city', c.name);
@@ -67,7 +67,7 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   disarm(s, c);
   if (siege.razed) s.wars.mark(k.id, own.id, 'razed');
   else s.wars.hold(s, c, k.id);
-  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, by: k.name, people: c.members.length }, x, y);
+  s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, fromId: own.id, by: k.name, byId: k.id, people: c.members.length }, x, y);
   escape(s, war, c, siege.razed ? 1 : SIEGE.refugees);
 }
 
@@ -88,7 +88,7 @@ function escape(s: Sim, war: War, c: City, share: number): void {
   if (party.length === 0) return;
   const to = haven(s, c);
   s.treks.flee(s, c, party, to);
-  s.events.emit('refugees.fled', 1, { war: war.id, from: c.name, people: party.length, to: to?.name ?? '' }, c.x, c.y);
+  s.events.emit('refugees.fled', 1, { war: war.id, from: c.name, fromId: c.id, people: party.length, to: to?.name ?? '', toId: to?.id ?? 0 }, c.x, c.y);
 }
 
 /** The nearest city that takes refugees in: an own one, one of friends, one of the same people. */

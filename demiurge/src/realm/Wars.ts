@@ -139,7 +139,7 @@ export class Wars implements System {
     remember(o, k, 'war');
     const seat = s.cities.get(k.capital);
     if (seat) s.effects.sound('warhorn', seat.x, seat.y);
-    s.events.emit('war.declared', 3, { war: war.id, from: k.name, to: o.name, cause: CAUSES.indexOf(cause), goal: GOALS_OF_WAR.indexOf(goal), prize: war.prizeName }, seat?.x, seat?.y);
+    s.events.emit('war.declared', 3, { war: war.id, from: k.name, fromId: k.id, to: o.name, toId: o.id, cause: CAUSES.indexOf(cause), goal: GOALS_OF_WAR.indexOf(goal), prize: war.prizeName }, seat?.x, seat?.y);
     this.call(s, war, o, k, 1);
     this.call(s, war, k, o, 0);
     return war;
@@ -156,11 +156,11 @@ export class Wars implements System {
       if (goesAlong(s, friend, k, foe, side === ATTACK)) {
         this.join(s, war, friend, side);
         remember(k, friend, 'rescued');
-        s.events.emit('war.joined', 2, { war: war.id, name: friend.name, side: k.name, foe: foe.name }, seat?.x, seat?.y);
+        s.events.emit('war.joined', 2, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, foe: foe.name, foeId: foe.id }, seat?.x, seat?.y);
         continue;
       }
       remember(k, friend, 'deserted');
-      s.events.emit('war.refused', 1, { war: war.id, name: friend.name, side: k.name, vassal: kind === RELATION.vassal ? 1 : 0 }, seat?.x, seat?.y);
+      s.events.emit('war.refused', 1, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, vassal: kind === RELATION.vassal ? 1 : 0 }, seat?.x, seat?.y);
       if (kind === RELATION.alliance) s.diplomacy.loosen(k.id, friend.id);
     }
   }
@@ -223,7 +223,7 @@ export class Wars implements System {
     if (!war) return true;
     if (sumOf(weighPeace(s, war, foe)) < 0) {
       const seat = s.cities.get(foe.capital);
-      s.events.emit('peace.refused', 1, { war: war.id, from: k.name, to: foe.name }, seat?.x, seat?.y);
+      s.events.emit('peace.refused', 1, { war: war.id, from: k.name, fromId: k.id, to: foe.name, toId: foe.id }, seat?.x, seat?.y);
       return false;
     }
     this.end(s, war);
@@ -248,7 +248,7 @@ export class Wars implements System {
     this.over(s, war);
     for (const c of s.cities.list) if (c.held !== 0 && this.party(war, c.held)) this.hold(s, c, 0);
     const left = war.parties[0];
-    if (left) s.events.emit('war.ended', 2, { war: war.id, winner: left.name, loser: '', cities: '', tribute: 0, vassal: 0 });
+    if (left) s.events.emit('war.ended', 2, { war: war.id, winner: left.name, winnerId: left.kingdom, loser: '', cities: '', tribute: 0, vassal: 0 });
   }
 
   /** Nobody fights any more, and everybody remembers what it has cost. */

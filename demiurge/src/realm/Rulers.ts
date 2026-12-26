@@ -113,7 +113,7 @@ export function crown(s: Sim, k: Kingdom, i: number, claim: ClaimKey, after = k.
   s.effects.sound('fanfare', x[i], y[i]);
   honorBody(s, i, 'crown', k.name);
   if (claim === 'founder') honorBody(s, i, 'throne', k.name);
-  s.events.emit('ruler.crowned', last ? 2 : 1, { person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, claim, house, line: old && old.house === house ? 1 : 0, first: s.houses.get(house)?.reigns.length === 1 ? 1 : 0 }, x[i], y[i]);
+  s.events.emit('ruler.crowned', last ? 2 : 1, { person: k.ruler.person, kingdom: k.id, realm: k.name, name: k.ruler.name, race: k.race, female: k.ruler.female ? 1 : 0, claim, after, house, line: old && old.house === house ? 1 : 0, first: s.houses.get(house)?.reigns.length === 1 ? 1 : 0 }, x[i], y[i]);
 }
 
 /** Nobody sits on the throne from now on. */

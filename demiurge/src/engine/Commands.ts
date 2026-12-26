@@ -8,6 +8,7 @@ import type { Gallery } from '../render/Gallery';
 import { copyText } from './Clipboard';
 import type { Creator } from './Creator';
 import type { Game } from './Game';
+import type { Reader } from './Reader';
 import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
@@ -20,7 +21,7 @@ const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 
 const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'visitNews', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
 /** The panels on the right share one place: whoever opens one closes the others. */
-export const NO_PANEL = { settingsOpen: false, mapMenuOpen: false, populationOpen: false, kingdomsOpen: false } as const;
+export const NO_PANEL = { settingsOpen: false, mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false } as const;
 
 /** The only way from the interface into the engine. Hotkeys go through the same methods. */
 export class Commands {
@@ -36,6 +37,11 @@ export class Commands {
 
   get gallery(): Gallery {
     return this.g.gallery;
+  }
+
+  /** Everything the Chronicle can do. */
+  get reader(): Reader {
+    return this.g.reader;
   }
 
   toggleControls(): void {
@@ -169,10 +175,7 @@ export class Commands {
     if (to === 'person') this.g.selection.know(id);
     else if (to === 'city') this.visitCity(id);
     else if (to === 'realm') this.openKingdom(id);
-    else if (to === 'house') this.g.selection.trace(id);
-    else if (to === 'faith') this.g.selection.ponder(id);
-    else if (to === 'plague') this.g.selection.probe(id);
-    else this.g.selection.study(id);
+    else this.g.selection.study(id, to);
   }
 
   visitRuler(id: number): void {
@@ -294,6 +297,7 @@ export class Commands {
     else if (shell.populationOpen) this.togglePopulation();
     else if (shell.settingsOpen) this.toggleSettings();
     else if (shell.kingdomsOpen) this.toggleKingdoms();
+    else if (shell.chronicleOpen) this.reader.toggle();
     else if (this.g.powers.power.id !== 'inspect') this.selectPower('inspect');
     else if (!this.g.selection.empty) this.closeInspector();
     else this.g.fullscreen.leaveMaximized();
@@ -314,6 +318,7 @@ export class Commands {
   toastAction(id: number): void {
     const action = this.g.toasts.action(id);
     if (action === 'openConsole') this.g.store.patch('shell', { consoleOpen: true });
+    else if (action === 'openChronicle') this.reader.show();
     else if (action) this.flyTo(action.x, action.y);
     this.g.toasts.dismiss(id);
   }
@@ -373,6 +378,8 @@ export class Commands {
         return this.follow();
       case 'toggleKingdoms':
         return this.toggleKingdoms();
+      case 'toggleChronicle':
+        return this.reader.toggle();
       case 'close':
         return this.close();
     }

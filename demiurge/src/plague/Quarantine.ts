@@ -52,7 +52,7 @@ export function lock(s: Sim, c: City, locked: boolean): void {
   s.effects.sound('latch', c.x, c.y, 0.8);
   const threat = locked ? dreaded(s, c) : null;
   const plague = s.plagues.get(threat?.city.plague ?? 0);
-  s.events.emit(locked ? 'city.locked' : 'city.unlocked', 1, { city: c.id, name: c.name, plague: plague?.name ?? '', from: threat?.city.name ?? '', years }, c.x, c.y);
+  s.events.emit(locked ? 'city.locked' : 'city.unlocked', 1, { city: c.id, name: c.name, plague: plague?.name ?? '', plagueId: plague?.id ?? 0, from: threat?.city.name ?? '', fromId: threat?.city.id ?? 0, years }, c.x, c.y);
 }
 
 /** Looks at the reasons anew. A new wall gets its gates closed too. */

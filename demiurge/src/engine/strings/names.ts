@@ -1,4 +1,4 @@
-import type { FaithSign, RaceKey } from '../config';
+import type { FaithSign, RaceKey, ThemeKey } from '../config';
 
 /** Syllables of a language. Names are put together from them, so every culture sounds like itself. */
 export interface Tongue {
@@ -163,3 +163,27 @@ export const RISING_NAMES: readonly [readonly string[], readonly string[]] = [
   ['Pale {}', 'Hollow {}', 'Grey {}', 'Restless {}', 'Silent {}', 'Cold {}', 'Nameless {}', 'Last {}'],
   ['Host', 'March', 'Waking', 'Procession', 'Legion', 'Crowd', 'Return'],
 ];
+
+/** For kingdoms whose city has given its name to others before. */
+export const SPARE_REALMS = ['Free City of {name}', 'Banner of {name}', 'Free Lands of {name}'] as const;
+
+/** Kingdoms whose name is a plural: "the Halls of … were". */
+export const MANY_REALMS = /^(the )?((Free )?Lands|Halls|Clans|Groves|Woods|Spires|Vaults|Seven Gates|Tribes|Banners|Riders|Drums) of /i;
+
+/** What people call the time they have lived through; {} = a kingdom, a person, a dragon, a faith or a sickness. */
+export const AGE_NAMES: Record<ThemeKey, readonly string[]> = {
+  silence: ['The Silent Years', 'The Time Before Names', 'The Age of Beasts', 'The Years Nobody Counted'],
+  dawn: ['The First Fires', 'The Dawn of Days', 'The Years of the First Fires', 'The Age of Beginnings'],
+  war: ['The Wars of {}', 'The Red Years', 'The Years of the Sword', 'The March of {}', 'The Age of Banners', 'The Burning Years', 'The Years of Widows', 'The Iron Harvest', 'The War Years', 'The Age of Sieges'],
+  plague: ['The Years of the {}', 'The Great Dying', 'The {}', 'The Empty Houses', 'The Years of Closed Doors'],
+  undead: ['The Nights of the {}', 'The Walking Dark', 'The Years of Open Graves', 'The Time of the {}'],
+  dragon: ['The Shadow of {}', 'The Years of {}', 'The Age of the Dragon', 'The Smoking Years', 'The Hunger of {}'],
+  faith: ['The Age of Prophets', 'The Rise of the {}', 'The Great Awakening', 'The Years of Two Altars', 'The Age of Faith', 'The Time of the {}', 'The Years of Bells'],
+  empire: ['The Age of {}', 'The Crown of {}', 'The Long Shadow of {}', 'The Glory of {}', 'The Years of One Throne', 'The High Days of {}'],
+  peace: ['The Long Peace', 'The Quiet Years', 'The Golden Years', 'The Years of Open Gates', 'The Great Calm', 'The Years of Full Barns', 'The Green Years'],
+  settlers: ['The Age of Settlers', 'The Wandering Years', 'The Years of New Roofs', 'The Great Spreading', 'The Age of Axes'],
+  learning: ['The Age of Lamps', 'The Years of the Forge', 'The Age of Invention', 'The Bright Years', 'The Years of Open Books', 'The Wisdom of {}'],
+  ruin: ['The Broken Crowns', 'The Time of Troubles', 'The Fall of {}', 'The Years of Rebellion', 'The Shattering', 'The Restless Years', 'The Age of Pretenders', 'The Bitter Years'],
+  famine: ['The Hungry Years', 'The Lean Years', 'The Years of Empty Stores', 'The Bare Fields', 'The Years of Thin Bread'],
+  ruler: ['The Age of {}', 'The Long Reign of {}', 'The Years of {}', 'The Days of {}'],
+};

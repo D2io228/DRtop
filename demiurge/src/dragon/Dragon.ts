@@ -107,6 +107,7 @@ export interface Dragon {
   slayer: string;
   slayerId: number;
   slayerRealm: string;
+  slayerRealmId: number;
 }
 
 export const isFlying = (d: Dragon): boolean => d.z > 0.6;

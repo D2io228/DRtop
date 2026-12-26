@@ -56,7 +56,7 @@ export class Dragons implements System {
       x: x - Math.cos(dir) * 12, y: y - Math.sin(dir) * 12, z: DRAGON.height.arrive, prevX: x, prevY: y, prevZ: DRAGON.height.arrive,
       dir, speed: DRAGON.speed.cruise, beat: 0, mood: MOOD.arrive, moodAt: s.tick, until: 0, health: 1, fresh: 1, hurtAt: -1e9, hunger: 0.2, goalX: x, goalY: y,
       city: 0, prey: -1, passes: 0, outward: false, desperate: false, blaze: null, breathes: 0, breathAt: 0, tailAt: 0, lairX: lair.x, lairY: lair.y, settled: false,
-      waste: 0, hoard: rng.range(8, 30), loot: 0, people: 0, beasts: 0, houses: 0, raids: [], wounds: new Map(), foes: new Set(), anger: new Map(), reasons: [], slayer: '', slayerId: 0, slayerRealm: '',
+      waste: 0, hoard: rng.range(8, 30), loot: 0, people: 0, beasts: 0, houses: 0, raids: [], wounds: new Map(), foes: new Set(), anger: new Map(), reasons: [], slayer: '', slayerId: 0, slayerRealm: '', slayerRealmId: 0,
     };
     d.prevX = d.x;
     d.prevY = d.y;

@@ -45,7 +45,7 @@ export function summon(s: Sim, city: City, x: number, y: number): number {
 /** A hero is dead, and everybody shall hear of it. */
 export function lament(s: Sim, i: number, cause: Cause): void {
   const { pool } = s.animals;
-  const realm = s.kingdoms.get(s.cities.get(pool.city[i])?.realm ?? 0)?.name ?? '';
+  const realm = s.kingdoms.get(s.cities.get(pool.city[i])?.realm ?? 0);
   s.effects.sound('knell', pool.x[i], pool.y[i]);
-  s.events.emit('hero.fell', 2, { name: personName(s, i), realm, cause, kills: pool.kills[i] }, pool.x[i], pool.y[i]);
+  s.events.emit('hero.fell', 2, { person: pool.who[i], name: personName(s, i), realm: realm?.name ?? '', realmId: realm?.id ?? 0, cause, kills: pool.kills[i] }, pool.x[i], pool.y[i]);
 }

@@ -13,8 +13,8 @@ import { usePresence } from './usePresence';
 /** Shows any InspectorModel: it knows nothing about tiles, animals or whatever comes later. */
 export function InspectorPanel() {
   const model = useSlice('inspector');
-  const { settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen } = useSlice('shell');
-  const { mounted, closing } = usePresence(model !== null && !settingsOpen && !mapMenuOpen && !populationOpen && !kingdomsOpen);
+  const { settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, chronicleOpen } = useSlice('shell');
+  const { mounted, closing } = usePresence(model !== null && !settingsOpen && !mapMenuOpen && !populationOpen && !kingdomsOpen && !chronicleOpen);
   // Its last contents stay while it slides out.
   const [last, setLast] = useState<InspectorModel | null>(null);
   if (model && model !== last) setLast(model);
@@ -22,7 +22,7 @@ export function InspectorPanel() {
   return mounted && shown ? <Inspector model={shown} closing={closing} /> : null;
 }
 
-const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown', realm: 'globe' };
+const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown', realm: 'globe', story: 'scroll' };
 
 function Inspector({ model, closing }: { model: InspectorModel; closing: boolean }) {
   const { cmd } = useEngine();
@@ -65,8 +65,10 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
       <footer className="inspector-actions">
         {model.actions.map(({ id, labelKey, descKey, active }) => {
           const cap = id === 'follow' ? HOTKEYS.follow.cap : undefined;
+          const tip = { title: t(labelKey), desc: t(descKey), cap };
+          if (id === 'story') return <IconButton key={id} icon="scroll" tip={tip} onClick={() => cmd.inspectorAction(id)} />;
           return (
-            <Button key={id} selected={active} tip={{ title: t(labelKey), desc: t(descKey), cap }} onClick={() => cmd.inspectorAction(id)}>
+            <Button key={id} selected={active} tip={tip} onClick={() => cmd.inspectorAction(id)}>
               <Icon id={ACTION_ICONS[id]} />
               {t(labelKey)}
               {cap && <Keycap>{cap}</Keycap>}

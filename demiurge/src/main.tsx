@@ -10,6 +10,7 @@ import './ui/population.css';
 import './ui/kingdoms.css';
 import './ui/powers.css';
 import './ui/houses.css';
+import './ui/chronicle.css';
 import './ui/responsive.css';
 import './ui/creator.css';
 

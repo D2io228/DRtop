@@ -18,9 +18,10 @@ export interface Army {
   readonly baseName: string;
   goal: number;
   goalName: string;
-  /** Handle and name of the one who leads it, and how well they do it: 1 = like anybody. */
+  /** Handle, name and record of the one who leads it, and how well they do it: 1 = like anybody. */
   general: number;
   generalName: string;
+  generalId: number;
   skill: number;
   stage: number;
   since: number;

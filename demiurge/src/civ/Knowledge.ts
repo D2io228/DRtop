@@ -57,7 +57,8 @@ export function enter(s: Sim, k: Kingdom, era: number): void {
   k.knowledge = Math.max(k.knowledge, ERAS[era].knowledge);
   for (const c of k.cities) c.era = era;
   const seat = s.cities.get(k.capital);
-  s.events.emit('era.reached', 3, { kingdom: k.id, name: k.name, era }, seat?.x, seat?.y);
+  const first = s.kingdoms.list.every((o) => o === k || o.era < era) ? 1 : 0;
+  s.events.emit('era.reached', 3, { kingdom: k.id, name: k.name, era, first }, seat?.x, seat?.y);
   const mind = brightest(s, k);
   if (mind >= 0) honorBody(s, mind, 'age', ERAS[era].key);
   if (seat) s.effects.sound('dawn', seat.x, seat.y);

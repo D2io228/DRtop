@@ -244,7 +244,8 @@ describe('relatives in the Inspector', () => {
     const model = selection.model(s);
     expect(model?.title).toBe(living.name);
     expect(model?.sections[0].rows.find(({ label }) => label === 'Died')?.why).toMatch(/^Died (from|of|by) .*, aged \d+\.$/);
-    expect(model?.actions).toEqual([]);
+    // Nobody can fly to the dead, but their story stays.
+    expect(model?.actions.map(({ id }) => id)).toEqual(['story']);
     selection.clear();
     expect(selection.empty).toBe(true);
     selection.know(living.id);

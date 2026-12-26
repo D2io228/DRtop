@@ -102,7 +102,7 @@ export class Sieges implements System {
     if (c.held !== 0) return this.storm(s, siege, army, c, []);
     this.bar(s, siege, c, true);
     s.effects.sound('warhorn', army.x, army.y, 0.9, 0.9);
-    s.events.emit('siege.begun', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: army.name, people: army.people }, c.x, c.y);
+    s.events.emit('siege.begun', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: army.name, byId: army.kingdom, people: army.people }, c.x, c.y);
     this.call(s, siege, c);
     const way = wayOut(s, this.scout, c);
     if (way) return this.storm(s, siege, army, c, way);
@@ -262,7 +262,7 @@ export class Sieges implements System {
     if (garrison) station(s, this.scout, siege, c, garrison);
     s.effects.sound('warhorn', army.x, army.y, 1, 1.2);
     shout(s, 'warcry', army);
-    if (siege.engines.length > 0) s.events.emit('wall.breached', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: army.name }, siege.gx, siege.gy);
+    if (siege.engines.length > 0) s.events.emit('wall.breached', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: army.name, byId: army.kingdom }, siege.gx, siege.gy);
   }
 
   /** First those who defend the city, then the way to its plaza. */
@@ -314,7 +314,7 @@ export class Sieges implements System {
     this.close(s, siege, c);
     if (!c || siege.begun === 0 || siege.phase === SIEGE_PHASE.sack || !s.wars.get(siege.war) || c.realm === army?.kingdom) return;
     s.effects.sound('chime', c.x, c.y, 1, 0.8);
-    s.events.emit('siege.lifted', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: siege.by }, c.x, c.y);
+    s.events.emit('siege.lifted', 2, { war: siege.war, siege: siege.id, city: c.id, name: c.name, by: siege.by, byId: siege.kingdom }, c.x, c.y);
   }
 
   /** Somebody stands on every tower, and nobody comes near unpunished. */

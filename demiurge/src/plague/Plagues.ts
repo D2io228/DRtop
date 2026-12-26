@@ -69,7 +69,7 @@ export class Plagues implements System {
     this.all.push(plague);
     this.open.push(plague);
     if (patient >= 0) infect(s, patient, plague, 0);
-    s.events.emit('plague.begun', 3, { plague: plague.id, kind: plague.kind, name: plague.name, city: plague.city, town: plague.place, why, person: plague.patient }, x, y);
+    s.events.emit('plague.begun', 3, { plague: plague.id, kind: plague.kind, name: plague.name, city: plague.city, town: plague.place, why, person: plague.patient, first: s.folk.get(plague.patient)?.name ?? '' }, x, y);
     return plague;
   }
 

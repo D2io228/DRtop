@@ -41,7 +41,9 @@ function slay(s: Sim, d: Dragon, by: number): void {
     pool.kills[by]++;
     d.slayer = personName(s, by);
     d.slayerId = s.folk.of(s, by).id;
-    d.slayerRealm = s.kingdoms.get(s.cities.get(pool.city[by])?.realm ?? 0)?.name ?? '';
+    const realm = s.kingdoms.get(s.cities.get(pool.city[by])?.realm ?? 0);
+    d.slayerRealm = realm?.name ?? '';
+    d.slayerRealmId = realm?.id ?? 0;
     honorBody(s, by, 'dragon', d.name);
   }
   for (const id of d.foes) {
@@ -102,7 +104,7 @@ function lie(s: Sim, d: Dragon): void {
     effects.burst('gold', x, y, 2.4, 0.6);
   }
   d.loot = 0;
-  s.events.emit('dragon.slain', 3, { dragon: d.id, name: d.name, slayer: d.slayer, person: d.slayerId, realm: d.slayerRealm, people: d.people, houses: d.houses }, x, y);
+  s.events.emit('dragon.slain', 3, { dragon: d.id, name: d.name, slayer: d.slayer, person: d.slayerId, realm: d.slayerRealm, realmId: d.slayerRealmId, people: d.people, houses: d.houses }, x, y);
 }
 
 /** An arrow comes down at this place and height. Does it meet the dragon? */

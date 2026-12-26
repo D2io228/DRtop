@@ -106,7 +106,7 @@ export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
   const seat = s.cities.get(winner.capital);
   const victor = treaty.winner === null ? -1 : rulerOf(s, winner);
   if (victor >= 0) honorBody(s, victor, 'war', loser.name);
-  const swords = treaty.winner === null ? { winner: '', loser: '' } : { winner: winner.name, loser: loser.name };
+  const swords = treaty.winner === null ? { winner: '', winnerId: 0, loser: '', loserId: 0 } : { winner: winner.name, winnerId: winner.id, loser: loser.name, loserId: loser.id };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
-  s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '' }, seat?.x, seat?.y);
+  s.events.emit('war.ended', 3, { war: war.id, from: first.name, fromId: first.id, to: second.name, toId: second.id, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '', creedId: altar?.id ?? 0 }, seat?.x, seat?.y);
 }

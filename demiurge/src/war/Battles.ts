@@ -22,7 +22,9 @@ export interface Battle {
   readonly war: number;
   /** The nearest city gives it a name. */
   readonly place: string;
+  /** The two armies that began it: names and numbers of their kingdoms. */
   readonly names: [string, string];
+  readonly realms: [number, number];
   phase: number;
   since: number;
   readonly started: number;
@@ -128,12 +130,12 @@ export class Battles implements System {
     }
     const [first, second] = s.wars.party(war, a.kingdom)?.side === 0 ? [a, b] : [b, a];
     const battle: Battle = {
-      id: ++this.count, war: war.id, place: near, names: [first.name, second.name], phase: PHASE.deploy, since: s.tick, started: s.tick, x, y,
+      id: ++this.count, war: war.id, place: near, names: [first.name, second.name], realms: [first.kingdom, second.kingdom], phase: PHASE.deploy, since: s.tick, started: s.tick, x, y,
       sides: [[], []], joined: [0, 0], began: [0, 0], now: [0, 0], fallen: 0, charges: 0,
     };
     this.list.push(battle);
     s.effects.sound('warhorn', x, y);
-    s.events.emit('battle.begun', 2, { war: war.id, battle: battle.id, place: near, one: first.name, other: second.name, people: a.people + b.people }, x, y);
+    s.events.emit('battle.begun', 2, { war: war.id, battle: battle.id, place: near, one: first.name, oneId: first.kingdom, other: second.name, otherId: second.kingdom, people: a.people + b.people }, x, y);
     return battle;
   }
 
@@ -301,7 +303,7 @@ export class Battles implements System {
     const lead = s.armies.get(battle.sides[side][0] ?? 0);
     const foe = war?.parties.find((p) => p.side !== side);
     if (lead && foe) s.wars.mark(lead.kingdom, foe.kingdom, 'battle', Math.min(1.4, BATTLE.worth[0] + BATTLE.worth[1] * battle.began[1 - side]));
-    s.events.emit('battle.ended', 3, { war: battle.war, battle: battle.id, place: battle.place, winner, loser, kingdom: lead?.kingdom ?? 0, people: battle.began[0] + battle.began[1], fallen: battle.fallen }, battle.x, battle.y);
+    s.events.emit('battle.ended', 3, { war: battle.war, battle: battle.id, place: battle.place, winner, winnerId: battle.realms[side], loser, loserId: battle.realms[1 - side], kingdom: lead?.kingdom ?? 0, people: battle.began[0] + battle.began[1], fallen: battle.fallen }, battle.x, battle.y);
     s.plagues.haunt(s, battle.x, battle.y, battle.fallen, battle.place);
   }
 

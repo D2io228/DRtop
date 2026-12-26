@@ -97,7 +97,7 @@ export class Cities implements System {
     }
     plan(s, c);
     s.effects.sound(SIGNATURE[race], x, y);
-    s.events.emit('city.founded', 2, { city: id, race, name: c.name, from: trek?.from ?? '' }, x, y);
+    s.events.emit('city.founded', 2, { city: id, race, name: c.name, from: trek?.from ?? '', fromId: trek?.home ?? 0, realm: realm?.name ?? '', realmId: realm?.id ?? 0 }, x, y);
     return c;
   }
 

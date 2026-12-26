@@ -160,7 +160,7 @@
   right: var(--gutter);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(320px, calc(100% - 2 * var(--gutter)));
+  width: min(var(--drawer), calc(100% - 2 * var(--gutter)));
   max-height: calc(100% - var(--topbar) - var(--minimap) - 3 * var(--gutter));
   padding: 12px;
   animation: panel-down var(--ease-panel);

@@ -13,6 +13,7 @@ export type EventType =
   | 'city.murmurs' | 'city.revolted' | 'city.returned' | 'ruler.deposed' | 'kingdom.split' | 'kingdom.united'
   | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
   | 'plague.begun' | 'plague.reached' | 'plague.over' | 'city.locked' | 'city.unlocked' | 'trader.refused'
+  | 'age.begun'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

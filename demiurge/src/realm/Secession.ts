@@ -45,7 +45,7 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
     c.loyalty = UNREST.fresh;
     c.taken = c.before = 0;
     remember(k, old, 'seceded');
-    s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, to: old.name, why }, c.x, c.y);
+    s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: old.name, toId: old.id, why }, c.x, c.y);
     return;
   }
   const seat = s.cities.get(k.capital);
@@ -54,7 +54,7 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
   const o = split(s, k, c, followers);
   const [first] = claimants(s, o);
   if (first) crown(s, o, first.i, 'rebel', k.name);
-  s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, to: o.name, cities: o.cities.length, why }, c.x, c.y);
+  s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length, why }, c.x, c.y);
 }
 
 /** The people of the capital throw their ruler out and choose another one. */
@@ -62,13 +62,13 @@ export function depose(s: Sim, k: Kingdom, seat: City): void {
   const last = rulerOf(s, k);
   const next = claimants(s, k).find(({ i, blood }) => i !== last && blood === null);
   if (last < 0 || !next || !k.ruler) return;
-  const { name, female } = k.ruler;
+  const { name, female, person } = k.ruler;
   const { x, y } = s.animals.pool;
   s.effects.burst('dust', x[last], y[last], 1.5, 1);
   s.effects.sound('spurn', x[last], y[last]);
   crown(s, k, next.i, 'revolt');
   for (const c of k.cities) c.loyalty = Math.min(100, c.loyalty + UNREST.relief);
-  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, name, race: k.race, female: female ? 1 : 0 }, seat.x, seat.y);
+  s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, person, name, race: k.race, female: female ? 1 : 0 }, seat.x, seat.y);
 }
 
 /** Is one of them closer to the last ruler? */
@@ -121,7 +121,7 @@ export function dispute(s: Sim, k: Kingdom, list: readonly Claimant[]): void {
   const o = split(s, k, home, k.cities.filter((c) => c !== seat && c !== home && free(s, c) && (near(c) || c.loyalty < UNREST.follows)));
   for (const c of o.cities) c.loyalty = Math.max(c.loyalty, UNREST.fresh);
   crown(s, o, rival.i, 'rival', k.ruler?.name);
-  s.events.emit('kingdom.split', 3, { from: k.name, to: o.name, cities: o.cities.length }, home.x, home.y);
+  s.events.emit('kingdom.split', 3, { from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length }, home.x, home.y);
   s.wars.declare(s, k, o, { cause: 'throne', goal: 'throne', prize: null });
 }
 
@@ -134,5 +134,5 @@ export function unite(s: Sim, from: Kingdom, to: Kingdom, sworn: boolean): void 
   }
   s.kingdoms.dissolve(s, from);
   const seat = s.cities.get(to.capital);
-  s.events.emit('kingdom.united', 3, { from: from.name, to: to.name, sworn: sworn ? 1 : 0 }, seat?.x, seat?.y);
+  s.events.emit('kingdom.united', 3, { from: from.name, fromId: from.id, to: to.name, toId: to.id, sworn: sworn ? 1 : 0 }, seat?.x, seat?.y);
 }

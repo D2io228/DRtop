@@ -34,7 +34,7 @@ export function wrong(s: Sim, k: Kingdom | null, by: Kingdom | null, why: WrongK
   s.kingdoms.feuds = true;
   if (before) return;
   const seat = s.cities.get(k.capital);
-  s.events.emit('grudge.begun', why === 'raid' ? 0 : 1, { kingdom: k.id, name: k.name, other: by.name, why }, seat?.x, seat?.y);
+  s.events.emit('grudge.begun', why === 'raid' ? 0 : 1, { kingdom: k.id, name: k.name, other: by.name, otherId: by.id, why }, seat?.x, seat?.y);
 }
 
 /** The debt is paid: nobody speaks of it any more. */

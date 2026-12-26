@@ -100,7 +100,7 @@ export class Faiths implements System {
     this.version++;
     s.effects.sound(mother ? 'schism' : 'prophecy', pool.x[i], pool.y[i]);
     s.effects.burst('insight', pool.x[i], pool.y[i], 2.4, 1.4);
-    s.events.emit(mother ? 'faith.split' : 'faith.founded', 3, { faith: id, name: faith.name, person: p.id, prophet: p.name, place: faith.place, race: p.race, why, from: mother?.name ?? '' }, pool.x[i], pool.y[i]);
+    s.events.emit(mother ? 'faith.split' : 'faith.founded', 3, { faith: id, name: faith.name, person: p.id, prophet: p.name, place: faith.place, race: p.race, why, from: mother?.name ?? '', fromId: mother?.id ?? 0, placeId: faith.city }, pool.x[i], pool.y[i]);
     return faith;
   }
 
@@ -182,7 +182,7 @@ export class Faiths implements System {
     c.strain = 0;
     s.cultures.refresh(s, c);
     this.version++;
-    if (faith) s.events.emit('city.faith', 1, { city: c.id, name: c.name, faith: to, to: faith.name, from: from?.name ?? '' }, c.x, c.y);
+    if (faith) s.events.emit('city.faith', 1, { city: c.id, name: c.name, faith: to, to: faith.name, from: from?.name ?? '', fromId: from?.id ?? 0 }, c.x, c.y);
   }
 
   /** People come to believe what everybody around them believes. */
@@ -216,7 +216,7 @@ export class Faiths implements System {
       if (kin && slot >= 0 && kin !== p && s.cities.get(s.animals.pool.city[slot])?.realm === k.id && s.rng.float() < FAITH.court) this.convert(s, kin, now, 'court', p.id);
     }
     const seat = s.cities.get(k.capital);
-    s.events.emit('crown.faith', 2, { realm: k.name, person: p.id, name: p.name, race: p.race, female: p.female ? 1 : 0, faith: now.id, to: now.name, from: this.get(before)?.name ?? '' }, seat?.x, seat?.y);
+    s.events.emit('crown.faith', 2, { realm: k.name, kingdom: k.id, person: p.id, name: p.name, race: p.race, female: p.female ? 1 : 0, faith: now.id, to: now.name, from: this.get(before)?.name ?? '', fromId: before }, seat?.x, seat?.y);
   }
 
   /** The believers of every city grow away from the holy one, or closer to it, until some of them go their own way. */

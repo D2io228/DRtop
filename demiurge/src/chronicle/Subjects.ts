@@ -1,0 +1,118 @@
+import { CHRONICLE } from '../engine/config';
+import type { EventData, EventType, Importance } from '../engine/EventBus';
+
+/** Whatever has a story of its own. */
+export type SubjectKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague' | 'dragon';
+
+export interface Subject {
+  readonly to: SubjectKind;
+  readonly id: number;
+}
+
+/** Placeholder of a sentence → what the name in it belongs to, and where its number is. */
+export type Refs = Readonly<Record<string, readonly [to: SubjectKind, id: string]>>;
+
+interface Fact {
+  readonly refs: Refs;
+  /** 1 = a detail, 2 = notable, 3 = historic, 0 = not worth telling. */
+  readonly weight: Importance | ((d: EventData, importance: Importance) => Importance);
+  /** It takes the place of what was said when the same thing began: type, and the number both carry. */
+  readonly ends?: readonly [begun: EventType, id: string];
+}
+
+const REALMS = { from: ['realm', 'fromId'], to: ['realm', 'toId'] } as const satisfies Refs;
+const TOWNS = { from: ['city', 'fromId'], to: ['city', 'toId'] } as const satisfies Refs;
+const CITY = ['city', 'city'] as const;
+const REALM = ['realm', 'kingdom'] as const;
+const PERSON = ['person', 'person'] as const;
+
+const bySize = (key: string, [small, large]: readonly [number, number]) => (d: EventData): Importance => (Number(d[key]) >= large ? 3 : Number(d[key]) >= small ? 2 : 1);
+
+/** Everything the Chronicle writes down. What is missing here happens too often, or matters to nobody later. */
+export const FACTS = {
+  'age.begun': { refs: { of: ['realm', 'realmId'], who: ['person', 'person'] }, weight: 3 },
+  'fire.ended': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.tiles) >= CHRONICLE.blaze[1] ? 2 : Number(d.tiles) >= CHRONICLE.blaze[0] ? 1 : 0) },
+  'species.extinct': { refs: {}, weight: 2 },
+  'species.returned': { refs: {}, weight: 1 },
+  'species.arrived': { refs: {}, weight: 1 },
+  'lake.formed': { refs: { place: ['city', 'placeId'] }, weight: 1 },
+  'meteor.impact': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.killed) >= CHRONICLE.impact ? 3 : 2) },
+
+  'city.founded': { refs: { name: CITY, from: ['city', 'fromId'], realm: ['realm', 'realmId'] }, weight: 2 },
+  'city.grown': { refs: { name: CITY }, weight: (d) => (Number(d.rank) >= 4 ? 3 : Number(d.rank) >= 3 ? 2 : 1) },
+  'city.abandoned': { refs: { name: CITY }, weight: 2 },
+  'city.famine': { refs: { name: CITY }, weight: 1 },
+  'raid.struck': { refs: TOWNS, weight: 1 },
+  'raid.beaten': { refs: TOWNS, weight: 1 },
+  'grudge.begun': { refs: { name: REALM, other: ['realm', 'otherId'] }, weight: (d) => (d.why === 'raid' ? 0 : 1) },
+
+  'kingdom.founded': { refs: { name: REALM, seat: ['city', 'seatId'] }, weight: 3 },
+  'kingdom.capital': { refs: { name: REALM, city: ['city', 'cityId'] }, weight: 2 },
+  'kingdom.fallen': { refs: { name: REALM, by: ['realm', 'byId'] }, weight: 3 },
+  'kingdom.split': { refs: REALMS, weight: 3 },
+  'kingdom.united': { refs: REALMS, weight: 3 },
+  'era.reached': { refs: { name: REALM }, weight: (d) => (d.first === 1 ? 3 : 1) },
+  'ruler.crowned': { refs: { name: PERSON, realm: REALM }, weight: (_, importance) => (importance >= 2 ? 2 : 1) },
+  'ruler.died': { refs: { name: PERSON, realm: REALM }, weight: 2 },
+  'ruler.deposed': { refs: { name: PERSON, realm: REALM }, weight: 3 },
+  'ruler.maddened': { refs: { name: PERSON, realm: REALM }, weight: 2 },
+  'pact.signed': { refs: REALMS, weight: (d) => (d.kind === 'trade' ? 1 : 2) },
+  'pact.ended': { refs: REALMS, weight: (d) => (d.relation === 'trade' ? 1 : 2) },
+
+  'war.declared': { refs: REALMS, weight: 3 },
+  'war.joined': { refs: { name: ['realm', 'nameId'], side: ['realm', 'sideId'], foe: ['realm', 'foeId'] }, weight: 2 },
+  'war.refused': { refs: { name: ['realm', 'nameId'], side: ['realm', 'sideId'] }, weight: 1 },
+  'war.ended': { refs: { ...REALMS, winner: ['realm', 'winnerId'], loser: ['realm', 'loserId'], creed: ['faith', 'creedId'] }, weight: (d) => (d.loser === '' ? 1 : 3) },
+  'army.marches': { refs: { name: REALM, goal: ['city', 'goalId'], general: PERSON }, weight: 1 },
+  'battle.begun': { refs: { one: ['realm', 'oneId'], other: ['realm', 'otherId'] }, weight: 2 },
+  'battle.ended': { refs: { winner: ['realm', 'winnerId'], loser: ['realm', 'loserId'] }, weight: bySize('people', CHRONICLE.battle), ends: ['battle.begun', 'battle'] },
+  'general.fell': { refs: { general: PERSON, name: REALM }, weight: 1 },
+  'siege.begun': { refs: { name: CITY, by: ['realm', 'byId'] }, weight: 2 },
+  'siege.lifted': { refs: { name: CITY, by: ['realm', 'byId'] }, weight: 2, ends: ['siege.begun', 'siege'] },
+  'city.captured': { refs: { name: CITY, from: ['realm', 'fromId'], by: ['realm', 'byId'] }, weight: 3, ends: ['siege.begun', 'siege'] },
+  'city.razed': { refs: { name: CITY, from: ['realm', 'fromId'], by: ['realm', 'byId'] }, weight: 3, ends: ['siege.begun', 'siege'] },
+  'city.freed': { refs: { name: CITY, by: ['realm', 'byId'] }, weight: 2, ends: ['siege.begun', 'siege'] },
+  'refugees.fled': { refs: TOWNS, weight: 1 },
+  'city.ceded': { refs: { name: CITY, ...REALMS }, weight: (d) => (d.from === '' ? 2 : 1) },
+  'city.revolted': { refs: { name: CITY, ...REALMS }, weight: 3 },
+  'city.returned': { refs: { name: CITY, ...REALMS }, weight: 2 },
+
+  'faith.founded': { refs: { name: ['faith', 'faith'], prophet: PERSON, place: ['city', 'placeId'] }, weight: 3 },
+  'faith.split': { refs: { name: ['faith', 'faith'], prophet: PERSON, place: ['city', 'placeId'], from: ['faith', 'fromId'] }, weight: 3 },
+  'faith.lost': { refs: { name: ['faith', 'faith'] }, weight: 2 },
+  'city.faith': { refs: { name: CITY, to: ['faith', 'faith'], from: ['faith', 'fromId'] }, weight: 1 },
+  'crown.faith': { refs: { name: PERSON, realm: REALM, to: ['faith', 'faith'], from: ['faith', 'fromId'] }, weight: 2 },
+  'house.ended': { refs: { name: ['house', 'house'] }, weight: (d) => (Number(d.rulers) > 1 ? 2 : 1) },
+  'house.wed': { refs: { one: ['person', 'oneId'], other: ['person', 'otherId'], from: ['house', 'fromId'], to: ['house', 'toId'] }, weight: 1 },
+  'person.wed': { refs: { name: PERSON, spouse: ['person', 'other'], realm: REALM }, weight: 1 },
+  'person.titled': { refs: { name: PERSON }, weight: (_, importance) => (importance >= 2 ? 1 : 0) },
+  'hero.fell': { refs: { name: PERSON, realm: ['realm', 'realmId'], place: ['city', 'placeId'] }, weight: 2 },
+  'culture.born': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], place: ['city', 'placeId'] }, weight: 2 },
+  'culture.lost': { refs: { name: ['culture', 'culture'] }, weight: 2 },
+  'city.culture': { refs: { name: CITY, from: ['culture', 'fromId'], to: ['culture', 'culture'] }, weight: 1 },
+
+  'plague.begun': { refs: { name: ['plague', 'plague'], town: CITY, first: PERSON }, weight: 2 },
+  'plague.reached': { refs: { name: ['plague', 'plague'], town: CITY, person: ['person', 'by'] }, weight: 1 },
+  'plague.over': { refs: { name: ['plague', 'plague'] }, weight: (d) => (Math.max(Number(d.dead), Number(d.risen)) >= CHRONICLE.impact * 2 ? 3 : 2) },
+  'city.locked': { refs: { name: CITY, plague: ['plague', 'plagueId'], from: ['city', 'fromId'] }, weight: 1 },
+
+  'dragon.came': { refs: { name: ['dragon', 'dragon'], place: ['city', 'placeId'] }, weight: 3 },
+  'dragon.raid': { refs: { name: ['dragon', 'dragon'], city: ['city', 'cityId'] }, weight: 2 },
+  'dragon.beaten': { refs: { name: ['dragon', 'dragon'], city: ['city', 'cityId'] }, weight: 2 },
+  'dragon.slain': { refs: { name: ['dragon', 'dragon'], slayer: PERSON, realm: ['realm', 'realmId'] }, weight: 3 },
+} as const satisfies Partial<Record<EventType, Fact>>;
+
+export type FactType = keyof typeof FACTS;
+export const FACT_TYPES = Object.keys(FACTS) as FactType[];
+export const factOf = (type: FactType): Fact => FACTS[type];
+
+/** Everybody and everything an event is about. */
+export function subjectsOf(type: FactType, data: EventData): Subject[] {
+  const list: Subject[] = [];
+  const { refs } = factOf(type);
+  for (const [to, key] of Object.values(refs)) {
+    const id = Number(data[key] ?? 0);
+    if (id > 0 && !list.some((one) => one.to === to && one.id === id)) list.push({ to, id });
+  }
+  return list;
+}

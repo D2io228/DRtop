@@ -182,7 +182,7 @@ export class Armies implements System {
       if (waited < FORMS || (army.ready < army.people * ARMY.ready && waited < GATHER)) return;
       this.enter(s, army, STAGE.march);
       s.effects.sound('warhorn', army.x, army.y, 0.8, 1.1);
-      s.events.emit('army.marches', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, prey: army.prey, people: army.people, general: army.generalName }, army.x, army.y);
+      s.events.emit('army.marches', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, city: army.baseName, goal: army.goalName, goalId: army.goal, own: s.cities.get(army.goal)?.realm === army.kingdom ? 1 : 0, prey: army.prey, people: army.people, person: army.generalId, general: army.generalName }, army.x, army.y);
       return;
     }
     if (army.stage === STAGE.stand) {
@@ -302,10 +302,11 @@ export class Armies implements System {
     for (const [n, j] of band.entries()) pool.post[j] = n + 1;
     if (army.battle !== 0) {
       army.shaken = s.tick + SHOCK;
-      s.events.emit('general.fell', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, general: army.generalName, next: personName(s, band[0]) }, army.x, army.y);
+      s.events.emit('general.fell', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, general: army.generalName, person: army.generalId, next: personName(s, band[0]) }, army.x, army.y);
     }
     army.general = pool.handle(band[0]);
     army.generalName = personName(s, band[0]);
+    army.generalId = pool.who[band[0]];
     army.skill = skillOf(s, band[0]);
   }
 

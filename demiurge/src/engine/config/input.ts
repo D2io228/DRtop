@@ -20,6 +20,7 @@ export type HotkeyAction =
   | { type: 'brushShape' }
   | { type: 'follow' }
   | { type: 'toggleKingdoms' }
+  | { type: 'toggleChronicle' }
   | { type: 'close' };
 
 export interface Hotkey {
@@ -60,6 +61,7 @@ export const HOTKEYS = {
   eraserToo: { code: 'Backspace', cap: 'Backspace', action: { type: 'selectPower', power: 'eraser' } },
   follow: { code: 'KeyF', cap: 'F', action: { type: 'follow' } },
   kingdoms: { code: 'KeyL', cap: 'L', action: { type: 'toggleKingdoms' } },
+  chronicle: { code: 'KeyP', cap: 'P', action: { type: 'toggleChronicle' } },
   perf: { code: 'F3', cap: 'F3', action: { type: 'togglePerf' }, whileTyping: true },
   console: { code: 'Backquote', cap: '~', action: { type: 'toggleConsole' }, whileTyping: true },
   controls: { code: 'Slash', shift: true, cap: '?', action: { type: 'toggleControls' } },
@@ -99,6 +101,7 @@ export const CONTROL_GROUPS = [
       { id: 'cities', caps: [HOTKEYS.cityBack.cap, HOTKEYS.cityNext.cap] },
       { id: 'news', caps: [HOTKEYS.news.cap] },
       { id: 'kingdoms', caps: [HOTKEYS.kingdoms.cap] },
+      { id: 'chronicle', caps: [HOTKEYS.chronicle.cap] },
       { id: 'maps', caps: [HOTKEYS.mapNext.cap, HOTKEYS.mapBack.cap] },
     ],
   },

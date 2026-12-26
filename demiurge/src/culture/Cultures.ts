@@ -167,7 +167,7 @@ export class Cultures implements System {
     const from = this.get(c.culture);
     this.adopt(s, c, to);
     this.version++;
-    if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, to: to.name }, c.x, c.y);
+    if (from) s.events.emit('city.culture', 1, { city: c.id, name: c.name, culture: to.id, from: from.name, fromId: from.id, to: to.name }, c.x, c.y);
   }
 
   /** People take on what they see around them, children first; and what is told of the capital, of partners and neighbors. */
@@ -235,7 +235,7 @@ export class Cultures implements System {
     culture.heart = leader.id;
     s.effects.sound('songs', leader.x, leader.y);
     for (const c of list) s.effects.burst('insight', c.x, c.y - 1, 1.4, 1.6);
-    s.events.emit('culture.born', 2, { culture: culture.id, name: culture.name, from: from.name, race: from.race, place: leader.name, cities: list.length, why }, leader.x, leader.y);
+    s.events.emit('culture.born', 2, { culture: culture.id, name: culture.name, from: from.name, fromId: from.id, race: from.race, place: leader.name, placeId: leader.id, cities: list.length, why }, leader.x, leader.y);
   }
 
   /** Nobody is left who remembers the old songs. Wanderers who have not settled yet still do. */

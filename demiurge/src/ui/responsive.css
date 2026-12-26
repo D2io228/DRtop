@@ -69,7 +69,7 @@
     top: var(--topbar);
     right: 0;
     bottom: 0;
-    width: 320px;
+    width: var(--drawer);
     max-height: none;
     border-width: 0 0 0 1px;
     border-radius: 0;
@@ -81,7 +81,7 @@
   }
 
   .hud[data-right-panel='inspector'] .powers {
-    right: calc(320px + var(--gutter));
+    right: calc(var(--drawer) + var(--gutter));
   }
 }
 
@@ -161,7 +161,7 @@
 
 @media (min-width: 801px) {
   .hud[data-right-panel='inspector'] .toasts {
-    right: calc(320px + 2 * var(--gutter));
+    right: calc(var(--drawer) + 2 * var(--gutter));
   }
 }
 

@@ -211,6 +211,7 @@ function Detail({ view }: { view: KingdomView }) {
           tip={{ title: t('kingdoms.map'), desc: t('kingdoms.map.desc') }}
           onClick={() => cmd.toggleRelationsMap()}
         />
+        <IconButton icon="scroll" tip={{ title: t('chronicle.story'), desc: t('chronicle.story.desc') }} onClick={() => cmd.reader.open({ to: 'realm', id: view.id })} />
       </footer>
     </>
   );

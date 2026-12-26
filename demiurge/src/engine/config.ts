@@ -42,3 +42,4 @@ export * from './config/auras';
 export * from './config/fates';
 export * from './config/dragon';
 export * from './config/plague';
+export * from './config/chronicle';

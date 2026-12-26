@@ -25,7 +25,7 @@ export function Toasts() {
 
 function Toast({ toast }: { toast: ToastView }) {
   const { cmd } = useEngine();
-  const label = toast.action === 'openConsole' ? 'toast.openConsole' : 'toast.goTo';
+  const label = typeof toast.action === 'string' ? `toast.${toast.action}` as const : 'toast.goTo';
   return (
     <div className="panel toast" data-tone={toast.tone} data-leaving={toast.leaving || undefined}>
       {/* The key replays the pulse whenever another event merges in. */}
@@ -37,7 +37,7 @@ function Toast({ toast }: { toast: ToastView }) {
         {toast.action && (
           <Button
             className="toast-action"
-            tip={{ title: t(label), desc: t(`${label}.desc`), cap: toast.action === 'openConsole' ? undefined : HOTKEYS.news.cap }}
+            tip={{ title: t(label), desc: t(`${label}.desc`), cap: typeof toast.action === 'string' ? undefined : HOTKEYS.news.cap }}
             onClick={() => cmd.toastAction(toast.id)}
           >
             {t(label)}

@@ -1,0 +1,237 @@
+import { CAUSES, CHRONICLE, ERAS, RANKS, TITLES } from '../engine/config';
+import { DEFS } from '../sim/Kinds';
+import type { EventData } from '../engine/EventBus';
+import { hash01 } from '../engine/Rng';
+import type { Sim } from '../engine/Sim';
+import { t, type StrKey, type StrParams } from '../engine/strings';
+import type { ToastTone } from '../engine/Toasts';
+import type { Entry } from '../chronicle/Chronicle';
+import { factOf, type FactType, type Subject, type SubjectKind } from '../chronicle/Subjects';
+import { isAlive } from '../dragon/Dragon';
+import { lives } from '../folk/Person';
+import { MANY_REALMS } from '../engine/strings/names';
+import type { IconId } from '../render/icons';
+import { dateOf } from './course';
+import { epithetOf, nameById, realmName } from './names';
+import { years } from './tile';
+
+/** What a line is about. The player can leave out whole topics. */
+export const TOPICS = ['war', 'crown', 'city', 'faith', 'folk', 'doom'] as const;
+export type TopicId = (typeof TOPICS)[number];
+
+/** A piece of a sentence: plain words, or a name that leads to its own story. */
+export type Span = string | { readonly text: string; readonly to: SubjectKind; readonly id: number; readonly gone: boolean };
+
+/** One thing that happened, ready to be read. */
+export interface TaleLine {
+  readonly key: string;
+  /** "Spring 31". */
+  readonly when: string;
+  readonly icon: IconId;
+  readonly tone: ToastTone;
+  readonly weight: number;
+  readonly spans: readonly Span[];
+  /** Where it happened; null when it was nowhere in particular. */
+  readonly at: { readonly x: number; readonly y: number } | null;
+}
+
+/** Names that lead somewhere: placeholder → what bears the name. */
+export type Bearers = Readonly<Record<string, Subject & { /** Use the name as it is given, without titles. */ readonly plain?: true }>>;
+
+/** Is there still somebody or something of this name in the world? */
+export function goneOf(s: Sim, to: SubjectKind, id: number): boolean {
+  switch (to) {
+    case 'person': { const p = s.folk.get(id); return !p || !lives(p); }
+    case 'city': return s.cities.get(id) === null;
+    case 'realm': return s.kingdoms.get(id) === null;
+    case 'house': return (s.houses.get(id)?.ended ?? 0) >= 0;
+    case 'faith': return (s.faiths.get(id)?.lost ?? 0) >= 0;
+    case 'culture': return (s.cultures.get(id)?.lost ?? 0) >= 0;
+    case 'plague': return (s.plagues.get(id)?.over ?? 0) >= 0;
+    case 'dragon': return !s.dragons.list.some((d) => d.id === id && isAlive(d));
+  }
+}
+
+/** How somebody or something is called in the middle of a sentence. */
+const calledIn = (s: Sim, to: SubjectKind, id: number, name: string): string => (to === 'person' ? nameById(s, id, name) : to === 'realm' || to === 'faith' ? realmName(name) : name);
+
+const upper = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+const textOf = (span: Span): string => (typeof span === 'string' ? span : span.text);
+
+/** Which form of a sentence was used last. Within one story no form follows itself. */
+export type Voice = Map<StrKey, number>;
+
+/** One of several ways to say the same thing. The same thing is always said in the same way. */
+function formOf(key: StrKey, seed: number, voice?: Voice): string {
+  const forms = t(key).split(' | ');
+  let form = Math.floor(hash01(seed, key.length, 0x7a1e) * forms.length);
+  if (voice?.get(key) === form) form = (form + 1) % forms.length;
+  voice?.set(key, form);
+  return forms[form];
+}
+
+/** Puts a sentence together from its form, its words and its names. */
+export function compose(s: Sim, key: StrKey, seed: number, words: StrParams, bearers: Bearers = {}, voice?: Voice): Span[] {
+  const spans: Span[] = [];
+  for (const part of formOf(key, seed, voice).split(/(\{\w+\})/)) {
+    const name = /^\{(\w+)\}$/.exec(part)?.[1];
+    if (name === undefined) {
+      if (part !== '') spans.push(part);
+      continue;
+    }
+    const { [name]: word = '' } = words;
+    const text = typeof word === 'number' ? word.toLocaleString('en') : word;
+    const { [name]: who } = bearers;
+    if (!who || who.id <= 0) spans.push(text);
+    else spans.push({ text: who.plain ? text : calledIn(s, who.to, who.id, text), to: who.to, id: who.id, gone: goneOf(s, who.to, who.id) });
+  }
+  /** Whether a sentence starts with this part. */
+  const starts = (k: number): boolean => k === 0 || /[.!] $/.test(textOf(spans[k - 1]));
+  return spans.map((span, k) => {
+    if (typeof span !== 'string') return starts(k) ? { ...span, text: upper(span.text) } : span;
+    if (k === 0) return upper(span);
+    const { [k - 1]: before } = spans;
+    // "The Halls of Mordum were no more", but "the reign of Zar in the Halls of Mordum was over".
+    return typeof before !== 'string' && before.to === 'realm' && starts(k - 1) && MANY_REALMS.test(before.text) ? span.replace(/^ was\b/, ' were') : span;
+  });
+}
+
+/** The words of a sentence without its links. */
+export const plain = (spans: readonly Span[]): string => spans.map(textOf).join('');
+
+type Said = readonly [key: StrKey, words?: StrParams, bearers?: Bearers];
+interface Teller {
+  readonly icon: IconId | ((d: EventData) => IconId);
+  readonly tone: ToastTone;
+  readonly topic: TopicId;
+  readonly say: (d: EventData, s: Sim, e: Entry) => Said;
+}
+const teller = (icon: Teller['icon'], tone: ToastTone, topic: TopicId, say: Teller['say']): Teller => ({ icon, tone, topic, say });
+
+/** "nobody", "1 person", "12 people". */
+export const people = (n: number): string => (n === 0 ? t('tale.nobody') : n === 1 ? t('legend.political.person') : t('legend.political.people', { n: n.toLocaleString('en') }));
+export const lasted = (n: number): string => (n < 1 ? t('tale.months') : years(n));
+const isWild = (d: EventData): boolean => d.place === '' || d.place === undefined;
+const beast = (d: EventData): string => t(`species.${DEFS[Number(d.species)].key}.many`).toLowerCase();
+const undeath = (d: EventData): boolean => d.kind === 1;
+const sick = (d: EventData): IconId => (undeath(d) ? 'undead' : 'plague');
+
+/** How somebody came to a crown. */
+function crowned(d: EventData, s: Sim): Said {
+  const after = String(d.after ?? '');
+  const house = s.houses.get(Number(d.house));
+  const words = { after };
+  switch (d.claim) {
+    case 'founder': return ['tale.crown.founder', words];
+    case 'council': return [after === '' ? 'tale.crown.founder' : 'tale.crown.council', words];
+    case 'strongest': return ['tale.crown.strongest', words];
+    case 'elected': return ['tale.crown.elected', words];
+    case 'rival': return ['tale.crown.rival', words];
+    case 'rebel': return ['tale.crown.rebel', words];
+    case 'revolt': return ['tale.crown.revolt', words];
+    default: return d.line === 1 || !house ? ['tale.crown.heir', words] : ['tale.crown.house', { ...words, house: house.name }, { house: { to: 'house', id: house.id } }];
+  }
+}
+
+/** How a war came to its end. */
+function warOver(d: EventData): StrKey {
+  if (d.loser === '') return d.winner === '' ? 'tale.war.even' : 'tale.war.alone';
+  if (typeof d.creed === 'string' && d.creed !== '') return 'tale.war.won.creed';
+  return d.throne === 1 ? 'tale.war.won.throne' : d.cities === d.loser ? 'tale.war.won.all' : d.cities !== '' ? 'tale.war.won.cities' : d.vassal === 1 ? 'tale.war.won.vassal' : d.tribute === 1 ? 'tale.war.won.tribute' : 'tale.war.won';
+}
+
+/** What is said about each kind of event, and how it is shown. */
+const TELLERS: Record<FactType, Teller> = {
+  'age.begun': teller('hourglass', 'info', 'crown', () => ['tale.age']),
+  'fire.ended': teller('fire', 'warning', 'doom', (d) => [isWild(d) ? 'tale.fire.wild' : 'tale.fire', { n: d.tiles }]),
+  'species.extinct': teller('paw', 'danger', 'doom', (d) => ['tale.species.extinct', { species: beast(d) }]),
+  'species.returned': teller('paw', 'success', 'doom', (d) => ['tale.species.returned', { species: beast(d) }]),
+  'species.arrived': teller('paw', 'info', 'doom', (d) => ['tale.species.arrived', { species: beast(d) }]),
+  'lake.formed': teller('shallowWater', 'info', 'doom', (d) => [isWild(d) ? 'tale.lake.wild' : 'tale.lake']),
+  'meteor.impact': teller('meteor', 'danger', 'doom', (d, _, e) => {
+    const n = Number(d.killed);
+    return [isWild(d) ? 'tale.meteor.wild' : 'tale.meteor', { victims: t(n === 0 ? 'tale.victims.none' : n === 1 ? 'tale.victims.one' : 'tale.victims.many', { n }).split(' | ')[e.id % 2] }];
+  }),
+
+  'city.founded': teller('house', 'success', 'city', (d) => [d.from === '' ? 'tale.city.founded' : 'tale.city.founded.from']),
+  'city.grown': teller('house', 'success', 'city', (d) => [`tale.city.grown.${RANKS[Number(d.rank)].key}`]),
+  'city.abandoned': teller('house', 'danger', 'city', () => ['tale.city.abandoned']),
+  'city.famine': teller('house', 'danger', 'city', () => ['tale.city.famine']),
+  'raid.struck': teller('swords', 'danger', 'war', (d) => ['tale.raid.struck', { people: people(Number(d.people)) }]),
+  'raid.beaten': teller('swords', 'success', 'war', () => ['tale.raid.beaten']),
+  'grudge.begun': teller('swords', 'warning', 'crown', (d) => [d.why === 'felling' ? 'tale.grudge.felling' : 'tale.grudge']),
+
+  'kingdom.founded': teller('crown', 'success', 'crown', () => ['tale.kingdom.founded']),
+  'kingdom.capital': teller('crown', 'info', 'crown', () => ['tale.kingdom.capital']),
+  'kingdom.fallen': teller('crown', 'danger', 'crown', (d) => [d.by === '' ? 'tale.kingdom.fallen' : 'tale.kingdom.fallen.by']),
+  'kingdom.split': teller('crown', 'danger', 'crown', () => ['tale.kingdom.split']),
+  'kingdom.united': teller('pact', 'success', 'crown', (d) => [d.sworn === 1 ? 'tale.kingdom.united' : 'tale.kingdom.united.throne']),
+  'era.reached': teller('book', 'success', 'crown', (d) => [d.first === 1 ? 'tale.era.first' : 'tale.era', { era: t(`era.${ERAS[Number(d.era)].key}`) }]),
+  'ruler.crowned': teller('crown', 'info', 'crown', crowned),
+  'ruler.died': teller('crown', 'warning', 'crown', (d) => ['tale.ruler.died', { cause: t(`end.${d.cause as 'age'}`), age: lasted(Number(d.age)), years: lasted(Number(d.years)) }]),
+  'ruler.deposed': teller('crown', 'danger', 'crown', () => ['tale.ruler.deposed']),
+  'ruler.maddened': teller('madness', 'danger', 'crown', () => ['tale.ruler.maddened']),
+  'pact.signed': teller('pact', 'success', 'crown', (d) => [`tale.pact.${d.kind as 'trade'}`]),
+  'pact.ended': teller('pact', 'warning', 'crown', (d) => [`tale.pact.over.${d.relation as 'trade'}`]),
+
+  'war.declared': teller('swords', 'danger', 'war', (d) => ['tale.war.declared', { why: t(`cause.${CAUSES[Number(d.cause)]}.for`) }]),
+  'war.joined': teller('swords', 'warning', 'war', () => ['tale.war.joined']),
+  'war.refused': teller('swords', 'info', 'war', () => ['tale.war.refused']),
+  'war.ended': teller('peace', 'success', 'war', (d) => [warOver(d)]),
+  'army.marches': teller((d) => (Number(d.prey) > 0 ? 'dragon' : 'swords'), 'warning', 'war', (d) => [d.own === 1 ? 'tale.army.home' : 'tale.army', { people: people(Number(d.people)) }]),
+  'battle.begun': teller('swords', 'danger', 'war', () => ['tale.battle.begun']),
+  'battle.ended': teller('swords', 'warning', 'war', (d) => [d.fallen === 0 ? 'tale.battle.bloodless' : Number(d.people) >= CHRONICLE.battle[1] ? 'tale.battle.great' : 'tale.battle', { n: d.people, lives: d.fallen === 1 ? t('tale.life') : t('tale.lives', { n: Number(d.fallen) }) }]),
+  'general.fell': teller('swords', 'warning', 'war', () => ['tale.general.fell']),
+  'siege.begun': teller('swords', 'danger', 'war', (d) => ['tale.siege.begun', { people: people(Number(d.people)) }]),
+  'siege.lifted': teller('swords', 'success', 'war', () => ['tale.siege.lifted']),
+  'city.captured': teller('swords', 'danger', 'war', (d) => [d.from === d.name ? 'tale.city.captured' : 'tale.city.captured.from']),
+  'city.razed': teller('fire', 'danger', 'war', () => ['tale.city.razed']),
+  'city.freed': teller('swords', 'success', 'war', () => ['tale.city.freed']),
+  'refugees.fled': teller('house', 'warning', 'war', (d) => [d.to === '' ? 'tale.refugees.nowhere' : 'tale.refugees', { people: people(Number(d.people)) }]),
+  'city.ceded': teller('house', 'info', 'crown', (d) => [d.from === '' ? 'tale.city.ceded.new' : d.from === d.name ? 'tale.city.ceded.seat' : 'tale.city.ceded']),
+  'city.revolted': teller('swords', 'danger', 'crown', (d) => [Number(d.cities) > 1 ? 'tale.city.revolted.more' : d.name === d.to ? 'tale.city.revolted.same' : 'tale.city.revolted', { why: t(`why.revolt.${d.why as 'habit'}`) }]),
+  'city.returned': teller('swords', 'danger', 'crown', () => ['tale.city.returned']),
+
+  'faith.founded': teller('revelation', 'info', 'faith', (d) => [isWild(d) ? 'tale.faith.founded.wild' : 'tale.faith.founded', { why: t(`faith.call.${d.why as 'voice'}`) }]),
+  'faith.split': teller('revelation', 'warning', 'faith', (d) => ['tale.faith.split', { why: d.why === 'revelation' ? t('faith.call.revelation') : t(`schism.${d.why as 'time'}.why`) }]),
+  'faith.lost': teller('revelation', 'warning', 'faith', () => ['tale.faith.lost']),
+  'city.faith': teller('revelation', 'info', 'faith', (d) => [d.from === '' ? 'tale.city.faith' : 'tale.city.faith.from']),
+  'crown.faith': teller('revelation', 'info', 'faith', (d) => [d.from === '' ? 'tale.crown.faith' : 'tale.crown.faith.from']),
+  'house.ended': teller('crown', 'warning', 'folk', (d) => [d.rulers === 1 ? 'tale.house.ended.one' : 'tale.house.ended', { n: d.rulers, years: lasted(Number(d.years)) }]),
+  'house.wed': teller('heart', 'success', 'folk', () => ['tale.house.wed']),
+  'culture.born': teller('culture', 'info', 'faith', (d) => ['tale.culture.born', { why: t(`drift.${d.why as 'time'}.why`) }]),
+  'culture.lost': teller('culture', 'warning', 'faith', () => ['tale.culture.lost']),
+  'city.culture': teller('culture', 'info', 'faith', () => ['tale.city.culture']),
+  'person.wed': teller('heart', 'success', 'folk', () => ['tale.person.wed']),
+  'person.titled': teller('laurel', 'info', 'folk', (d) => ['tale.person.titled', { title: epithetOf(Number(d.title)), why: t(`epithet.${TITLES[Number(d.title)].key}.why`) }, { name: { to: 'person', id: Number(d.person), plain: true } }]),
+  'hero.fell': teller('hero', 'warning', 'folk', (d) => [isWild(d) ? 'tale.hero.fell.wild' : 'tale.hero.fell', { n: d.kills }]),
+
+  'plague.begun': teller(sick, 'danger', 'doom', (d) => {
+    const wild = d.town === '';
+    return [undeath(d) ? (wild ? 'tale.undead.begun.wild' : 'tale.undead.begun') : wild ? 'tale.plague.begun.wild' : 'tale.plague.begun', { why: t(`plague.origin.${d.why as 'crowd'}`) }];
+  }),
+  'plague.reached': teller('plague', 'warning', 'doom', (d) => [d.person === '' ? 'tale.plague.reached' : 'tale.plague.reached.by']),
+  'plague.over': teller(sick, 'success', 'doom', (d) => [undeath(d) ? 'tale.undead.over' : 'tale.plague.over', { people: people(Number(d.dead)), years: lasted(Math.round(Number(d.years))) }]),
+  'city.locked': teller('house', 'info', 'doom', (d) => [d.plague === '' || d.from === '' ? 'tale.city.locked.plain' : 'tale.city.locked']),
+
+  'dragon.came': teller('dragon', 'danger', 'doom', () => ['tale.dragon.came']),
+  'dragon.raid': teller('dragon', 'danger', 'doom', () => ['tale.dragon.raid']),
+  'dragon.beaten': teller('dragon', 'success', 'doom', () => ['tale.dragon.beaten']),
+  'dragon.slain': teller('dragon', 'success', 'doom', (d) => [d.slayer === '' ? 'tale.dragon.slain' : d.realm === '' ? 'tale.dragon.slain.lone' : 'tale.dragon.slain.by', { people: people(Number(d.people)) }]),
+};
+
+/** Of what happens on the same day, some things come after the others. */
+const LATER: Partial<Record<FactType, number>> = { 'ruler.crowned': 1, 'crown.faith': 1, 'refugees.fled': 1, 'kingdom.fallen': 1, 'city.grown': 1, 'person.titled': 2 };
+export const inOrder = (entries: readonly Entry[]): Entry[] => entries.toSorted((a, b) => a.tick - b.tick || (LATER[a.type] ?? 0) - (LATER[b.type] ?? 0));
+
+export const topicOf = (type: FactType): TopicId => TELLERS[type].topic;
+
+/** The sentence for one entry, with everything around it. */
+export function tellEntry(s: Sim, entry: Entry, voice?: Voice): TaleLine {
+  const { id, type, tick, weight, x, y, data } = entry;
+  const { icon, tone, say } = TELLERS[type];
+  const [key, words, more] = say(data, s, entry);
+  const bearers: Record<string, Bearers[string]> = {};
+  for (const [name, [to, at]] of Object.entries(factOf(type).refs)) bearers[name] = { to, id: Number(data[at] ?? 0) };
+  return { key: `e${id}`, when: dateOf(tick), icon: typeof icon === 'function' ? icon(data) : icon, tone, weight, spans: compose(s, key, id, { ...data, ...words }, { ...bearers, ...more }, voice), at: x < 0 ? null : { x, y } };
+}

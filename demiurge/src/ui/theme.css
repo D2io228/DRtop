@@ -47,6 +47,8 @@
   --gutter: 12px;
   /* Side of the minimap with its frame. */
   --minimap: 190px;
+  /* Width of the panels at the right. */
+  --drawer: 320px;
   /* Height of the performance overlay on narrow screens. */
   --perf: 272px;
 

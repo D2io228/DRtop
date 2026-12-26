@@ -80,5 +80,5 @@ export function entitle(s: Sim, p: Person): void {
   const great = TITLES[best].weight >= GREAT;
   s.effects.sound('acclaim', x[i], y[i], great ? 1 : 0.6);
   s.effects.burst('insight', x[i], y[i], great ? 1.2 : 0.6, 1.2);
-  s.events.emit('person.titled', great || job[i] === JOB.ruler ? 2 : 1, { person: p.id, title: best }, x[i], y[i]);
+  s.events.emit('person.titled', great || job[i] === JOB.ruler ? 2 : 1, { person: p.id, name: p.name, title: best }, x[i], y[i]);
 }

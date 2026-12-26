@@ -47,13 +47,14 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
+src/chronicle/          [built] section 6: Chronicle (entries), Subjects (whom an event is about), Annals (one tale per kingdom, city, person …), Times (headlines), Ages (named eras)
 src/folk/, culture/, faith/, plague/ [built] section 4: Plagues, Illness, Contagion, Quarantine, Risen (the walking dead); Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles; Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
 src/realm/              [built] section 12: Character, Rulers, Succession (laws, claims), Houses, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
-src/inspect/            [built] Selection; builders of `InspectorModel` for tiles, buildings, settlements, creatures
+src/inspect/            [built] Selection; builders of `InspectorModel` for everything; tales (entry → sentence), life, story: what `engine/Reader` puts into the Chronicle panel
 src/render/
   Renderer              [built] canvas, pixel ratio, isolated layers in order
   Palette, dither, ascii, icons, IconSheet [built] OKLCH ramps, Bayer matrix; character maps → pixels → data URLs
@@ -105,9 +106,8 @@ or the effects queue (section 6).
 ### Tick order (registration order in `Sim`)
 
 `cultures`, `houses`, `faiths` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → `plagues` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → `plagues` → `chronicle` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 Later: [P5] `climate`, `weather`, `lava`, `ships`.
-
 `every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
 when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
 
@@ -170,17 +170,17 @@ systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
-| built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* peace.*` … |
-| 4–5 | `person.*` · `culture.* faith.* mission.* plague.*` (built) · `disaster.*` · `season.weather` |
+| built | see `EventType` in `engine/EventBus.ts`: `world.* season.* fire.* species.* building.* city.* trek.* kingdom.* era.* raid.* pact.* ruler.* war.* person.* culture.* faith.* plague.* age.*` … |
+| 5 | `disaster.*` · `season.weather` |
 
-Importance ≥ 1 is a toast candidate, ≥ 2 enters the Chronicle [P4]. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
+Importance ≥ 1 is a toast candidate. The Chronicle [built] keeps what `FACTS` in `Subjects` names, with a weight of its own (1–3) and a link to everybody whose id (`<name>Id`) is in the data; beyond `CHRONICLE.limit` details go first, historic entries never. Words are made when somebody reads: `tale.*` strings hold variants split by ` | `. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
 **Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
 `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
 **Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more
 of that kind in `Commands`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
-Slices: `time, flow, creator, world, life, power, shell, settings` always; `population`, `inspector`, `perf`, `forward` are null and `realms` is empty
+Slices: `time, flow, creator, world, life, power, shell, settings` always; `population`, `inspector`, `chronicle`, `perf`, `forward` are null and `realms` is empty
 while nobody looks at them; `toasts, consoleLines, errors` are immutable arrays, replaced on change. All shapes are in `engine/snapshot.ts`.
 
 `Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips

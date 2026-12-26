@@ -5,7 +5,7 @@ import { lives, type Person } from '../folk/Person';
 import type { PersonLink } from './model';
 
 /** "the Realm of Elmfield", but "Elmfield". */
-export const realmName = (name: string): string => (/^\S+ of /.test(name) ? t('name.the', { name }) : name);
+export const realmName = (name: string): string => (/^\S+( \S+)? of /.test(name) ? t('name.the', { name }) : name);
 
 /** "the Bold". */
 export const epithetOf = (title: number): string => t(`epithet.${TITLES[title].key}`);

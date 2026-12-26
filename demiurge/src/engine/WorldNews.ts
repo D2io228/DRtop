@@ -1,3 +1,4 @@
+import { reportAges } from './AgeNews';
 import { AURAS, ERAS, RANKS } from './config';
 import { DEFS } from '../sim/Kinds';
 import { reportCourts } from './CourtNews';
@@ -23,6 +24,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportUnrest(g, sim);
   reportFates(g, sim);
   reportDragons(g, sim);
+  reportAges(g, sim);
 
   // All wildfires share one message, and it makes room for everything else.
   const fires = { begun: 0, ended: 0, tiles: 0 };

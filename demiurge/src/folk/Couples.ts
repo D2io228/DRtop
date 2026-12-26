@@ -78,7 +78,7 @@ export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only'): void 
   s.effects.sound('wedding', pool.x[i], pool.y[i]);
   if (allied(s, a, b)) {
     s.houses.bind(a.house, b.house);
-    s.events.emit('house.wed', 2, { a: a.id, b: b.id, from: s.houses.get(a.house)?.name ?? '', to: s.houses.get(b.house)?.name ?? '', race: a.race }, pool.x[i], pool.y[i]);
+    s.events.emit('house.wed', 2, { one: a.name, oneId: a.id, other: b.name, otherId: b.id, from: s.houses.get(a.house)?.name ?? '', fromId: a.house, to: s.houses.get(b.house)?.name ?? '', toId: b.house, race: a.race }, pool.x[i], pool.y[i]);
   }
   const crowned = pool.job[i] === JOB.ruler ? i : pool.job[j] === JOB.ruler ? j : -1;
   if (crowned < 0) return;

@@ -91,7 +91,7 @@ function form(s: Sim, id: number, k: Kingdom, war: number, base: City, goal: Cit
   const { pool } = s.animals;
   const army: Army = {
     id, kingdom: k.id, name: k.name, color: k.color, race: k.race, war, base: base.id, baseName: base.name, goal: goal.id, goalName: prey?.name ?? goal.name, foe, prey: prey?.id ?? 0,
-    general: pool.handle(band[0].i), generalName: personName(s, band[0].i), skill: skillOf(s, band[0].i), stage, since: s.tick, until: 0,
+    general: pool.handle(band[0].i), generalName: personName(s, band[0].i), generalId: pool.who[band[0].i], skill: skillOf(s, band[0].i), stage, since: s.tick, until: 0,
     raised: band.length, people: band.length, ready: 0, fighting: 0, energy: 1, hunger: 0, camps: false, campedAt: -1e9, way, along: 0, speed: 0, files: HOSTS[k.race].files,
     battle: 0, strength: band.length, wide: 1, morale: HOSTS[k.race].spirit * 100, shaken: 0, midX: base.x, midY: base.y, x: base.x, y: base.y, dx: 1, dy: 0,
   };

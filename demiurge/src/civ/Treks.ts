@@ -15,7 +15,9 @@ import { wayOf } from './City';
 /** People on their way to found a new settlement. */
 export interface Trek {
   readonly id: number;
+  /** Name and number of the city they come from. */
   readonly from: string;
+  readonly home: number;
   readonly realm: number;
   /** The customs they take along. */
   readonly culture: number;
@@ -110,7 +112,7 @@ export class Treks implements System {
     let food = 0;
     for (let g = 0; g < GOOD.wood && food < EXPAND.food; g++) food += take(c, g, EXPAND.food - food);
     const trek: Trek = {
-      id: this.byId.length, from: c.name, realm: c.realm, culture: c.culture, race: c.race, color: c.color, x, y,
+      id: this.byId.length, from: c.name, home: c.id, realm: c.realm, culture: c.culture, race: c.race, color: c.color, x, y,
       food, wood: take(c, GOOD.wood, EXPAND.wood), people: party.length, until: 0, weary: false, city: to, flight,
     };
     this.byId.push(trek);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Game } from '../engine/Game';
 import { t } from '../engine/strings';
 import { ControlsPanel } from './ControlsPanel';
+import { ChroniclePanel } from './ChroniclePanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DevConsole } from './DevConsole';
 import { EngineContext, useEngine, useSlice } from './engine';
@@ -67,7 +68,7 @@ export function App() {
 
 function Hud() {
   const { reduceMotion, showPerf } = useSlice('settings');
-  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, consoleOpen } = useSlice('shell');
+  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, chronicleOpen, consoleOpen } = useSlice('shell');
   const { screen } = useSlice('flow');
   const inspecting = useSlice('inspector') !== null;
   const menu = settingsOpen || mapMenuOpen || populationOpen;
@@ -77,7 +78,8 @@ function Hud() {
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
       data-screen={screen}
-      data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting || kingdomsOpen ? 'inspector' : undefined}
+      data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting || kingdomsOpen || chronicleOpen ? 'inspector' : undefined}
+      data-wide={chronicleOpen || undefined}
       data-perf={showPerf || undefined}
       data-console={consoleOpen || undefined}
     >
@@ -136,6 +138,9 @@ function WorldHud() {
       </Guarded>
       <Guarded name="kingdoms">
         <KingdomsPanel />
+      </Guarded>
+      <Guarded name="chronicle">
+        <ChroniclePanel />
       </Guarded>
       <Guarded name="minimap">
         <MinimapPanel />

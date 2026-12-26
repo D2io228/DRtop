@@ -31,7 +31,7 @@ export const DEFAULT_VOLUME: Record<VolumeId, number> = { master: 0.7, music: 0.
 
 /** Sounds of the interface: the same everywhere on screen. */
 export const UI_SOUNDS = [
-  'hover', 'click', 'tick', 'select', 'pick', 'pause', 'resume', 'open', 'close', 'note', 'alert', 'deny', 'begin',
+  'hover', 'click', 'tick', 'select', 'pick', 'pause', 'resume', 'open', 'close', 'note', 'alert', 'deny', 'begin', 'age',
 ] as const;
 export type UiSoundId = (typeof UI_SOUNDS)[number];
 
@@ -162,6 +162,7 @@ export const UI_RULES: Record<UiSoundId, SoundRule> = {
   alert: rule(0.26, 1, 1500, 0, 0, 0.4),
   deny: rule(0.4, 1, 180, 0, 0, 0.05),
   begin: rule(0.34, 1, 1500, 0, 0, 0.8),
+  age: rule(0.4, 1, 4000, 0, 0, 0.9),
 };
 
 /** Continuous sound of a brush: filtered noise that wavers like the material does. */

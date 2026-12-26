@@ -305,4 +305,14 @@ export const UI_VOICES: Record<UiSoundId, Voice> = {
     }
     return end;
   },
+  /** One stroke of a great gong, and three voices that rise out of it: a page is turned. */
+  age(s, out, at, p) {
+    s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 420 * p, q: 0.8 }, gain: 0.9, rise: 0.004, fall: 0.5 });
+    for (const [f, gain] of [[98, 0.8], [147, 0.4], [233, 0.22], [331, 0.12]] as const) s.tone(out, at, { from: f * p * 1.01, to: f * p, glide: 0.4, gain, rise: 0.006, fall: 3 });
+    let end = at;
+    for (const [k, f] of [294, 370, 440].entries()) {
+      end = s.tone(out, at + 0.5 + k * 0.22, { wave: 'triangle', from: f * p, gain: 0.2, rise: 0.5, hold: 0.5, fall: 1.4, vibrato: [4.6, 9], filter: { type: 'lowpass', f: 1300, q: 0.6 } });
+    }
+    return end;
+  },
 };

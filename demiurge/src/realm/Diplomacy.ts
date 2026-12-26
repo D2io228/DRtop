@@ -240,7 +240,7 @@ export class Diplomacy implements System {
   hear(s: Sim, from: Kingdom, to: Kingdom, kind: ErrandKey, amount: number): boolean {
     const seat = s.cities.get(to.capital);
     const say = (type: 'pact.signed' | 'pact.refused' | 'pact.ended' | 'court.gesture', importance: 1 | 2, sound: SoundId, more: Record<string, string | number> = {}): void => {
-      s.events.emit(type, importance, { kind, from: from.name, to: to.name, a: from.id, b: to.id, ...more }, seat?.x, seat?.y);
+      s.events.emit(type, importance, { kind, from: from.name, fromId: from.id, to: to.name, toId: to.id, ...more }, seat?.x, seat?.y);
       if (seat) s.effects.sound(sound, seat.x, seat.y, importance === 1 ? 0.7 : 1);
     };
     switch (kind) {

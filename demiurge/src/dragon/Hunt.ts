@@ -72,7 +72,7 @@ function share(s: Sim, army: Army, d: Dragon): void {
   d.hoard = 0;
   s.effects.burst('gold', d.lairX, d.lairY, 3, 0.6);
   s.effects.sound('coin', d.lairX, d.lairY, 1);
-  s.events.emit('dragon.hoard', 2, { name: d.name, realm: army.name, gold: Math.round(gold) }, d.lairX, d.lairY);
+  s.events.emit('dragon.hoard', 2, { name: d.name, realm: army.name, realmId: army.kingdom, gold: Math.round(gold) }, d.lairX, d.lairY);
 }
 
 /** Are they in no state to go on? */

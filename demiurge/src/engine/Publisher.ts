@@ -52,6 +52,7 @@ export class Publisher {
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
       population: g.store.get().shell.populationOpen && g.sim ? this.population(g.sim) : null,
       kingdoms: g.store.get().shell.kingdomsOpen && g.sim ? this.kingdoms(g.sim) : null,
+      chronicle: g.store.get().shell.chronicleOpen && g.sim && !g.forward.active ? g.reader.slice(g.sim) : null,
       perf: g.settings.showPerf ? this.perf(this.sinceMs) : null,
     });
     this.due = false;
@@ -74,9 +75,10 @@ export class Publisher {
       inspector: null,
       population: null,
       kingdoms: null,
+      chronicle: null,
       shell: {
         settingsOpen: false, confirmOpen: false, consoleOpen: false, controlsOpen: false, galleryOpen: false,
-        mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, kingdom: 0, fullscreen: 'off', crashPanel: false,
+        mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false, kingdom: 0, fullscreen: 'off', crashPanel: false,
       },
       settings: g.settings,
       perf: null,
