@@ -1,17 +1,27 @@
 import { CHUNK, STAGE, TREES, WATER } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
+import { sheds, TREE_VARIANTS } from './art/trees';
 import { hollowAt, lightAt, surfaceInk, waterStep } from './ChunkWindow';
-import { cropPixel, isTilled } from './Crops';
+import { type Code, CODE_MASK, FROST, ink, LIES, PAINT, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
+import { cropCode, isTilled } from './Crops';
 import { BAYER_4 } from './dither';
-import { GROUND, ink, RIVER_PIXELS, WATER_LAST, WATER_STEPS } from './GroundPalette';
-import { roofPixel } from './Masonry';
-import { ramp, type Pixel } from './Palette';
-import { roadPixel } from './Roads';
+import { shedsAt } from './Foliage';
+import { PATCH_MASK, PATCH_SHIFT, PATCHES } from './GroundTextures';
+import { roofCode } from './Masonry';
+import { crownInk } from './MidTrees';
+import { roadCode } from './Roads';
+import { coverOf, lies, type SeasonLook } from './Tint';
+import { variantAt } from './TreeSpot';
 
 const ASH = ink('ash');
 const SOIL = ink('soil');
-const LEAVES = TREES.map((tree) => ramp(tree.leaf).pixels);
+/** Inks of the crowns by species: for each variant, and last for trees that keep their leaves. */
+const LEAVES = TREES.map((_, species) =>
+  Array.from({ length: TREE_VARIANTS + 1 }, (_, v) => crownInk(species, v, v < TREE_VARIANTS && sheds(species))),
+);
+/** Snow melts in patches of a few tiles. */
+const PATCH = 5;
 
 /** The whole world at one pixel per tile. Also the source of the minimap. */
 export class FarTerrain {
@@ -19,20 +29,29 @@ export class FarTerrain {
   /** Goes up with every upload; the minimap compares it. */
   version = 0;
   private readonly ctx = this.canvas.getContext('2d') as CanvasRenderingContext2D;
-  private readonly image = new ImageData(CHUNK, CHUNK);
-  private readonly pixels = new Uint32Array(this.image.data.buffer);
+  private image = new ImageData(1, 1);
+  private pixels = new Uint32Array(0);
+  private codes = new Uint16Array(0);
   private ground = new Uint32Array(0);
   private trees = new Uint32Array(0);
   private grass = new Uint32Array(0);
+  /** Look of each row of chunks. */
+  private looks = new Uint32Array(0);
   private seen = 0;
   private next = 0;
+
+  constructor(private readonly look: SeasonLook) {}
 
   begin(world: World): void {
     this.canvas.width = world.w;
     this.canvas.height = world.h;
+    this.image = new ImageData(world.w, world.h);
+    this.pixels = new Uint32Array(this.image.data.buffer);
+    this.codes = new Uint16Array(world.w * world.h);
     this.ground = new Uint32Array(world.groundVersion.length);
     this.trees = new Uint32Array(world.groundVersion.length);
     this.grass = new Uint32Array(world.groundVersion.length);
+    this.looks = new Uint32Array(world.chunksY);
     this.seen = 0;
     this.next = 0;
   }
@@ -50,52 +69,75 @@ export class FarTerrain {
       this.ground[c] = world.groundVersion[c];
       this.trees[c] = world.treeVersion[c];
       this.grass[c] = world.grassVersion[c];
-      this.paint(world, c % world.chunksX, (c / world.chunksX) | 0);
+      this.paint(world, (c % world.chunksX) * CHUNK, ((c / world.chunksX) | 0) * CHUNK);
       if (performance.now() >= deadline) return false;
     }
     this.seen = target;
     return true;
   }
 
-  private paint(world: World, cx: number, cy: number): void {
-    for (let ty = 0; ty < CHUNK; ty++) {
-      const y = cy * CHUNK + ty;
-      for (let tx = 0; tx < CHUNK; tx++) {
-        this.pixels[ty * CHUNK + tx] = farPixel(world, cx * CHUNK + tx, y);
+  /** Colors rows of chunks anew when the season has moved on. True when all of them show its latest look. */
+  recolor(world: World, deadline: number): boolean {
+    const { looks, look } = this;
+    for (let cy = 0; cy < looks.length; cy++) {
+      if (looks[cy] === look.version) continue;
+      if (performance.now() >= deadline) return false;
+      looks[cy] = look.version;
+      this.color(world, 0, cy * CHUNK, world.w);
+    }
+    return true;
+  }
+
+  private paint(world: World, x0: number, y0: number): void {
+    for (let y = y0; y < y0 + CHUNK; y++) for (let x = x0; x < x0 + CHUNK; x++) this.codes[y * world.w + x] = farCode(world, x, y);
+    this.color(world, x0, y0, CHUNK);
+  }
+
+  /** Turns the codes of a band, one chunk high, into colors. */
+  private color(world: World, x0: number, y0: number, wide: number): void {
+    const { codes, pixels } = this;
+    const { line } = this.look;
+    for (let y = y0; y < y0 + CHUNK; y++) {
+      const patches = ((y * PATCH) & PATCH_MASK) << PATCH_SHIFT;
+      for (let x = x0, i = y * world.w + x0; x < x0 + wide; x++, i++) {
+        const code = codes[i];
+        const k = code & CODE_MASK;
+        const cover = code >>> 14 === LIES.never >> 14 ? 0 : coverOf(world, i, line);
+        pixels[i] = cover > 0 && lies(code, cover, PATCHES[patches | ((x * PATCH) & PATCH_MASK)]) ? FROST[k] : PAINT[k];
       }
     }
-    this.ctx.putImageData(this.image, cx * CHUNK, cy * CHUNK);
+    this.ctx.putImageData(this.image, 0, 0, x0, y0, wide, CHUNK);
     this.version++;
   }
 }
 
-/** Color of one tile seen from far away. */
-export function farPixel(world: World, x: number, y: number): Pixel {
+/** One tile seen from far away. */
+export function farCode(world: World, x: number, y: number): Code {
   const i = y * world.w + x;
   const water = world.water[i];
   const bayer = (BAYER_4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
   if (water === WATER.ocean || water === WATER.lake) {
     const step = Math.floor(waterStep(world, x, y) + 0.5 + (bayer - 0.5) * 0.9);
-    return WATER_STEPS[step < 0 ? 0 : step > WATER_LAST ? WATER_LAST : step];
+    return waterCode(step < 0 ? 0 : step > WATER_LAST ? WATER_LAST : step);
   }
-  const way = roadPixel(world, i, Math.round(lightAt(world, x, y)));
+  const way = roadCode(world, i, Math.round(lightAt(world, x, y)));
   if (way !== 0) return way;
-  if (water === WATER.river) return RIVER_PIXELS[1];
+  if (water === WATER.river) return riverCode(1);
   const b = world.building[i] === 0 ? null : world.buildings[world.building[i]];
-  if (b) return roofPixel(b, x, y);
+  if (b) return roofCode(b, x, y);
   const roll = hash2(x, y, 131);
-  if (isTilled(world, i)) return cropPixel(world, i, roll);
+  if (isTilled(world, i)) return cropCode(world, i, roll);
   // A rare one-step variation keeps plains alive.
   const grain = (roll & 15) === 0 ? 1 : (roll & 15) === 1 ? -1 : 0;
   const light = lightAt(world, x, y) * 1.25 - hollowAt(world, x, y);
   const stage = world.treeStage[i];
   if (stage === STAGE.mature || stage === STAGE.old) {
     const crown = 1 + Math.floor(light * 0.7 + 0.5 + (bayer - 0.5) * 0.6) + ((roll >> 4) % 3 === 0 ? 1 : 0);
-    return LEAVES[world.treeSpecies[i]][crown < 0 ? 0 : crown > 4 ? 4 : crown];
+    return stepCode(LEAVES[world.treeSpecies[i]][shedsAt(world, i, x, y) ? variantAt(x, y) : TREE_VARIANTS], crown < 0 ? 0 : crown > 4 ? 4 : crown) | LIES.top;
   }
-  let color = surfaceInk(world, i, x, y);
-  if (world.ash[i] > 40 || stage === STAGE.charred) color = ASH;
-  else if (world.grassLevel(i) === 0 && (roll & 3) !== 0) color = SOIL;
+  let ground = surfaceInk(world, i, x, y);
+  if (world.ash[i] > 40 || stage === STAGE.charred) ground = ASH;
+  else if (world.grassLevel(i) === 0 && (roll & 3) !== 0) ground = SOIL;
   const shade = 2 + Math.floor(light + 0.5 + (bayer - 0.5) * 0.6) + grain;
-  return GROUND[color * 5 + (shade < 0 ? 0 : shade > 4 ? 4 : shade)];
+  return stepCode(ground, shade < 0 ? 0 : shade > 4 ? 4 : shade);
 }

@@ -4,7 +4,10 @@ import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
 import { FLAG_FRAMES } from './art/flags';
+import { BLANKET } from './art/snowfall';
+import { type Foliage, overOf, shareOf, underOf } from './Foliage';
 import type { Fx } from './Fx';
+import type { Picture } from './Masonry';
 import { bannerOf } from './MindMap';
 import { TYPE } from './Particles';
 import type { FrameView } from './Renderer';
@@ -23,7 +26,10 @@ export class Structures {
   private top = 0;
   private shown = 0;
 
-  constructor(private readonly fx: Fx) {}
+  constructor(
+    private readonly fx: Fx,
+    private readonly foliage: Foliage,
+  ) {}
 
   collect({ world }: Sim, view: FrameView): void {
     const { rows } = this;
@@ -48,14 +54,32 @@ export class Structures {
     const { world, fire } = sim;
     const { atlas, masonry } = sprites();
     for (const b of row) {
-      const { id, smoke, flag } = masonry.picture(b);
+      const picture = masonry.picture(b);
+      const { id, smoke, flag } = picture;
       atlas.draw(ctx, view, b.id === this.halo ? id + 1 : id, b.x, b.y + b.h);
+      this.drawSnow(ctx, view, world, b, picture);
       if (flag) this.drawFlag(ctx, sim, view, b, b.x + flag[0], b.y + b.h - flag[1]);
       if (b.type === BUILDING.hearth && b.stand === STAND.whole) this.burn(ctx, view, b);
       if (smoke && b.inside > 0) this.smoke(b, b.x + smoke[0], b.y + b.h - smoke[1]);
       if (b.stand === STAND.whole && b.health < SMOKE.hurtBelow) this.smolder(b);
       if (fire.tiles.length > 0) this.drawFlames(ctx, view, world, b);
     }
+  }
+
+  /** The snow on the roofs. A thicker blanket fades in above a thinner one. The fire of a camp keeps its place clear. */
+  private drawSnow(ctx: CanvasRenderingContext2D, view: FrameView, world: World, b: Building, picture: Picture): void {
+    if (b.type === BUILDING.hearth) return;
+    const seen = this.foliage.roof(world, b);
+    if (seen === BLANKET.none) return;
+    const { atlas, masonry } = sprites();
+    const under = underOf(seen);
+    if (under !== BLANKET.none) atlas.draw(ctx, view, masonry.snow(picture, under), b.x, b.y + b.h);
+    const share = shareOf(seen);
+    if (share === 0) return;
+    const alpha = ctx.globalAlpha;
+    ctx.globalAlpha = alpha * share;
+    atlas.draw(ctx, view, masonry.snow(picture, overOf(seen)), b.x, b.y + b.h);
+    ctx.globalAlpha = alpha;
   }
 
   /** The banner of who rules here, or of who has taken the city. */

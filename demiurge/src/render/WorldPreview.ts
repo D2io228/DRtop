@@ -1,18 +1,19 @@
 import { BIOME, CREATOR } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { World } from '../world/World';
-import { farPixel } from './FarTerrain';
+import { CODE_MASK, SUMMER } from './Codes';
+import { farCode } from './FarTerrain';
 import { ramp } from './Palette';
 
 const GLINT = ramp('foam').hex[2];
 
-/** A small world as one picture, one pixel per tile. */
+/** A small world as one picture, one pixel per tile, in the light of midsummer. */
 export function paintWorld(world: World, canvas: HTMLCanvasElement): void {
   canvas.width = world.w;
   canvas.height = world.h;
   const image = new ImageData(world.w, world.h);
   const pixels = new Uint32Array(image.data.buffer);
-  for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) pixels[y * world.w + x] = farPixel(world, x, y);
+  for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) pixels[y * world.w + x] = SUMMER[farCode(world, x, y) & CODE_MASK];
   canvas.getContext('2d')?.putImageData(image, 0, 0);
 }
 

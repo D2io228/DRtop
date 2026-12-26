@@ -3,7 +3,7 @@ import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
 import { findPlot, layField } from './Layout';
-import { demandOf, harvestOf } from './Supply';
+import { demandOf, reapOf } from './Supply';
 
 const counts = new Uint16Array(BUILDINGS.length);
 /** Beds kept free for the children to come. */
@@ -21,7 +21,9 @@ export function nextBuilding(c: City, fire: boolean): number {
   if (fire && counts[BUILDING.hearth] === 0) return BUILDING.hearth;
   const wanted = people + SPARE_BEDS + Math.floor(people * 0.12);
   if (beds < Math.min(people, 4)) return BUILDING.house;
-  const farmers = Math.ceil((hungerOf(c) * 0.75) / (TRADE.yields.farmer * harvestOf(c)));
+  // Where a field brings far less than what grows wild, nobody clears one; better seed opens such land later.
+  const reap = reapOf(c);
+  const farmers = reap < TRADE.yields.gatherer / 2 ? 0 : Math.ceil((hungerOf(c) * 0.75) / reap);
   if (people >= 4 && counts[BUILDING.farm] * BUILDING_DEFS[BUILDING.farm].staff < farmers) return BUILDING.farm;
   // Nobody sleeps outside; beds for the children to come can wait a little.
   if (beds < Math.min(wanted, people + 1)) return BUILDING.house;

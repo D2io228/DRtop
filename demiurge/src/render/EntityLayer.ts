@@ -8,6 +8,7 @@ import { Board } from './Board';
 import { drawGrounded, drawLairs } from './DragonLayer';
 import { drawEngines } from './Engines';
 import { drawFlames } from './FireLayer';
+import { mainOf, middleOf, middleShareOf, overOf, shareOf, underOf } from './Foliage';
 import type { FallingTree, Fx } from './Fx';
 import { Herds } from './Herds';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -40,7 +41,7 @@ export class EntityLayer implements RenderLayer {
     private readonly fx: Fx,
   ) {
     this.herds.newborn = fx.newborn;
-    this.structures = new Structures(fx);
+    this.structures = new Structures(fx, terrain.foliage);
   }
 
   begin(sim: Sim | null): void {
@@ -51,6 +52,7 @@ export class EntityLayer implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, herds, structures } = this;
+    sprites().grove.warm();
     if (!sim) return;
     const alpha = this.terrain.nearAlpha;
     herds.collect(sim, view);
@@ -106,7 +108,7 @@ export class EntityLayer implements RenderLayer {
       if (dragons) drawGrounded(ctx, sim, view, y);
       herds.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
-      for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, view, tree);
+      for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, world, view, tree);
     }
     // Only roofs reach up into the view from here.
     for (let y = y1; y < view.y1 + REACH_ROOF; y++) structures.drawRow(ctx, sim, view, y);
@@ -116,16 +118,33 @@ export class EntityLayer implements RenderLayer {
   private drawTrees(ctx: CanvasRenderingContext2D, world: World, view: FrameView, y: number): void {
     const { treeStage, treeSpecies, w, ash } = world;
     const { gusts } = this.fx;
-    const store = sprites();
-    const { atlas } = store;
+    const { foliage } = this.terrain;
+    const { atlas, grove } = sprites();
+    const alpha = ctx.globalAlpha;
     const end = Math.min(w, view.x1 + REACH_SIDE);
     for (let x = Math.max(0, view.x0 - REACH_SIDE); x < end; x++) {
       const i = y * w + x;
       if (treeStage[i] === STAGE.none) continue;
       const stage = treeStage[i];
       const pose = stage <= STAGE.old ? gusts.pose(x, y) : POSE.rest;
-      const id = store.tree(treeSpecies[i], slotOf(world, i), variantAt(x, y), pose);
-      atlas.draw(ctx, view, id, x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
+      const slot = slotOf(world, i);
+      const variant = variantAt(x, y);
+      const px = x + spotX(x, y) / NP_NEAR;
+      const py = y + spotY(x, y) / NP_NEAR;
+      const seen = foliage.tree(world, i, x, y);
+      atlas.draw(ctx, view, grove.tree(treeSpecies[i], slot, variant, pose, underOf(seen)), px, py);
+      const middle = middleShareOf(seen);
+      if (middle > 0) {
+        ctx.globalAlpha = alpha * middle;
+        atlas.drawAbove(ctx, view, grove.tree(treeSpecies[i], slot, variant, pose, middleOf(seen)), px, py);
+        ctx.globalAlpha = alpha;
+      }
+      const share = shareOf(seen);
+      if (share > 0) {
+        ctx.globalAlpha = alpha * share;
+        atlas.drawAbove(ctx, view, grove.tree(treeSpecies[i], slot, variant, pose, overOf(seen)), px, py);
+        ctx.globalAlpha = alpha;
+      }
       this.trees++;
       if (stage === STAGE.charred && ash[i] >= GLOWING_ASH) this.drawEmbers(ctx, view, x, y);
     }
@@ -149,11 +168,13 @@ export class EntityLayer implements RenderLayer {
     }
   }
 
-  private drawFalling(ctx: CanvasRenderingContext2D, view: FrameView, tree: FallingTree): void {
+  private drawFalling(ctx: CanvasRenderingContext2D, world: World, view: FrameView, tree: FallingTree): void {
     const x = Math.floor(tree.x);
     const y = Math.floor(tree.y);
+    // On its way down it keeps the look it had when it fell.
+    if (tree.look < 0) tree.look = mainOf(this.terrain.foliage.tree(world, y * world.w + x, x, y, tree.species, tree.slot));
     const pose = (tree.side < 0 ? POSE.fallWest : POSE.fallEast) + (tree.ageMs >= SWAY.fallMs ? 1 : 0);
-    const id = sprites().tree(tree.species, tree.slot, variantAt(x, y), pose);
-    sprites().atlas.draw(ctx, view, id, x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
+    const { atlas, grove } = sprites();
+    atlas.draw(ctx, view, grove.tree(tree.species, tree.slot, variantAt(x, y), pose, tree.look), x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
   }
 }

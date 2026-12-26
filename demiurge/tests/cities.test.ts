@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING, BUILDING_DEFS, CROP, FIRST_RACE, GOOD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../src/engine/config';
+import { BUILDING, BUILDING_DEFS, CROP, FIRST_RACE, GOOD, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { foodOf, goodsOf, store, take, type City } from '../src/civ/City';
 import { cropStage } from '../src/civ/Fields';
@@ -10,11 +10,11 @@ import { ACTION, FLAG, STATE } from '../src/sim/Creatures';
 import { STAND } from '../src/world/Building';
 import { live, meadow, run } from './worlds';
 
-/** Two grown people in a meadow without wild beasts. */
+/** Two grown people in a meadow without wild beasts, where grain ripens every year. */
 function pair(seed = 'velmora', race = 0): Sim {
   const s = live(seed);
   for (let k = 0; k < FIRST_RACE; k++) s.animals.eraseAll(s, k);
-  const { x, y } = meadow(s);
+  const { x, y } = meadow(s, HARVEST.mild);
   const { pool } = s.animals;
   for (let n = 0; n < 2; n++) {
     const i = s.animals.spawn(s, FIRST_RACE + race, x + n, y, 0);
@@ -173,6 +173,7 @@ describe('settlements', () => {
       expect(pool.home[i]).not.toBe(house.id);
     }
     run(s, 40);
-    expect(c.members.length).toBe(people);
+    // Nobody is missing; a child may have been born.
+    expect(c.members.length).toBeGreaterThanOrEqual(people);
   }, 30000);
 });

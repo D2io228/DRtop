@@ -82,7 +82,7 @@ export class Stage {
     this.renderer.add(new WarMarks());
     this.renderer.add(new CityNames());
     this.renderer.add(new ArmyBanners());
-    this.renderer.add(new Overlays(powers, selection, this.entities.herds));
+    this.renderer.add(new Overlays(powers, selection, this.entities.herds, this.terrain.foliage));
     this.renderer.add(new LabelLayer(this.fx));
     this.renderer.add(extra);
   }

@@ -66,7 +66,8 @@ const gates = (c: City): City['walls'] => c.walls.filter((b) => b.type === BUILD
 
 describe('a walled city', () => {
   it('shuts its gates, is battered, and falls through a breach', { timeout: 60_000 }, () => {
-    const { s, a, b, to, news, until } = war();
+    // Few enough on the wall that luck cannot save them.
+    const { s, a, b, to, news, until } = war(90, 32);
     s.wars.declare(s, a, b);
     const { world } = s;
     const before = gates(to).length;

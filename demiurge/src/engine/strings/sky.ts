@@ -1,0 +1,23 @@
+/** Seasons, weather and climate (Phase 5). */
+export const sky = {
+  'inspect.air': 'Air now',
+  'inspect.air.warmer': '{season}: {n} °C above the mean of the year.',
+  'inspect.air.colder': '{season}: {n} °C below the mean of the year.',
+  'inspect.air.even': '{season}: as warm as the mean of the year.',
+  'inspect.snow': 'Snow',
+  'inspect.snow.thin': 'The first patches lie; more comes wherever the year is colder than {line} °C on average.',
+  'inspect.snow.deep': 'Everything rests under it until the air warms up.',
+  'inspect.crop': 'Crop',
+  'inspect.crop.fallow': 'Bare furrows',
+  'inspect.crop.fallow.frozen': 'Nobody sows into frozen ground.',
+  'inspect.crop.ripe': 'Ripe',
+  'inspect.crop.ripe.why': 'It waits for the scythe and rots in the frost.',
+  'inspect.crop.frozen': 'Too cold: it rests until spring.',
+  'inspect.crop.cool': 'The cool air holds it back: {n} % of full growth.',
+  'inspect.crop.hot': 'The heat holds it back: {n} % of full growth.',
+  'inspect.crop.good': 'Good weather for growing.',
+  'inspect.grass.cold': 'It rests until the air is warmer; it can carry {n} %.',
+  'inspect.grass.heat': 'Withered by the heat; it can carry {n} %.',
+  'inspect.city.harvest': 'Harvests',
+  'inspect.city.harvest.why': 'What a field brings in a year here, against one in mild land. The mean temperature is {t} °C.',
+} as const;

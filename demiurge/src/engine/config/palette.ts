@@ -42,6 +42,7 @@ export const BASE_COLORS = {
   birchBark: '#d9d3c4',
   driftwood: '#8f8275',
   pineLeaf: '#2f6e4f',
+  spruceLeaf: '#467c79',
   palmLeaf: '#5fa53d',
   jungleLeaf: '#2f8a44',
   swampLeaf: '#5d7a45',
@@ -107,6 +108,9 @@ export type RampId = keyof typeof BASE_COLORS;
 /** No pure black, no pure white: every ramp stays between these two. */
 export const INK = '#141220';
 export const HIGHLIGHT = '#fff6e0';
+
+/** Fallen snow, from its shaded folds to where the sun lies on it. Near-white has no room above the middle, so it is bluer below. */
+export const SNOWFALL = ['#98abc6', '#b9cadd', '#d6e2ec', '#eef3f7', HIGHLIGHT] as const;
 
 /** Everything on the ground casts the same soft shadow. */
 export const SHADOW = '#0b0a14';

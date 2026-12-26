@@ -29,7 +29,7 @@ export class Vegetation implements System {
   }
 
   tick(s: Sim): void {
-    const { world, rng } = s;
+    const { world, rng, seasons } = s;
     const { size, treeStage, treeAge, treeSpecies } = world;
     const season = Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON);
     // Stepping by the period visits scattered tiles instead of a line that sweeps over the map.
@@ -44,7 +44,7 @@ export class Vegetation implements System {
       treeAge[i]++;
       if (stage === STAGE.mature || stage === STAGE.old) {
         if (rng.float() < TREES[species].seedChance / VEGETATION.visitsPerYear) this.sow(s, i, species);
-        if (species === TREE.berry) this.ripen(world, i, season);
+        if (species === TREE.berry) this.ripen(world, i, season, seasons.airAt(world, i));
       }
       if (stage === STAGE.sapling && rng.float() < this.misfit(world, i, species)) {
         setTree(world, i, 0, STAGE.none);
@@ -138,8 +138,9 @@ export class Vegetation implements System {
     this.sown++;
   }
 
-  private ripen(world: World, i: number, season: number): void {
-    const warm = SEASONS[season] === 'summer' || SEASONS[season] === 'autumn';
+  /** Berries need the light of summer and autumn, and mild air. */
+  private ripen(world: World, i: number, season: number, air: number): void {
+    const warm = (SEASONS[season] === 'summer' || SEASONS[season] === 'autumn') && air > VEGETATION.berryAir;
     const fruit = world.berries[i];
     if (warm && fruit === FRUIT.none) {
       world.berries[i] = FRUIT.ripe;

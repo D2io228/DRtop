@@ -5,6 +5,8 @@ import { defaultParams } from '../engine/WorldFlow';
 import { PHASE, STAND, type Building } from '../world/Building';
 import { World } from '../world/World';
 import { FLAG_FRAMES } from './art/flags';
+import { BLANKET } from './art/snowfall';
+import { CODE_MASK, SUMMER } from './Codes';
 import { paintCrops } from './Crops';
 import { still, type Cell } from './GalleryCells';
 import { sprites } from './Sprites';
@@ -28,17 +30,19 @@ function sample(type: number, race: number, look: number, variant: number, chang
   };
 }
 
-function cell(label: string, b: Building): Cell {
+function cell(label: string, b: Building, blanket: number = BLANKET.none): Cell {
   const w = b.w * 8 + MARGIN * 2;
   const h = b.type === BUILDING.hall || b.type === BUILDING.temple ? 44 : 32;
   return {
     w, h, label,
     draw: (ctx, x, y, scale, time) => {
       const { atlas, masonry } = sprites();
-      const { id, flag } = masonry.picture(b);
+      const picture = masonry.picture(b);
+      const { id, flag } = picture;
       ctx.save();
       ctx.translate(x, y);
       atlas.stamp(ctx, id, MARGIN, h - 5, scale);
+      if (blanket !== BLANKET.none) atlas.stamp(ctx, masonry.snow(picture, blanket), MARGIN, h - 5, scale);
       if (flag) atlas.stamp(ctx, masonry.flag(b.color, Math.floor(time * 5) % FLAG_FRAMES), MARGIN + flag[0] * 8 + 1, h - 5 - flag[1] * 8, scale);
       ctx.restore();
     },
@@ -49,7 +53,7 @@ function cell(label: string, b: Building): Cell {
 const LOOP = ['T###T', '#...=', '#...=', '#...=', 'T==##'];
 const PIECES: Readonly<Record<string, number>> = { '#': BUILDING.wall, T: BUILDING.tower, '=': BUILDING.gate };
 
-function stretch(label: string, race: number, look: number, change: Partial<Building> = {}): Cell {
+function stretch(label: string, race: number, look: number, change: Partial<Building> = {}, blanket: number = BLANKET.none): Cell {
   const size = LOOP.length;
   const pieceAt = (x: number, y: number): number => PIECES[LOOP[y]?.[x]] ?? -1;
   const pieces: Building[] = [];
@@ -72,9 +76,11 @@ function stretch(label: string, race: number, look: number, change: Partial<Buil
       ctx.save();
       ctx.translate(x, y);
       for (const b of pieces) {
-        const { id, flag } = masonry.picture(b);
+        const picture = masonry.picture(b);
+        const { id, flag } = picture;
         const foot = top + (b.y + 1) * 8 - 4;
         atlas.stamp(ctx, id, MARGIN + b.x * 8, foot, scale);
+        if (blanket !== BLANKET.none) atlas.stamp(ctx, masonry.snow(picture, blanket), MARGIN + b.x * 8, foot, scale);
         if (flag) atlas.stamp(ctx, masonry.flag(b.color, Math.floor(time * 5 + b.x) % FLAG_FRAMES), MARGIN + (b.x + flag[0]) * 8 + 1, foot - flag[1] * 8, scale);
       }
       ctx.restore();
@@ -97,12 +103,12 @@ export function cropCells(): Cell[] {
         world.crop[i] = crop;
       }
     }
-    const pixels = new Uint32Array(side * side);
-    paintCrops(world, pixels, side, NP_NEAR, 0, 0);
+    const codes = new Uint16Array(side * side);
+    paintCrops(world, codes, side, NP_NEAR, 0, 0);
     const w = FIELD.w * NP_NEAR;
     const h = FIELD.h * NP_NEAR;
     const cut = new Uint32Array(w * h);
-    for (let y = 0; y < h; y++) cut.set(pixels.subarray(y * side, y * side + w), y * w);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cut[y * w + x] = SUMMER[codes[y * side + x] & CODE_MASK];
     cells.push(still(crop === CROP.tilled ? t('gallery.field') : '', w, h, cut));
   }
   return cells;
@@ -118,6 +124,14 @@ export function buildingCells(): Cell[] {
       for (let look = 0; look < LOOKS_OF_BUILDINGS; look++) {
         cells.push(cell(look === 0 ? `${t(`adjective.${key}`)} · ${name}` : '', sample(type, race, look, look)));
       }
+    }
+    for (const blanket of [BLANKET.dust, BLANKET.thick]) {
+      const label = t(blanket === BLANKET.dust ? 'gallery.look.dusted' : 'gallery.look.snowy');
+      for (let type = 0; type < BUILDINGS.length; type++) {
+        if (type === BUILDING.hearth || isRampart(type)) continue;
+        cells.push(cell(type === BUILDING.house ? `${t(`adjective.${key}`)} · ${label}` : '', sample(type, race, type % LOOKS_OF_BUILDINGS, type), blanket));
+      }
+      cells.push(stretch('', race, 1, {}, blanket));
     }
     const wall = t(`building.${BUILDINGS[BUILDING.wall].key}`);
     for (let look = 0; look < LOOKS_OF_BUILDINGS; look++) cells.push(stretch(look === 0 ? `${t(`adjective.${key}`)} · ${wall}` : '', race, look));

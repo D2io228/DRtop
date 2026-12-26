@@ -5,6 +5,7 @@ import { parseSeed } from '../src/engine/Seed';
 import { defaultParams } from '../src/engine/WorldFlow';
 import { Camera } from '../src/render/Camera';
 import { ChunkBaker } from '../src/render/ChunkBaker';
+import { CODE_MASK, PAINT } from '../src/render/Codes';
 import { buildMasks, MASK_VARIANTS } from '../src/render/GroundTextures';
 import { shareAt, TierBlend } from '../src/render/TierBlend';
 import { WorldGen } from '../src/world/WorldGen';
@@ -108,8 +109,8 @@ describe('Chunk baking', () => {
     // Another chunk in between must not leave traces.
     for (const _ of two.bake(world, cx + 1, cy));
     for (const _ of two.bake(world, cx, cy));
-    expect(one.pixels.every((p) => p >>> 24 === 255)).toBe(true);
-    expect(one.pixels).toEqual(two.pixels);
+    expect(one.codes.every((code) => PAINT[code & CODE_MASK] >>> 24 === 255)).toBe(true);
+    expect(one.codes).toEqual(two.codes);
   });
 });
 

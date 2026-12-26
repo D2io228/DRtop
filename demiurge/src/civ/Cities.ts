@@ -15,7 +15,7 @@ import { assign } from './Jobs';
 import { cityName } from './Naming';
 import { plan, renew } from './Planner';
 import { spotFlames } from './Quench';
-import { famine, prospect, wear } from './Supply';
+import { climateAt, famine, prospect, wear } from './Supply';
 import type { Trek } from './Treks';
 import { fortify } from './Walls';
 import { dropWork } from './Work';
@@ -87,6 +87,7 @@ export class Cities implements System {
     this.byId.push(c);
     this.list.push(c);
     c.foodRoom = c.goodsRoom = PILE;
+    c.climate = climateAt(s, s.world.at(x, y));
     const host = this.get(s.world.owner[s.world.at(x, y)]);
     const realm = s.kingdoms.get(trek?.realm ?? (host?.race === race ? host.realm : 0));
     if (realm) s.kingdoms.join(s, c, realm);

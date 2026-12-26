@@ -34,6 +34,8 @@ export function storeRows(s: Sim, c: City): InspectorRow[] {
   if (c.seasons >= 4) {
     rows.push({ label: t('inspect.city.balance'), value: t('inspect.city.perYear', { n: signed(wonFood(c) - usedFood(c)) }), why: ledger(c) });
   }
+  const farms = c.buildings.some((b) => b.type === BUILDING.farm);
+  if (farms) rows.push({ label: t('inspect.city.harvest'), value: percent(c.climate), bar: Math.min(1, c.climate), tone: tone(c.climate), why: t('inspect.city.harvest.why', { t: String(Math.round(s.world.temperature[s.world.at(c.x, c.y)])).replace('-', '−') }) });
   for (let g = 0; g < FOODS; g++) if (c.stock[g] >= 0.5) rows.push({ label: t(`good.${GOODS[g].key}`), value: String(round(c.stock[g])) });
   for (let g = FOODS; g < GOODS.length; g++) {
     const goal = goalOf(c, g);

@@ -2,7 +2,6 @@ import {
   BIOME,
   BIOMES,
   CHUNK,
-  CLIMATE_TABLE,
   MATERIALS,
   SHADING,
   WATER,
@@ -11,7 +10,7 @@ import {
 } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { World } from '../world/World';
-import { BIOME_INK, WATER_ABYSS, WATER_LAST } from './GroundPalette';
+import { BIOME_INK, WATER_ABYSS, WATER_LAST } from './Codes';
 import { BIOME_TEX } from './GroundTextures';
 
 export const MAT = Object.fromEntries(MATERIALS.map((m, i) => [m, i])) as Record<Material, number>;
@@ -141,8 +140,6 @@ export class ChunkWindow {
     this.ash[k] = ash > 0 ? 60 + ash * 0.76 : world.scorch[i];
     if (BIOMES[biome].grass > 0.25 && biome !== BIOME.soil) this.bare[k] = BARE[world.grassLevel(i)];
     else if (biome === BIOME.soil) this.bare[k] = 255 - BARE[Math.min(3, world.grass[i] >> 6)] * 0.9;
-    // Riverbeds freeze over where it is polar all year.
-    if (water === WATER.river && world.temperature[i] < CLIMATE_TABLE.polar) this.depth[k] = -1;
   }
 }
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING, CHUNK, FIRST_RACE, GOOD, ROAD, ROADS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../src/engine/config';
+import { BUILDING, CHUNK, FIRST_RACE, GOOD, HARVEST, ROAD, ROADS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { yearly } from '../src/civ/Traffic';
 import { describeTile } from '../src/inspect/tile';
 import { ChunkBaker } from '../src/render/ChunkBaker';
-import { paintRoads, roadPixel } from '../src/render/Roads';
+import { paintRoads, roadCode } from '../src/render/Roads';
 import { paceAt } from '../src/sim/Ground';
 import { go } from '../src/sim/Travel';
 import { live, meadow } from './worlds';
@@ -19,6 +19,7 @@ function empty(): Sim {
 function weather(s: Sim, ticks: number): void {
   for (let k = 0; k < ticks; k++) {
     s.tick++;
+    s.seasons.tick(s);
     s.traffic.tick(s);
     s.grass.tick(s);
   }
@@ -36,7 +37,7 @@ describe('desire paths', () => {
   it('appear under many feet, grow with traffic and fade without it', () => {
     const s = empty();
     const { world } = s;
-    const { x, y } = meadow(s);
+    const { x, y } = meadow(s, HARVEST.mild);
     const busy = world.at(x, y);
     const quiet = world.at(x + 4, y);
     world.treeStage[busy] = STAGE.none;
@@ -145,20 +146,20 @@ describe('desire paths', () => {
       world.crop[at(k)] = 0;
       s.traffic.lay(s, at(k), ROAD.road);
     }
-    const pixels = new Uint32Array(side * side);
-    paintRoads(world, pixels, side, np, cx, cy);
+    const codes = new Uint16Array(side * side);
+    paintRoads(world, codes, side, np, cx, cy);
     // Every column between the first and the last tile is covered.
     for (let px = 9 * np; px < 15 * np; px++) {
       let covered = 0;
-      for (let py = 9 * np; py < 12 * np; py++) if (pixels[py * side + px] !== 0) covered++;
+      for (let py = 9 * np; py < 12 * np; py++) if (codes[py * side + px] !== 0) covered++;
       expect(covered).toBeGreaterThan(3);
     }
-    expect(roadPixel(world, at(2), 0)).not.toBe(0);
+    expect(roadCode(world, at(2), 0)).not.toBe(0);
     // And the baker shows it.
     const baker = new ChunkBaker(np);
     const steps = baker.bake(world, cx, cy);
     while (!steps.next().done);
     const middle = (10 * np + 4) * side + 11 * np + 4;
-    expect(pixels[middle]).toBe(baker.pixels[middle]);
+    expect(codes[middle]).toBe(baker.codes[middle]);
   });
 });

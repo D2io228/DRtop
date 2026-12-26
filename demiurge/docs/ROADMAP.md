@@ -60,9 +60,22 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
 - [x] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
+## Phase 5 — Living planet
+
+- [x] **5.1 Seasons** — remaps of ground and trees (blossom, autumn reds and golds, bare crowns), a snowline that travels by temperature over ground, trees, roofs and rivers, in all three tiers and on the minimap; crops and grass that follow the air of the season. *Done when* a year can be told by its picture alone at every zoom, nothing pops, and the same field yields more in a warm year's autumn than in the cold north
+- [ ] **5.2 Day and night** — a grading curve (dawn pink, noon neutral, amber dusk, deep blue night) under names and interface, additive lights of windows, torches, fires and lava that go on one after the other at dusk. *Done when* a town glows at night at every zoom, everything stays readable, and paused time keeps its light
+- [ ] **5.3 Sky and weather** — clouds with ground shadows that drift with the wind; fronts that cross the map with rain, thunder that seeks high points, or snow; fog in the valleys at dawn. *Done when* a front can be watched from one coast to the other, wets fields, puts out fires and leaves snow where it is cold
+- [ ] **5.4 Climate** — a slider for the temperature of the world, Ice Age and Heatwave; biomes that move gradually; droughts, famines, river floods; told in the Chronicle. *Done when* an ice age visibly pushes snow and tundra toward the equator and people feel it, and all of it returns afterwards
+- [ ] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
+- [ ] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
+- [ ] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
+- [ ] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
+- [ ] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
+- [ ] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
+- [ ] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+
 ## Later phases (each starts on "Start Phase N")
 
-- [ ] **Phase 5 — Living planet**: seasons, day and night, weather, climate, disasters, ships, trade routes
 - [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance
 
 ## Decisions
@@ -386,6 +399,15 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.12 | A founder, a prophet, and a wedding that binds two houses are told once; cities make no story of their customs in their first year | three lines in a row said the same thing, and the first page of every Chronicle was full of it |
 | 4.12 | Messages are reckoned with three lines each, and use the full width on small screens | on a phone a third one covered the name and the close button of the Inspector |
 | 4.12 | Ground that is only a little out of date gets 1.2 ms per frame instead of 3; holes and what the player has just changed keep all of it | at 5× something changes everywhere all the time, so the whole allowance was spent in every frame |
+| 5.1 | The ground is baked as codes and gets its colors from a table of the season | a season recolors the finished map in a fraction of a millisecond per chunk instead of baking it all again |
+| 5.1 | Snow follows one line of temperature with a soft edge, and lies less on what is trodden, plowed or built | it spreads and melts like a tide, and towns stay readable in winter |
+| 5.1 | Trees have looks of the season that fade into each other, a third layer when the first snow meets the last leaves; beyond 4,000 trees in view they switch one by one | nothing pops, and a forest seen from afar costs the same as before |
+| 5.1 | Every tree has its own days: the last oak turns 13 days of the year after the first, and in lands with a mean above 19.5 °C nothing is shed | a forest that changes color at once looks like a filter |
+| 5.1 | Snow on a roof is a sprite of its own above the house | it can fade without doubling the shadow |
+| 5.1 | Falling leaves, petals and snow from the trees rest with "Reduce motion" | they are decoration |
+| 5.1 | Crops grow by light and by the air of the season: nothing below 2 °C, all they can from 10 to 33 °C, little in great heat; a year's harvest is compared with land of 14 °C and never reckoned below 12 % of it | mild and warm wet lands are the richest, and the cold north feeds fewer people without being doomed |
+| 5.1 | Cities plan with the harvest they can expect, settlers value soil by its summers, and where a field brings less than half of what a gatherer finds nobody plows | farmers near the pole reaped almost nothing and starved over it |
+| 5.1 | Grass rests in frost and withers on dry ground in great heat; the season itself only gives light | cold was counted twice |
 
 ## Known limitations
 

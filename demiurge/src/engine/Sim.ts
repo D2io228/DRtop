@@ -28,6 +28,7 @@ import type { WorldKit } from '../world/WorldGen';
 import { Animals } from '../sim/Animals';
 import { Auras } from '../sim/Auras';
 import { Bodies } from '../sim/Bodies';
+import { Climes } from '../sim/Climes';
 import { Ecology } from '../sim/Ecology';
 import { Fire } from '../sim/Fire';
 import { Grass } from '../sim/Grass';
@@ -35,6 +36,7 @@ import { Meteors } from '../sim/Meteors';
 import { Movement } from '../sim/Movement';
 import { Planting } from '../sim/Planting';
 import { Rain } from '../sim/Rain';
+import { Seasons } from '../sim/Seasons';
 import { Storms } from '../sim/Storms';
 import { Terraform } from '../sim/Terraform';
 import { Vegetation } from '../sim/Vegetation';
@@ -65,6 +67,10 @@ export class Sim {
   readonly scheduler: Scheduler;
   readonly effects = new Effects();
   readonly wind = new Wind();
+  /** The air and the snow of this moment. */
+  readonly seasons = new Seasons();
+  /** What warms or cools the whole world. */
+  readonly climes = new Climes();
   readonly bodies = new Bodies();
   readonly animals: Animals;
   /** Minds and deeds of the peoples; their bodies are in the pool of `animals`. */
@@ -126,7 +132,7 @@ export class Sim {
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
     for (const system of [
-      this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
+      this.seasons, this.climes, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle,
     ]) {
       this.scheduler.add(system);

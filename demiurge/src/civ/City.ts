@@ -50,6 +50,8 @@ export interface City {
   readonly using: Float32Array;
   /** Those four seasons one by one: a harvest must not look like a habit. */
   readonly past: Float32Array;
+  /** What a year's air lets its fields bring, compared with mild land; looked up once per season. */
+  climate: number;
   /** Seasons written down so far. */
   seasons: number;
   /** Counted anew with every census. Slots of the pool are only valid until the next birth. */
@@ -114,7 +116,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
-    past: new Float32Array(GOODS.length * 8), seasons: 0,
+    past: new Float32Array(GOODS.length * 8), climate: 1, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,

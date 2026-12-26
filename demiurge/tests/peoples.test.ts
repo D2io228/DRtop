@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { personName } from '../src/civ/Naming';
-import { FIRST_RACE, isPerson, KIND_COUNT, RACES, SPECIE, TICKS_PER_YEAR, UNDEAD } from '../src/engine/config';
+import { FIRST_RACE, HARVEST, isPerson, KIND_COUNT, RACES, SPECIE, TICKS_PER_YEAR, UNDEAD } from '../src/engine/config';
 import { describePerson } from '../src/inspect/person';
 import { ACTION, FLAG, STATE } from '../src/sim/Creatures';
 import { DEFS } from '../src/sim/Kinds';
@@ -45,10 +45,10 @@ describe('the four races', () => {
     expect(personName(s, i)).toBe(personName(s, i));
   });
 
-  it('live twenty years off the land alone', () => {
+  it('live twenty years off mild land alone', () => {
     const s = live('velmora');
     alone(s);
-    const { x, y } = meadow(s);
+    const { x, y } = meadow(s, HARVEST.mild);
     const nomads = band(s, HUMAN, 6, x, y);
     // They never feel at home, so they never settle.
     for (let k = 0; k < 20 * TICKS_PER_YEAR; k++) {

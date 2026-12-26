@@ -12,6 +12,7 @@ import {
   RAMP_STEPS,
   SHADOW,
   SHADOW_ALPHA,
+  SNOWFALL,
   type RampId,
 } from '../engine/config';
 
@@ -147,6 +148,9 @@ export function ramp(id: RampId): Ramp {
   }
   return found;
 }
+
+/** Fallen snow. */
+export const SNOW: Ramp = { hex: SNOWFALL, pixels: Uint32Array.from(SNOWFALL, (hex) => hexToPixel(hex)) };
 
 const GOLDEN_ANGLE = 137.508;
 const banners: Ramp[] = [];

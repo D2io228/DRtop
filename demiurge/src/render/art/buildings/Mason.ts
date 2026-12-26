@@ -2,6 +2,7 @@ import type { RampId } from '../../../engine/config';
 import { hash01 } from '../../../engine/Rng';
 import type { PixelImage } from '../../ascii';
 import { ramp, SHADOW_EDGE_PIXEL, SHADOW_PIXEL, type Ramp } from '../../Palette';
+import { OPEN, RIM } from '../snowfall';
 
 /** Free pixels around a building: overhanging roofs, poles, the outline and the shadow. */
 const SIDE = 5;
@@ -19,6 +20,8 @@ export interface BuildingImage extends PixelImage {
   /** Pixel of the south-west corner of the footprint. */
   readonly ax: number;
   readonly ay: number;
+  /** Where snow can lie: see `snowed`. */
+  readonly tops: Uint8Array;
 }
 
 /**
@@ -31,6 +34,8 @@ export class Mason {
   private readonly pixels: Uint32Array;
   /** Color the outline takes next to each pixel. */
   private readonly rims: Uint32Array;
+  /** Step + 1 of surfaces that face the sky; walls have 0. */
+  private readonly sky: Uint8Array;
 
   constructor(
     /** Footprint in art pixels. */
@@ -42,6 +47,7 @@ export class Mason {
     this.h = deep + ABOVE + BELOW;
     this.pixels = new Uint32Array(this.w * this.h);
     this.rims = new Uint32Array(this.w * this.h);
+    this.sky = new Uint8Array(this.w * this.h);
   }
 
   private at(x: number, y: number): number {
@@ -55,6 +61,24 @@ export class Mason {
     if (i < 0) return;
     this.pixels[i] = r.pixels[step < 0 ? 0 : step > 4 ? 4 : Math.round(step)];
     this.rims[i] = r.pixels[0];
+    this.sky[i] = 0;
+  }
+
+  /** A pixel of a surface on which snow can lie. */
+  private lay(x: number, y: number, r: Ramp, step: number): void {
+    this.put(x, y, r, step);
+    const i = this.at(x, y);
+    if (i >= 0) this.sky[i] = 1 + Math.max(0, Math.min(4, Math.round(step)));
+  }
+
+  /** Marks what is drawn in a rectangle as flat ground for snow: the treads of a stepped roof. */
+  level(x: number, y: number, w: number, h: number): void {
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const i = this.at(x + dx, y + dy);
+        if (i >= 0 && this.pixels[i] !== 0) this.sky[i] = 4;
+      }
+    }
   }
 
   dot(x: number, y: number, id: RampId, step: number): void {
@@ -116,7 +140,7 @@ export class Mason {
         else if (dy === 0) step -= 1;
         if (dx === from && dy < h - 1) step += 1;
         if (dx >= to - 1 - (w >> 3)) step -= 1;
-        this.put(x + dx, y + dy, r, Math.max(1, step));
+        this.lay(x + dx, y + dy, r, Math.max(1, step));
       }
     }
   }
@@ -131,7 +155,7 @@ export class Mason {
         const side = (dx + 0.5 - half) / Math.max(1, reach);
         let step = texture(dx, dy, w, h, this.seed) + (side < -0.35 ? 1 : side > 0.4 ? -1 : 0);
         if (dy === 0) step -= 1;
-        this.put(x + dx, y + dy, r, Math.max(1, step));
+        this.lay(x + dx, y + dy, r, Math.max(1, step));
       }
     }
   }
@@ -159,7 +183,9 @@ export class Mason {
         }
         if (best < 0) continue;
         const light = nx * LX + ny * LY + Math.sqrt(best) * LZ + (hash01(px, py, 77) - 0.5) * 0.3;
-        this.put(x, y, r, light > 0.72 ? 4 : light > 0.34 ? 3 : light > -0.12 ? 2 : 1);
+        const step = light > 0.72 ? 4 : light > 0.34 ? 3 : light > -0.12 ? 2 : 1;
+        if (id === 'shallow') this.put(x, y, r, step);
+        else this.lay(x, y, r, step);
       }
     }
   }
@@ -190,19 +216,24 @@ export class Mason {
 
   /** The finished picture with its selective outline and the shadow on the ground. */
   finish(shade = true): BuildingImage {
-    const { w, h, pixels, rims } = this;
+    const { w, h, pixels, rims, sky } = this;
     const out = pixels.slice();
+    const tops = new Uint8Array(w * h);
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const i = y * w + x;
-        if (pixels[i] !== 0) continue;
+        if (pixels[i] !== 0) {
+          tops[i] = pixels[i - w] === 0 ? OPEN : sky[i];
+          continue;
+        }
+        if (pixels[i + w] !== 0) tops[i] = RIM;
         // Below and to the right first: those neighbors give the darker, heavier edge.
         const from = pixels[i - w] !== 0 ? i - w : pixels[i - 1] !== 0 ? i - 1 : pixels[i + 1] !== 0 ? i + 1 : pixels[i + w] !== 0 ? i + w : -1;
         if (from >= 0) out[i] = rims[from];
       }
     }
     if (shade) this.shade(out);
-    return { w, h, pixels: out, ax: SIDE, ay: h - BELOW };
+    return { w, h, pixels: out, ax: SIDE, ay: h - BELOW, tops };
   }
 
   /** The building's outline thrown a little to the south-east. */

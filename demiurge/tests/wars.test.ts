@@ -3,7 +3,7 @@ import { hostile } from '../src/civ/Foes';
 import { wrong } from '../src/civ/Grudges';
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
-import { CITY, JOB, RELATION, TICKS_PER_YEAR, WAR } from '../src/engine/config';
+import { CITY, GOOD, JOB, RELATION, TICKS_PER_YEAR, WAR } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { warView } from '../src/inspect/war';
 import { causesOf, forcesOf, weighCall, weighWar } from '../src/realm/Causes';
@@ -149,7 +149,9 @@ describe('the way to peace', () => {
   }, 60000);
 
   it('brings tribute for some years, and nobody breaks the truce', () => {
-    const { s, a, b, war } = atWar(DWARF, HUMAN);
+    const { s, a, b, to, war } = atWar(DWARF, HUMAN);
+    // Empty stores would excuse them.
+    to.stock[GOOD.grain] = 600;
     for (let n = 0; n < 2; n++) s.wars.mark(a.id, b.id, 'battle');
     expect(treatyOf(s, war).terms.map(({ kind }) => kind)).toEqual(['tribute']);
     s.wars.end(s, war);

@@ -24,6 +24,8 @@ export interface FallingTree {
   slot: number;
   side: number;
   ageMs: number;
+  /** From CROWN; -1 until it is first drawn. */
+  look: number;
 }
 /** A shockwave running outward. */
 export interface Blast {
@@ -84,6 +86,8 @@ export class Fx implements RenderLayer {
   onSound: (id: SoundId, x: number, y: number, gain: number, pitch: number) => void = () => {};
   /** Something frightened all birds within a radius. */
   onScare: (x: number, y: number, radius: number) => void = () => {};
+  /** Something shook a plant or grass; what flies off depends on the season. `species` and `stage` of a tree that is gone. */
+  onLeaves: (x: number, y: number, z: number, amount: number, dx: number, dy: number, species?: number, stage?: number) => void = () => {};
   private sim: Sim | null = null;
   private trauma = 0;
   private flashHoldMs = 0;
@@ -159,7 +163,9 @@ export class Fx implements RenderLayer {
       const amount = fx.amount[i];
       switch (fx.kind[i]) {
         case EFFECT.burst:
-          if (this.sees(view, x, y) && view.zoom >= BURST_ZOOM[fx.id[i]]) this.burst(BURSTS[fx.id[i]], x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
+          if (!this.sees(view, x, y) || view.zoom < BURST_ZOOM[fx.id[i]]) break;
+          if (BURSTS[fx.id[i]] === 'leaves') this.onLeaves(x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
+          else this.burst(BURSTS[fx.id[i]], x, y, fx.z[i], amount, fx.vx[i], fx.vy[i]);
           break;
         case EFFECT.sound:
           this.onSound(SOUNDS[fx.id[i]], x, y, amount, fx.vx[i]);
@@ -206,9 +212,9 @@ export class Fx implements RenderLayer {
   private fell(view: FrameView, x: number, y: number, id: number, side: number): void {
     if (!this.sees(view, x, y)) return;
     if (this.falling.length < MAX_FALLING) {
-      this.falling.push({ x, y, species: id >> 3, slot: id & 7, side, ageMs: 0 });
+      this.falling.push({ x, y, species: id >> 3, slot: id & 7, side, ageMs: 0, look: -1 });
     }
-    this.burst('leaves', x, y, 1, 1, side * 1.5);
+    this.onLeaves(x, y, 1, 1, side * 1.5, 0, id >> 3, id & 7);
     this.burst('dust', x + side, y, 0, 0.6);
   }
 

@@ -28,6 +28,8 @@ const HEART = [-2, -2, 2, 1, -2, 2, -2, -1, 5, -1, 0, 3, 0, 1, 1];
 const ZED = [-1, -2, 4, 1, -1, 1, 0, 0, 1, -1, 1, 4];
 const STAR = [0, -1, 1, -1, 0, 3, 0, 1, 1];
 const DOT = [0, 0, 1];
+/** A leaf from its flat side, on edge, upright and aslant. */
+const TUMBLE = [[-1, 0, 2], DOT, [0, -1, 1, 0, 0, 1], [-1, -1, 1, 0, 0, 1]];
 /** Twelve points of a flat circle. */
 const RING_X = Array.from({ length: 16 }, (_, k) => Math.cos((k * Math.PI) / 8));
 const RING_Y = Array.from({ length: 16 }, (_, k) => Math.sin((k * Math.PI) / 8) * 0.5);
@@ -138,7 +140,8 @@ export class Particles {
       vy[i] += (windY * def.wind - vy[i]) * pull;
       vz[i] += -def.gravity * dt - vz[i] * pull * 0.6;
       let sideways = 0;
-      if (def.wobble !== 0) {
+      // What has come to rest on the ground stays there.
+      if (def.wobble !== 0 && (z[i] > 0 || def.gravity <= 0)) {
         // Two turning waves instead of real curl noise: cheap, and never in step with each other.
         const phase = seed[i] * 0.41;
         sideways = (Math.sin(this.clock * 3.1 + phase) + Math.sin(this.clock * 5.3 + phase * 2.7 + y[i])) * 0.5 * def.wobble;
@@ -239,6 +242,9 @@ export class Particles {
         for (let k = 0; k < 16; k++) ctx.fillRect(Math.round(sx + RING_X[k] * size * pixel), Math.round(sy + RING_Y[k] * size * pixel), s, s);
         return;
       }
+      case 'leaf':
+        // Tumbles on its way down and lies flat in the end.
+        return runs(ctx, TUMBLE[this.z[i] > 0 ? (this.seed[i] + Math.floor(this.age[i] * 7)) & 3 : 0], sx, sy, pixel);
       case 'heart':
         return runs(ctx, HEART, sx, sy, pixel);
       case 'zzz':

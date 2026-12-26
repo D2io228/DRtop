@@ -30,12 +30,12 @@ export const run = (sim: Sim, ticks: number): void => {
   for (let k = 0; k < ticks; k++) sim.step();
 };
 
-/** A meadow with room around it, as x and y. */
-export function meadow(s: Sim): { x: number; y: number } {
+/** A meadow with room around it, as x and y; no colder than `mean` °C over the year. */
+export function meadow(s: Sim, mean = -Infinity): { x: number; y: number } {
   const { world } = s;
   const { w } = world;
   for (let i = w * 20; i < world.size - w * 20; i++) {
-    if (i % w < 20 || i % w > w - 20) continue;
+    if (i % w < 20 || i % w > w - 20 || world.temperature[i] < mean) continue;
     let open = true;
     for (let d = -6; d <= 6 && open; d += 3) open = passable(world, i + d, false) && passable(world, i + d * w, false) && world.grass[i + d] > 90;
     if (open) return { x: (i % w) + 0.5, y: Math.floor(i / w) + 0.5 };

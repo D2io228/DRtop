@@ -4,7 +4,7 @@ import type { RampId } from './palette';
 type Shade = readonly [RampId, 0 | 1 | 2 | 3 | 4];
 type Range = readonly [min: number, max: number];
 
-export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star' | 'talk' | 'anger';
+export type ParticleShape = 'pixel' | 'puff' | 'streak' | 'ring' | 'heart' | 'zzz' | 'star' | 'talk' | 'anger' | 'leaf';
 
 /** Speeds in tiles/s, sizes in native pixels, times in seconds. */
 export interface ParticleDef {
@@ -65,6 +65,9 @@ export const PARTICLES = {
   gloom: { ...base, shape: 'puff', tracks: [[['gems', 1], ['voidMist', 2], ['voidMist', 1]], [['voidMist', 2], ['gems', 0], ['voidMist', 0]]], alpha: [0.55, 0], size: [2, 5], life: [1.6, 2.8], gravity: -0.3, drag: 1.3, wind: 0.25, wobble: 0.9 },
   flame: { ...base, tracks: [[['ember', 4], ['ember', 4], ['ember', 3], ['lava', 2], ['ash', 1]], [['ember', 4], ['ember', 3], ['ember', 2], ['lava', 1], ['ash', 0]]], alpha: [1, 0.15], size: [1.6, 5.5], life: [0.26, 0.5], gravity: 34, drag: 0.25, wobble: 0.5, glow: true, flicker: true },
   coin: { ...base, tracks: [[['gold', 4], ['gold', 3], ['gold', 4], ['gold', 2]]], size: [1.5, 1.5], life: [0.6, 1.3], gravity: 20, drag: 0.4, bounce: 0.45, glow: true, flicker: true },
+  litter: { ...base, shape: 'leaf', tracks: [[['roofRed', 3], ['roofRed', 2]], [['bronze', 3], ['bronze', 2]], [['gold', 3], ['gold', 2]], [['hideRed', 3], ['hideRed', 2]]], alpha: [1, 0.3], size: [1, 1], life: [2.6, 4.6], gravity: 0.95, drag: 2.2, wind: 0.8, wobble: 1.4 },
+  blossom: { ...base, shape: 'leaf', tracks: [[['blossom', 4], ['blossom', 4], ['blossom', 3]], [['blossom', 3], ['blossom', 3], ['blossom', 2]]], alpha: [1, 0.2], size: [1, 1], life: [2.8, 4.8], gravity: 0.7, drag: 2.2, wind: 0.9, wobble: 1.6 },
+  powder: { ...base, shape: 'puff', tracks: [[['snow', 4], ['snow', 3]], [['snow', 4], ['snow', 4]]], alpha: [0.85, 0], size: [1.5, 4], life: [0.7, 1.5], gravity: 0.8, drag: 1.8, wind: 1, wobble: 0.4 },
   scale: { ...base, tracks: [[['hideRed', 3], ['hideRed', 2]], [['steel', 4], ['steel', 2]]], alpha: [1, 0.4], size: [1.4, 1], life: [0.5, 1.1], gravity: 14, drag: 1, bounce: 0.2 },
 } as const satisfies Record<string, ParticleDef>;
 export type ParticleId = keyof typeof PARTICLES;
@@ -121,6 +124,9 @@ export const BURST_PARTS = {
   dustRing: [evenly('dust', 18, 4.5, 0.2)],
   dragonfire: [part('flame', 3, [0, 1.4], [-6.5, -4], 0.14), part('smoke', 0.4, [0.1, 0.8], [0.2, 0.8], 0.4)],
   gold: [part('coin', 14, [0.6, 2.4], [2.4, 5.5], 0.5), part('sparkle', 5, [0.3, 1.2], [0.6, 2], 0.6)],
+  litter: [part('litter', 6, [0.3, 1.6], [0.6, 2.2], 0.6)],
+  blossoms: [part('blossom', 8, [0.3, 1.5], [0.6, 2.2], 0.6)],
+  powder: [part('powder', 4, [0.1, 0.5], [0, 0.4], 0.3)],
   scales: [part('scale', 4, [0.8, 2.4], [0.6, 2.6], 0.4), part('spark', 2, [0.8, 2.4], [0.6, 2], 0.3)],
   fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
 } as const satisfies Record<string, readonly BurstPart[]>;

@@ -132,6 +132,7 @@ const dwarf: Style = {
       const at = wall - 1 + s * rise;
       m.wall(x + cut, at, w - cut * 2, rise, 'slate', ashlar);
       for (let dx = 0; dx < w - cut * 2; dx++) m.dot(x + cut + dx, at + rise - 1, look === 2 && s < 2 ? 'gold' : 'slate', look === 2 && s < 2 ? (dx % 4 === 0 ? 4 : 2) : 4);
+      m.level(x + cut, at + rise - 2, w - cut * 2, 2);
     }
   },
   door({ m, look }, x, w, h) {

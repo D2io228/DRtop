@@ -84,6 +84,8 @@ export const SETTLE = {
   join: 55,
   /** Least distance between two centers. */
   apart: 24,
+  /** How far a bad climate spoils good soil in the eyes of settlers: 0 = they do not care, 1 = as much as it spoils the harvest. */
+  air: 0.7,
 } as const;
 
 /** What one pair of hands gets done. Times are strokes of half a second. */
@@ -96,7 +98,7 @@ export const TRADE = {
   gather: { strokes: 2, roots: 2, berries: 5 },
   farm: { tiles: 14, sow: 1, reap: 1, grain: 7 },
   /** Growth of a field per step of `every` ticks: ripe after a good half year. */
-  crop: { every: 10, grow: 9.5, season: [1, 1.15, 0.85, 0], rot: 0.02 },
+  crop: { every: 10, grow: 9.5, season: [1.05, 1.2, 0.95, 0.4], rot: 0.02 },
   fish: { strokes: 6, catch: 4, cost: 9, least: 26 },
   hunt: { range: 4.8, reach: 26, meat: 7, harm: 17, spare: 10, giveUp: 16 },
   /** Seconds before somebody who found nothing to do looks again. */

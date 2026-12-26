@@ -5,7 +5,7 @@ import { STAND } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, radiusOf, wayOf, type City } from './City';
 import { keepsPlace, openPlaces, takesPlace } from './Places';
 import { costOf, dueOf, inWork } from './Bill';
-import { goalOf, harvestOf, wallLook } from './Supply';
+import { goalOf, reapOf, wallLook } from './Supply';
 import { spares } from './Walls';
 import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
@@ -61,7 +61,7 @@ function want(s: Sim, c: City): void {
     due[GOOD.stone] += c.unbuilt * piece.stone;
   }
   if (ramparts > 0 && (spares(c, GOOD.wood) || spares(c, GOOD.stone))) sites += 1 + ramparts / 6;
-  const reap = yields.farmer * harvestOf(c);
+  const reap = reapOf(c);
   // Empty stores need more than what is eaten; full ones let hands do something else.
   const need = hunger * (years < CITY.reserve * 0.35 ? 1.7 : years < CITY.reserve ? 1.25 : years < CITY.reserve * 2 ? 0.85 : 0.35);
   const starving = years < CITY.birthFood * 0.5;

@@ -1,12 +1,12 @@
-import { isPerson, SPECIES, STAGE, TREE, TREES } from '../engine/config';
+import { isPerson, SPECIES } from '../engine/config';
 import { bakeAscii, type PixelImage } from './ascii';
 import { PUFF_SIZES, PUFF_VARIANTS, shapePuff } from './art/clouds';
 import { FLAME_FRAMES, FLAME_SIZES, shapeFlame } from './art/flames';
 import { BIRD_ROWS, BUTTERFLY_ROWS, CREATURE_ART } from './art/creatures';
 import { bakeCreature, FRAMES, framesOf, haloed, mirrored, whitened } from './art/poses';
-import { castShadow, POSE, TREE_POSES } from './art/Easel';
-import { RIPE, TREE_SLOTS, TREE_VARIANTS, TreeArt } from './art/trees';
+import { castShadow } from './art/Easel';
 import { Gear } from './Gear';
+import { Grove } from './Grove';
 import { Masonry } from './Masonry';
 import { ramp } from './Palette';
 import { SpriteAtlas } from './SpriteAtlas';
@@ -52,16 +52,16 @@ function shapeGlory(): PixelImage {
   return image;
 }
 
-/** Every sprite of the game and how to find it. Baked once per page. */
+/** Every sprite of the game and how to find it. Baked once per page; clothes, buildings and the looks of plants later. */
 class Sprites {
   readonly atlas = new SpriteAtlas();
+  readonly grove = new Grove(this.atlas);
   readonly wardrobe = new Wardrobe(this.atlas);
   readonly masonry = new Masonry(this.atlas);
   readonly workshop = new Workshop(this.atlas);
   readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;
-  private readonly trees = new Int32Array(TREES.length * TREE_SLOTS * TREE_VARIANTS * TREE_POSES).fill(-1);
   private readonly birds: number;
   private readonly butterflies: number;
   private readonly puffs: number;
@@ -75,7 +75,7 @@ class Sprites {
     const start = performance.now();
     this.creatures = this.atlas.count;
     this.bakeCreatures();
-    this.bakeTrees();
+    this.grove.summer();
     this.birds = this.atlas.count;
     for (const rows of BIRD_ROWS) {
       const image = bakeAscii({ primary: 'bird', secondary: 'gold', rows }, 1);
@@ -139,28 +139,6 @@ class Sprites {
     }
   }
 
-  private bakeTrees(): void {
-    for (let species = 1; species < TREES.length; species++) {
-      for (let slot: number = STAGE.sapling; slot < TREE_SLOTS; slot++) {
-        if (slot === RIPE && species !== TREE.berry) continue;
-        const living = slot <= STAGE.old || slot === RIPE;
-        const poses = slot === STAGE.mature || slot === STAGE.old ? TREE_POSES : living ? POSE.fallWest : 1;
-        for (let v = 0; v < TREE_VARIANTS; v++) {
-          const art = new TreeArt(species, slot, v, 1);
-          for (let pose = 0; pose < TREE_POSES; pose++) {
-            const at = ((species * TREE_SLOTS + slot) * TREE_VARIANTS + v) * TREE_POSES + pose;
-            if (pose >= poses) {
-              this.trees[at] = this.trees[at - pose];
-              continue;
-            }
-            const image = art.pose(pose);
-            this.trees[at] = this.atlas.add(image, image.ax, image.ay);
-          }
-        }
-      }
-    }
-  }
-
   /** `left`: 0 = facing right, 1 = facing left. `look` from LOOK. */
   creature(species: number, young: number, coat: number, frame: number, left: number, look: number): number {
     return this.creatures + (((species * 2 + young) * COATS + coat) * FRAMES + frame) * LOOKS + look + left;
@@ -169,10 +147,6 @@ class Sprites {
   /** A grown one of any kind, for previews. */
   anyone(kind: number, frame: number): number {
     return isPerson(kind) ? this.wardrobe.person(kind, 0, 0, 0, 0, frame, 0, LOOK.plain) : this.creature(kind, 0, 0, frame, 0, LOOK.plain);
-  }
-
-  tree(species: number, slot: number, variant: number, pose: number): number {
-    return this.trees[((species * TREE_SLOTS + slot) * TREE_VARIANTS + variant) * TREE_POSES + pose];
   }
 
   bird(frame: number, left: number): number {

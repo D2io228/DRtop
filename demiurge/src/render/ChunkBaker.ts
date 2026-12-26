@@ -2,16 +2,13 @@ import { CHUNK, SHADING, WATER } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { ChunkWindow, MAT, REACH, SPAN } from './ChunkWindow';
+import { FOAM_BRIGHT, FOAM_CODE, ink, LAKE_LIGHT_CODE, poolCode, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
 import { paintCrops } from './Crops';
 import { paintDecals } from './Decals';
 import { BAYER_4 } from './dither';
 import {
-  FOAM_BRIGHT, FOAM_PIXEL, GROUND, ICE_PIXELS, ink, LAKE_LIGHT, POOL_PIXELS, RIVER_PIXELS, WATER_LAST, WATER_STEPS,
-} from './GroundPalette';
-import {
   buildMasks, MASK_VARIANTS, PATCH_MASK, PATCH_SHIFT, PATCHES, TEX_MASK, textureIndex, TEXTURES,
 } from './GroundTextures';
-import type { Pixel } from './Palette';
 import { paintRivers, RIVER } from './RiverPainter';
 import { paintRoads } from './Roads';
 
@@ -20,7 +17,7 @@ const ROCK = ink('rock');
 /** Share of the patch pattern that still glows in ash. */
 const GLOWING = 249;
 const ASH = ink('ash');
-const EMBER = ink('ember');
+const EMBER = stepCode(ink('ember'), 1);
 const SOIL_TEX = textureIndex('soil');
 const MARSH_TEX = textureIndex('marsh');
 /** Swamp ground above this patch value lies under water. */
@@ -31,11 +28,11 @@ const WET = 255;
 /**
  * Bakes one 32×32-tile chunk at `np` native pixels per tile. The render grid is shifted by half a
  * tile, so every cell has a tile center in each corner (dual grid): the cell takes the highest
- * material whose mask covers the pixel. Runs in slices; the result is in `pixels` and `foam`.
+ * material whose mask covers the pixel. Runs in slices; the result is in `codes` and `foam`.
  */
 export class ChunkBaker {
   readonly side: number;
-  readonly pixels: Uint32Array;
+  readonly codes: Uint16Array;
   /** Two sets of outer foam pixels that breathe in turns; `hasFoam` is false inland. */
   readonly foam: readonly [Uint32Array, Uint32Array];
   hasFoam = false;
@@ -58,7 +55,7 @@ export class ChunkBaker {
     this.side = CHUNK * np;
     this.pad = np / 2;
     this.wide = this.side + np;
-    this.pixels = new Uint32Array(this.side * this.side);
+    this.codes = new Uint16Array(this.side * this.side);
     this.foam = [new Uint32Array(this.side * this.side), new Uint32Array(this.side * this.side)];
     this.material = new Uint8Array(this.wide * this.wide);
     this.inks = new Uint8Array(this.wide * this.wide);
@@ -99,9 +96,9 @@ export class ChunkBaker {
       this.colorRows(y, Math.min(this.side, y + 32), cx, cy, hasRiver);
       yield;
     }
-    paintRoads(world, this.pixels, this.side, this.np, cx, cy);
-    paintDecals(world, this.pixels, this.side, this.np, cx, cy);
-    paintCrops(world, this.pixels, this.side, this.np, cx, cy);
+    paintRoads(world, this.codes, this.side, this.np, cx, cy);
+    paintDecals(world, this.codes, this.side, this.np, cx, cy);
+    paintCrops(world, this.codes, this.side, this.np, cx, cy);
   }
 
   private fillCell(col: number, row: number, cx: number, cy: number): void {
@@ -234,7 +231,7 @@ export class ChunkBaker {
   }
 
   private colorRows(from: number, to: number, cx: number, cy: number, hasRiver: boolean): void {
-    const { side, wide, pad, material, inks, shades, river, pixels, foam, np } = this;
+    const { side, wide, pad, material, inks, shades, river, codes, foam, np } = this;
     const worldX = cx * CHUNK * np;
     const worldY = cy * CHUNK * np;
     for (let y = from; y < to; y++) {
@@ -246,24 +243,24 @@ export class ChunkBaker {
         const shade = shades[p];
         const flow = hasRiver ? river[p] : 0;
         if (mat === MAT.water) {
-          let color: Pixel = WATER_STEPS[shade];
+          let code = waterCode(shade);
           if (material[p - wide] !== 0 || material[p - 1] !== 0 || material[p + 1] !== 0 || material[p + wide] !== 0) {
-            color = shade < 4 ? FOAM_PIXEL : WATER_STEPS[shade - 1];
+            code = shade < 4 ? FOAM_CODE : waterCode(shade - 1);
           } else if (material[p - 2 * wide] !== 0 || material[p - 2] !== 0 || material[p + 2] !== 0 || material[p + 2 * wide] !== 0) {
             this.hasFoam = true;
             foam[PATCHES[patchRow | ((worldX + x) & PATCH_MASK)] > 128 ? 0 : 1][out] = FOAM_BRIGHT;
             // North shores of calm water keep a lighter band.
-            if (material[p - 2 * wide] !== 0) color = LAKE_LIGHT;
+            if (material[p - 2 * wide] !== 0) code = LAKE_LIGHT_CODE;
           }
-          pixels[out] = flow === RIVER.plume ? RIVER_PIXELS[3] : color;
+          codes[out] = flow === RIVER.plume ? riverCode(3) : code;
           continue;
         }
         if (flow > RIVER.bank && inks[p] !== WET) {
-          pixels[out] = (this.frozen(x, y) ? ICE_PIXELS : RIVER_PIXELS)[flow === RIVER.plume ? 1 : flow - 2];
+          codes[out] = riverCode(flow === RIVER.plume ? 1 : flow - 2);
           continue;
         }
         if (inks[p] === WET) {
-          pixels[out] = POOL_PIXELS[shade];
+          codes[out] = poolCode(shade);
           continue;
         }
         let step = shade;
@@ -272,10 +269,9 @@ export class ChunkBaker {
         else if (south < mat) step = step > 1 ? step - 2 : 0;
         else if (mat >= MAT.rock && material[p - wide] < mat) step = Math.min(4, step + 1);
         if (mat === MAT.sand && step > 0 && this.byWater(p)) step--;
-        let color = GROUND[inks[p] * 5 + step];
         // Fresh ash still glows in small spots, whatever way the ground slopes.
-        if (inks[p] === ASH && PATCHES[patchRow | ((worldX + x) & PATCH_MASK)] > GLOWING) color = GROUND[EMBER * 5 + 1];
-        pixels[out] = color;
+        const glows = inks[p] === ASH && PATCHES[patchRow | ((worldX + x) & PATCH_MASK)] > GLOWING;
+        codes[out] = glows ? EMBER : stepCode(inks[p], step);
       }
     }
   }
@@ -287,11 +283,6 @@ export class ChunkBaker {
       material[p - 1] === 0 || material[p + 1] === 0 || material[p - wide] === 0 || material[p + wide] === 0 ||
       material[p - 2] === 0 || material[p + 2] === 0 || material[p - 2 * wide] === 0 || material[p + 2 * wide] === 0
     );
-  }
-
-  private frozen(x: number, y: number): boolean {
-    const k = ((y / this.np + REACH) | 0) * SPAN + ((x / this.np + REACH) | 0);
-    return this.window.depth[k] < 0;
   }
 }
 

@@ -6,6 +6,7 @@ import type { PowerControl } from '../powers/PowerControl';
 import { isPlot, plantable } from '../sim/Planting';
 import { POSE } from './art/Easel';
 import { FRAME } from './art/poses';
+import { type Foliage, mainOf } from './Foliage';
 import type { Herds } from './Herds';
 import { ramp } from './Palette';
 import { drawRealm } from './RealmPreview';
@@ -30,6 +31,7 @@ export class Overlays implements RenderLayer {
     private readonly powers: PowerControl,
     private readonly selection: Selection,
     private readonly herds: Herds,
+    private readonly foliage: Foliage,
   ) {}
 
   begin(sim: Sim | null): void {
@@ -109,7 +111,8 @@ export class Overlays implements RenderLayer {
         if (species === TREE.none) continue;
         const x = i % world.w;
         const y = (i / world.w) | 0;
-        const id = store.tree(species, STAGE.sapling, variantAt(x, y), POSE.rest);
+        const look = mainOf(this.foliage.tree(world, i, x, y, species, STAGE.sapling));
+        const id = store.grove.tree(species, STAGE.sapling, variantAt(x, y), POSE.rest, look);
         store.atlas.draw(ctx, view, id, x + spotX(x, y) / NP_NEAR, y + spotY(x, y) / NP_NEAR);
       }
     }

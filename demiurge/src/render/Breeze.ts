@@ -1,33 +1,39 @@
-import { BIOME, BIOMES, MATERIALS, STAGE, SWAY, TREES, WATER } from '../engine/config';
+import { BIOME, BIOMES, MATERIALS, STAGE, SWAY, WATER } from '../engine/config';
 import { hash2, type Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import { snowOn } from '../sim/Seasons';
+import { BIOME_INK, PAINT, stepCode } from './Codes';
 import type { Fx } from './Fx';
-import { ramp } from './Palette';
-import { TYPE } from './Particles';
+import { Litter } from './Litter';
 import type { FrameView, RenderLayer } from './Renderer';
 import type { Terrain } from './Terrain';
 
 const GRASSY = Uint8Array.from(BIOMES, (b, id) =>
   (MATERIALS.indexOf(b.material) === MATERIALS.indexOf('grass') && id !== BIOME.swamp ? 1 : 0));
-const BLADE = BIOMES.map((b) => ramp(b.ramp).hex[4]);
-/** Leaves torn off per second in a strong gust, over the whole screen. */
-const LEAVES = 5;
-/** Color track of the leaf particle per tree: oak, birch, pine green, golden. */
-const LEAF_TRACK = TREES.map((t) => (t.key === 'birch' ? 1 : t.key === 'pine' || t.key === 'snowyPine' ? 2 : 0));
+/** Snow on the ground (0..1) from which no blade of grass looks out of it. */
+const BURIED = 0.35;
 
-/** Gusts made visible: blades of grass bend and shine in the front of the wave, leaves come loose. */
+/** Gusts made visible: blades of grass bend and shine in the front of the wave, and trees lose what is loose. */
 export class Breeze implements RenderLayer {
   readonly id = 'breeze';
+  private readonly litter: Litter;
+  /** Colors of the blades by biome, and the version of the season they belong to. */
+  private readonly blades: string[] = BIOMES.map(() => '');
+  private season = -1;
   private sim: Sim | null = null;
 
   constructor(
     private readonly fx: Fx,
     private readonly terrain: Terrain,
-    private readonly rng: Rng,
-  ) {}
+    rng: Rng,
+  ) {
+    this.litter = new Litter(fx, terrain.foliage, rng);
+    fx.onLeaves = (x, y, z, amount, dx, dy, species, stage) => this.litter.shake(x, y, z, amount, dx, dy, species, stage);
+  }
 
   begin(sim: Sim | null): void {
     this.sim = sim;
+    this.litter.begin(sim?.world ?? null);
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
@@ -36,6 +42,8 @@ export class Breeze implements RenderLayer {
     if (!sim || alpha * fx.decoration < 0.05 || (view.x1 - view.x0) * (view.y1 - view.y0) > SWAY.bladeTiles) return;
     const { world, wind } = sim;
     const { gusts } = fx;
+    const { line } = this.terrain.look;
+    const blades = this.colors();
     const p = Math.max(1, Math.round(view.ppt / 8));
     const lean = wind.x >= 0 ? p : -p;
     ctx.globalAlpha = alpha * fx.decoration * 0.5;
@@ -50,7 +58,8 @@ export class Breeze implements RenderLayer {
         if (GRASSY[biome] === 0 || world.grass[i] < 90 || world.water[i] !== WATER.none || world.treeStage[i] !== STAGE.none) continue;
         const roll = hash2(x, y, 461);
         if ((roll & 255) / 256 > SWAY.blades * (gust + 0.3)) continue;
-        ctx.fillStyle = BLADE[biome];
+        if (snowOn(world, i, line) > BURIED) continue;
+        ctx.fillStyle = blades[biome];
         const left = Math.round(view.ox + (x + ((roll >> 8) & 7) / 8) * view.ppt);
         const foot = Math.round(view.oy + (y + ((roll >> 12) & 7) / 8) * view.ppt);
         ctx.fillRect(left, foot - p, p, p);
@@ -59,17 +68,18 @@ export class Breeze implements RenderLayer {
       }
     }
     ctx.globalAlpha = 1;
-    this.shed(view);
+    this.litter.shed(view);
   }
 
-  private shed(view: FrameView): void {
-    const { sim, fx, rng } = this;
-    if (!sim || rng.float() > LEAVES * fx.dt * fx.particles.density) return;
-    const x = rng.int(view.x0, view.x1 - 1);
-    const y = rng.int(view.y0, view.y1 - 1);
-    const i = sim.world.at(x, y);
-    const stage = i < 0 ? STAGE.none : sim.world.treeStage[i];
-    if ((stage !== STAGE.mature && stage !== STAGE.old) || fx.gusts.at(x, y) < SWAY.lean) return;
-    fx.particles.spawn(TYPE.leaf, x + 0.5, y + 0.5, 1.4, 0, 0, 0.4, LEAF_TRACK[sim.world.treeSpecies[i]]);
+  /** Blades have the lightest color of the ground they grow on. */
+  private colors(): readonly string[] {
+    const { version } = this.terrain.look;
+    if (version === this.season) return this.blades;
+    this.season = version;
+    for (let b = 0; b < BIOMES.length; b++) {
+      const pixel = PAINT[stepCode(BIOME_INK[b], 4)];
+      this.blades[b] = `rgb(${pixel & 255},${(pixel >> 8) & 255},${(pixel >> 16) & 255})`;
+    }
+    return this.blades;
   }
 }

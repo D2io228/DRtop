@@ -5,6 +5,7 @@ import { DEFS, MATURITY, WALK } from '../sim/Kinds';
 import { goToward, idle } from '../sim/Travel';
 import type { World } from '../world/World';
 import { honorBody } from '../folk/Deeds';
+import { bountyOf } from './Fields';
 
 /** Which biomes each race calls home. */
 const HOME = Uint8Array.from({ length: RACES.length * BIOMES.length }, (_, k) => {
@@ -19,7 +20,7 @@ for (const [r, n] of [[3, 8], [6, 12], [10, 16]]) {
 /** Water farther away than this does not help. */
 const THIRST = 14;
 
-/** How good a place is for a settlement of a race, 0..1: soil, fresh water, wood, room and familiar land. */
+/** How good a place is for a settlement of a race, 0..1: soil and the summers above it, fresh water, wood, room and familiar land. */
 export function worthOf(world: World, race: number, x: number, y: number): number {
   const at = world.at(x, y);
   if (at < 0 || !passable(world, at, false)) return 0;
@@ -42,10 +43,11 @@ export function worthOf(world: World, race: number, x: number, y: number): numbe
   const water = Math.max(0, 1 - world.riverDistance[at] / THIRST);
   const open = room / n;
   if (open < 0.55) return 0;
+  const soil = (fertile / room) * (1 - SETTLE.air * (1 - bountyOf(world.temperature[at])));
   const woods = Math.min(1, (wood / n) * 4);
   // A clearing is better than a thicket.
   const thicket = Math.max(0, wood / n - 0.5) * 0.4;
-  return Math.max(0, Math.min(1, ((fertile / room) * 0.8 + water * 0.22 + woods * 0.18 + Math.min(1, ore / 3) * 0.08 + (home / room) * 0.3) * open - 0.12 - thicket));
+  return Math.max(0, Math.min(1, (soil * 0.8 + water * 0.22 + woods * 0.18 + Math.min(1, ore / 3) * 0.08 + (home / room) * 0.3) * open - 0.12 - thicket));
 }
 
 /** A free, level spot for the first fire, as good as can be found around a point. Null if there is none. */

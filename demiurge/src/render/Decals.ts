@@ -2,20 +2,27 @@ import { BIOME, CHUNK, RESOURCES, STAGE, WATER, type RampId } from '../engine/co
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { carveRock, ROCK_VARIANTS } from './art/rocks';
-import { GROUND, ink } from './GroundPalette';
+import { codesOf, colorCode, ink, LIES, stepCode, type Code, type InkId } from './Codes';
 
 /** Small things on the ground: offsets, ink and ramp step. Drawn inside their tile. */
-type Stamp = ReadonlyArray<readonly [dx: number, dy: number, ramp: RampId, step: number]>;
+type Stamp = ReadonlyArray<readonly [dx: number, dy: number, code: Code]>;
+const stampOf = (art: ReadonlyArray<readonly [dx: number, dy: number, ink: InkId, step: number]>): Stamp => art.map(([dx, dy, id, step]) => [dx, dy, codesOf(id)[step]]);
 
-const PEBBLE: Stamp = [[0, 0, 'peaks', 3], [1, 0, 'peaks', 2], [0, 1, 'rock', 0], [1, 1, 'rock', 0]];
-const ROCKS = Array.from({ length: ROCK_VARIANTS }, (_, v) => carveRock(v, 'peaks'));
-const TWIG: Stamp = [[0, 1, 'bark', 1], [1, 1, 'bark', 2], [2, 0, 'bark', 2], [3, 0, 'bark', 3]];
-const flower = (petal: RampId): Stamp => [
-  [1, 0, petal, 3], [0, 1, petal, 3], [1, 1, 'gold', 3], [2, 1, petal, 2], [1, 2, petal, 1],
-];
+const PEBBLE = stampOf([[0, 0, 'peaks', 3], [1, 0, 'peaks', 2], [0, 1, 'rock', 0], [1, 1, 'rock', 0]]);
+/** Boulders wear snow on top; their flanks stay bare. */
+const ROCKS = Array.from({ length: ROCK_VARIANTS }, (_, v) => {
+  const { w, h, pixels } = carveRock(v, 'peaks');
+  return { w, h, codes: Uint16Array.from(pixels, (p, k) => (p === 0 ? 0 : colorCode(p) | (k > w && k < (w * h) / 2 ? LIES.top : LIES.never))) };
+});
+const TWIG = stampOf([[0, 1, 'bark', 1], [1, 1, 'bark', 2], [2, 0, 'bark', 2], [3, 0, 'bark', 3]]);
+/** Petals wither in autumn. */
+const flower = (kind: RampId): Stamp => {
+  const petal: InkId = `petal:${kind}`;
+  return stampOf([[1, 0, petal, 3], [0, 1, petal, 3], [1, 1, 'petal:gold', 3], [2, 1, petal, 2], [1, 2, petal, 1]]);
+};
 const FLOWERS = [flower('blossom'), flower('foam'), flower('info'), flower('gold')];
-const SHELL: Stamp = [[0, 0, 'foam', 3], [1, 0, 'blossom', 3], [0, 1, 'bone', 1]];
-const BONES: Stamp = [[0, 0, 'bone', 4], [1, 0, 'bone', 3], [2, 0, 'bone', 4], [1, 1, 'bone', 2]];
+const SHELL = stampOf([[0, 0, 'foam', 3], [1, 0, 'blossom', 3], [0, 1, 'bone', 1]]);
+const BONES = stampOf([[0, 0, 'bone', 4], [1, 0, 'bone', 3], [2, 0, 'bone', 4], [1, 1, 'bone', 2]]);
 
 interface Scatter {
   readonly stamps: readonly Stamp[];
@@ -44,7 +51,7 @@ const BLOOM_FROM = 0.46;
 const BLOOM_RATE = 620;
 
 /** Paints pebbles, twigs, flowers and ore into a finished chunk. */
-export function paintDecals(world: World, pixels: Uint32Array, side: number, np: number, cx: number, cy: number): void {
+export function paintDecals(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
   const x1 = Math.min(world.w, (cx + 1) * CHUNK);
   const y1 = Math.min(world.h, (cy + 1) * CHUNK);
   for (let y = cy * CHUNK; y < y1; y++) {
@@ -54,7 +61,7 @@ export function paintDecals(world: World, pixels: Uint32Array, side: number, np:
       const px = (x - cx * CHUNK) * np;
       const py = (y - cy * CHUNK) * np;
       const roll = hash2(x, y, 83);
-      if (world.resource[i] !== 0) paintOre(world, pixels, side, np, px, py, i, roll);
+      if (world.resource[i] !== 0) paintOre(world, codes, side, np, px, py, i, roll);
       if (np < 8 || world.ash[i] > 0 || world.treeStage[i] !== STAGE.none) continue;
       const biome = world.biome[i];
       let ticket = roll % 1000;
@@ -63,8 +70,8 @@ export function paintDecals(world: World, pixels: Uint32Array, side: number, np:
         if (ticket < bloom) {
           // Neighbors share a kind, so flowers grow in drifts of one color.
           const kind = hash2(x >> 2, y >> 2, 89) % FLOWERS.length;
-          stamp(pixels, side, px, py, FLOWERS[kind], roll);
-          if (roll & 0x100000) stamp(pixels, side, px, py, FLOWERS[kind], roll >>> 9);
+          stamp(codes, side, px, py, FLOWERS[kind], roll);
+          if (roll & 0x100000) stamp(codes, side, px, py, FLOWERS[kind], roll >>> 9);
           continue;
         }
         ticket -= Math.max(0, bloom);
@@ -76,50 +83,50 @@ export function paintDecals(world: World, pixels: Uint32Array, side: number, np:
         if (ticket >= 0) continue;
         const { stamps, rocks } = rules[r];
         if (rocks && (roll >>> 16) % 100 < rocks) {
-          boulder(pixels, side, px, py, roll);
+          boulder(codes, side, px, py, roll);
           break;
         }
-        stamp(pixels, side, px, py, stamps[(roll >>> 12) % stamps.length], roll);
+        stamp(codes, side, px, py, stamps[(roll >>> 12) % stamps.length], roll);
         break;
       }
     }
   }
 }
 
-function stamp(pixels: Uint32Array, side: number, px: number, py: number, art: Stamp, roll: number): void {
+function stamp(codes: Uint16Array, side: number, px: number, py: number, art: Stamp, roll: number): void {
   const ox = px + ((roll >>> 4) % 5);
   const oy = py + ((roll >>> 7) % 6);
   for (let k = 0; k < art.length; k++) {
     const cell = art[k];
-    pixels[(oy + cell[1]) * side + ox + cell[0]] = GROUND[ink(cell[2]) * 5 + cell[3]];
+    codes[(oy + cell[1]) * side + ox + cell[0]] = cell[2];
   }
 }
 
 /** Rocks may reach over the edge of their tile but never over the edge of the chunk. */
-function boulder(pixels: Uint32Array, side: number, px: number, py: number, roll: number): void {
-  const { w, h, pixels: art } = ROCKS[(roll >>> 4) % ROCK_VARIANTS];
+function boulder(codes: Uint16Array, side: number, px: number, py: number, roll: number): void {
+  const { w, h, codes: art } = ROCKS[(roll >>> 4) % ROCK_VARIANTS];
   const left = Math.min(side - w, Math.max(0, px + ((roll >>> 7) % 4) - 1));
   const top = Math.min(side - h, Math.max(0, py + ((roll >>> 9) % 3)));
   for (let k = 0; k < art.length; k++) {
-    if (art[k] !== 0) pixels[(top + ((k / w) | 0)) * side + left + (k % w)] = art[k];
+    if (art[k] !== 0) codes[(top + ((k / w) | 0)) * side + left + (k % w)] = art[k];
   }
 }
 
 const ORE_INK = Uint8Array.from(RESOURCES, (r) => ink(r.ramp));
 
 function paintOre(
-  world: World, pixels: Uint32Array, side: number, np: number, px: number, py: number, i: number, roll: number,
+  world: World, codes: Uint16Array, side: number, np: number, px: number, py: number, i: number, roll: number,
 ): void {
   // Rich deposits show on most tiles, poor ones here and there.
   if ((roll & 255) > 50 + world.resourceAmount[i] * 0.5) return;
-  const color = ORE_INK[world.resource[i]] * 5;
+  const ore = ORE_INK[world.resource[i]];
   const specks = np > 4 ? 1 + (world.resourceAmount[i] >> 7) : 1;
   for (let k = 0; k < specks; k++) {
     const bits = hash2(i, k, 97);
     const x = px + (bits % (np - 1));
     const y = py + ((bits >>> 9) % (np - 1));
-    pixels[y * side + x] = GROUND[color + 3];
-    pixels[y * side + x + 1] = GROUND[color + 2];
-    if (np > 4) pixels[(y + 1) * side + x] = GROUND[color + 1];
+    codes[y * side + x] = stepCode(ore, 3);
+    codes[y * side + x + 1] = stepCode(ore, 2);
+    if (np > 4) codes[(y + 1) * side + x] = stepCode(ore, 1);
   }
 }

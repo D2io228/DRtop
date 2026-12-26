@@ -1,4 +1,4 @@
-import { BIOMES, CROP, FEEDING, MIND, NOMADS, secondsToTicks } from '../engine/config';
+import { BIOMES, CROP, FEEDING, MIND, NOMADS, YEAR, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
 import { passable } from '../sim/Ground';
@@ -17,7 +17,8 @@ export function wildFood(s: Sim, i: number): number {
   const { world } = s;
   if (world.field[i] !== 0) return 0;
   if (world.berries[i] === FRUIT.ripe) return 1;
-  return GRASSY[world.biome[i]] === 1 && world.grass[i] >= NOMADS.rootsFrom ? 0.15 + world.grass[i] / 1200 : 0;
+  // Nobody digs for roots under deep snow.
+  return GRASSY[world.biome[i]] === 1 && world.grass[i] >= NOMADS.rootsFrom && s.seasons.snowAt(world, i) < YEAR.deep ? 0.15 + world.grass[i] / 1200 : 0;
 }
 
 /** Ripe grain of an enemy: whoever marches past with an army helps themselves. */

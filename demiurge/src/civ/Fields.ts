@@ -1,6 +1,7 @@
-import { CROP, CROP_STAGES, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
+import { CROP, CROP_STAGES, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { cropPace, swingAt } from '../sim/Seasons';
 
 const { every, grow, season: SEASON, rot } = TRADE.crop;
 
@@ -11,7 +12,24 @@ export function cropStage(crop: number): number {
   return stage;
 }
 
-/** What farmers have sown grows with the soil, the rain and the season. */
+const bounties = new Map<number, number>();
+
+/** What a field brings in a year where this is the mean temperature, compared with mild land. */
+export function bountyOf(mean: number): number {
+  const degrees = Math.round(mean);
+  let known = bounties.get(degrees);
+  if (known === undefined) bounties.set(degrees, (known = growthOf(degrees) / growthOf(HARVEST.mild)));
+  return known;
+}
+
+/** Sum of a year's growth. */
+function growthOf(mean: number): number {
+  let sum = 0;
+  for (let tick = 0; tick < TICKS_PER_YEAR; tick += every) sum += SEASON[Math.floor(tick / TICKS_PER_SEASON)] * cropPace(mean + swingAt(tick));
+  return sum;
+}
+
+/** What farmers have sown grows with the soil, the rain, and the light and the air of the season. */
 export class Fields implements System {
   readonly id = 'fields';
   readonly every = every;
@@ -19,17 +37,27 @@ export class Fields implements System {
   init(): void {}
 
   tick(s: Sim): void {
-    const { world, rng } = s;
-    const pace = SEASON[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)];
+    const { world, rng, seasons } = s;
+    const light = SEASON[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)];
     for (const b of s.buildings.list) {
       for (let k = 0; k < b.land.length; k++) {
         const i = b.land[k];
         const crop = world.crop[i];
         if (crop < CROP.sown) continue;
-        let next: number = crop;
+        const ripe = crop >= CROP.ripe;
+        const pace = cropPace(seasons.airAt(world, i));
+        let next: number;
         if (world.fire[i] !== 0 || world.treeStage[i] !== STAGE.none) next = CROP.tilled;
-        else if (crop >= CROP.ripe) next = pace === 0 && rng.float() < rot ? CROP.tilled : crop;
-        else next = Math.min(CROP.ripe, crop + grow * pace * (0.45 + 0.7 * world.fertilityAt(i)) * (0.6 + 0.5 * world.moistureAt(i)) + rng.float());
+        // Frost lets green blades rest until it thaws, and what is ripe rot.
+        else if (ripe !== (pace === 0)) continue;
+        else if (ripe) {
+          if (rng.float() >= rot) continue;
+          next = CROP.tilled;
+        } else {
+          const step = grow * light * pace * (0.45 + 0.7 * world.fertilityAt(i)) * (0.6 + 0.5 * world.moistureAt(i));
+          // The layer holds whole numbers: chance carries the rest.
+          next = Math.min(CROP.ripe, Math.floor(crop + step + rng.float()));
+        }
         world.crop[i] = next;
         if (cropStage(next) !== cropStage(crop)) world.touchGrass(i);
       }

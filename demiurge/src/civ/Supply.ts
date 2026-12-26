@@ -1,8 +1,9 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
+import { bountyOf } from './Fields';
 import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, wayOf, type City } from './City';
 
 /** Kinds of deposits by number of the resource: iron, copper, gold, gems. */
@@ -177,10 +178,18 @@ function worked(world: World, c: City, tile: number): boolean {
   return c.buildings.some((b) => b.type === BUILDING.mine && Math.abs(b.x + 0.5 - x) <= reach + 1 && Math.abs(b.y + 0.5 - y) <= reach + 1);
 }
 
-/** Once per season the people look around on their land: ore, gold, and a place for a pier. */
+/** What people expect of their fields in the air of a place, compared with mild land. */
+export const climateAt = ({ world }: Sim, tile: number): number => Math.max(HARVEST.least, bountyOf(world.temperature[tile]));
+
+/** What one farmer of the city brings in per year, for planning. */
+export const reapOf = (c: City): number => TRADE.yields.farmer * harvestOf(c) * c.climate;
+
+/** Once per season the people look around on their land: the climate, ore, gold, and a place for a pier. */
 export function prospect(s: Sim, c: City): void {
   const { world } = s;
-  const land = world.landmass[world.at(c.x, c.y)];
+  const center = world.at(c.x, c.y);
+  const land = world.landmass[center];
+  c.climate = climateAt(s, center);
   const cx = Math.floor(c.x);
   const cy = Math.floor(c.y);
   let ore = Infinity;

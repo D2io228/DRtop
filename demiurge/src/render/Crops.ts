@@ -3,14 +3,14 @@ import { cropStage } from '../civ/Fields';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { lightAt } from './ChunkWindow';
-import { ramp, type Pixel } from './Palette';
+import { codesOf, type Code } from './Codes';
 
-const SOIL = ramp('soil').pixels;
-const ASH = ramp('ash').pixels;
-const SPROUT = ramp('birchLeaf').pixels;
-const BLADE = ramp('grassland').pixels;
-const STALK = ramp('savanna').pixels;
-const GOLD = ramp('thatch').pixels;
+const SOIL = codesOf('soil');
+const ASH = codesOf('ash');
+const SPROUT = codesOf('birchLeaf');
+const BLADE = codesOf('blade');
+const STALK = codesOf('savanna');
+const GOLD = codesOf('thatch');
 /** Native pixels between two rows of plants, and how much of a corner is rounded off. */
 const ROW = 4;
 const ROUND = 3;
@@ -21,7 +21,7 @@ const BURNT = 40;
 export const isTilled = (world: World, i: number): boolean => world.crop[i] !== 0 && world.field[i] !== 0;
 
 /** One color for a whole tile, by growth: what the fields look like from high above. */
-export function cropPixel(world: World, i: number, roll: number): Pixel {
+export function cropCode(world: World, i: number, roll: number): Code {
   const odd = (roll & 3) === 0 ? 1 : 0;
   switch (cropStage(world.crop[i])) {
     case 0:
@@ -40,7 +40,7 @@ export function cropPixel(world: World, i: number, roll: number): Pixel {
 const shift = (step: number): number => (step < 0 ? 0 : step > 4 ? 4 : step);
 
 /** Paints furrows and what grows in them over a finished chunk. */
-export function paintCrops(world: World, pixels: Uint32Array, side: number, np: number, cx: number, cy: number): void {
+export function paintCrops(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
   const { w } = world;
   const x1 = Math.min(w, (cx + 1) * CHUNK);
   const y1 = Math.min(world.h, (cy + 1) * CHUNK);
@@ -48,12 +48,12 @@ export function paintCrops(world: World, pixels: Uint32Array, side: number, np: 
     for (let x = cx * CHUNK; x < x1; x++) {
       const i = y * w + x;
       if (world.crop[i] === 0 || world.field[i] === 0) continue;
-      paintTile(world, pixels, side, np, x, y, i, ((y - cy * CHUNK) * side + (x - cx * CHUNK)) * np);
+      paintTile(world, codes, side, np, x, y, i, ((y - cy * CHUNK) * side + (x - cx * CHUNK)) * np);
     }
   }
 }
 
-function paintTile(world: World, pixels: Uint32Array, side: number, np: number, x: number, y: number, i: number, at: number): void {
+function paintTile(world: World, codes: Uint16Array, side: number, np: number, x: number, y: number, i: number, at: number): void {
   const { w, h } = world;
   const north = y > 0 && isTilled(world, i - w);
   const south = y < h - 1 && isTilled(world, i + w);
@@ -74,16 +74,16 @@ function paintTile(world: World, pixels: Uint32Array, side: number, np: number, 
       if (np > ROW && (depth + inset < ROUND || (Math.min(depth, inset) === 0 && (roll & 3) === 0))) continue;
       const row = wy % ROW;
       // A furrow: dark on the shaded side, light on the ridge.
-      let color = earth[shift((row === ROW - 1 ? 1 : row === 1 ? 3 : 2) + light - ((roll >> 4) % 7 === 0 ? 1 : 0))];
-      if (depth === 0 && !south && py === last) color = earth[0];
+      let code = earth[shift((row === ROW - 1 ? 1 : row === 1 ? 3 : 2) + light - ((roll >> 4) % 7 === 0 ? 1 : 0))];
+      if (depth === 0 && !south && py === last) code = earth[0];
       const plant = stage === 0 ? 0 : plantAt(stage, row, wx, wy, light);
-      pixels[at + py * side + px] = plant === 0 ? color : plant;
+      codes[at + py * side + px] = plant === 0 ? code : plant;
     }
   }
 }
 
 /** Pixel of a plant at a place, or 0: rows of blades that stand taller with every stage. */
-function plantAt(stage: number, row: number, wx: number, wy: number, light: number): Pixel {
+function plantAt(stage: number, row: number, wx: number, wy: number, light: number): Code {
   // Height over the furrow the plant grows from: 0 at the foot, 3 at the tip.
   const up = ROW - 1 - row;
   const kind = hash2(wx, wy - row, 139);

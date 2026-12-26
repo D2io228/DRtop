@@ -146,13 +146,16 @@ function mark(m: Mason, joints: number): void {
 
 /** Cuts off everything that would lie on top of the next piece: outlines and shadows toward a joint. */
 function trim(m: Mason, image: BuildingImage, joints: number, from = 0, to = 8): BuildingImage {
-  const { w, h, pixels, ax, ay } = image;
+  const { w, h, pixels, ax, ay, tops } = image;
   for (let py = 0; py < h; py++) {
     const y = ay - 1 - py;
     for (let px = 0; px < w; px++) {
       const x = px - ax;
       const beyond = (x < from && (joints & JOINT.west) !== 0) || (x >= to && (joints & JOINT.east) !== 0) || (y < 0 && (joints & JOINT.south) !== 0);
-      if (beyond || ((joints & JOINT.north) !== 0 && y >= 8 && !m.has(x, y))) pixels[py * w + px] = 0;
+      const north = (joints & JOINT.north) !== 0;
+      if (beyond || (north && y >= 8 && !m.has(x, y))) pixels[py * w + px] = 0;
+      // The wall goes on to the north: this is not its top.
+      if (pixels[py * w + px] === 0 || (north && y >= 7)) tops[py * w + px] = 0;
     }
   }
   return image;
@@ -345,6 +348,10 @@ export function drawGate(race: number, look: number, joints: number, phase: numb
   const right = west ? whole.ax + 8 : whole.w;
   const w = right - left;
   const pixels = new Uint32Array(w * whole.h);
-  for (let y = 0; y < whole.h; y++) pixels.set(whole.pixels.subarray(y * whole.w + left, y * whole.w + right), y * w);
-  return { w, h: whole.h, pixels, ax: west ? whole.ax : 0, ay: whole.ay };
+  const tops = new Uint8Array(w * whole.h);
+  for (let y = 0; y < whole.h; y++) {
+    pixels.set(whole.pixels.subarray(y * whole.w + left, y * whole.w + right), y * w);
+    tops.set(whole.tops.subarray(y * whole.w + left, y * whole.w + right), y * w);
+  }
+  return { w, h: whole.h, pixels, tops, ax: west ? whole.ax : 0, ay: whole.ay };
 }

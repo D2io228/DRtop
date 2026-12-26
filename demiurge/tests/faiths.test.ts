@@ -4,6 +4,7 @@ import { adopt, build, courts, flat, live, run, temper, town } from './worlds';
 import { preach, RITE, riteOf } from '../src/civ/trades/priest';
 import { wayOf, type City } from '../src/civ/City';
 import { ALTAR, AURA_KIND, BUILDING, FAITH, JOB, QUARREL, SCHISM, SIGNS_OF_FAITH, STEP, TENET, TENETS, TICKS_PER_YEAR, TRAITS, type TenetKey, type TraitKey } from '../src/engine/config';
+import { wayOfLife } from '../src/culture/Culture';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { standOf, teaches, tenetsFor, type Faith } from '../src/faith/Faith';
@@ -88,9 +89,10 @@ describe('a new faith', () => {
   });
 
   it('changes how a city lives: more from the fields, more learned, more trees', () => {
-    const before = { ...wayOf(c) };
     found(s, c, ['plow', 'books', 'groves']);
     expect(c.faith).toBe(1);
+    // Their customs alone: they may have moved on a little since the town was founded.
+    const before = wayOfLife(c.race, s.cultures.get(c.culture));
     expect(wayOf(c).farming).toBeCloseTo(before.farming * (1 + TENET.plow.farming), 5);
     expect(wayOf(c).wit).toBeCloseTo(before.wit * (1 + TENET.books.wit), 5);
     expect(wayOf(c).replant).toBe(before.replant + 1);
@@ -136,12 +138,16 @@ describe('a new faith', () => {
     const wild = live('meadow', { kind: 'grassland' });
     const home = town(wild, 30);
     wild.auras.cast(wild, AURA_KIND.bless, home.x, home.y, 12);
-    const { float } = wild.rng;
-    for (let n = 0; n < 2 * TICKS_PER_YEAR && wild.faiths.all.length === 1; n++) {
-      // One look at the sky is enough when luck is on their side.
-      wild.rng.float = wild.tick % FAITH.every === 0 ? () => 0 : float;
-      wild.step();
-    }
+    const { rng, faiths } = wild;
+    const { float } = rng;
+    const look = faiths.tick.bind(faiths);
+    // One look at the sky is enough when luck is on their side.
+    faiths.tick = (s) => {
+      rng.float = () => 0;
+      look(s);
+      rng.float = float;
+    };
+    for (let n = 0; n < 2 * TICKS_PER_YEAR && faiths.all.length === 1; n++) wild.step();
     expect(wild.faiths.all.length).toBeGreaterThan(1);
   });
 });
@@ -205,6 +211,8 @@ describe('preaching', () => {
     const { s, from, to } = courts(0, 0, 40, 30);
     build(s, from, BUILDING.temple, from.x + 8, from.y - 6);
     const faith = found(s, from, ['word', 'alms', 'plow']);
+    // No daughters of their own: there is only one city to go to.
+    Object.assign(s.treks, { consider: () => undefined });
     const sent: number[] = [];
     s.events.on('mission.sent', ({ data }) => sent.push(Number(data?.to)));
     for (let n = 0; n < 6 * TICKS_PER_YEAR && !sent.includes(to.id); n++) s.step();

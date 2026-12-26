@@ -62,10 +62,9 @@ src/render/
   Camera                [built] zoom, inertia, springs, flights, follow; no DOM
   Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places; Signs (small marks), WarMarks
   Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
-  ChunkBaker            [built] one chunk → pixels: ChunkWindow (tiles around it), GroundTextures, GroundPalette (inks),
-                        RiverPainter, Roads, Decals, Crops. No DOM, runs in tests
+  ChunkBaker            [built] one chunk → color codes (section 13): ChunkWindow (tiles around it), GroundTextures, GroundPalette, RiverPainter, Roads, Decals, Crops. No DOM
   Backdrop (the void), Water, MapModes (with RelationMap, MindMap for cultures and faiths: colors worked out city by city), Minimap, WorldPreview, CreatorBackdrop   [built]
-  art/                  [built] creatures, poses, trees (Easel), rocks, clouds, cursors: pixels without DOM
+  art/                  [built] creatures, poses, trees (Easel, boughs), rocks, clouds, cursors, snowfall: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn; Portraits puts a face together from the same art
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works
                         (stages, ruins); rows, flags and smoke in Structures, half size in MidTrees, roofs in FarTerrain
@@ -84,8 +83,7 @@ tests/                  Vitest, runs without a browser      scripts/audit.mjs   
 ```
 
 Import direction: `ui → engine`, `engine/Game → render, audio, world, sim, powers`, `render → world, engine/config`.
-`world`, `sim` and `powers` import neither `render` nor `ui`; what they want shown goes through events
-or the effects queue (section 6).
+`world`, `sim` and `powers` import neither `render` nor `ui`; what they want shown goes through events or the effects queue (section 6).
 
 ## 3. Life of a frame [built]
 
@@ -100,21 +98,16 @@ or the effects queue (section 6).
 
 - Accumulator: real `dt` (≤ 250 ms) times the speed; ticks run until it is empty or 7 ms are spent. At most 100 ms stay as debt, the rest is dropped.
 - `SimCommand`s and powers change the simulation from outside, between ticks and on real time, so a paused world can be edited.
-- Terrain baking gets 3 ms per frame for missing chunks and after an edit, 1.2 ms for outdated ones; then comes the far map. Hit-stop
-  (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
+- Terrain baking gets 3 ms per frame for missing chunks and after an edit, 1.2 ms for outdated ones; then comes the far map. Hit-stop (`Loop.freezeMs`) pauses step 2, not `paused`. During `ff`, step 1 runs 45 ms of ticks and step 3 draws nothing.
 
 ### Tick order (registration order in `Sim`)
 
-`cultures`, `houses`, `faiths` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
-→ `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → `plagues` → `chronicle` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
+`cultures`, `houses`, `faiths` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain` → `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → `plagues` → `chronicle` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 Later: [P5] `climate`, `weather`, `lava`, `ships`.
-`every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think
-when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
+`every` staggers whole systems: entry *i* runs when `(tick + i % every) % every === 0`. Inside a system, agents think when `(tick + id) % THINK_EVERY === 0`, and grid scans process `tiles / slices` per tick.
 
 ### Render order (registration order in `Renderer`)
-`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → arrows in the ground → `entities` (trees, buildings, flames,
-creatures and landed dragons by foot row) → arrows in flight → `dragons` → `ambient` → `fire` (light) → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `clouds` [P5]
-→ `mapModes` → `borderOverlay` → `warMarks` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
+`effects` (updates `Fx`, draws nothing) → `backdrop` → `terrain` → `water` → `borders` → `auras` → `breeze` → arrows in the ground → `entities` (trees, buildings, flames, creatures and landed dragons by foot row) → arrows in flight → `dragons` → `ambient` → `fire` (light) → `meteors` → `cloud` → `particles` → `lightning` → `beams` → `clouds` [P5] → `mapModes` → `borderOverlay` → `warMarks` → `cityNames` → `armyBanners` → `overlays` → `labels` and flash [built]. Decals are baked into the chunks. [P5] color grading.
 
 ## 4. World data [built]
 
@@ -132,32 +125,21 @@ creatures and landed dragons by foot row) → arrows in flight → `dragons` →
 
 ≈ 67 bytes per tile: 17 MB at 512².
 
-- **Derived data** has one owner and one recompute path. `Hydrology.run` commits all water at once, so no edit shows half a river. `Terraform.shape` marks tiles: water,
-  biomes and shores follow in the same frame, loose earth slides, and 400 ms later rivers, lakes, climate and landmasses follow in slices of 3 ms (`finish`: at once).
-- **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, `grassVersion` (slow changes: repainted at most every 1.6 s),
-  and `World.version` for whole-map readers. Whoever changes a tile calls `touch`, `touchTree`, `touchGrass` or `touchRect`.
-  **Active lists** hold burning tiles and airborne bodies.
-- **Terrain tiers**: far < 4 ≤ mid < 8 ≤ near (CSS px per tile), 1 / 4 / 8 native pixels per tile, blended over ±0.5; `TierBlend` finishes a blend when the camera rests.
-  A chunk is baked on a grid shifted by half a tile (dual grid): each cell takes the highest material whose
-  mask covers the pixel. Destination rectangles round both edges, so neighbors share them exactly.
+- **Derived data** has one owner and one recompute path. `Hydrology.run` commits all water at once, so no edit shows half a river. `Terraform.shape` marks tiles: water, biomes and shores follow in the same frame, loose earth slides, and 400 ms later rivers, lakes, climate and landmasses follow in slices of 3 ms (`finish`: at once).
+- **Chunks** (32×32) carry version numbers: `groundVersion`, `treeVersion`, `grassVersion` (slow changes: repainted at most every 1.6 s), and `World.version` for whole-map readers. Whoever changes a tile calls `touch`, `touchTree`, `touchGrass` or `touchRect`. **Active lists** hold burning tiles and airborne bodies.
+- **Terrain tiers**: far < 4 ≤ mid < 8 ≤ near (CSS px per tile), 1 / 4 / 8 native pixels per tile, blended over ±0.5; `TierBlend` finishes a blend when the camera rests. A chunk is baked on a grid shifted by half a tile (dual grid): each cell takes the highest material whose mask covers the pixel. Destination rectangles round both edges, so neighbors share them exactly.
 
 ### Entity pools [built]
 
-`Creatures`: explicit typed-array fields (a pool built by a factory ran at half the speed), capacity doubling, free list. A handle packs
-`generation << 16 | index`; resolving a stale handle gives −1. Growth reallocates arrays, so systems read
-`pool.x` into a local at the start of each tick and never keep it across ticks.
+`Creatures`: explicit typed-array fields (a pool built by a factory ran at half the speed), capacity doubling, free list. A handle packs `generation << 16 | index`; resolving a stale handle gives −1. Growth reallocates arrays, so systems read `pool.x` into a local at the start of each tick and never keep it across ticks.
 
 - Thinking is limited by counts (agents per tick, A* expansions per tick), never by clock, so a seed always replays.
-- People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike.
-  `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`, from the average of the race) into the body. `Couples` weds (`weighMatch` is itemized), parts and reunites; only `civ/Births` makes children of couples, `civ/Households` gives them one roof. `Ties` grow in `mingle` (each decision of a city) and `converse`; what is shown and why comes from the record alone, so the dead stay readable (`inspect/soul`). `Skill.practise` is called with every stroke and blow, `paceOf`, `prowess` and `edgeIn` are what others ask for; `civ/Vocation` picks trades. `Deeds.honor` is the only way to renown and calls `Titles.entitle` (conditions in `EARNED`); others see `inspect/names.fullName`. `Cultures`: `Person.culture` is counted into `City.customs`, the majority is `City.culture`; `leanOf(culture, value)` (−1..1) is what every rule asks for, and `City.way` holds the way of life of the race as this culture lives it (`wayOf(c)`, never `WAYS[c.race]`). Names come from `culture.tongue` only (`civ/Naming`). `weighDrift` is itemized; at `City.apart` 100 `Tongues.shift` makes a daughter language and `Cultures` a daughter culture. `Faiths` does the same with `Person.faith` → `City.creeds` → `City.faith`, and `City.strain` for schisms; only `Faiths.convert` changes a belief. `Persuasion.weighSermon` is itemized; `trades/priest` preaches at home and walks abroad; tenets are factors in `ALTAR`, asked for with `teaches`; `standOf(a, b)` tells kin from heretics. `Plagues` runs every tick for the few who are ill: `pool.ill` and `pool.coughs` are what others read (`suffers`), `Person.ills` is the record and the immunity; only `infect` makes somebody sick, `tollOf` is itemized. `City.locked` is decided by `Quarantine.review` and asked for by `shunned` and `turnedAway`. The dead are kind `UNDEAD`, after the peoples: `isPerson` is false, `Risen.prowl` thinks for them.
-- Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool,
-  with sorted copies of x, y and kind so that queries read memory in order.
+- People are creatures too: kinds 0–5 are animals, from `FIRST_RACE` on peoples; hand, fire, falls and wolves treat all bodies alike. `Animals.think` hands them to `People`. `folk/Folk` keeps a record of everybody (`Person`: name, parents, traits, birth, death) that outlives the body; `pool.who` leads there, `Nature` makes traits and writes their sums (`GIFTS`, from the average of the race) into the body. `Couples` weds (`weighMatch` is itemized), parts and reunites; only `civ/Births` makes children of couples, `civ/Households` gives them one roof. `Ties` grow in `mingle` (each decision of a city) and `converse`; what is shown and why comes from the record alone, so the dead stay readable (`inspect/soul`). `Skill.practise` is called with every stroke and blow, `paceOf`, `prowess` and `edgeIn` are what others ask for; `civ/Vocation` picks trades. `Deeds.honor` is the only way to renown and calls `Titles.entitle` (conditions in `EARNED`); others see `inspect/names.fullName`. `Cultures`: `Person.culture` is counted into `City.customs`, the majority is `City.culture`; `leanOf(culture, value)` (−1..1) is what every rule asks for, and `City.way` holds the way of life of the race as this culture lives it (`wayOf(c)`, never `WAYS[c.race]`). Names come from `culture.tongue` only (`civ/Naming`). `weighDrift` is itemized; at `City.apart` 100 `Tongues.shift` makes a daughter language and `Cultures` a daughter culture. `Faiths` does the same with `Person.faith` → `City.creeds` → `City.faith`, and `City.strain` for schisms; only `Faiths.convert` changes a belief. `Persuasion.weighSermon` is itemized; `trades/priest` preaches at home and walks abroad; tenets are factors in `ALTAR`, asked for with `teaches`; `standOf(a, b)` tells kin from heretics. `Plagues` runs every tick for the few who are ill: `pool.ill` and `pool.coughs` are what others read (`suffers`), `Person.ills` is the record and the immunity; only `infect` makes somebody sick, `tollOf` is itemized. `City.locked` is decided by `Quarantine.review` and asked for by `shunned` and `turnedAway`. The dead are kind `UNDEAD`, after the peoples: `isPerson` is false, `Risen.prowl` thinks for them.
+- Spatial hash: 8×8-tile cells, counting sort into `cellStart` and `cellItems` (Int32Array), one per pool, with sorted copies of x, y and kind so that queries read memory in order.
 
 ### World generation [built]
 
-`WorldGen` is a generator function in stages `height → erosion → rivers → biomes → forests → animals → views` that
-yields at safe points; `advance(ms)` resumes it. Slicing never changes the result. Each domain draws from its own salted stream. Coordinates are normalized by map size,
-so the 128² preview runs the same code without erosion. Climate and hydrology run twice: rivers need rain, and rain needs the coast. `WorldKit` stays with the `Sim` for live edits.
+`WorldGen` is a generator function in stages `height → erosion → rivers → biomes → forests → animals → views` that yields at safe points; `advance(ms)` resumes it. Slicing never changes the result. Each domain draws from its own salted stream. Coordinates are normalized by map size, so the 128² preview runs the same code without erosion. Climate and hydrology run twice: rivers need rain, and rain needs the coast. `WorldKit` stays with the `Sim` for live edits.
 
 ## 5. Randomness [built]
 
@@ -165,8 +147,7 @@ Streams: `worldgen` (world generation, names), `sim` (everything inside a tick),
 Per-tile variation is `hash2(x, y, salt)` and consumes no stream. `Rng.getState` / `setState` are for saves [P6].
 ## 6. Events, effects, commands
 
-**Events** [built] are facts: `{ type, tick, importance 0–3, x?, y?, data? }`. They are queued and delivered after all
-systems of the tick; the last 512 are kept.
+**Events** [built] are facts: `{ type, tick, importance 0–3, x?, y?, data? }`. They are queued and delivered after all systems of the tick; the last 512 are kept.
 
 | Phase | Event types |
 |---|---|
@@ -174,22 +155,17 @@ systems of the tick; the last 512 are kept.
 | 5 | `disaster.*` · `season.weather` |
 
 Importance ≥ 1 is a toast candidate. The Chronicle [built] keeps what `FACTS` in `Subjects` names, with a weight of its own (1–3) and a link to everybody whose id (`<name>Id`) is in the data; beyond `CHRONICLE.limit` details go first, historic entries never. Words are made when somebody reads: `tale.*` strings hold variants split by ` | `. A toast stays at least `TOAST_LEAST_MS` unless something graver comes; the others wait, on phones also for the room above an open panel (`roomAbove`). Births and deaths are counters in `Ecology`.
-**Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`,
-`sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
-**Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more
-of that kind in `Commands`. Hotkeys call the same methods.
+**Effects** are wishes without meaning for the simulation: `sim.effects.burst(id, x, y)`, `shake(trauma)`, `sound(id, x, y)`. A fixed ring [built], filled during ticks, drained by `Fx`, which hands sounds to `AudioEngine.play`; muted in `ff`.
+**Commands** [built]: `setSpeed, togglePause, beginWorld, changeSettings, setMapMode, minimapTo, runConsole, selectPower, setBrush, follow` and more of that kind in `Commands`. Hotkeys call the same methods.
 
 ## 7. UI snapshot [built]
-Slices: `time, flow, creator, world, life, power, shell, settings` always; `population`, `inspector`, `chronicle`, `perf`, `forward` are null and `realms` is empty
-while nobody looks at them; `toasts, consoleLines, errors` are immutable arrays, replaced on change. All shapes are in `engine/snapshot.ts`.
+Slices: `time, flow, creator, world, life, power, shell, settings` always; `population`, `inspector`, `chronicle`, `perf`, `forward` are null and `realms` is empty while nobody looks at them; `toasts, consoleLines, errors` are immutable arrays, replaced on change. All shapes are in `engine/snapshot.ts`.
 
-`Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips
-the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
+`Store.publish` compares each slice shallowly and keeps the old object if nothing changed; `useSlice(key)` then skips the render. `time` and `perf` come every 200 ms or right after a command, the others on change.
 ## 8. Contracts for later steps
 - `System`: `id`, `every`, `init(sim)` when a world begins, `tick(sim)`, `onRegionEdited?(rect)`.
 - `RenderLayer`: `id`, `begin?(sim)` when a world begins, `draw(ctx, view)`. `view` is one reused object.
-- `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel,
-  preview and stroke. Icon and words are the only other files. `InspectorModel`: any object of that shape is shown.
+- `PowerDef`: DESIGN.md 3.2 plus `end` and `steady`; one entry in a `powers/*.ts` list makes button, key, tooltip, brush panel, preview and stroke. Icon and words are the only other files. `InspectorModel`: any object of that shape is shown.
 - `ConsoleCommand`: one row in `console/commands.ts`. Icon: one ASCII map in `render/icons/`; its export name is the `IconId`.
 - Sound: one id in `engine/Effects`, one voice in `audio/voices.ts` or `townVoices.ts`, one rule (loudness, limits, range) in `config/audio.ts`.
 - Hotkey: one entry in `config/input.ts`, one case in `Commands.hotkey`. Keycaps in tooltips read the same entry.
@@ -204,47 +180,39 @@ the render. `time` and `perf` come every 200 ms or right after a command, the ot
 | StrictMode, hot reload | one `AbortController` per engine | `dispose` removes every listener; `stats` shows 1 engine, 1 loop |
 
 ## 10. Performance rules for hot code
-No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame. Copy fields and typed arrays to locals first. A canvas call costs 4–6 µs
-without a GPU whatever its size, so thousands of sprites go through `Board` (in `SpriteAtlas.put`, callers notice nothing); small marks stay `fillRect`.
+No allocation, closure, `forEach`, spread or destructuring per tick, tile, agent or frame. Copy fields and typed arrays to locals first. A canvas call costs 4–6 µs without a GPU whatever its size, so thousands of sprites go through `Board` (in `SpriteAtlas.put`, callers notice nothing); small marks stay `fillRect`.
 
 ## 11. Settlements [built]
 
-`Cities` keeps the list; every season it closes the books, and in between it counts people (`census`), gives beds, trades (`Jobs`:
-food first, then builders and the rest by shortage) and the next building (`Planner`, on a place found by `Layout`). A `City` is a
-plain record with stock per good. `Growth.blockersOf` is both the rule for births and the text of the Inspector.
+`Cities` keeps the list; every season it closes the books, and in between it counts people (`census`), gives beds, trades (`Jobs`: food first, then builders and the rest by shortage) and the next building (`Planner`, on a place found by `Layout`). A `City` is a plain record with stock per good. `Growth.blockersOf` is both the rule for births and the text of the Inspector.
 
-One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure function, the Inspector shows the top three), `People` runs the
-winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`.
-Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn;
-`Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that.
-`Supply` knows for every good its goal, what can be spared or bought, and why it is missing (`reasonOf`, read by Inspector and `Planner`);
-`Places` ties workers to buildings; `Commerce` compares journeys, `trades/trader.ts` walks them.
+One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure function, the Inspector shows the top three), `People` runs the winner: `Home` (eat, sleep, talk), `Work` (steps `labor → haul`, one `Trade` per job in `trades/`), `Quench`, `Combat`, `Nomads`, `Settling`. Goods exist once: in a store, at a site or on somebody's back (`load`, `carry`). People indoors leave the hash and are not drawn; `Shelter.leave` is the only way out. `Movement` calls `Traffic.tread` for every tile a person enters; all levels follow from that.
+`Supply` knows for every good its goal, what can be spared or bought, and why it is missing (`reasonOf`, read by Inspector and `Planner`); `Places` ties workers to buildings; `Commerce` compares journeys, `trades/trader.ts` walks them.
 A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
 
-`Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and
-counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.
+`Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.
 `Knowledge` adds up four lessons per season; an age (`ERAS`) opens buildings by `BuildingDef.era` and sets metal, harvest and look (`Planner.renew`).
 `WAYS` (config) holds what sets the four peoples apart, as factors on shared rules; no code asks for a race by name except to draw it.
-`Raids` leads bands (`gather → out → loot → home`; `pool.raid`), `Plunder` picks targets and loot, `Grudges` keeps wrongs between kingdoms: they end
-trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
+`Raids` leads bands (`gather → out → loot → home`; `pool.raid`), `Plunder` picks targets and loot, `Grudges` keeps wrongs between kingdoms: they end trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
 `Auras` keeps the gods' circles and draws them into `World.aura`; whoever needs a factor reads `FATE.toil[s.auras.at(…)]` (births, harm, soil …).
 `Bill` prices new and renewed buildings alike. `Ring` draws a wall line as data, `Walls` has it built piece by piece; `variant` of a piece = its joints.
 
 ## 12. Kingdoms and war [built as far as described]
 
-`Kingdom.ruler` is a record that outlives the person; `Rulers.reign` runs with every census: it brings the ruler to the capital, notices an empty
-throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` adds what a god has done to the traits of the record;
-whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
-`Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that
-adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. What a decision was weighed by stays with it: `realm/Because` packs the reasons into one text (`because` in event data, `Marriage`, `Belief`, `Reign`, `Faith`, `Culture`, `War`), `inspect/grounds.ts` (`GROUNDS`: question and words per event) unpacks it for the Chronicle, the Inspector and messages. `Terms.weigh` does the same for a pact, from both sides.
+`Kingdom.ruler` is a record that outlives the person; `Rulers.reign` runs with every census: it brings the ruler to the capital, notices an empty throne (`mourn` is called by `Animals.kill`) and crowns the strongest of all `claimants`. `Character.traitsOf` adds what a god has done to the traits of the record; whoever needs an effect asks `swayOf(kingdom, 'wit')` and never looks at single traits. A ruler has the trade `ruler` and wears it: crown and scepter in `Gear`.
+`Opinions.opinions(s, k, o)` lists what `k` thinks of `o` as `Reason`s `{key, points}`; the opinion is their sum, and the interface shows the very same list: `inspect/breakdown.ts` turns any such list into a `Breakdown` that adds up, `ui/Items.tsx` draws it in panels and tooltips (`tipProps({ items })`). The Kingdoms panel (`inspect/kingdom.ts`) and `render/RelationMap` build on it. What fades lies in `Kingdom.deeds` (`Memory.remember`) and in the older grudges; the rest is worked out on the spot. What a decision was weighed by stays with it: `realm/Because` packs the reasons into one text (`because` in event data, `Marriage`, `Belief`, `Reign`, `Faith`, `Culture`, `War`), `inspect/grounds.ts` (`GROUNDS`: question and words per event) unpacks it for the Chronicle, the Inspector and messages. `Terms.weigh` does the same for a pact, from both sides.
 `Diplomacy` holds one `Bond` per pair (none = peace) and gives every ruler one move per season; `Envoys` carry it there on foot (one at a time on the way out: `busy`), and `Diplomacy.hear` answers. Whoever harms or trades asks `diplomacy.friends / relation` first (`Plunder`, `Foes`, `Commerce`).
-`Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`),
-how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` hands a city over by treaty (its people remember it), `Kingdoms.move` for any other reason.
+`Causes.weighWar` lists what speaks for a war, `Wars` keeps the wars (`parties` per side, leaders first; `marks` per `SCORES`), `Peace` says how one stands (`standing`), how tired everybody is (`weariness`) and who gives in (`weighPeace`), `Treaty.treatyOf` what the score buys; `settle` makes it happen. `Kingdoms.cede` hands a city over by treaty (its people remember it), `Kingdoms.move` for any other reason.
 `Loyalty.weighLoyalty` lists what ties a city to its crown; `Unrest` moves `City.loyalty` there and lets crowds gather, `Secession` holds everything that breaks or joins kingdoms (`rebel`, `depose`, `dispute`, `unite`).
-`Strategy.planOf` picks a city to march from and one to march on, `Levy` calls the people (`HOSTS` per race), `Armies` leads them through the `STAGE`s. An `Army` is a banner on a way
-(`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed. It eats from its cities' stores, then from the bags, then from the land (`Ranks.eat`).
-`Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets
-anything fly in the gravity of `Bodies`; it hits where it lands (`Combat.pierce`), and `render/Missiles` draws it.
+`Strategy.planOf` picks a city to march from and one to march on, `Levy` calls the people (`HOSTS` per race), `Armies` leads them through the `STAGE`s. An `Army` is a banner on a way (`Routes.march`, marks one tile apart); `Army.placeOf(post)` is somebody's place behind it. `pool.army / post / arm` say who belongs where; `Mind` weighs following the banner like any deed. It eats from its cities' stores, then from the bags, then from the land (`Ranks.eat`).
+`Battles` begins when two banners see each other (`PHASE`s: lines, closing in, melee, chase); `Morale.moraleOf` is once more a list of `Reason`s, and below `BATTLE.morale.breaks` an army routs. `Projectiles.fire` lets anything fly in the gravity of `Bodies`; it hits where it lands (`Combat.pierce`), and `render/Missiles` draws it.
 `Sieges` keeps one `Siege` per city (`SIEGE_PHASE`s: coming, works, batter, storm, sack): `Gates.bar` shuts the gates (`world.solid` = `SHUT`), `Scout` finds ways that do not leave a city, a garrison is an `Army` in `STAGE.guard`. A taken city is `City.held` until the treaty.
 `Fates` holds what the powers over kingdoms begin (`pool.mad`, `pool.hero`, `Kingdom.discord / inspired`); whoever needs a factor asks the pure helpers in `Touched`. `Heroes` sends and mourns them. A power with two clicks keeps the first in `PowerCtx.pick`.
 A `Dragon` is no creature of the pool: `Life.live` moves it through its `MOOD`s, `Aims` weighs cities as `Reason`s, `Breath` feeds `Fire`, `Lair.wither` kills the land around it. It frightens through `Heat` like a fire (`Dragons.scare`), and `Dragons.blame` keeps its record. Whoever it harms gets angry; `Hunt.huntOf` turns that into a `Plan` with a `prey` instead of a war, and the same `Armies` march.
+
+## 13. Living planet [P5, built as far as described]
+
+`Seasons` knows the air of the day: `airAt(world, i)` = climate + `swing`, `line` = the snowline (°C), `snowOn` = how deep snow lies (0..1). Whoever wants to know about cold or snow asks there; nothing else looks at the calendar.
+Ground is baked as 16-bit **codes**, not colors (`render/Codes`: ramp step, leaves of a day, water, what lies under snow). `Tint` holds the live tables of the season (`SeasonLook`) and turns codes into pixels, so a season repaints finished chunks and never bakes them again; `leafTimes` is the one calendar of leaves for all three tiers.
+`Foliage` picks the look of every tree and roof by day, variant, climate and snow (one packed number: what is there, what fades in, how far); `Grove` bakes those looks when they are first needed, `Litter` lets leaves, petals and snow fall.
+Crops and grass grow by light × pace of the air (`cropPace`, `grassPace`: curves `CROP_AIR`, `GRASS_AIR`). `bountyOf(mean)` is a year's harvest relative to land of 14 °C; `Supply.climateAt`, the plans for farms and the choice of a place for a city (`worthOf`) all use it.

@@ -153,6 +153,12 @@ export class SpriteAtlas {
     if (this.h[id] > depth) this.put(ctx, view, id, x, y, this.h[id] - depth, this.ay[id] - depth);
   }
 
+  /** Only what is above the ground: the shadow and the foot of something that fades over itself are there already. */
+  drawAbove(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number): void {
+    const rows = this.ay[id] - 1;
+    if (rows > 0) this.put(ctx, view, id, x, y, Math.min(rows, this.h[id]), this.ay[id]);
+  }
+
   private put(ctx: CanvasRenderingContext2D, view: FrameView, id: number, x: number, y: number, h: number, ay: number): void {
     if (this.board) {
       const left = Math.round(x * NP_NEAR) - this.ax[id];

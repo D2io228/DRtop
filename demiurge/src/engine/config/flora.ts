@@ -38,7 +38,7 @@ export const TREES = [
   { key: 'palm', leaf: 'palmLeaf', bark: 'bark', sapling: [2, 3], mature: [22, 38], old: [5, 10], seedRadius: 1, windborne: false, seedChance: 0.14, warmth: [18, 45], wetness: [0.2, 1], minFertility: 0, pioneer: false, fuel: 0.4 },
   { key: 'jungle', leaf: 'jungleLeaf', bark: 'bark', sapling: [2, 3], mature: [28, 50], old: [8, 18], seedRadius: 2, windborne: false, seedChance: 0.2, warmth: [20, 45], wetness: [0.5, 1], minFertility: 0.25, pioneer: false, fuel: 0.6 },
   { key: 'swamp', leaf: 'swampLeaf', bark: 'bark', sapling: [3, 4], mature: [30, 50], old: [10, 20], seedRadius: 2, windborne: false, seedChance: 0.16, warmth: [1, 32], wetness: [0.6, 1], minFertility: 0.3, pioneer: false, fuel: 0.3 },
-  { key: 'snowyPine', leaf: 'pineLeaf', bark: 'bark', sapling: [3, 4], mature: [35, 55], old: [10, 20], seedRadius: 3, windborne: true, seedChance: 0.15, warmth: [-18, 0], wetness: [0.28, 1], minFertility: 0.05, pioneer: true, fuel: 0.8 },
+  { key: 'snowyPine', leaf: 'spruceLeaf', bark: 'bark', sapling: [3, 4], mature: [35, 55], old: [10, 20], seedRadius: 3, windborne: true, seedChance: 0.15, warmth: [-18, 0], wetness: [0.28, 1], minFertility: 0.05, pioneer: true, fuel: 0.8 },
   { key: 'cactus', leaf: 'cactus', bark: 'cactus', sapling: [3, 4], mature: [30, 60], old: [5, 10], seedRadius: 3, windborne: false, seedChance: 0.1, warmth: [13, 50], wetness: [0, 0.34], minFertility: 0, pioneer: false, fuel: 0 },
   { key: 'berry', leaf: 'oakLeaf', bark: 'bark', sapling: [2, 2.5], mature: [20, 30], old: [3, 6], seedRadius: 2, windborne: false, seedChance: 0.12, warmth: [-2, 25], wetness: [0.3, 0.85], minFertility: 0.25, pioneer: false, fuel: 0.4 },
 ] as const satisfies readonly TreeDef[];
@@ -72,6 +72,8 @@ export const GROVES = {
 } as const;
 
 export const VEGETATION = {
+  /** Air (°C) below which no berry ripens. */
+  berryAir: 6,
   /** Every tile is visited this often per year; treeAge counts these visits. */
   visitsPerYear: 10,
   snagYears: 1,
@@ -91,12 +93,13 @@ export const VEGETATION = {
 export const GRASS = {
   /** Growth per visit at full fertility and moisture. */
   growth: 26,
-  season: [1.15, 1, 0.55, 0.18],
-  /** Below this temperature nothing grows in winter. */
-  frost: 6,
+  /** Light of the seasons. What the air does to it: `GRASS_AIR`. */
+  season: [1.15, 1, 0.75, 0.5],
   /** Growth divided by this under a closed canopy. */
   shade: 1.6,
   /** Levels the ground texture distinguishes. */
   levels: 4,
   dryBelow: 0.12,
+  /** Share of it that withers in the greatest heat where the ground is dry. */
+  wither: 0.6,
 } as const;

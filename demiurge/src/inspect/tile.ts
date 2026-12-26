@@ -6,6 +6,7 @@ import type { IconId } from '../render/icons';
 import { FRUIT } from '../sim/Vegetation';
 import { landHeight, toMeters, type World } from '../world/World';
 import { stageVisits } from '../world/Woods';
+import { airRows, cropRows, grassWeather } from './air';
 import { fateSection } from './fate';
 import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
@@ -33,7 +34,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
   const { world } = s;
   const deep = world.isDeep(i);
   const sections = deep
-    ? [{ label: t('inspect.water'), rows: waterRows(world, i) }]
+    ? [{ label: t('inspect.water'), rows: waterRows(s, i) }]
     : [
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
@@ -116,12 +117,14 @@ function temperatureRow(world: World, i: number): InspectorRow {
   return { label: t('inspect.temperature'), value, why: t(`why.latitude.${band}`) };
 }
 
-function waterRows(world: World, i: number): InspectorRow[] {
+function waterRows(s: Sim, i: number): InspectorRow[] {
+  const { world } = s;
   const depth = world.water[i] === WATER.lake ? toMeters(SEA) - toMeters(SEA - (world.level[i] - world.height[i])) : -toMeters(world.height[i]);
   const fish = world.fish[i] / 255;
   return [
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     temperatureRow(world, i),
+    ...airRows(s, i),
     { label: t('inspect.fishStock'), value: percent(fish), bar: fish, tone: tone(fish) },
   ];
 }
@@ -148,20 +151,22 @@ function landRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = [
     { label: t('inspect.elevation'), value: t('inspect.meters', { n: whole(toMeters(world.height[i])) }) },
     temperatureRow(world, i),
+    ...airRows(s, i),
     { label: t('inspect.moisture'), value: percent(moisture), bar: moisture, tone: 'plain', why: capital(moistureSource(world, i)) },
     { label: t('inspect.fertility'), value: percent(fertility), bar: fertility, tone: tone(fertility) },
-    { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(grass, limit) },
+    { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(s, i, grass, limit) },
   ];
+  rows.push(...cropRows(s, i));
   if (world.road[i] !== ROAD.none || yearly(world, i) >= 1) rows.push(wayRow(world, i));
   return rows;
 }
 
 const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
-function grassReason(grass: number, limit: number): string {
+function grassReason(s: Sim, i: number, grass: number, limit: number): string {
   if (limit < 0.02) return t('why.barren');
   if (grass > limit * 0.9) return t('why.full');
-  return t(grass < limit * 0.4 ? 'why.grazed' : 'why.growing', { n: Math.round(limit * 100) });
+  return grassWeather(s, i, limit) ?? t(grass < limit * 0.4 ? 'why.grazed' : 'why.growing', { n: Math.round(limit * 100) });
 }
 
 function natureRows(s: Sim, i: number): InspectorRow[] {

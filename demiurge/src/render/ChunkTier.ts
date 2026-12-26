@@ -1,11 +1,16 @@
 import { CHUNK, TIERS } from '../engine/config';
 import type { World } from '../world/World';
 import { ChunkBaker } from './ChunkBaker';
+import { isTimeless } from './Codes';
 import type { FrameView } from './Renderer';
+import { type SeasonLook, Tint } from './Tint';
 
 interface Chunk {
   readonly key: number;
-  canvas: HTMLCanvasElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly codes: Uint16Array;
+  /** Version of the season's look it was colored with; Infinity = open sea, the same all year. */
+  look: number;
   /** The previous image while the new one fades in. */
   old: HTMLCanvasElement | null;
   foam: [HTMLCanvasElement | null, HTMLCanvasElement | null];
@@ -28,27 +33,33 @@ interface Job {
 }
 
 /** Draws trees into a freshly baked chunk. */
-export type ChunkFinisher = (world: World, pixels: Uint32Array, side: number, cx: number, cy: number) => void;
+export type ChunkFinisher = (world: World, codes: Uint16Array, side: number, cx: number, cy: number) => void;
 
 /** Chunk canvases of one resolution: baked nearest first, kept in an LRU cache, faded in. */
 export class ChunkTier {
   /** Chunks baked since the counter was last read. */
   baked = 0;
   private readonly baker: ChunkBaker;
+  private readonly tint: Tint;
   private readonly image: ImageData;
+  private readonly pixels: Uint32Array;
   private readonly chunks = new Map<number, Chunk>();
   private readonly spare: HTMLCanvasElement[] = [];
+  private readonly spareCodes: Uint16Array[] = [];
   private job: Job | null = null;
   private frame = 0;
   private visible = 0;
 
   constructor(
     np: number,
+    private readonly look: SeasonLook,
     /** Trees are part of the image (mid tier), so it also ages with them. */
     private readonly finish: ChunkFinisher | null = null,
   ) {
     this.baker = new ChunkBaker(np);
+    this.tint = new Tint(np);
     this.image = new ImageData(this.baker.side, this.baker.side);
+    this.pixels = new Uint32Array(this.image.data.buffer);
   }
 
   get size(): number {
@@ -114,10 +125,15 @@ export class ChunkTier {
 
   private store(world: World, job: Job, nowMs: number): void {
     const { baker } = this;
-    this.finish?.(world, baker.pixels, baker.side, job.key % world.chunksX, (job.key / world.chunksX) | 0);
-    const canvas = this.upload(baker.pixels);
-    const foam: Chunk['foam'] = baker.hasFoam ? [this.upload(baker.foam[0]), this.upload(baker.foam[1])] : [null, null];
+    const cx = job.key % world.chunksX;
+    const cy = (job.key / world.chunksX) | 0;
+    this.finish?.(world, baker.codes, baker.side, cx, cy);
     const former = this.chunks.get(job.key);
+    const codes = former?.codes ?? this.spareCodes.pop() ?? new Uint16Array(baker.codes.length);
+    codes.set(baker.codes);
+    this.tint.paint(world, codes, this.pixels, cx, cy, this.look.line);
+    const canvas = this.upload();
+    const foam: Chunk['foam'] = baker.hasFoam ? [this.upload(baker.foam[0]), this.upload(baker.foam[1])] : [null, null];
     this.baked++;
     if (former) {
       if (former.old) this.spare.push(former.old);
@@ -126,19 +142,40 @@ export class ChunkTier {
     // Re-inserting keeps the map ordered from least to most recently used.
     this.chunks.delete(job.key);
     this.chunks.set(job.key, {
-      key: job.key, canvas, old: former?.canvas ?? null, foam, ground: job.ground, grass: job.grass, trees: job.trees,
+      key: job.key, canvas, codes, look: codes.every(isTimeless) ? Infinity : this.look.version, old: former?.canvas ?? null, foam, ground: job.ground, grass: job.grass, trees: job.trees,
       bornMs: nowMs, usedFrame: this.frame,
     });
     this.evict();
   }
 
-  private upload(pixels: Uint32Array): HTMLCanvasElement {
+  /** Colors visible chunks anew when the season has moved on. True when all of them show its latest look. */
+  recolor(world: World, view: FrameView, deadline: number, urgent: number): boolean {
+    let settled = true;
+    for (let cy = Math.floor(view.y0 / CHUNK); cy * CHUNK < view.y1; cy++) {
+      for (let cx = Math.floor(view.x0 / CHUNK); cx * CHUNK < view.x1; cx++) {
+        const chunk = this.chunks.get(cy * world.chunksX + cx);
+        if (!chunk || chunk.look >= this.look.version) continue;
+        // What has just come into view may be many weeks behind its neighbors.
+        if (performance.now() >= (chunk.look < this.look.version - 1 ? urgent : deadline)) {
+          settled = false;
+          continue;
+        }
+        this.tint.paint(world, chunk.codes, this.pixels, cx, cy, this.look.line);
+        chunk.canvas.getContext('2d')?.putImageData(this.image, 0, 0);
+        chunk.look = this.look.version;
+      }
+    }
+    return settled;
+  }
+
+  /** Puts pixels on a canvas of their own; without an argument those that were tinted last. */
+  private upload(pixels?: Uint32Array): HTMLCanvasElement {
     let canvas = this.spare.pop();
     if (!canvas) {
       canvas = document.createElement('canvas');
       canvas.width = canvas.height = this.baker.side;
     }
-    new Uint32Array(this.image.data.buffer).set(pixels);
+    if (pixels) this.pixels.set(pixels);
     canvas.getContext('2d')?.putImageData(this.image, 0, 0);
     return canvas;
   }
@@ -156,6 +193,7 @@ export class ChunkTier {
 
   private release(chunk: Chunk): void {
     this.spare.push(chunk.canvas);
+    this.spareCodes.push(chunk.codes);
     if (chunk.old) this.spare.push(chunk.old);
     for (const f of chunk.foam) if (f) this.spare.push(f);
   }

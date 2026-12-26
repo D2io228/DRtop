@@ -3,14 +3,14 @@ import { hash01, hash2 } from '../engine/Rng';
 import { DX, DY, type World } from '../world/World';
 import { lightAt } from './ChunkWindow';
 import { BAYER_4 } from './dither';
-import { ramp, type Pixel } from './Palette';
+import { codesOf, type Code } from './Codes';
 
-const EARTH = ramp('soil').pixels;
-const DUST = ramp('linen').pixels;
-const COBBLE = ramp('peaks').pixels;
-const JOINT = ramp('rock').pixels;
-const PLANK = ramp('plank').pixels;
-const BEAM = ramp('timber').pixels;
+const EARTH = codesOf('soil');
+const DUST = codesOf('linen');
+const COBBLE = codesOf('peaks');
+const JOINT = codesOf('rock');
+const PLANK = codesOf('plank');
+const BEAM = codesOf('timber');
 
 /** Half the width by level, in tiles; paths wander a little from the middle of their tiles. */
 const HALF = [0, 0.3, 0.44, 0.5];
@@ -32,7 +32,7 @@ const hit = { depth: 0, level: 0, along: 0, across: 0 };
 const levelAt = (world: World, x: number, y: number): number => (world.inside(x, y) && !world.isDeep(y * world.w + x) ? world.road[y * world.w + x] : 0);
 
 /** Paints everything people have trodden over a finished chunk; every tile looks at its eight neighbors. */
-export function paintRoads(world: World, pixels: Uint32Array, side: number, np: number, cx: number, cy: number): void {
+export function paintRoads(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
   const { w } = world;
   const x1 = Math.min(w, (cx + 1) * CHUNK);
   const y1 = Math.min(world.h, (cy + 1) * CHUNK);
@@ -41,7 +41,7 @@ export function paintRoads(world: World, pixels: Uint32Array, side: number, np: 
       const i = y * w + x;
       if (world.isDeep(i) || world.crop[i] !== 0) continue;
       gather(world, x, y);
-      if (count > 0) paintTile(world, pixels, side, np, x, y, i, ((y - cy * CHUNK) * side + (x - cx * CHUNK)) * np);
+      if (count > 0) paintTile(world, codes, side, np, x, y, i, ((y - cy * CHUNK) * side + (x - cx * CHUNK)) * np);
     }
   }
 }
@@ -86,7 +86,7 @@ function gather(world: World, x: number, y: number): void {
 const filled = (world: World, x: number, y: number, sx: number, sy: number): boolean =>
   levelAt(world, x + sx, y) > 0 && levelAt(world, x, y + sy) > 0 && levelAt(world, x + sx, y + sy) > 0;
 
-function paintTile(world: World, pixels: Uint32Array, side: number, np: number, x: number, y: number, i: number, at: number): void {
+function paintTile(world: World, codes: Uint16Array, side: number, np: number, x: number, y: number, i: number, at: number): void {
   const own = levelAt(world, x, y);
   const river = world.water[i] === WATER.river;
   const light = Math.round(lightAt(world, x, y) * 0.8);
@@ -112,8 +112,8 @@ function paintTile(world: World, pixels: Uint32Array, side: number, np: number, 
       // Rough edges: the grass bites into the way here and there.
       const depth = hit.depth - ((roll & 7) / 7) * (hit.level === ROAD.stone ? 0.06 : 0.2);
       if (depth <= 0) continue;
-      const color = river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
-      if (color !== 0) pixels[at + py * side + px] = color;
+      const code = river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
+      if (code !== 0) codes[at + py * side + px] = code;
     }
   }
 }
@@ -139,7 +139,7 @@ function probe(u: number, v: number): void {
 
 const clamp = (step: number): number => (step < 0 ? 0 : step > 4 ? 4 : step);
 
-function ground(level: number, depth: number, np: number, wx: number, wy: number, light: number, roll: number): Pixel {
+function ground(level: number, depth: number, np: number, wx: number, wy: number, light: number, roll: number): Code {
   const threshold = (BAYER_4[((wy & 3) << 2) | (wx & 3)] + 0.5) / 16;
   // Clods and dust lie in small patches, not in a pattern.
   const patch = hash2(wx >> 1, wy >> 1, 337) & 7;
@@ -165,7 +165,7 @@ function ground(level: number, depth: number, np: number, wx: number, wy: number
 }
 
 /** Over a river: stepping stones, then a bridge of planks, then one of stone. */
-function crossing(depth: number, level: number, np: number, light: number, roll: number): Pixel {
+function crossing(depth: number, level: number, np: number, light: number, roll: number): Code {
   const along = Math.floor(hit.along * np + 64);
   if (level === ROAD.path) {
     if (along % 4 >= 3 || depth < 0.25) return 0;
@@ -181,7 +181,7 @@ function crossing(depth: number, level: number, np: number, light: number, roll:
 }
 
 /** One color for a whole tile, seen from high above; 0 where the way is too narrow to be seen. */
-export function roadPixel(world: World, i: number, light: number): Pixel {
+export function roadCode(world: World, i: number, light: number): Code {
   const level = world.road[i];
   if (level === ROAD.none || (level === ROAD.path && world.water[i] === WATER.river)) return 0;
   if (level === ROAD.path) return EARTH[clamp(3 + light)];

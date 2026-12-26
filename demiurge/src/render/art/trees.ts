@@ -1,6 +1,7 @@
-import { STAGE, TREE, TREES } from '../../engine/config';
+import { FOLIAGE, LEAF_TURNS, STAGE, TREE, TREES } from '../../engine/config';
 import { hash01, Rng } from '../../engine/Rng';
-import { ramp, type Pixel } from '../Palette';
+import { buildRamp, mixRamp, ramp, SNOW, type Pixel, type Ramp } from '../Palette';
+import { boughs, type Wood } from './boughs';
 import { Easel, type TreeImage } from './Easel';
 
 export const TREE_VARIANTS = 4;
@@ -8,38 +9,50 @@ export const TREE_VARIANTS = 4;
 export const RIPE = 7;
 export const TREE_SLOTS = 8;
 
-const snow = ramp('snow').pixels;
+/** What the year makes of a tree. The shape of the crown stays the same in all looks that have leaves. */
+export const CROWN = { summer: 0, spring: 1, turning: 2, autumn: 3, bare: 4, dusted: 5, snowy: 6 } as const;
+export const CROWNS = 7;
+
 const berry = ramp('berry').pixels;
 const ember = ramp('ember').pixels;
 
-type Painter = (easel: Easel, size: number, leaf: Uint32Array, bark: Uint32Array) => void;
+/** Trees that shed their leaves. The berry bush keeps them, like everything green in winter. */
+const SHEDS = TREES.map(({ leaf }, species) => species !== TREE.berry && leaf in LEAF_TURNS);
+export const sheds = (species: number): boolean => SHEDS[species];
+
+/** The look a plant really has a picture for: evergreens and dead wood know only summer and snow. */
+export const crownFor = (species: number, slot: number, look: number): number =>
+  look >= CROWN.dusted || (sheds(species) && slot <= STAGE.old) ? look : CROWN.summer;
+
+/** `bare` = the wood of a tree that has shed its leaves, null while it has some. */
+type Painter = (easel: Easel, size: number, leaf: Uint32Array, bark: Uint32Array, bare: Wood | null) => void;
 
 /** `size` 0 = sapling, 1 = mature, 2 = old. */
 const PAINTERS: readonly Painter[] = [
   () => undefined,
-  function oak(e, size, leaf, bark) {
+  function oak(e, size, leaf, bark, bare) {
     const { rng } = e;
-    if (size === 0) return sprout(e, leaf, bark, 2.1);
-    e.column(-1, 0, 6, bark);
+    if (size === 0) return sprout(e, leaf, bark, 2.1, bare);
+    e.column(-1, 0, bare ? 4 : 6, bark);
     const r = size === 2 ? 3.9 : 3.3;
     const discs = [0, size === 2 ? 11 : 9.4, r];
     for (let n = 0; n < (size === 2 ? 5 : 4); n++) {
       const a = (n / (size === 2 ? 5 : 4)) * Math.PI * 2 + rng.float();
       discs.push(Math.cos(a) * r * 0.85, discs[1] + Math.sin(a) * r * 0.55 - 0.6, r * rng.range(0.6, 0.82));
     }
-    e.foliage(discs, leaf);
+    if (bare) boughs(e, discs, 4.5, bare);
+    else e.foliage(discs, leaf);
   },
-  function birch(e, size, leaf, bark) {
+  function birch(e, size, leaf, bark, bare) {
     const { rng } = e;
-    if (size === 0) return sprout(e, leaf, bark, 1.7);
-    e.column(-1, 0, 8, bark);
+    if (size === 0) return sprout(e, leaf, bark, 1.7, bare);
+    e.column(-1, 0, bare ? 6 : 8, bark);
     const dark = ramp('skinDark').pixels[1];
     for (let y = 1; y < 6; y += 2) e.dot(e.trunk, -1 + (y & 2 ? 1 : 0), y, dark);
     const top = size === 2 ? 13.6 : 11.6;
-    e.foliage(
-      [0, top, 2.5, rng.range(-1.6, -0.6), top - 3, 2.9, rng.range(0.8, 1.9), top - 4, 2.8, 0, top - 6, 2.4 + size * 0.2],
-      leaf,
-    );
+    const discs = [0, top, 2.5, rng.range(-1.6, -0.6), top - 3, 2.9, rng.range(0.8, 1.9), top - 4, 2.8, 0, top - 6, 2.4 + size * 0.2];
+    if (bare) boughs(e, discs, 6.5, bare);
+    else e.foliage(discs, leaf);
   },
   function pine(e, size, leaf, bark) {
     conifer(e, size, leaf, bark);
@@ -59,8 +72,8 @@ const PAINTERS: readonly Painter[] = [
         const x = (cx + Math.cos(a) * reach * t) * k;
         const y = (tall + 0.6 + Math.sin(a) * reach * 0.55 * t - t * t * 3.6) * k;
         const lit = Math.cos(a) < 0.2 ? 1 : 0;
-        e.dot(e.crown, x, y, leaf[t > 0.8 ? 1 : 2 + lit]);
-        if (t < 0.75) e.dot(e.crown, x, y - 1, leaf[1 + lit]);
+        e.leaf(x, y, leaf, t > 0.8 ? 1 : 2 + lit, 0.9 - t * 0.5);
+        if (t < 0.75) e.leaf(x, y - 1, leaf, 1 + lit, 0.2);
       }
     }
     if (size > 0) for (let n = 0; n < 2; n++) e.dot(e.crown, (cx + n) * k, (tall - 1) * k, bark[2]);
@@ -87,9 +100,7 @@ const PAINTERS: readonly Painter[] = [
     e.fringe(ramp('tundra').pixels, 13, 5);
   },
   function snowyPine(e, size, leaf, bark) {
-    conifer(e, size, leaf, bark);
-    e.cap(snow[4], 0.95);
-    e.cap(snow[3], 0.35);
+    conifer(e, size, leaf, bark, true);
   },
   function cactus(e, size, leaf) {
     const { rng } = e;
@@ -116,14 +127,16 @@ const PAINTERS: readonly Painter[] = [
   },
 ];
 
-function sprout(e: Easel, leaf: Uint32Array, bark: Uint32Array, r: number): void {
+function sprout(e: Easel, leaf: Uint32Array, bark: Uint32Array, r: number, bare: Wood | null = null): void {
   const { k } = e;
   for (let y = 0; y <= 2 * k; y++) e.dot(e.trunk, 0, y, bark[2]);
-  e.foliage([e.rng.range(-0.4, 0.4), 3.4, r, e.rng.range(-0.9, 0.9), 2.6, r * 0.75], leaf, 0.4);
+  const discs = [e.rng.range(-0.4, 0.4), 3.4, r, e.rng.range(-0.9, 0.9), 2.6, r * 0.75];
+  if (bare) boughs(e, discs, 2, bare);
+  else e.foliage(discs, leaf, 0.4);
 }
 
-/** Stacked tiers, each a small roof lit from the left. */
-function conifer(e: Easel, size: number, leaf: Uint32Array, bark: Uint32Array): void {
+/** Stacked tiers, each a small roof lit from the left. `frost` silvers the tips. */
+function conifer(e: Easel, size: number, leaf: Uint32Array, bark: Uint32Array, frost = false): void {
   const { k, rng } = e;
   const top = size === 0 ? 6 : size === 1 ? 14 : 16.5;
   const tiers = size === 0 ? 2 : size === 1 ? 3 : 4;
@@ -142,7 +155,10 @@ function conifer(e: Easel, size: number, leaf: Uint32Array, bark: Uint32Array): 
         const side = x / Math.max(1, half);
         const noise = hash01(x + 50, y + tier * 31, 71) - 0.5;
         const step = y < 1 ? 1 : side + noise * 0.7 < -0.25 ? 3 : side + noise * 0.7 < 0.35 ? 2 : 1;
-        e.dot(e.crown, x, base * k + y, leaf[step === 3 && noise > 0.3 ? 4 : step]);
+        // Snow slides off the lower edge of a tier, more here and less there.
+        const sky = Math.min(0.84, (y / k) * 0.38 + (hash01(x + 9, tier, 83) - 0.5) * 0.34) - Math.max(0, side) * 0.14;
+        e.leaf(x, base * k + y, leaf, step === 3 && noise > 0.3 ? 4 : step, y < 1 ? 0 : sky);
+        if (frost && y < 1.5 && hash01(x + 50, y + tier * 31, 73) < 0.4 - side * 0.25) e.leaf(x, base * k + y, SNOW.pixels, side < 0.2 ? 1 : 0, 0);
       }
     }
   }
@@ -180,19 +196,44 @@ function fallenLog(e: Easel, colors: Uint32Array, half: number): void {
 /** Half width of the shadow by life stage. */
 const SHADOW_WIDTH = [0, 2.2, 5, 5.8, 2.4, 0, 2.4, 5];
 
+/** Leaves on the ground below it, by look. */
+const FALLEN = [0, 0, 4, 11, 13, 0, 0];
+
+/** Colors of the leaves of one tree through the year. */
+interface Leaves {
+  readonly spring: Ramp;
+  readonly turning: Ramp;
+  readonly autumn: Ramp;
+}
+const leaves = new Map<string, Leaves>();
+const TWIGS = buildRamp(FOLIAGE.twigs).pixels;
+
+function leavesOf(species: number, variant: number): Leaves {
+  const { leaf } = TREES[species];
+  const key = `${leaf}${variant}`;
+  let found = leaves.get(key);
+  if (!found) {
+    const [spring, autumn] = LEAF_TURNS[leaf as keyof typeof LEAF_TURNS][variant].map(buildRamp);
+    leaves.set(key, (found = { spring, turning: mixRamp(ramp(leaf), autumn, 0.5), autumn }));
+  }
+  return found;
+}
+
 /** One plant, ready to be shown in any pose. The same species, slot and variant always look the same. */
 export class TreeArt {
   private readonly easel: Easel;
   private readonly rim: Pixel;
   private readonly shadow: number;
 
-  /** `k`: 1 = eight native pixels per tile (near), 0.5 = four (mid). */
-  constructor(species: number, slot: number, variant: number, k: number) {
+  /** `k`: 1 = eight native pixels per tile (near), 0.5 = four (mid). `look` from CROWN. */
+  constructor(species: number, slot: number, variant: number, k: number, look: number = CROWN.summer) {
     const def = TREES[species];
     const small = species === TREE.berry || species === TREE.cactus;
     const e = new Easel(k, new Rng(species * 1009 + (slot === RIPE ? STAGE.mature : slot) * 131 + variant * 17));
-    const leaf = ramp(def.leaf).pixels;
-    let rim = leaf[0];
+    const own = ramp(def.leaf).pixels;
+    const alive = slot <= STAGE.old || slot === RIPE;
+    const bark = ramp(def.bark).pixels;
+    let rim = own[0];
     switch (slot) {
       case STAGE.snag:
         if (small) e.foliage([0, 1.6, 2.2], ramp('bark').pixels);
@@ -208,10 +249,21 @@ export class TreeArt {
         else deadwood(e, ramp('ash').pixels, variant < 2);
         rim = ramp('ash').pixels[0];
         break;
-      default:
-        PAINTERS[species](e, slot === STAGE.sapling ? 0 : slot === STAGE.old ? 2 : 1, leaf, ramp(def.bark).pixels);
-        if (slot === RIPE) e.speckle(berry[3], k === 1 ? 6 : 2);
+      default: {
+        const bare = look >= CROWN.bare && sheds(species) ? { bark, twigs: TWIGS } : null;
+        const turned = alive && sheds(species) && look !== CROWN.summer ? leavesOf(species, variant) : null;
+        const leaf = look === CROWN.spring && turned ? turned.spring.pixels : look === CROWN.autumn && turned ? turned.autumn.pixels : own;
+        PAINTERS[species](e, slot === STAGE.sapling ? 0 : slot === STAGE.old ? 2 : 1, leaf, bark, bare);
+        rim = bare ? bark[0] : leaf[0];
+        if (look === CROWN.turning && turned) {
+          e.turn(own, turned.autumn.pixels, 0.5, 131 + variant);
+          rim = turned.turning.pixels[0];
+        }
+      }
     }
+    if (look >= CROWN.dusted) e.snow(look === CROWN.snowy);
+    if (alive && FALLEN[look] > 0 && sheds(species)) e.strew(leavesOf(species, variant).autumn.pixels, FALLEN[look], SHADOW_WIDTH[slot] + 1.5);
+    if (slot === RIPE) e.speckle(berry[3], k === 1 ? 6 : 2);
     this.easel = e;
     this.rim = rim;
     this.shadow = Math.max(0.1, SHADOW_WIDTH[slot] * (species === TREE.cactus ? 0.5 : species === TREE.berry ? 0.8 : 1));

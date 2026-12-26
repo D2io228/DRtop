@@ -1,15 +1,14 @@
-import { BASE_COLORS, ENGINES, HIGHLIGHT, INK, SPECIES, STAGE_KEYS, TREES, type RampId } from '../engine/config';
+import { BASE_COLORS, ENGINES, HIGHLIGHT, INK, SPECIES, type RampId } from '../engine/config';
 import { t } from '../engine/strings';
 import { bakeAscii } from './ascii';
 import { CURSORS } from './art/cursors';
 import { ENGINE_FRAME } from './art/engines';
 import { FRAME } from './art/poses';
 import { REMAINS } from './art/remains';
-import { POSE } from './art/Easel';
-import { RIPE, TREE_SLOTS, TREE_VARIANTS } from './art/trees';
 import { MOTIONS, sprite, type Cell, still } from './GalleryCells';
 import { buildingCells, cropCells } from './GalleryBuildings';
 import { peopleCells } from './GalleryPeoples';
+import { treeCells } from './GalleryTrees';
 import { PATCHES } from './GroundTextures';
 import { ICONS } from './icons';
 import { ramp } from './Palette';
@@ -136,26 +135,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
   },
   peoples: peopleCells,
   buildings: buildingCells,
-  trees: () => {
-    const store = sprites();
-    const cells: Cell[] = [];
-    for (let species = 1; species < TREES.length; species++) {
-      const name = t(`tree.${TREES[species].key}`);
-      for (let slot = 1; slot < TREE_SLOTS; slot++) {
-        if (store.tree(species, slot, 0, 0) < 0) continue;
-        const stage = slot === RIPE ? t('gallery.ripe') : t(`treeStage.${STAGE_KEYS[slot]}`);
-        for (let v = 0; v < TREE_VARIANTS; v++) {
-          cells.push(sprite(v === 0 ? `${name} · ${stage}` : '', 24, 26, (time) =>
-            store.tree(species, slot, v, Math.sin(time * 1.6 + v) > 0.35 ? POSE.east : POSE.rest)));
-        }
-      }
-      cells.push(sprite(t('gallery.fall'), 38, 26, (time) => {
-        const step = Math.floor((time * 2) % 4);
-        return step === 3 ? store.tree(species, 5, 0, 0) : store.tree(species, 2, 0, step === 0 ? 0 : POSE.fallEast + step - 1);
-      }));
-    }
-    return cells;
-  },
+  trees: treeCells,
   small: () => {
     const store = sprites();
     const cells: Cell[] = [sprite(t('gallery.bird'), 12, 12, (time) => store.bird(Math.floor(time * 8) % 4, 0))];
