@@ -10,6 +10,7 @@ import { TRAINING } from '../civ/trades/soldier';
 import { likenessOf } from '../folk/Guise';
 import { onRoad, TRIP } from '../civ/trades/trader';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
+import { DREAD } from '../sim/Heat';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { armySection, marching } from './army';
@@ -127,6 +128,8 @@ function thought(s: Sim, i: number, action: number): string {
     }
     case ACTION.flee:
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('mind.flee.burning');
+      if (lookout.dragon === DREAD.quake) return t('mind.flee.quake');
+      if (lookout.dragon === DREAD.lava) return t('mind.flee.lava', { n: near(lookout.fireAt) });
       if (lookout.dragon !== 0) return t('mind.flee.dragon');
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });

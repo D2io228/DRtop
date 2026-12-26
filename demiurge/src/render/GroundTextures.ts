@@ -11,7 +11,7 @@ const ART_SEED = 20;
 const at = (x: number, y: number): number => ((y & TEX_MASK) << 6) | (x & TEX_MASK);
 
 /** Value noise that repeats after `size` pixels; `cell` must divide it. Returns 0..1. */
-function tiledNoise(x: number, y: number, cell: number, salt: number, size: number = TEX_SIZE): number {
+export function tiledNoise(x: number, y: number, cell: number, salt: number, size: number = TEX_SIZE): number {
   const n = size / cell;
   const gx = Math.floor(x / cell);
   const gy = Math.floor(y / cell);
@@ -152,7 +152,24 @@ const marsh: Painter = (tex, rng) => {
   });
 };
 
-const PAINTERS = { grass, dryGrass, sand, dunes, soil, litter, rock, snow, marsh } as const;
+/** Cooled lava: ropes that were pushed together while they set, broken into slabs, with the bubbles of its gas. */
+const slag: Painter = (tex, rng) => {
+  fill(tex, (x, y) => {
+    const bend = tiledNoise(x, y, 16, 43) * 15 + tiledNoise(x, y, 8, 44) * 5;
+    const rope = (((y * 2 + x + bend) % 8) + 8) % 8;
+    const slab = tiledNoise(x, y, 16, 45);
+    // The seams between two slabs stay open and dark.
+    if (Math.abs(slab - 0.5) < 0.022) return -2;
+    if (tiledNoise(x, y, 8, 46) < 0.36) return slab > 0.5 ? 0 : -1;
+    return rope < 2 ? 1 : rope >= 5 && rope < 7 ? -1 : 0;
+  });
+  scatter(rng, 54, 6, (x, y) => {
+    tex[at(x, y)] = -2;
+    tex[at(x + 1, y + 1)] = 1;
+  });
+};
+
+const PAINTERS = { grass, dryGrass, sand, dunes, soil, litter, rock, snow, marsh, slag } as const;
 export type TextureId = keyof typeof PAINTERS;
 const ORDER = Object.keys(PAINTERS) as TextureId[];
 
@@ -167,7 +184,7 @@ export const textureIndex = (id: TextureId): number => ORDER.indexOf(id);
 const BIOME_TEXTURE: Record<BiomeKey, TextureId> = {
   none: 'soil', deepOcean: 'sand', ocean: 'sand', shallows: 'sand', lake: 'sand', beach: 'sand',
   desert: 'dunes', savanna: 'dryGrass', grassland: 'grass', forest: 'litter', jungle: 'litter', swamp: 'marsh',
-  taiga: 'litter', tundra: 'grass', snow: 'snow', hills: 'grass', mountains: 'rock', peaks: 'snow', soil: 'soil', crater: 'rock', ashland: 'soil',
+  taiga: 'litter', tundra: 'grass', snow: 'snow', hills: 'grass', mountains: 'rock', peaks: 'snow', soil: 'soil', crater: 'rock', ashland: 'soil', basalt: 'slag',
 };
 export const BIOME_TEX = Uint8Array.from(BIOMES, (b) => textureIndex(BIOME_TEXTURE[b.key]));
 

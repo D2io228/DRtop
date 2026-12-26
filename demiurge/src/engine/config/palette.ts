@@ -21,6 +21,7 @@ export const BASE_COLORS = {
   ash: '#3a3433',
   lava: '#ff6a1a',
   ember: '#ffb347',
+  basalt: '#4d4753',
   bark: '#6e4b32',
   wool: '#efe9dc',
   furBrown: '#8a5a3a',

@@ -76,6 +76,7 @@ export class Minimap {
     drawn[2] = w;
     drawn[3] = h;
     ctx.drawImage(base, 0, 0);
+    this.drawLava(ctx, sim, k, side);
     this.drawCities(ctx, sim, k, side);
     this.drawWars(ctx, sim, k, side);
     this.drawDragons(ctx, sim, k, side);
@@ -83,7 +84,7 @@ export class Minimap {
   }
 
   /** Changes when a dragon or an army has moved by a pixel, or a battle or a siege begins or ends. */
-  private movement({ dragons, armies, battles, sieges }: Sim, k: number): number {
+  private movement({ dragons, armies, battles, sieges, lava }: Sim, k: number): number {
     let sum = 0;
     const add = (n: number): void => {
       sum = (Math.imul(sum, 31) + n + 1) | 0;
@@ -91,8 +92,19 @@ export class Minimap {
     for (const d of dragons.list) if (isAlive(d)) add(Math.round(d.x * k) * 4096 + Math.round(d.y * k));
     for (const { x, y } of armies.list) add(Math.round(x * k) * 4096 + Math.round(y * k));
     for (const { id } of battles.list) add(id);
+    if (lava.tiles.length > 0) add(lava.version);
     for (const { id, begun } of sieges.list) if (begun > 0) add(id);
     return sum;
+  }
+
+  /** Lava glows from its dark crust to its white heat. */
+  private drawLava(ctx: CanvasRenderingContext2D, { lava, world }: Sim, k: number, side: number): void {
+    const wide = Math.max(1, Math.ceil(k), Math.round(side / MINIMAP.size));
+    for (const i of lava.tiles) {
+      const heat = world.lava[i];
+      ctx.fillStyle = heat > 215 ? ramp('ember').hex[3] : heat > 150 ? ramp('lava').hex[3] : heat > 87 ? ramp('lava').hex[1] : ramp('basalt').hex[0];
+      ctx.fillRect(Math.floor((i % world.w) * k), Math.floor(((i / world.w) | 0) * k), wide, wide);
+    }
   }
 
   /** A pennant for every army in the field, and crossed swords where people fight or a city is besieged. */

@@ -1,7 +1,7 @@
 import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
-import { passable } from '../sim/Ground';
+import { passable, unsafe } from '../sim/Ground';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { radiusOf, type City } from './City';
@@ -38,7 +38,7 @@ function count(world: World, x: number, y: number, reach: number, test: (i: numb
 
 /** Can this tile become a field? */
 const arable = (world: World, i: number): boolean =>
-  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && world.road[i] === ROAD.none && passable(world, i, false);
+  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && world.road[i] === ROAD.none && !unsafe(world, i) && passable(world, i, false);
 
 /** How worn `n` tiles from (x, y) to the east are, all together. */
 function worn(world: World, x: number, y: number, n: number): number {

@@ -32,9 +32,11 @@ import { Climes } from '../sim/Climes';
 import { Ecology } from '../sim/Ecology';
 import { Fire } from '../sim/Fire';
 import { Grass } from '../sim/Grass';
+import { Lava } from '../sim/Lava';
 import { Meteors } from '../sim/Meteors';
 import { Movement } from '../sim/Movement';
 import { Planting } from '../sim/Planting';
+import { Quakes } from '../sim/Quakes';
 import { Rain } from '../sim/Rain';
 import { Droughts } from '../sim/Droughts';
 import { Floods } from '../sim/Floods';
@@ -43,6 +45,7 @@ import { Storms } from '../sim/Storms';
 import { Terraform } from '../sim/Terraform';
 import { Vegetation } from '../sim/Vegetation';
 import { Weather } from '../sim/Weather';
+import { Volcanoes } from '../sim/Volcanoes';
 import { Wind } from '../sim/Wind';
 import type { World } from '../world/World';
 import { Calendar } from './Calendar';
@@ -124,6 +127,9 @@ export class Sim {
   /** Blessings, curses and other gifts that lie over the land. */
   readonly auras = new Auras();
   readonly meteors = new Meteors();
+  readonly quakes = new Quakes();
+  readonly volcanoes = new Volcanoes();
+  readonly lava: Lava;
   readonly dragons = new Dragons();
   /** The only way to change heights, waters and painted biomes. */
   readonly land: Terraform;
@@ -139,9 +145,10 @@ export class Sim {
     this.scheduler = new Scheduler(hooks.onFault);
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
+    this.lava = new Lava(kit.world);
     for (const system of [
       this.climes, this.seasons, this.droughts, this.floods, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.storms,
-      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle,
+      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle,
     ]) {
       this.scheduler.add(system);
     }

@@ -39,7 +39,7 @@ const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
 
 /** How dangerous the world is right now, 0..1. */
 export function dangerOf(s: Sim): number {
-  let threat = s.meteors.falling.length > 0 || s.meteors.craters.length > 0 ? MUSIC.meteor : 0;
+  let threat = s.meteors.falling.length > 0 || s.meteors.craters.length > 0 || s.quakes.list.length > 0 || s.volcanoes.hot ? MUSIC.meteor : 0;
   for (const { stage } of s.raids.list) if (stage === MARCH.loot) threat = Math.max(threat, MUSIC.raid);
   for (const { mood } of s.dragons.list) if (mood === MOOD.raid || mood === MOOD.burn) threat = Math.max(threat, MUSIC.dragon);
   if (s.battles.list.length > 0) threat = Math.max(threat, MUSIC.war);

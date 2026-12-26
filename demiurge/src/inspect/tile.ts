@@ -12,6 +12,7 @@ import { fateSection } from './fate';
 import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
+import { basaltReason, upheavalSections } from './upheaval';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
 const STAGES = Object.entries(STAGE) as Array<[keyof typeof STAGE, number]>;
@@ -20,7 +21,7 @@ const stageKey = (stage: number): keyof typeof STAGE => STAGES.find(([, value]) 
 const ICONS: Record<(typeof BIOMES)[number]['key'], IconId> = {
   none: 'inspect', deepOcean: 'deepOcean', ocean: 'deepOcean', shallows: 'shallowWater', lake: 'shallowWater', beach: 'sand',
   desert: 'sand', savanna: 'grass', grassland: 'grass', forest: 'tree', jungle: 'tree', swamp: 'plantForest', taiga: 'plantForest',
-  tundra: 'snow', snow: 'snow', hills: 'hills', mountains: 'mountain', peaks: 'mountain', soil: 'soil', crater: 'meteor', ashland: 'dragon',
+  tundra: 'snow', snow: 'snow', hills: 'hills', mountains: 'mountain', peaks: 'mountain', soil: 'soil', crater: 'meteor', ashland: 'dragon', basalt: 'basalt',
 };
 
 export const percent = (share: number): string => t('inspect.percent', { n: Math.round(share * 100) });
@@ -40,6 +41,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
+  sections.push(...upheavalSections(s, i));
   sections.push(...fateSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
   sections.push(...fieldSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
   sections.push({ label: t('inspect.place'), rows: [ownerRow(s, i), ...placeRows(world, i)] });
@@ -63,12 +65,14 @@ function fieldSection({ battles }: Sim, x: number, y: number): InspectorModel['s
 }
 
 /** Why is it what it is? The same order in which `classify` decides. */
-export function biomeReason({ world, dragons }: Sim, i: number): string {
+export function biomeReason(s: Sim, i: number): string {
+  const { world, dragons } = s;
   const kind = world.water[i];
   if (kind === WATER.ocean) return t('why.sea');
   if (kind === WATER.lake) return t('why.lake');
   const painted = world.biomeOverride[i];
   if (painted === BIOME.ashland) return t('why.ashland');
+  if (painted === BIOME.basalt) return basaltReason(s, i);
   if (painted === BIOME.crater) return t(inLair(dragons.list, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5) ? 'why.lair' : 'why.crater');
   if (painted !== 0) return t('why.painted');
   const biome = world.biome[i];

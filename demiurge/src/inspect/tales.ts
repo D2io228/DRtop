@@ -112,6 +112,12 @@ const beast = (d: EventData): string => t(`species.${DEFS[Number(d.species)].key
 const undeath = (d: EventData): boolean => d.kind === 1;
 const sick = (d: EventData): IconId => (undeath(d) ? 'undead' : 'plague');
 
+/** What a disaster has cost, as a sentence of its own. */
+function toll(d: EventData): string {
+  const [dead, ruined] = [Number(d.dead), Number(d.ruined ?? 0)];
+  return t(ruined === 0 ? 'tale.toll.dead' : dead === 0 ? 'tale.toll.ruined' : 'tale.toll.both', { dead, ruined });
+}
+
 /** How somebody came to a crown. */
 function crowned(d: EventData, s: Sim): Said {
   const after = String(d.after ?? '');
@@ -217,6 +223,18 @@ const TELLERS: Record<FactType, Teller> = {
   'plague.over': teller(sick, 'success', 'doom', (d) => [undeath(d) ? 'tale.undead.over' : 'tale.plague.over', { people: people(Number(d.dead)), years: lasted(Math.round(Number(d.years))) }]),
   'city.locked': teller('house', 'info', 'doom', (d) => [d.plague === '' || d.from === '' ? 'tale.city.locked.plain' : 'tale.city.locked']),
 
+  'quake.struck': teller('earthquake', 'warning', 'doom', (d) => {
+    const n = Number(d.dead);
+    return [n > 0 ? (isWild(d) ? 'tale.quake.killed.wild' : 'tale.quake.killed') : isWild(d) ? 'tale.quake.wild' : 'tale.quake'];
+  }),
+  'city.quaked': teller('earthquake', 'danger', 'doom', (d) => ['tale.city.quaked', { toll: toll(d) }]),
+  'volcano.born': teller('volcano', 'danger', 'doom', (d) => [d.island !== '' ? 'tale.volcano.born.sea' : isWild(d) ? 'tale.volcano.born' : 'tale.volcano.born.near']),
+  'volcano.stirs': teller('volcano', 'warning', 'doom', () => ['tale.volcano.stirs']),
+  'volcano.woke': teller('volcano', 'danger', 'doom', (d) => [Number(d.years) < 1 ? 'tale.volcano.woke.soon' : 'tale.volcano.woke', { years: lasted(Number(d.years)) }]),
+  'volcano.ended': teller('volcano', 'info', 'doom', (d) => [Number(d.dead) + Number(d.ruined) > 0 ? 'tale.volcano.ended.toll' : 'tale.volcano.ended', { toll: toll(d) }]),
+  'city.scorched': teller('volcano', 'danger', 'doom', (d) => ['tale.city.scorched', { toll: toll(d) }]),
+  'island.formed': teller('island', 'success', 'doom', () => ['tale.island']),
+
   'dragon.came': teller('dragon', 'danger', 'doom', () => ['tale.dragon.came']),
   'dragon.raid': teller('dragon', 'danger', 'doom', () => ['tale.dragon.raid']),
   'dragon.beaten': teller('dragon', 'success', 'doom', () => ['tale.dragon.beaten']),
@@ -224,7 +242,7 @@ const TELLERS: Record<FactType, Teller> = {
 };
 
 /** Of what happens on the same day, some things come after the others. */
-const LATER: Partial<Record<FactType, number>> = { 'ruler.crowned': 1, 'crown.faith': 1, 'refugees.fled': 1, 'kingdom.fallen': 1, 'city.grown': 1, 'person.titled': 2 };
+const LATER: Partial<Record<FactType, number>> = { 'ruler.crowned': 1, 'crown.faith': 1, 'refugees.fled': 1, 'kingdom.fallen': 1, 'city.grown': 1, 'island.formed': 1, 'person.titled': 2 };
 export const inOrder = (entries: readonly Entry[]): Entry[] => entries.toSorted((a, b) => a.tick - b.tick || (LATER[a.type] ?? 0) - (LATER[b.type] ?? 0));
 
 export const topicOf = (type: FactType): TopicId => TELLERS[type].topic;

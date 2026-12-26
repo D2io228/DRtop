@@ -1,7 +1,7 @@
 import { BIOMES, COURAGE, FIRST_RACE, HUNT, KIND_COUNT, MIND, SPECIE, UNDEAD } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
-import { feelHeat } from './Heat';
+import { dread, feelHeat } from './Heat';
 import { DEFS } from './Kinds';
 import { DEAD } from './SpatialHash';
 
@@ -149,5 +149,6 @@ export class Senses {
     this.dragon = 0;
     if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
     if (s.dragons.list.length > 0) s.dragons.scare(px, py, this);
+    dread(s, px, py, this);
   }
 }

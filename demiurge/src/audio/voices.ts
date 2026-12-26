@@ -4,6 +4,7 @@ import { COURT_VOICES } from './courtVoices';
 import { FAITH_VOICES } from './faithVoices';
 import { FATE_VOICES } from './fateVoices';
 import { DRAGON_VOICES } from './dragonVoices';
+import { EARTH_VOICES } from './earthVoices';
 import { PLAGUE_VOICES } from './plagueVoices';
 import { WAR_VOICES } from './warVoices';
 import { SKY_VOICES } from './skyVoices';
@@ -26,6 +27,7 @@ export const VOICES: Record<SoundId, Voice> = {
   ...COURT_VOICES,
   ...FATE_VOICES,
   ...DRAGON_VOICES,
+  ...EARTH_VOICES,
   ...PLAGUE_VOICES,
   ...SKY_VOICES,
   ...WAR_VOICES,

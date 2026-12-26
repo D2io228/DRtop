@@ -23,6 +23,7 @@ import { deeds } from './deeds';
 import { war } from './war';
 import { army } from './army';
 import { siege } from './siege';
+import { upheaval } from './upheaval';
 import { unrest } from './unrest';
 import { dragon } from './dragon';
 import { fates } from './fates';
@@ -57,6 +58,7 @@ export const en = {
   ...war,
   ...army,
   ...siege,
+  ...upheaval,
   ...unrest,
   ...fates,
   ...dragon,

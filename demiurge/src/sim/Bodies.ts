@@ -199,6 +199,7 @@ export class Bodies implements System {
       leave(s, i);
     }
     if (world.fire[tile] !== 0) pool.flags[i] |= FLAG.burning;
+    if (world.lava[tile] !== 0) s.lava.burn(s, i, tile, 4 * DT);
     if (world.solid[tile] !== 0) this.stepOut(s, i);
     if (SWIMS[kind] === 1) {
       // Stranded fish have little time.

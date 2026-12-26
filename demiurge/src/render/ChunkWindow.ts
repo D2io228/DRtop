@@ -132,7 +132,7 @@ export class ChunkWindow {
     }
     this.material[k] = BIOME_MAT[biome];
     this.depth[k] = 0;
-    const alpine = biome === BIOME.peaks || biome === BIOME.mountains;
+    const alpine = biome === BIOME.peaks || biome === BIOME.mountains || biome === BIOME.basalt;
     if (isBareRock(world, i, x, y)) {
       this.material[k] = MAT.rock;
       this.ink[k] = BIOME_INK[BIOME.mountains];

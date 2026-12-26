@@ -11,7 +11,7 @@ const METAL = [false, true, true, false, false];
 /** Tiles around the plaza searched for deposits: miners walk far. */
 const PROSPECT = 34;
 
-const ROCKY = Float32Array.from(BIOMES, ({ key }) => (key === 'mountains' || key === 'peaks' ? 1.2 : key === 'hills' || key === 'crater' ? 0.9 : 0));
+const ROCKY = Float32Array.from(BIOMES, ({ key }) => (key === 'mountains' || key === 'peaks' ? 1.2 : key === 'hills' || key === 'crater' || key === 'basalt' ? 0.9 : 0));
 
 export const isMetal = (resource: number): boolean => METAL[resource];
 

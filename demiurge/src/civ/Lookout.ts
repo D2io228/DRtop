@@ -2,7 +2,7 @@ import { COURAGE, DEAD_WALK, isPerson, KIND_COUNT, MIND, UNDEAD } from '../engin
 import type { Sim } from '../engine/Sim';
 import { ACTION, NONE, STATE } from '../sim/Creatures';
 import { dares } from '../dragon/Slayers';
-import { feelHeat, type Heat } from '../sim/Heat';
+import { dread, feelHeat, type Heat } from '../sim/Heat';
 import { DEFS } from '../sim/Kinds';
 import { HUNTS } from '../sim/Senses';
 import { DEAD } from '../sim/SpatialHash';
@@ -105,6 +105,7 @@ export class Lookout implements Heat {
     this.companionAt = Math.sqrt(this.companionAt);
     if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
     if (s.dragons.list.length > 0 && !dares(s, i)) s.dragons.scare(px, py, this);
+    dread(s, px, py, this);
   }
 }
 

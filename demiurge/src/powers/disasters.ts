@@ -7,6 +7,7 @@ import { spotOf, strike } from '../sim/Strike';
 import { isTall } from '../sim/Trees';
 import { ANY_BRUSH, anyTile, area, eachTile } from './common';
 import type { PowerDef } from './types';
+import { UPHEAVAL } from './upheaval';
 
 const meteorRadius = (size: number): number => Math.min(METEOR.max, METEOR.base + METEOR.perSize * size);
 
@@ -90,4 +91,5 @@ export const DISASTERS: readonly PowerDef[] = [
       if (paused) say(t('label.paused'), x, y, 'gold');
     },
   },
+  ...UPHEAVAL,
 ];

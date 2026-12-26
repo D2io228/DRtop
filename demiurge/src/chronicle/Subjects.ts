@@ -109,6 +109,16 @@ export const FACTS = {
   'plague.over': { refs: { name: ['plague', 'plague'] }, weight: (d) => (Math.max(Number(d.dead), Number(d.risen)) >= CHRONICLE.impact * 2 ? 3 : 2) },
   'city.locked': { refs: { name: CITY, plague: ['plague', 'plagueId'], from: ['city', 'fromId'] }, weight: 1 },
 
+  // A quake that hurt cities is told as their story.
+  'quake.struck': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.hit) > 0 ? 0 : 1) },
+  'city.quaked': { refs: { name: CITY }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : 2) },
+  'volcano.born': { refs: { place: ['city', 'placeId'] }, weight: 3 },
+  'volcano.stirs': { refs: { place: ['city', 'placeId'] }, weight: 1 },
+  'volcano.woke': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.years) >= 5 ? 3 : 2) },
+  'volcano.ended': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.dead) + Number(d.ruined) > 0 ? 2 : 1) },
+  'city.scorched': { refs: { name: CITY }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : 2) },
+  'island.formed': { refs: { place: ['city', 'placeId'] }, weight: 2 },
+
   'dragon.came': { refs: { name: ['dragon', 'dragon'], place: ['city', 'placeId'] }, weight: 3 },
   'dragon.raid': { refs: { name: ['dragon', 'dragon'], city: ['city', 'cityId'] }, weight: 2 },
   'dragon.beaten': { refs: { name: ['dragon', 'dragon'], city: ['city', 'cityId'] }, weight: 2 },

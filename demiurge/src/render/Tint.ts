@@ -9,6 +9,8 @@ const ALL = 262;
 /** Cover from which snow lies on crowns and roofs, and how much later it reaches the last of them. */
 const TOP_FROM = 60;
 const ICE_FROM = YEAR.ice * ALL;
+/** Traces of fire at which no snow stays. */
+const SCALDED = 130;
 const SKY = LIES.top >> 14;
 const DRY = LIES.never >> 14;
 const ICY = LIES.ice >> 14;
@@ -46,9 +48,10 @@ export class SeasonLook {
   }
 }
 
-/** Snow on a tile as the painters need it: 0..ALL. Feet, plows and wheels keep their ways half free. */
+/** Snow on a tile as the painters need it: 0..ALL. Feet, plows and wheels keep their ways half free; it melts on burnt and on hot ground. */
 export function coverOf(world: World, i: number, line: number): number {
-  const snow = snowOn(world, i, line) * ALL;
+  const burnt = world.scorch[i] + world.ash[i];
+  const snow = burnt >= SCALDED ? 0 : snowOn(world, i, line) * ALL * (1 - burnt / SCALDED);
   return snow > 0 && (world.road[i] !== 0 || world.field[i] !== 0) ? snow * YEAR.trodden : snow;
 }
 

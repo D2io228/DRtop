@@ -9,7 +9,7 @@ import { EARTH, Landslide } from './Landslide';
 import { clearTree, isTall, uproot } from './Trees';
 
 /** Ground on which no forest stays standing when it rises. */
-const BARREN = Uint8Array.from(BIOMES, (b) => (b.key === 'mountains' || b.key === 'peaks' || b.key === 'crater' ? 1 : 0));
+const BARREN = Uint8Array.from(BIOMES, (b) => (b.key === 'mountains' || b.key === 'peaks' || b.key === 'crater' || b.key === 'basalt' ? 1 : 0));
 
 /** Marks of a tile: wanted as water by the player; height changed since the last look. */
 const POURED = 1;
@@ -57,6 +57,18 @@ export class Terraform {
     this.marks[i] = 0;
     this.landslide.loosen(i, earth);
     this.mark(i);
+    this.schedule(HYDRO.debounceMs);
+  }
+
+  /** The same for land that grows for a long time in many small steps: nothing slides, and the waters wait for `recount`. */
+  lay(i: number, height: number): void {
+    this.kit.world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
+    this.marks[i] = 0;
+    this.mark(i);
+  }
+
+  /** Rivers, lakes, climate and coasts follow what was laid. */
+  recount(): void {
     this.schedule(HYDRO.debounceMs);
   }
 

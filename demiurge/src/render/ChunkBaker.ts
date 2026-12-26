@@ -16,6 +16,10 @@ const SOIL = ink('soil');
 const ROCK = ink('rock');
 /** Share of the patch pattern that still glows in ash. */
 const GLOWING = 249;
+/** Ash and scorched ground this thick is still hot. What falls out of the sky is not. */
+const FRESH = 180;
+/** Marks such a spot among the inks. */
+const HOT = 254;
 const ASH = ink('ash');
 const EMBER = stepCode(ink('ember'), 1);
 const SOIL_TEX = textureIndex('soil');
@@ -179,8 +183,9 @@ export class ChunkBaker {
           tex = SOIL_TEX;
         }
         let shift = TEXTURES[(tex << 12) | at];
-        if (ashAny !== 0 && this.blend(win.ash, a, u, v) > 255 - patch) {
-          color = ASH;
+        const ash = ashAny === 0 ? 0 : this.blend(win.ash, a, u, v);
+        if (ash > 255 - patch) {
+          color = ash > FRESH && patch > GLOWING ? HOT : ASH;
           shift = shift > 0 ? 1 : shift < 0 ? -1 : 0;
         }
         const shade = 2 + Math.floor(lightLeft + lightStep * u + bayer[q]) + shift;
@@ -280,8 +285,7 @@ export class ChunkBaker {
         else if (mat >= MAT.rock && material[p - wide] < mat) step = Math.min(4, step + 1);
         if (mat === MAT.sand && step > 0 && this.byWater(p)) step--;
         // Fresh ash still glows in small spots, whatever way the ground slopes.
-        const glows = inks[p] === ASH && PATCHES[patchRow | ((worldX + x) & PATCH_MASK)] > GLOWING;
-        codes[out] = glows ? EMBER : stepCode(inks[p], step);
+        codes[out] = inks[p] === HOT ? EMBER : stepCode(inks[p], step);
       }
     }
   }

@@ -32,7 +32,7 @@ export const RACES: readonly RaceDef[] = [
     skins: ['skinElf', 'skinDusk'], hairs: ['hairSilver', 'hairBlond', 'hairMoss', 'hairBlack'],
   },
   {
-    ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil'],
+    ...FOLK, key: 'dwarf', ramp: 'skinDwarf', habitat: ['hills', 'mountains', 'taiga', 'tundra', 'snow', 'crater', 'soil', 'basalt'],
     walk: 1.35, run: 2.8, vision: 8, cooldown: 1.2, maturity: 14, life: [110, 150],
     hungerYears: 2.1, stamina: 12, health: 85, bite: 11, meat: 1.2, stride: 0.75, mass: 1.4,
     skins: ['skinDwarf', 'skinFair'], hairs: ['hairRed', 'hairBrown', 'hairBlack', 'hairSilver'],
@@ -56,7 +56,7 @@ export const isPerson = (kind: number): boolean => kind >= FIRST_RACE && kind < 
 /** Whoever has risen from the grave. No hunger, no sleep, no fear; slower than anybody who runs from them. */
 export const UNDEAD_DEF: SpeciesDef & { key: 'undead' } = {
   key: 'undead', ramp: 'skinDead', count: 0, group: [1, 1], social: 0, aquatic: false,
-  habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil', 'swamp', 'taiga', 'tundra', 'jungle', 'desert', 'snow', 'mountains', 'crater'],
+  habitat: ['grassland', 'forest', 'beach', 'savanna', 'hills', 'soil', 'swamp', 'taiga', 'tundra', 'jungle', 'desert', 'snow', 'mountains', 'crater', 'basalt'],
   walk: 1.2, run: 2.05, accel: 6, turn: 7, vision: 9, litter: [0, 0], cooldown: 1, maturity: 0, life: [2.2, 3.6], mating: [false, false, false, false],
   hungerYears: 1, stamina: 1, health: 60, bite: 10, meat: 0, diet: { people: true }, stride: 0.7, mass: 1.1,
 };

@@ -28,7 +28,7 @@ export class Grass implements System {
       if (water[i] === WATER.ocean || water[i] === WATER.lake) continue;
       if (world.crop[i] === 0) {
         if (world.ash[i] > 0 || world.scorch[i] > 0) this.fade(world, i);
-        if (world.fire[i] === 0 && world.road[i] === ROAD.none) this.grow(world, i, light, seasons.airAt(world, i));
+        if (world.fire[i] === 0 && world.lava[i] === 0 && world.road[i] === ROAD.none) this.grow(world, i, light, seasons.airAt(world, i));
       }
       // What has grown has drunk of the rain first.
       if (world.wet[i] > 0) world.wet[i] = Math.max(0, world.wet[i] - RAIN.drying);

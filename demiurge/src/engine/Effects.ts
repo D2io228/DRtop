@@ -18,6 +18,7 @@ export const SOUNDS = [
   'wardrum', 'warcry', 'cheer', 'wedding', 'quarrel', 'mastery', 'acclaim', 'songs',
   'hymn', 'fading', 'relief',
   'freeze', 'swelter', 'surge',
+  'quake', 'crack', 'eruption', 'magma',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
 const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;

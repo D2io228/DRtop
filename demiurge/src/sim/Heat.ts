@@ -10,8 +10,17 @@ export interface Heat {
   fireAt: number;
   fireX: number;
   fireY: number;
-  /** Number of the dragon that spreads this fear, or 0 = real flames. */
+  /** Number of the dragon that spreads this fear, 0 = real flames, or one of DREAD. */
   dragon: number;
+}
+
+/** What people and animals run from as if it were fire. */
+export const DREAD = { lava: -1, quake: -2 } as const;
+
+/** Lava close by, and ground that shakes. */
+export function dread(s: Sim, px: number, py: number, out: Heat): void {
+  if (s.lava.tiles.length > 0) s.lava.scare(s.world, px, py, out);
+  if (s.quakes.list.length > 0) s.quakes.scare(px, py, out);
 }
 
 /** Finds the nearest flames within a few tiles. `out.fireAt` must be reset by the caller. */

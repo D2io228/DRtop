@@ -26,6 +26,9 @@ export function passable(world: World, i: number, swims: boolean): boolean {
 /** Can one walk here in times of peace, when all gates are open? */
 export const walkable = (world: World, i: number): boolean => i >= 0 && world.landmass[i] > 0 && (world.solid[i] === 0 || world.solid[i] === SHUT);
 
+/** Ground nobody builds or sows on: lava, or a crack that has not closed. */
+export const unsafe = (world: World, i: number): boolean => world.lava[i] !== 0 || world.rift[i] !== 0;
+
 /** Speed factor of the ground. */
 export function paceAt(world: World, i: number, kind: number): number {
   if (SWIMS[kind] === 1) return 1;

@@ -1,7 +1,7 @@
 import { BUILDING, BUILDINGS, FIRE, isRampart, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import { passable } from '../sim/Ground';
+import { passable, unsafe } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
 import { phaseOf, STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -20,7 +20,7 @@ export interface Plot {
 }
 
 /** How a building can end. */
-export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood';
+export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood' | 'quake' | 'lava';
 
 const DECAY = (STRUCTURE.decay * STRUCTURE.every) / TICKS_PER_YEAR;
 const FIRE_DAMAGE = (STRUCTURE.fire * FIRE.every) / TICKS_PER_SECOND;
@@ -74,7 +74,7 @@ export class Buildings implements System {
     for (let ty = y; ty < y + h; ty++) {
       for (let tx = x; tx < x + w; tx++) {
         const i = ty * world.w + tx;
-        if (world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] >= ROAD.road || world.water[i] !== WATER.none || world.landmass[i] !== land) return false;
+        if (world.building[i] !== 0 || world.field[i] !== 0 || world.road[i] >= ROAD.road || world.water[i] !== WATER.none || world.landmass[i] !== land || unsafe(world, i)) return false;
         low = Math.min(low, world.height[i]);
         high = Math.max(high, world.height[i]);
       }
@@ -102,7 +102,7 @@ export class Buildings implements System {
   fitsWall(world: World, i: number): boolean {
     const house = this.at(world, i - world.w);
     if (house && house.door === i && !isRampart(house.type)) return false;
-    return world.building[i] === 0 && world.water[i] === WATER.none && passable(world, i, false);
+    return world.building[i] === 0 && world.water[i] === WATER.none && !unsafe(world, i) && passable(world, i, false);
   }
 
   /** Marks out a building site. Trees must be gone from the plot before the work begins. */
@@ -229,7 +229,7 @@ export class Buildings implements System {
     }
   }
 
-  erase(s: Sim, id: number): void {
+  erase(s: Sim, id: number, buried = false): void {
     const b = s.world.buildings[id];
     if (!b) return;
     if (b.stand === STAND.ruin) this.ruins.splice(this.ruins.indexOf(b), 1);
@@ -237,7 +237,7 @@ export class Buildings implements System {
     const k = this.ruins.indexOf(b);
     if (k >= 0) this.ruins.splice(k, 1);
     this.vacate(s.world, b);
-    s.effects.burst('poof', b.x + b.w / 2, b.y + b.h / 2, 1.5, 0.5);
+    if (!buried) s.effects.burst('poof', b.x + b.w / 2, b.y + b.h / 2, 1.5, 0.5);
   }
 
   private collapse(s: Sim, b: Building, cause: Ruin): void {

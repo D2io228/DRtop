@@ -66,7 +66,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.2 Day and night** — a grading curve (dawn pink, noon neutral, amber dusk, deep blue night) under names and interface, additive lights of windows, torches, fires and lava that go on one after the other at dusk. *Done when* a town glows at night at every zoom, everything stays readable, and paused time keeps its light
 - [x] **5.3 Sky and weather** — clouds with ground shadows that drift with the wind; fronts that cross the map with rain, thunder that seeks high points, or snow; fog in the valleys at dawn. *Done when* a front can be watched from one coast to the other, wets fields, puts out fires and leaves snow where it is cold
 - [x] **5.4 Climate** — a slider for the temperature of the world, Ice Age and Heatwave; biomes that move gradually; droughts, famines, river floods; told in the Chronicle. *Done when* an ice age visibly pushes snow and tundra toward the equator and people feel it, and all of it returns afterwards
-- [ ] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
+- [x] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
 - [ ] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
 - [ ] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
 - [ ] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
@@ -431,6 +431,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.4 | Floods follow the river: high water runs down its course, spreads by height and distance, leaves silt that makes fields more fertile | a circle of water would not be a flood, and a reason to settle at rivers remains |
 | 5.4 | Famines, floods and abandoned cities say in the Chronicle what the weather had to do with it | a famine without a reason is a number |
 | 5.4 | The brush panel shows what the size means ("−7 °C", "crater 9 tiles", "26 tiles") through `gauge`, and the dial of the world is a `dial` of its power | size 1–20 means something else for every disaster |
+| 5.5 | One quake ruins at most 42 % of the houses of a city and turns over one hearth in sixteen houses | a town must stay readable as a town |
+| 5.5 | Quakes under the sea raise no wave | a wave that floods coasts needs a water simulation of its own, and floods come from rivers (5.4) |
+| 5.5 | Lava leaves the crater through two to four winding furrows, and only thick fresh lava is one closed glow | lava all over the cone hid the mountain |
+| 5.5 | Heights that lava leaves behind are laid in batches, rivers follow now and then and once at the end | recomputing the waters for every tile would stop the game |
+| 5.5 | A click on a sleeping volcano wakes it; its own eruptions come once in many years | a second cone on the same spot would be nonsense, and a volcano on the map stays a threat |
+| 5.5 | No snow lies on hot, scorched or ashy ground, and only thick fresh ash still glows | new rock turned white the moment it set, and fallen ash looked like embers |
+| 5.5 | Basalt weathers to soil over decades, faster near green land | new land is worth waiting for |
 
 ## Known limitations
 

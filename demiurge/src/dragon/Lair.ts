@@ -10,7 +10,7 @@ import { isAlive, type Dragon } from './Dragon';
 
 const { lair } = DRAGON;
 /** What a place is worth as a lair because of its ground. */
-const GROUND: Partial<Record<number, number>> = { [BIOME.mountains]: 0.6, [BIOME.peaks]: 0.4, [BIOME.hills]: 0.3, [BIOME.crater]: 0.3, [BIOME.desert]: 0.1 };
+const GROUND: Partial<Record<number, number>> = { [BIOME.mountains]: 0.6, [BIOME.peaks]: 0.4, [BIOME.hills]: 0.3, [BIOME.crater]: 0.3, [BIOME.basalt]: 0.3, [BIOME.desert]: 0.1 };
 
 /** Is the ground dry all around? */
 function dry(world: World, x: number, y: number): boolean {

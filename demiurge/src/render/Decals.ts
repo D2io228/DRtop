@@ -14,6 +14,8 @@ const ROCKS = Array.from({ length: ROCK_VARIANTS }, (_, v) => {
   const { w, h, pixels } = carveRock(v, 'peaks');
   return { w, h, codes: Uint16Array.from(pixels, (p, k) => (p === 0 ? 0 : colorCode(p) | (k > w && k < (w * h) / 2 ? LIES.top : LIES.never))) };
 });
+/** A splinter of black glass that catches the light. */
+const CLINKER = stampOf([[1, 0, 'basalt', 4], [0, 1, 'basalt', 3], [1, 1, 'basalt', 1], [0, 2, 'basalt', 0], [1, 2, 'basalt', 0]]);
 const TWIG = stampOf([[0, 1, 'bark', 1], [1, 1, 'bark', 2], [2, 0, 'bark', 2], [3, 0, 'bark', 3]]);
 /** Petals wither in autumn. */
 const flower = (kind: RampId): Stamp => {
@@ -44,6 +46,7 @@ const BY_BIOME: Partial<Record<number, readonly Scatter[]>> = {
   [BIOME.mountains]: [{ stamps: [PEBBLE], rocks: 85, chance: 120 }],
   [BIOME.soil]: [{ stamps: [PEBBLE], chance: 45 }],
   [BIOME.crater]: [{ stamps: [PEBBLE], rocks: 60, chance: 130 }],
+  [BIOME.basalt]: [{ stamps: [CLINKER], chance: 150 }],
 };
 
 /** Fertility from which meadows flower, and how quickly they fill up. */

@@ -152,6 +152,10 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   hymn: rule(0.28, 1, 2600, 2, 15, 0.8, { carry: 1.5 }),
   fading: rule(0.36, 1, 2600, 0, 12, 1, { carry: 3 }),
   relief: rule(0.32, 1, 2600, 0, 13, 0.7, { carry: 2 }),
+  quake: rule(1.1, 2, 700, 0, 3, 0.4, { carry: 6 }),
+  crack: rule(0.6, 4, 90, 1, 12, 0.25, { carry: 1.5 }),
+  eruption: rule(1.1, 3, 260, 0, 3, 0.5, { speed: 60, carry: 6 }),
+  magma: rule(0.5, 2, 1100, 2, 12, 0.2, { carry: 1.5 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

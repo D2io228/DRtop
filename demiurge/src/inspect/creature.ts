@@ -4,6 +4,7 @@ import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { NICKNAMES } from '../engine/strings/nicknames';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS } from '../sim/Creatures';
+import { DREAD } from '../sim/Heat';
 import { DEFS, MATURITY, SWIMS } from '../sim/Kinds';
 import { IS_PREDATOR } from '../sim/Senses';
 import { fateSection } from './fate';
@@ -119,6 +120,8 @@ function thought(s: Sim, i: number, action: number): string {
       return senses.prey === NONE ? t('thought.hunt.none') : t('thought.hunt.prey', { prey: kind(senses.prey), n: near(senses.preyAt) });
     case ACTION.flee:
       if ((pool.flags[i] & FLAG.burning) !== 0) return t('thought.flee.burning');
+      if (senses.dragon === DREAD.quake) return t('thought.flee.quake');
+      if (senses.dragon === DREAD.lava) return t('thought.flee.lava', { n: near(senses.fireAt) });
       if (senses.dragon !== 0) return t('thought.flee.dragon');
       if (senses.fireAt <= FIRE.fearRadius) return t('thought.flee.fire', { n: near(senses.fireAt) });
       if (senses.threat !== NONE) return t('thought.flee.threat', { hunter: kind(senses.threat), n: near(senses.threatAt) });

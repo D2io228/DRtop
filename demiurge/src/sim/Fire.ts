@@ -60,7 +60,7 @@ export class Fire implements System {
 
   /** How well a tile burns, 0 = not at all. Season and wind come on top. */
   flammability(world: World, i: number): number {
-    if (world.water[i] !== WATER.none || world.fire[i] !== 0 || world.ash[i] > 0 || world.wet[i] > FIRE.soaked) return 0;
+    if (world.water[i] !== WATER.none || world.fire[i] !== 0 || world.ash[i] > 0 || world.lava[i] !== 0 || world.wet[i] > FIRE.soaked) return 0;
     const stage = world.treeStage[i];
     const wood = stage === STAGE.none || stage === STAGE.charred ? 0 : TREES[world.treeSpecies[i]].fuel * (stage === STAGE.sapling ? 0.5 : 1);
     const grass = world.grass[i];

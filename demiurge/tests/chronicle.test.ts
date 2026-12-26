@@ -50,6 +50,12 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'dragon.slain': [{}, { realm: '' }, { slayer: '' }],
   'kingdom.founded': [{}, { name: 'Oakford', seat: 'Oakford' }],
   'house.ended': [{}, { rulers: 1 }],
+  'quake.struck': [{ dead: 0 }, { dead: 0, place: '' }, { dead: 3 }, { dead: 3, place: '' }],
+  'city.quaked': [{ ruined: 5 }, { ruined: 0 }, { dead: 0, ruined: 2 }],
+  'volcano.born': [{ island: '' }, { island: '', place: '' }, { island: 'Ashra' }],
+  'volcano.woke': [{ years: 0 }, { years: 80 }],
+  'volcano.ended': [{ ruined: 4 }, { dead: 0, ruined: 0 }],
+  'city.scorched': [{ mount: 'Ashra', ruined: 4 }, { mount: 'Ashra', dead: 0, ruined: 1 }],
   'grudge.begun': [{ why: 'felling' }, { why: 'insult' }],
   'person.titled': TITLES.map((_, title) => ({ title })),
 };

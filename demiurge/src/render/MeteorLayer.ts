@@ -127,7 +127,7 @@ function path({ x, y }: Meteor, t: number): [x: number, y: number] {
 }
 
 /** A ring of native pixels, `thick` of them wide. */
-function dots(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, thick: number): void {
+export function dots(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, thick: number): void {
   const p = Math.max(1, Math.round(nativePixel(view) * thick));
   const n = Math.min(720, Math.max(DOTS, Math.round((radius * view.ppt * Math.PI * 2) / p)));
   let lastX = NaN;
@@ -144,7 +144,7 @@ function dots(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: numb
 }
 
 /** A filled circle of rows on the native pixel grid. */
-function disc(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number): void {
+export function disc(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number): void {
   const p = nativePixel(view);
   const rows = Math.ceil((radius * view.ppt) / p);
   const cx = view.ox + x * view.ppt;
@@ -157,7 +157,7 @@ function disc(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: numb
 }
 
 /** A lump of rock or fire with a ragged edge. */
-function blob(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, seed: number): void {
+export function blob(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, radius: number, seed: number): void {
   const p = nativePixel(view);
   const rows = Math.max(1, Math.round((radius * view.ppt) / p));
   const cx = view.ox + x * view.ppt;

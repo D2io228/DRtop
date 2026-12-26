@@ -68,6 +68,9 @@ export const PARTICLES = {
   litter: { ...base, shape: 'leaf', tracks: [[['roofRed', 3], ['roofRed', 2]], [['bronze', 3], ['bronze', 2]], [['gold', 3], ['gold', 2]], [['hideRed', 3], ['hideRed', 2]]], alpha: [1, 0.3], size: [1, 1], life: [2.6, 4.6], gravity: 0.95, drag: 2.2, wind: 0.8, wobble: 1.4 },
   blossom: { ...base, shape: 'leaf', tracks: [[['blossom', 4], ['blossom', 4], ['blossom', 3]], [['blossom', 3], ['blossom', 3], ['blossom', 2]]], alpha: [1, 0.2], size: [1, 1], life: [2.8, 4.8], gravity: 0.7, drag: 2.2, wind: 0.9, wobble: 1.6 },
   powder: { ...base, shape: 'puff', tracks: [[['snow', 4], ['snow', 3]], [['snow', 4], ['snow', 4]]], alpha: [0.85, 0], size: [1.5, 4], life: [0.7, 1.5], gravity: 0.8, drag: 1.8, wind: 1, wobble: 0.4 },
+  magma: { ...base, tracks: [[['ember', 4], ['ember', 3], ['ember', 2], ['lava', 3], ['lava', 1]], [['ember', 3], ['ember', 2], ['lava', 3], ['lava', 2], ['lava', 0]], [['ember', 2], ['lava', 3], ['lava', 2], ['lava', 1], ['ash', 1]]], alpha: [1, 0.7], size: [2.4, 1.2], life: [0.7, 1.5], gravity: 24, drag: 0.15, glow: true },
+  vapor: { ...base, shape: 'puff', tracks: [[['snow', 4], ['foam', 4], ['cloud', 4], ['cloud', 3]], [['foam', 4], ['cloud', 4], ['cloud', 3]]], alpha: [0.72, 0], size: [3, 11], life: [1.4, 3], gravity: -1.1, drag: 1.1, wind: 0.8, wobble: 0.6 },
+  fume: { ...base, shape: 'puff', tracks: [[['ash', 4], ['rock', 2], ['rock', 3], ['cloud', 3]], [['rock', 1], ['rock', 2], ['cloud', 3], ['cloud', 4]]], alpha: [0.6, 0.02], size: [3, 10], life: [3, 5.5], gravity: -0.4, drag: 0.9, wind: 0.9, wobble: 0.5 },
   scale: { ...base, tracks: [[['hideRed', 3], ['hideRed', 2]], [['steel', 4], ['steel', 2]]], alpha: [1, 0.4], size: [1.4, 1], life: [0.5, 1.1], gravity: 14, drag: 1, bounce: 0.2 },
 } as const satisfies Record<string, ParticleDef>;
 export type ParticleId = keyof typeof PARTICLES;
@@ -127,6 +130,7 @@ export const BURST_PARTS = {
   litter: [part('litter', 6, [0.3, 1.6], [0.6, 2.2], 0.6)],
   blossoms: [part('blossom', 8, [0.3, 1.5], [0.6, 2.2], 0.6)],
   powder: [part('powder', 4, [0.1, 0.5], [0, 0.4], 0.3)],
+  boil: [part('vapor', 3, [0.2, 0.8], [0.8, 2.6], 0.5), part('steam', 2, [0.2, 0.8], [0.4, 1.4], 0.5)],
   scales: [part('scale', 4, [0.8, 2.4], [0.6, 2.6], 0.4), part('spark', 2, [0.8, 2.4], [0.6, 2], 0.3)],
   fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
 } as const satisfies Record<string, readonly BurstPart[]>;
