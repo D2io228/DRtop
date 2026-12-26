@@ -1,9 +1,10 @@
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
 import { meet } from '../src/civ/Knowledge';
-import { BUILDING, CITY, GOOD, TRAITS, type TraitKey } from '../src/engine/config';
+import { BUILDING, CITY, GOOD, LAWS, TICKS_PER_YEAR, TRAITS, type LawKey, type TraitKey } from '../src/engine/config';
 import { parseSeed } from '../src/engine/Seed';
 import { Sim } from '../src/engine/Sim';
+import type { Person } from '../src/folk/Person';
 import { defaultParams } from '../src/engine/WorldFlow';
 import { FLAG } from '../src/sim/Creatures';
 import { passable } from '../src/sim/Ground';
@@ -82,6 +83,26 @@ export function town(s: Sim, people = 20, x = 100, y = 100, race = 0, era = 1): 
   if (realm) realm.era = era;
   c.stock[GOOD.grain] = 200;
   c.stock[GOOD.wood] = 80;
+  return c;
+}
+
+/** From now on the culture of a city hands its crown on by this law. */
+export function law(s: Sim, c: City, key: LawKey): void {
+  Object.assign(s.cultures.get(c.culture) ?? {}, { law: LAWS.indexOf(key) });
+}
+
+/** Somebody is the child of somebody else, and always was. */
+export function adopt(s: Sim, parent: number, child: number, age: number): Person {
+  const { pool } = s.animals;
+  const [p, c] = [s.folk.of(s, parent), s.folk.of(s, child)];
+  Object.assign(c, { [p.female ? 'mother' : 'father']: p.id, born: s.tick - age * TICKS_PER_YEAR });
+  pool.age[child] = age;
+  p.children.push(c.id);
+  if (p.house !== 0) {
+    c.house = p.house;
+    c.branch = p.branch + 1;
+    s.houses.get(p.house)?.members.push(c.id);
+  }
   return c;
 }
 

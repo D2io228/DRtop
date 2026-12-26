@@ -1,4 +1,4 @@
-import { AURA_KIND, CREED, CULTURE, JOB, KINSHIP, LOYALTY, SKILL, TICKS_PER_YEAR } from '../engine/config';
+import { AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, SKILL, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -8,14 +8,23 @@ import { rulerOf, swayOf } from './Rulers';
 import { fervorOf, quarrelOf } from './Touched';
 import { edgeIn } from '../folk/Skill';
 import { leanOf } from '../culture/Culture';
+import { heldFor } from './Houses';
 
-export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'craft' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
   let most = k.weary;
   if (s.wars.list.length > 0) for (const war of s.wars.of(k.id)) most = Math.max(most, sumOf(weariness(s, war, k)));
   return Math.min(100, most);
+}
+
+/** An old house on the throne is honored; one that has taken it from another has to earn that, three times as fast. */
+function honorOf(s: Sim, k: Kingdom): number {
+  const [each, most] = HOUSE.honor;
+  const years = heldFor(s, k) / TICKS_PER_YEAR;
+  const first = k.reigns[0]?.house === k.reigns.at(-1)?.house;
+  return Math.min(most, first ? years * each : HOUSE.strange + years * each * 3);
 }
 
 /** Everything that ties a city to its crown, or drives it away. The sum is where its loyalty is heading. */
@@ -33,6 +42,7 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   if (k.proclaimed && rulerOf(s, k) < 0) add('vacant', LOYALTY.vacant);
   else if (k.ruler && rulerOf(s, k) >= 0) {
     add('rule', swayOf(k, 'rule') * LOYALTY.rule);
+    add('house', honorOf(s, k));
     add('craft', edgeIn(s, rulerOf(s, k), JOB.ruler) * SKILL.statecraft);
     add('reign', Math.min(LOYALTY.reign[1], ((s.tick - k.ruler.since) / TICKS_PER_YEAR) * LOYALTY.reign[0]));
   }

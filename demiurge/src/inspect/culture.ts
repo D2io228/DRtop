@@ -11,6 +11,7 @@ import { join } from '../culture/Tongues';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { signed, signedFine } from './stores';
 import { percent, years } from './tile';
+import { lawAt, lawText } from './house';
 
 /** Cities, and daughters, named at most; examples of names. */
 const NAMED = 6;
@@ -81,6 +82,8 @@ export function describeCulture(s: Sim, culture: Culture): InspectorModel {
   ];
   if (cities.length > 0) people.push({ label: t('culture.cities'), value: more(cities), links: cities.slice(0, NAMED).map(({ id, name }) => ({ id, name, gone: false, to: 'city' as const })) });
   people.push({ label: t('culture.began'), value: culture.place || t('culture.began.wild') });
+  const law = lawText(lawAt(culture.law));
+  people.push({ label: t('law'), value: law.value, why: law.why });
   if (parent) people.push({ label: t('culture.parent'), value: '', links: [cultureLink(parent)], why: t(`drift.${culture.why as 'time'}.why`) });
   if (daughters.length > 0) people.push({ label: t('culture.daughters'), value: more(daughters), links: daughters.slice(0, NAMED).map(cultureLink) });
   return {

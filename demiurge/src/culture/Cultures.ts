@@ -1,11 +1,11 @@
-import { CREED, CULTURE, DRIFT, LEANS_OF, TICKS_PER_YEAR, VALUES, type ValueKey } from '../engine/config';
+import { CREED, CULTURE, DRIFT, HOUSE, LEANS_OF, TICKS_PER_YEAR, VALUES, type ValueKey } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Person } from '../folk/Person';
 import { sumOf } from '../realm/Opinions';
-import { leanOf, wayOfLife, type Culture } from './Culture';
+import { lawFor, leanOf, wayOfLife, type Culture } from './Culture';
 import { driftApart, followers, pullOf, weighDrift } from './Drift';
 import { followHabits, habitsOf } from './Habits';
 import { familiesOf, forge, nameOfPeople, shift } from './Tongues';
@@ -77,17 +77,18 @@ export class Cultures implements System {
     const values = Float32Array.from(VALUES, (key, n) => LEANS_OF[race][key] + (hash01(n, seed, 17) * 2 - 1) * CULTURE.sway);
     const dearest = VALUES.map((_, n) => n).sort((a, b) => hash01(a, seed, 23) - hash01(b, seed, 23));
     for (const [k, points] of CULTURE.heart.entries()) values[dearest[k]] += points;
-    return this.add(s, race, forge(race, (first + before) % families, seed), [], values, 0, x, y, '', '', seed);
+    return this.add(s, seed, { race, tongue: forge(race, (first + before) % families, seed), shifts: [], values, law: lawFor(race, values, seed), parent: 0, x, y, place: '', why: '' });
   }
 
-  private add(s: Sim, race: number, tongue: Culture['tongue'], shifts: Culture['shifts'], values: Float32Array, parent: number, x: number, y: number, place: string, why: string, seed: number): Culture {
+  private add(s: Sim, seed: number, roots: Pick<Culture, 'race' | 'tongue' | 'shifts' | 'values' | 'law' | 'parent' | 'x' | 'y' | 'place' | 'why'>): Culture {
+    const { tongue, values } = roots;
     for (let n = 0; n < values.length; n++) values[n] = Math.max(4, Math.min(96, values[n]));
     let name = '';
     for (let n = 0; n < 12; n++) {
       name = nameOfPeople(tongue.place[hash2(n, 1, seed) % tongue.place.length], tongue.people[hash2(n, 2, seed) % tongue.people.length]);
       if (!this.all.some((culture) => culture?.name === name)) break;
     }
-    const culture: Culture = { id: this.all.length, race, name, tongue, shifts, values, parent, born: s.tick, x, y, place, why, broke: s.tick, people: 0, cities: 0, heart: 0, lost: -1 };
+    const culture: Culture = { ...roots, id: this.all.length, name, born: s.tick, broke: s.tick, people: 0, cities: 0, heart: 0, lost: -1 };
     this.all.push(culture);
     this.version++;
     return culture;
@@ -208,7 +209,8 @@ export class Cultures implements System {
     // What sets their life apart most becomes what they are proud of.
     const pride = VALUES.reduce<ValueKey>((best, key) => (habits[key] + hash01(VALUES.indexOf(key), seed, 31) * 14 > habits[best] + hash01(VALUES.indexOf(best), seed, 31) * 14 ? key : best), 'martial');
     const values = Float32Array.from(VALUES, (key, n) => from.values[n] + (hash01(n, seed, 29) * 2 - 1) * DRIFT.sway + (key === pride ? DRIFT.push : 0));
-    const culture = this.add(s, from.race, tongue, shifts, values, from.id, leader.x, leader.y, leader.name, why, seed);
+    const law = hash01(seed, 7, 59) < HOUSE.reform ? lawFor(from.race, values, seed) : from.law;
+    const culture = this.add(s, seed, { race: from.race, tongue, shifts, values, law, parent: from.id, x: leader.x, y: leader.y, place: leader.name, why });
     from.broke = s.tick;
     for (const c of list) {
       for (const i of c.members) {

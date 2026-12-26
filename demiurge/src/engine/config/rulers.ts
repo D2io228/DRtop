@@ -88,8 +88,8 @@ export const RULER = {
   hurt: 0.2,
   /** Share of a life after which nobody is chosen any more. */
   oldest: 0.72,
-  /** Points of a claim: a child of the last ruler, each older brother or sister less, a year of life, the honored trade, a point of charm, a friend who speaks for them. */
-  claim: { child: 60, younger: 9, year: 0.35, honored: 12, charm: 0.8, friend: 2.5 },
+  /** Points of a claim beside what the law gives (HOUSE): a year of life, the honored trade, a point of charm, a friend who speaks for them. */
+  claim: { year: 0.35, honored: 12, charm: 0.8, friend: 2.5 },
   /** Whose word counts among a people when there is no heir. */
   honors: { human: 'trader', elf: 'scholar', dwarf: 'smith', orc: 'soldier' } as const satisfies Record<RaceKey, JobKey>,
   /** Seconds in the hall, and seconds a ruler listens to somebody. */
@@ -100,5 +100,5 @@ export const RULER = {
 } as const;
 
 /** How somebody came to the throne. Order is part of the save format: only append. */
-export const CLAIMS = ['founder', 'child', 'council', 'rival', 'rebel', 'revolt'] as const;
+export const CLAIMS = ['founder', 'child', 'council', 'rival', 'rebel', 'revolt', 'house', 'worthiest', 'elected', 'strongest'] as const;
 export type ClaimKey = (typeof CLAIMS)[number];

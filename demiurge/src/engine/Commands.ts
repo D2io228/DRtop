@@ -168,6 +168,8 @@ export class Commands {
   openLink(id: number, to: LinkKind = 'person'): void {
     if (to === 'person') this.g.selection.know(id);
     else if (to === 'city') this.visitCity(id);
+    else if (to === 'realm') this.openKingdom(id);
+    else if (to === 'house') this.g.selection.trace(id);
     else this.g.selection.study(id);
   }
 

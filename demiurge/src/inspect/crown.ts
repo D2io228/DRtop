@@ -7,6 +7,7 @@ import { rulerOf, type Ruler } from '../realm/Rulers';
 import type { InspectorModel, InspectorRow } from './model';
 import { nameById } from './names';
 import { years } from './tile';
+import { claimRows } from './house';
 
 /** "Queen Agwen". */
 export function titled(race: number, name: string, female: boolean): string {
@@ -46,7 +47,10 @@ export const traitRows = ({ traits }: Ruler): InspectorRow[] =>
 export function crownSection(s: Sim, i: number): InspectorModel['sections'] {
   const { pool } = s.animals;
   const k = s.kingdoms.get(s.cities.get(pool.city[i])?.realm ?? 0);
-  if (!k?.ruler || rulerOf(s, k) !== i) return [];
+  if (!k?.ruler || rulerOf(s, k) !== i) {
+    const rows = claimRows(s, i);
+    return rows.length > 0 ? [{ label: t('inspect.crown'), rows }] : [];
+  }
   const { ruler } = k;
   return [{
     label: t('inspect.crown'),

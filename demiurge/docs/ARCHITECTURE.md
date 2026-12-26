@@ -49,7 +49,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (dry
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
 src/folk/, src/culture/ [built] section 4: Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles; Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
 src/civ/                [built] section 11: People, Mind, Cities, Work, trades/, Planner, Layout, Buildings, Fields …
-src/realm/              [built] section 12: Character, Rulers, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
+src/realm/              [built] section 12: Character, Rulers, Succession (laws, claims), Houses, Opinions, Memory, Might, Terms, Diplomacy, Envoys, Course (the story of a war, from events with its id) …; war/ (same section): Army, Levy, Muster, Strategy, Armies, Sieges (Engines, Garrison, Spoils, Duties), Battles, Battlefield (what stays of one), Morale, Projectiles …
 src/dragon/             [built] end of section 12: Dragon (record, flight), Dragons, Life, Aims, Breath, Lair, Wounds, Slayers, Hunt
 src/powers/             [built] PowerRegistry and definitions by category; PowerControl (pointer → strokes),
                         Brush, Stroke (memory of one stroke), Hand (spring and throw)
@@ -104,7 +104,7 @@ or the effects queue (section 6).
 
 ### Tick order (registration order in `Sim`)
 
-`cultures` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
+`cultures`, `houses` (slow) → `wind` → `bodies` → `animals` (think) → `movement` → `vegetation` → `grass` → `fire` → `rain`
 → `storms` → `auras` → `planting` → `buildings` → `cities` → `kingdoms` → `knowledge` → `envoys` → `wars` → `diplomacy` → `unrest` → `fates` → `treks` → `raids` → `armies` → `sieges` → `battles` → `projectiles` → `routes` → `territory` → `fields` → `traffic` → `meteors` → `ecology` (slow) → `calendar` → `dragons` → flush [built]. The spatial hash is rebuilt inside `bodies`, before anything queries it.
 Later: [P4] `religion`, `plague` (slow); [P5] `climate`, `weather`, `lava`, `ships`.
 

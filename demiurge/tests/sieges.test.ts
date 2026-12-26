@@ -219,15 +219,18 @@ describe('an occupied city', () => {
 });
 
 it('elves shoot over the wall while it stands', { timeout: 60_000 }, () => {
-  const { s, a, b, to, until } = war(90, 40, 2, ELF, HUMAN);
-  s.wars.declare(s, a, b);
-  until(() => s.sieges.of(to.id)?.phase === SIEGE_PHASE.batter);
-  const { projectiles } = s;
+  // Two sieges: a single one can be over quickly (measured over seven: 19 to 107 shots).
   let shots = 0;
-  for (let n = 0; n < 1600 && s.sieges.of(to.id)?.phase === SIEGE_PHASE.batter; n++) {
-    const old = projectiles.count;
-    run(s, 1);
-    if (projectiles.count > old) shots++;
+  for (const attackers of [86, 94]) {
+    const { s, a, b, to, until } = war(attackers, 40, 2, ELF, HUMAN);
+    s.wars.declare(s, a, b);
+    until(() => s.sieges.of(to.id)?.phase === SIEGE_PHASE.batter);
+    const { projectiles } = s;
+    for (let n = 0; n < 1600 && s.sieges.of(to.id)?.phase === SIEGE_PHASE.batter; n++) {
+      const old = projectiles.count;
+      run(s, 1);
+      if (projectiles.count > old) shots++;
+    }
   }
-  expect(shots).toBeGreaterThan(20);
+  expect(shots).toBeGreaterThan(40);
 });

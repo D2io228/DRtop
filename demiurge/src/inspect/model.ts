@@ -15,13 +15,31 @@ export interface PersonLink {
   gone: boolean;
 }
 
-export type LinkKind = 'person' | 'city' | 'culture';
+export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm';
+
+/** What a coat of arms is drawn from. */
+export interface Arms {
+  readonly seed: number;
+  readonly race: number;
+}
+
+/** One member of a family; children follow their parent, one step deeper. */
+export interface TreeRow {
+  depth: number;
+  person: PersonLink;
+  spouse?: PersonLink;
+  span: string;
+  crowned: boolean;
+  /** Children who are not shown. */
+  more: number;
+}
 
 export interface InspectorRow {
   label: string;
   value: string;
   /** Names instead of a value, or in front of it. */
   links?: PersonLink[];
+  arms?: Arms;
   /** 0..1 */
   bar?: number;
   tone?: Tone;
@@ -39,6 +57,7 @@ export interface InspectorModel {
   title: string;
   subtitle?: string;
   icon?: IconId;
-  sections: Array<{ label: string; rows: InspectorRow[] }>;
+  arms?: Arms;
+  sections: Array<{ label: string; rows: InspectorRow[]; tree?: TreeRow[] }>;
   actions: Array<{ id: InspectorActionId; labelKey: StrKey; descKey: StrKey; active?: boolean }>;
 }

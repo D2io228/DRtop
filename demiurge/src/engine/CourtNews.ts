@@ -1,9 +1,13 @@
 import { rulerIn } from '../inspect/crown';
 import type { Cause } from '../sim/Creatures';
-import type { RelationKey } from './config';
+import { years } from '../inspect/tile';
+import type { ClaimKey, RelationKey } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
+
+/** Claims by which a crown is handed on in peace; the others have news of their own. */
+const HANDED: ReadonlySet<string> = new Set(['child', 'house', 'worthiest', 'elected', 'strongest', 'council'] satisfies ClaimKey[]);
 
 /** News from the thrones: who rules, and what kingdoms agree on or fall out over. */
 export function reportCourts(g: Game, sim: Sim): void {
@@ -16,7 +20,9 @@ export function reportCourts(g: Game, sim: Sim): void {
     const realm = String(data?.realm);
     labels.add(t('label.ruler.crowned', { ruler }), x, y - 1.8, 'gold');
     // The news of a new kingdom, or of a rebellion, says enough about its first ruler.
-    if (data?.claim === 'child' || data?.claim === 'council') g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => t('toast.ruler.crowned', { ruler, realm }), action: { x, y } });
+    if (!HANDED.has(String(data?.claim))) return;
+    const house = data?.line === 1 ? null : sim.houses.get(Number(data?.house));
+    g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'info', text: () => (house ? t('toast.ruler.house', { ruler, realm, house: house.name }) : t('toast.ruler.crowned', { ruler, realm })), action: { x, y } });
   });
   sim.events.on('ruler.died', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
@@ -24,6 +30,17 @@ export function reportCourts(g: Game, sim: Sim): void {
     const realm = String(data?.realm);
     const cause = t(`end.${String(data?.cause) as Cause}`);
     g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'warning', text: () => t('toast.ruler.died', { ruler, realm, cause, age: Number(data?.age) }), action: { x, y } });
+  });
+
+  sim.events.on('house.ended', ({ importance, data, x = 0, y = 0 }) => {
+    if (quiet() || importance < 2) return;
+    const [name, rulers, span] = [String(data?.name), Number(data?.rulers), years(Math.max(1, Number(data?.years)))];
+    g.toasts.push({ key: `house ${name}`, icon: 'crown', tone: 'warning', text: () => t(rulers === 1 ? 'toast.house.ended.one' : 'toast.house.ended', { name, rulers, years: span }), action: { x, y } });
+  });
+  sim.events.on('house.wed', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.house.wed'), x, y - 2.2, 'blossom');
+    g.toasts.push({ key: `wed ${String(data?.from)} ${String(data?.to)}`, icon: 'pact', tone: 'success', light: true, text: () => t('toast.house.wed', { from: String(data?.from), to: String(data?.to) }), action: { x, y } });
   });
 
   sim.events.on('pact.signed', ({ data, x = 0, y = 0 }) => {

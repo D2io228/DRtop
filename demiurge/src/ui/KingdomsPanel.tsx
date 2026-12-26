@@ -134,6 +134,16 @@ function Detail({ view }: { view: KingdomView }) {
             ))}
           </dl>
         </section>
+        {view.reigns.length > 0 && (
+          <section>
+            <h3 className="panel-group">{t('house.rulers')}</h3>
+            <dl>
+              {view.reigns.map((row, k) => (
+                <Row key={k} row={row} />
+              ))}
+            </dl>
+          </section>
+        )}
         {view.heroes.length > 0 && (
           <section>
             <h3 className="panel-group">{t('kingdoms.heroes')}</h3>

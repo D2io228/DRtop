@@ -1,4 +1,4 @@
-import { CREED, CULTURE, DEEDS, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
+import { CREED, CULTURE, DEEDS, HOUSE, KINSHIP, OPINION, RELATION, TICKS_PER_YEAR, WAYS, type DeedKey, type RelationKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { memoryOf } from './Memory';
@@ -6,7 +6,7 @@ import { mightOf } from './Might';
 import { swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
 
-export type OpinionKey = 'kin' | 'custom' | 'aloof' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
+export type OpinionKey = 'kin' | 'custom' | 'house' | 'wed' | 'aloof' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
 
 /** One reason to like or dislike somebody, in points. */
 export interface Reason<K extends string = string> {
@@ -23,6 +23,9 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   add('kin', KINSHIP[k.race][o.race]);
   const customs = s.cultures.of(s, k.id);
   if (k.race === o.race) add('custom', customs === s.cultures.of(s, o.id) ? CULTURE.same : CULTURE.other);
+  const [ours, theirs] = [s.houses.on(k), s.houses.on(o)];
+  if (ours && ours === theirs) add('house', HOUSE.same);
+  else if (ours && theirs && s.houses.bound(ours.id, theirs.id)) add('wed', HOUSE.wed);
   add('aloof', leanOf(customs, 'isolationist') * CREED.isolationist.opinion);
   const bond = s.diplomacy.bond(k.id, o.id);
   const kind = bond?.kind ?? RELATION.peace;

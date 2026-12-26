@@ -1,0 +1,64 @@
+/* Coats of arms and family trees. */
+.arms {
+  image-rendering: pixelated;
+}
+
+.inspector-value .arms {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: -6px;
+  vertical-align: -3px;
+}
+
+/* A family: every generation one step to the right, with a line that leads down to it. */
+.tree {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+
+.tree li {
+  --step: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  min-height: 20px;
+  padding-left: calc(var(--depth) * var(--step) + 2px);
+  background: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px var(--step)) no-repeat 3px 0 / calc(var(--depth) * var(--step)) 100%;
+  font-size: var(--size-12);
+}
+
+.tree .button.person-link {
+  margin-left: 0;
+  padding: 2px 0;
+}
+
+.tree-crown .icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
+.tree-spouse,
+.tree-more {
+  color: var(--text-secondary);
+}
+
+.tree-spouse .button.person-link {
+  color: var(--text-secondary);
+}
+
+.tree-span {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-more {
+  flex-basis: 100%;
+}

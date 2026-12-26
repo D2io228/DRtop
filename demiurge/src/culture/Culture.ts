@@ -1,4 +1,5 @@
-import { CREED, VALUES, WAYS, type ValueKey, type Way } from '../engine/config';
+import { CREED, CUSTOMS_OF, LAWS, LAW_LEANS, VALUES, WAYS, type ValueKey, type Way } from '../engine/config';
+import { hash01 } from '../engine/Rng';
 import type { Tongue } from '../engine/strings/names';
 
 /** What people of one origin have in common: a language, and what they care about. */
@@ -12,6 +13,8 @@ export interface Culture {
   readonly shifts: ReadonlyArray<readonly [string, string]>;
   /** By number of VALUES, 0..100. */
   readonly values: Float32Array;
+  /** Who follows a ruler: number of LAWS. */
+  readonly law: number;
   /** The culture it has grown out of; 0 = it is as old as the world. */
   readonly parent: number;
   /** Tick and place of its beginning, the settlement it began in, and the weightiest reason. */
@@ -35,6 +38,17 @@ const VALUE = Object.fromEntries(VALUES.map((key, n) => [key, n])) as Record<Val
 
 /** How much more than others a culture cares about something, -1..1. */
 export const leanOf = (culture: Culture | null, value: ValueKey): number => (culture ? (culture.values[VALUE[value]] - 50) / 50 : 0);
+
+/** The law of succession people of a race come up with who care about these things. */
+export function lawFor(race: number, values: Float32Array, seed: number): number {
+  const odds = [...CUSTOMS_OF[race]];
+  for (const [n, value] of VALUES.entries()) {
+    const lean = Math.max(0, (values[n] - 50) / 50);
+    for (const law of LAW_LEANS[value] ?? []) odds[LAWS.indexOf(law)] += lean * 3;
+  }
+  let left = hash01(seed, race, 53) * odds.reduce((sum, n) => sum + n, 0);
+  return Math.max(0, odds.findIndex((n) => (left -= n) < 0));
+}
 
 /** Its values, the dearest first. */
 export const creedOf = ({ values }: Culture): ValueKey[] => [...VALUES].sort((a, b) => values[VALUE[b]] - values[VALUE[a]]);

@@ -1,4 +1,4 @@
-import { LOYALTY, UNREST } from '../engine/config';
+import { HOUSE, LAWS, LOYALTY, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -7,10 +7,11 @@ import { MATURITY } from '../sim/Kinds';
 import { stabilityOf, weighLoyalty } from './Loyalty';
 import { remember } from './Memory';
 import { sumOf, type Reason } from './Opinions';
-import { claimants, crown, rulerOf, type Claimant } from './Rulers';
+import { crown, rulerOf } from './Rulers';
+import { BLOOD, claimants, lawOf, type Claimant } from './Succession';
 import { leaning, traitsOf } from './Character';
 
-export type RivalKey = 'peace' | 'gap' | 'unrest' | 'pride' | 'war';
+export type RivalKey = 'peace' | 'gap' | 'unrest' | 'pride' | 'war' | 'blood' | 'older' | 'custom';
 
 /** Can this city decide anything for itself today? */
 const free = (s: Sim, c: City): boolean => c.held === 0 && !s.sieges.of(c.id) && c.adults >= UNREST.least;
@@ -59,7 +60,7 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
 /** The people of the capital throw their ruler out and choose another one. */
 export function depose(s: Sim, k: Kingdom, seat: City): void {
   const last = rulerOf(s, k);
-  const next = claimants(s, k).find(({ i, heir }) => i !== last && !heir);
+  const next = claimants(s, k).find(({ i, blood }) => i !== last && blood === null);
   if (last < 0 || !next || !k.ruler) return;
   const { name, female } = k.ruler;
   const { x, y } = s.animals.pool;
@@ -68,6 +69,16 @@ export function depose(s: Sim, k: Kingdom, seat: City): void {
   crown(s, k, next.i, 'revolt');
   for (const c of k.cities) c.loyalty = Math.min(100, c.loyalty + UNREST.relief);
   s.events.emit('ruler.deposed', 3, { kingdom: k.id, realm: k.name, name, race: k.race, female: female ? 1 : 0 }, seat.x, seat.y);
+}
+
+/** Is one of them closer to the last ruler? */
+const closer = (a: Claimant, b: Claimant): boolean => a.blood !== null && (b.blood === null || BLOOD.indexOf(a.blood) < BLOOD.indexOf(b.blood));
+
+/** Would the crown be theirs by the law of the people they live among? */
+function byOwnLaw(s: Sim, k: Kingdom, first: Claimant, rival: Claimant): boolean {
+  const home = s.cities.get(s.animals.pool.city[rival.i]);
+  const law = LAWS[s.cultures.get(home?.culture ?? 0)?.law ?? 0];
+  return law !== lawOf(s, k) && claimants(s, k, law).find(({ i }) => i === rival.i || i === first.i)?.i === rival.i;
 }
 
 /** Does the one who was passed over accept it? Everything for and against a fight, in points; from 0 on there will be one. */
@@ -80,6 +91,9 @@ export function weighRival(s: Sim, k: Kingdom, first: Claimant, rival: Claimant)
     { key: 'unrest' as const, points: (stable - stabilityOf(k)) * unrest },
     { key: 'pride' as const, points: leaning(traits, 'pride') * pride },
     { key: 'war' as const, points: leaning(traits, 'war') * war },
+    { key: 'blood' as const, points: closer(rival, first) ? HOUSE.rival.blood : 0 },
+    { key: 'older' as const, points: rival.heir && first.heir && s.animals.pool.age[rival.i] > s.animals.pool.age[first.i] ? HOUSE.rival.older : 0 },
+    { key: 'custom' as const, points: byOwnLaw(s, k, first, rival) ? HOUSE.rival.custom : 0 },
   ].filter(({ points }) => Math.abs(points) >= 0.5);
 }
 
@@ -89,10 +103,13 @@ export function dispute(s: Sim, k: Kingdom, list: readonly Claimant[]): void {
   const { pool } = s.animals;
   if (!seat || k.cities.length < 2 || list.length < 2) return;
   const [first] = list;
+  // Whoever is of the blood does not wait in the capital: the most discontent city takes them in.
+  const [refuge] = k.cities.filter((c) => c !== seat && c.race === k.race && free(s, c)).sort((a, b) => a.loyalty - b.loyalty || a.id - b.id);
   let [rival, home]: [Claimant | null, City | null] = [null, null];
   let [most, heard] = [0, 0];
   for (const one of list) {
-    const from = s.cities.get(pool.city[one.i]);
+    const lives = s.cities.get(pool.city[one.i]);
+    const from: City | null = lives === seat && one.blood !== null ? refuge : lives;
     if (one === first || !from || from === seat || from.race !== k.race || !free(s, from) || pool.age[one.i] < MATURITY[pool.species[one.i]]) continue;
     const worth = sumOf(weighRival(s, k, first, one));
     if (worth >= most) [rival, home, most] = [one, from, worth];

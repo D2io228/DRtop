@@ -77,12 +77,14 @@ export class Folk implements System {
       const culture = s.cultures.raise(s, race, pool.x[i], pool.y[i], mother, father, seed);
       const skills = new Float32Array(JOBS.length);
       if (!mother) pastOf(skills, seed, race, pool.age[i]);
-      this.all.push({
+      const person: Person = {
         id, body: handle, name: givenName(culture, female, seed), race, female, culture: culture.id, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, died: -1, cause: null, home,
-      });
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, died: -1, cause: null, home,
+      };
+      this.all.push(person);
       mother?.children.push(id);
       father?.children.push(id);
+      s.houses.born(s, person, mother, father, seed);
       pool.who[i] = id;
       bestow(s, i, race, traits);
     }
@@ -95,9 +97,9 @@ export class Folk implements System {
     return i < 0 ? null : this.get(pool.who[i]);
   }
 
-  /** The one who has been dead for longest makes room. */
+  /** The one who has been dead for longest makes room. The dead of ruling houses are never forgotten. */
   private forget(): void {
     const id = this.dead.shift();
-    if (id !== undefined) this.all[id] = null;
+    if (id !== undefined && this.all[id]?.house === 0) this.all[id] = null;
   }
 }

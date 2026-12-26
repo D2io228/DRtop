@@ -206,7 +206,7 @@ describe('envoys', () => {
   it('come from kingdoms that have heard of each other', () => {
     const { s, a } = courts(HUMAN, DWARF);
     const third = realmOf(s, town(s, 14, 80, 150, DWARF));
-    expect(a.met.has(third.id)).toBe(false);
+    for (const [k, o] of [[a, third], [third, a]]) k.met.delete(o.id);
     run(s, TICKS_PER_YEAR);
     expect(third.proclaimed).toBe(true);
     expect(a.met.has(third.id)).toBe(true);

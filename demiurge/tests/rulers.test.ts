@@ -7,9 +7,10 @@ import { t } from '../src/engine/strings';
 import { describeCity } from '../src/inspect/city';
 import { describePerson } from '../src/inspect/person';
 import { leaning, traitsOf } from '../src/realm/Character';
-import { claimants, mourn, rulerOf } from '../src/realm/Rulers';
+import { mourn, rulerOf } from '../src/realm/Rulers';
+import { claimants } from '../src/realm/Succession';
 import { STATE } from '../src/sim/Creatures';
-import { city, flat, run, town } from './worlds';
+import { adopt, city, flat, law, run, town } from './worlds';
 
 const MOURNING = yearsToTicks(RULER.mourning) + CITY.census * 2;
 
@@ -71,13 +72,12 @@ describe('rulers', () => {
     const s = flat();
     const c = town(s, 20);
     const k = realmOf(s, c);
-    const { pool } = s.animals;
     const first = rulerOf(s, k);
     const others = c.members.filter((i) => i !== first);
     const [older, younger] = others;
-    pool.father[older] = pool.father[younger] = pool.handle(first);
-    pool.age[older] = 24;
-    pool.age[younger] = 19;
+    law(s, c, 'eldest');
+    adopt(s, first, older, 24);
+    adopt(s, first, younger, 19);
     const names: string[] = [];
     s.events.on('ruler.died', ({ data }) => names.push(String(data?.cause)));
     s.animals.kill(s, first, 'slain');

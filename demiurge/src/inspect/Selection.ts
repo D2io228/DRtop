@@ -7,6 +7,7 @@ import { creatureAt } from '../powers/Hand';
 import { rulerOf } from '../realm/Rulers';
 import type { City } from '../civ/City';
 import type { Culture } from '../culture/Culture';
+import type { House } from '../realm/Houses';
 import type { Kingdom } from '../civ/Kingdoms';
 import { STAND, type Building } from '../world/Building';
 import { describeBuilding } from './building';
@@ -16,6 +17,7 @@ import { NONE } from '../sim/Creatures';
 import { VOICE } from '../sim/Kinds';
 import { describeCreature } from './creature';
 import { describeCulture } from './culture';
+import { describeHouse } from './house';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
 import { describeSoul } from './soul';
@@ -36,12 +38,13 @@ export class Selection {
   city: City | null = null;
   dragon: Dragon | null = null;
   culture: Culture | null = null;
+  house: House | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.culture === null && this.house === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -58,7 +61,7 @@ export class Selection {
     this.building = null;
     this.city = null;
     this.dragon = null;
-    this.culture = null;
+    this.culture = this.house = null;
     this.g.publishSoon();
   }
 
@@ -135,6 +138,13 @@ export class Selection {
     if (this.culture) this.shown();
   }
 
+  /** Looks at a ruling house, or at what is remembered of it. */
+  trace(id: number): void {
+    this.clear();
+    this.house = this.g.sim?.houses.get(id) ?? null;
+    if (this.house) this.shown();
+  }
+
   /** Looks at a dragon, or at its bones. */
   behold(s: Sim, dragon: Dragon): void {
     if (dragon !== this.dragon) this.clear();
@@ -189,6 +199,7 @@ export class Selection {
   model(s: Sim): InspectorModel | null {
     if (this.tile >= 0) return describeTile(s, this.tile);
     if (this.culture) return describeCulture(s, this.culture);
+    if (this.house) return describeHouse(s, this.house);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
@@ -214,8 +225,9 @@ export class Selection {
       out.y = ((this.tile / s.world.w) | 0) + 0.5;
       return true;
     }
-    if (this.culture) {
-      const heart = s.cities.get(this.culture.heart) ?? this.culture;
+    const old = this.culture ?? this.house;
+    if (old) {
+      const heart = s.cities.get(this.culture?.heart ?? 0) ?? s.cities.get(s.kingdoms.list.find((k) => this.house !== null && s.houses.on(k) === this.house)?.capital ?? 0) ?? old;
       out.x = heart.x;
       out.y = heart.y;
       return true;

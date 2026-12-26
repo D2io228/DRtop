@@ -57,6 +57,9 @@ export interface Person {
   readonly mother: number;
   readonly father: number;
   readonly children: number[];
+  /** Number of the ruling house they belong to, 0 = none; and how many generations they are away from a crown. */
+  house: number;
+  branch: number;
   origin: number;
   /** In order; only the last one can still last. */
   readonly marriages: Marriage[];

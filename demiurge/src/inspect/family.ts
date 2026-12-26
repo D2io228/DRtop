@@ -7,6 +7,7 @@ import { siblingsOf, spouseOf } from '../folk/Kin';
 import { ageOf, lives, slotOf, type Person, type Tie } from '../folk/Person';
 import { isFriend, isRival } from '../folk/Ties';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
+import { houseRow } from './house';
 
 /** Names in one row at most; the rest is counted. */
 const NAMES = 12;
@@ -48,6 +49,7 @@ function family(s: Sim, p: Person): InspectorRow[] {
   const brothers = siblingsOf(s, p);
   const only = brothers.length === 1 ? s.folk.get(brothers[0]) : null;
   const rows = [
+    ...houseRow(s, p),
     ...alone(s, p),
     ...marriages(s, p),
     ...people(s, t('family.child'), t('family.children'), p.children, p.children.length > 1 ? t('family.children.why', { n: alive, all: p.children.length }) : undefined),

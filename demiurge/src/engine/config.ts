@@ -24,6 +24,7 @@ export * from './config/family';
 export * from './config/skills';
 export * from './config/feats';
 export * from './config/cultures';
+export * from './config/houses';
 export * from './config/diplomacy';
 export * from './config/war';
 export * from './config/army';

@@ -1,4 +1,4 @@
-import { ADULT, BEARS, CHILDREN, FIRST_RACE, JOB, RENOWN, STRANGERS, TRAIT_DEFS, WED, yearsToTicks } from '../engine/config';
+import { ADULT, BEARS, CHILDREN, FIRST_RACE, HOUSE, JOB, RENOWN, STRANGERS, TRAIT_DEFS, WED, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -10,7 +10,7 @@ import { related, spouseOf } from './Kin';
 import { ORIGIN, slotOf, type Person } from './Person';
 import { tieOf, warm } from './Ties';
 
-export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far';
+export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far' | 'house';
 
 const MOURNING = yearsToTicks(WED.mourning);
 const PAUSE = yearsToTicks(STRANGERS.every);
@@ -28,6 +28,10 @@ function single(s: Sim, c: City, i: number): boolean {
   if (pool.age[i] < ADULT[c.race] || pool.age[i] > BEARS[c.race] * WED.until || pool.resolve(pool.mate[i]) >= 0) return false;
   return settled(s, i) && s.folk.of(s, i).mourns <= s.tick;
 }
+
+/** Rulers and their children, of two houses that both sit on a throne: a wedding of interest to more than two. */
+const allied = (s: Sim, a: Person, b: Person): boolean => a.house !== b.house && royal(s, a) && royal(s, b);
+const royal = (s: Sim, p: Person): boolean => p.house !== 0 && p.branch <= 1 && s.houses.get(p.house)?.reigns.at(-1)?.until === -1;
 
 /** Everything that speaks for and against a wedding, from the side of the one who asks. */
 export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>> {
@@ -50,6 +54,7 @@ export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>
     { key: 'fame', points: (pool.job[j] === JOB.ruler ? WED.crown : 0) + (pool.hero[j] !== 0 ? WED.hero : 0) + Math.min(RENOWN.match[1], b.renown * RENOWN.match[0]) },
     // Whoever has been alone for long is less particular. The same for all races, however long they live.
     { key: 'late', points: waiting * WED.late },
+    { key: 'house', points: allied(s, a, b) ? HOUSE.match : 0 },
     { key: 'far', points: pool.city[i] === pool.city[j] ? 0 : -WED.far },
   ] as const).filter(({ points }) => Math.abs(points) >= 0.5);
 }
@@ -70,6 +75,10 @@ export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only'): void 
   for (const k of [i, j]) s.effects.burst('petals', pool.x[k], pool.y[k], 0.7, 1);
   s.effects.burst('heart', pool.x[i], pool.y[i], 1, 1);
   s.effects.sound('wedding', pool.x[i], pool.y[i]);
+  if (allied(s, a, b)) {
+    s.houses.bind(a.house, b.house);
+    s.events.emit('house.wed', 2, { a: a.id, b: b.id, from: s.houses.get(a.house)?.name ?? '', to: s.houses.get(b.house)?.name ?? '', race: a.race }, pool.x[i], pool.y[i]);
+  }
   const crowned = pool.job[i] === JOB.ruler ? i : pool.job[j] === JOB.ruler ? j : -1;
   if (crowned < 0) return;
   const [ruler, other] = crowned === i ? [a, b] : [b, a];
@@ -114,8 +123,9 @@ export function court(s: Sim, c: City): void {
   if (seeker < 0) return;
   const suitors: Array<{ j: number; reasons: Array<Reason<MatchKey>>; points: number }> = [];
   let strangers = true;
-  const look = (d: City): void => {
+  const look = (d: City, royals = false): void => {
     for (const j of d.members) {
+      if (royals && !royal(s, s.folk.of(s, j))) continue;
       if (((pool.flags[j] ^ pool.flags[seeker]) & FLAG.female) === 0 || !single(s, d, j)) continue;
       if (related(s, s.folk.of(s, seeker), s.folk.of(s, j))) continue;
       strangers = false;
@@ -126,6 +136,9 @@ export function court(s: Sim, c: City): void {
   look(c);
   // Nobody here: perhaps in the next town.
   if (suitors.length === 0) for (const d of s.cities.list) if (d !== c && neighbors(s, c, d)) look(d);
+  // Children of rulers look further, and over borders.
+  const own = s.folk.of(s, seeker);
+  if (royal(s, own)) for (const d of s.cities.list) if (d !== c && d.realm !== c.realm && neighbors(s, c, d, HOUSE.far)) look(d, true);
   if (strangers) return invite(s, c, (pool.flags[seeker] & FLAG.female) === 0);
   suitors.sort((a, b) => b.points - a.points || a.j - b.j);
   const [best, second] = suitors;
@@ -140,8 +153,8 @@ export function court(s: Sim, c: City): void {
 }
 
 /** Close enough to look for somebody there, and nobody would be shot at on the way. */
-function neighbors(s: Sim, c: City, d: City): boolean {
-  if (d.race !== c.race || Math.hypot(c.x - d.x, c.y - d.y) > WED.reach || s.sieges.of(d.id)) return false;
+function neighbors(s: Sim, c: City, d: City, reach: number = WED.reach): boolean {
+  if (d.race !== c.race || Math.hypot(c.x - d.x, c.y - d.y) > reach || s.sieges.of(d.id)) return false;
   if (c.realm !== d.realm && s.wars.between(c.realm, d.realm)) return false;
   const { world } = s;
   return world.landmass[world.at(c.x, c.y)] === world.landmass[world.at(d.x, d.y)];
@@ -175,7 +188,8 @@ function invite(s: Sim, c: City, woman: boolean): void {
 export function unite(s: Sim, i: number, j: number): void {
   const { pool } = s.animals;
   const [here, there] = [s.cities.get(pool.city[i]), s.cities.get(pool.city[j])];
-  if (!here || !there || here === there || !settled(s, i) || !settled(s, j) || !neighbors(s, here, there)) return;
+  if (!here || !there || here === there || !settled(s, i) || !settled(s, j)) return;
+  if (!neighbors(s, here, there, allied(s, s.folk.of(s, i), s.folk.of(s, j)) ? HOUSE.far : WED.reach)) return;
   const stays = pool.job[i] === JOB.ruler ? i : pool.job[j] === JOB.ruler ? j : here.members.length > there.members.length ? i : j;
   const goes = stays === i ? j : i;
   follow(s, goes, stays === i ? here : there);

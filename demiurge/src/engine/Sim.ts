@@ -43,6 +43,7 @@ import { EventBus, type EventType } from './EventBus';
 import type { FaultReporter } from './Fault';
 import { RngStreams, type Rng } from './Rng';
 import { Scheduler } from './Scheduler';
+import { Houses } from '../realm/Houses';
 
 export interface SimHooks {
   onFault: FaultReporter;
@@ -69,6 +70,8 @@ export class Sim {
   readonly folk = new Folk();
   /** What they have in common, and what sets them apart. */
   readonly cultures = new Cultures();
+  /** The families that rule, or did. */
+  readonly houses = new Houses();
   readonly buildings = new Buildings();
   readonly cities = new Cities();
   readonly kingdoms = new Kingdoms();
@@ -115,7 +118,7 @@ export class Sim {
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
     for (const system of [
-      this.cultures, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
+      this.cultures, this.houses, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.storms,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons,
     ]) {
       this.scheduler.add(system);

@@ -14,7 +14,7 @@ import { deedText } from '../src/inspect/deeds';
 import { fullName } from '../src/inspect/names';
 import { describeCity } from '../src/inspect/city';
 import { describePerson } from '../src/inspect/person';
-import { claimants } from '../src/realm/Rulers';
+import { claimants } from '../src/realm/Succession';
 import { weighLoyalty } from '../src/realm/Loyalty';
 import { flat, realmOf, run, town } from './worlds';
 

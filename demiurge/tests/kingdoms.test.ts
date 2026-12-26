@@ -52,6 +52,7 @@ describe('the Kingdoms panel', () => {
     const c = realmOf(s, town(s, 14, 80, 150, ELF));
     c.proclaimed = true;
     for (const [k, o] of [[a, c], [c, a]] as const) k.met.add(o.id);
+    b.met.delete(c.id);
     s.diplomacy.bind(s, a, b, RELATION.war);
     expect(kingdomView(s, a).relations.map(({ id, state }) => [id, state])).toEqual([[c.id, 'peace'], [b.id, 'war']]);
     expect(kingdomRows(s).find(({ id }) => id === a.id)?.wars).toBe(1);

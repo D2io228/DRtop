@@ -51,7 +51,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
 - [x] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
 - [x] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
-- [ ] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
+- [x] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
 - [ ] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
 - [ ] **4.7 Plague and undead** — contact spread, immunity, a sickly tint, cities that close their gates; an outbreak of undead with their own sprites; powers for both. *Done when* a plague crosses a land along its roads and burns out, and the living can beat the dead
 - [ ] **4.8 The Chronicle** — events → varied sentences, importance filter, icons, click to fly; histories of kingdoms, cities and persons; named eras. *Done when* the story of a kingdom can be read from its founding to its end
@@ -325,6 +325,14 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.4 | A click on the culture map opens the culture, not the city | as on the political map |
 | 4.4 | Fixed: on phones the legend of every map lay under the minimap | seen while checking the new legend |
 | 4.4 | The test of a burning house lights a second fire if the first one dies down | measured: one fire in three does, before and after this step |
+| 4.5 | Eight laws of succession; a law belongs to a culture, comes from its race and values, and may change when a culture splits | the crown of the same family goes elsewhere in another land |
+| 4.5 | A house is begun by whoever is crowned without one; its members are rulers, their children and grandchildren | houses stay families one can read; without the limit half a city would be royal after a century |
+| 4.5 | Kinship is read from the records (`Person`), not from the bodies | the dead count too: grandchildren and siblings of a ruler can inherit |
+| 4.5 | Disputes got three new causes: closer blood, passed over although older, first by the law of one's own city | measured over three worlds: 31 → 24 wars and 14 → 10 revolts in 45 years, but twelve weddings between houses |
+| 4.5 | A house that takes a throne from another starts with −11 loyalty and earns it back | otherwise long reigns only ever made kingdoms calmer |
+| 4.5 | Children of rulers look for a match in other kingdoms up to 110 tiles away | marriages between houses are rare otherwise, and they are what ties kingdoms together |
+| 4.5 | Coats of arms are drawn from the number of the house, in the same 24 colors as kingdoms | no images, and every house looks different |
+| 4.5 | The family tree shows at most 90 people: rulers, the living closest to the crown, and everybody in between; the others are counted | large houses have more than 200 members |
 
 ## Known limitations
 
