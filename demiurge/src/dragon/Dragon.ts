@@ -98,11 +98,14 @@ export interface Dragon {
   readonly raids: Raid[];
   /** Share of its health that single cities have taken, and the anger of kingdoms, by number. */
   readonly wounds: Map<number, number>;
+  /** Records of all who have ever hurt it. */
+  readonly foes: Set<number>;
   readonly anger: Map<number, number>;
   /** Why it flies where it flies, in points. */
   reasons: Array<{ readonly key: AimKey; readonly points: number }>;
   /** Who gave it the last blow: name, and kingdom; empty = the sky, or time. */
   slayer: string;
+  slayerId: number;
   slayerRealm: string;
 }
 

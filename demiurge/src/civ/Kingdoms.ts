@@ -40,6 +40,8 @@ export interface Kingdom {
   /** Who rules, or ruled last; and the tick from which an empty throne may be filled, 0 = it is not empty. */
   ruler: Ruler | null;
   vacant: number;
+  /** Tick since which its ruler has kept the peace. */
+  calm: number;
   /** How tired its people still are of the last war, 0..100. */
   weary: number;
   /** Years for which it is still torn by discord, and full of a fire a god has lit. */
@@ -106,7 +108,7 @@ export class Kingdoms implements System {
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, city.race, city.name), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
       era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
-      met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, vacant: 0, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
+      met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, vacant: 0, calm: s.tick, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
     };
     from?.cities.splice(from.cities.indexOf(city), 1);
     this.byId.push(k);

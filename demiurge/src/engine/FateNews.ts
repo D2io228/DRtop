@@ -1,4 +1,4 @@
-import { titled } from '../inspect/crown';
+import { rulerIn } from '../inspect/crown';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
@@ -9,7 +9,7 @@ export function reportFates(g: Game, sim: Sim): void {
 
   sim.events.on('ruler.maddened', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
-    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const ruler = rulerIn(sim, data);
     const realm = String(data?.realm);
     g.toasts.push({ key: `mad ${realm}`, icon: 'madness', tone: 'danger', text: () => t('toast.ruler.maddened', { ruler, realm }), action: { x, y } });
   });

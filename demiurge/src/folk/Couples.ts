@@ -1,4 +1,4 @@
-import { ADULT, BEARS, CHILDREN, FIRST_RACE, JOB, STRANGERS, TRAIT_DEFS, WED, yearsToTicks } from '../engine/config';
+import { ADULT, BEARS, CHILDREN, FIRST_RACE, JOB, RENOWN, STRANGERS, TRAIT_DEFS, WED, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -47,7 +47,7 @@ export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>
     { key: 'unlike', points: unlike },
     { key: 'charm', points: charm },
     { key: 'age', points: -(Math.abs(pool.age[i] - pool.age[j]) / Math.min(pool.life[i], pool.life[j])) * WED.age },
-    { key: 'fame', points: (pool.job[j] === JOB.ruler ? WED.crown : 0) + (pool.hero[j] !== 0 ? WED.hero : 0) },
+    { key: 'fame', points: (pool.job[j] === JOB.ruler ? WED.crown : 0) + (pool.hero[j] !== 0 ? WED.hero : 0) + Math.min(RENOWN.match[1], b.renown * RENOWN.match[0]) },
     // Whoever has been alone for long is less particular. The same for all races, however long they live.
     { key: 'late', points: waiting * WED.late },
     { key: 'far', points: pool.city[i] === pool.city[j] ? 0 : -WED.far },

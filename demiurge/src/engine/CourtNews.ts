@@ -1,4 +1,4 @@
-import { titled } from '../inspect/crown';
+import { rulerIn } from '../inspect/crown';
 import type { Cause } from '../sim/Creatures';
 import type { RelationKey } from './config';
 import type { Game } from './Game';
@@ -12,7 +12,7 @@ export function reportCourts(g: Game, sim: Sim): void {
 
   sim.events.on('ruler.crowned', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
-    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const ruler = rulerIn(sim, data);
     const realm = String(data?.realm);
     labels.add(t('label.ruler.crowned', { ruler }), x, y - 1.8, 'gold');
     // The news of a new kingdom, or of a rebellion, says enough about its first ruler.
@@ -20,16 +20,10 @@ export function reportCourts(g: Game, sim: Sim): void {
   });
   sim.events.on('ruler.died', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
-    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
+    const ruler = rulerIn(sim, data);
     const realm = String(data?.realm);
     const cause = t(`end.${String(data?.cause) as Cause}`);
     g.toasts.push({ key: `ruler ${realm}`, icon: 'crown', tone: 'warning', text: () => t('toast.ruler.died', { ruler, realm, cause, age: Number(data?.age) }), action: { x, y } });
-  });
-  sim.events.on('person.wed', ({ data, x = 0, y = 0 }) => {
-    if (quiet()) return;
-    const ruler = titled(Number(data?.race), String(data?.name), data?.female === 1);
-    const realm = String(data?.realm);
-    g.toasts.push({ key: `ruler ${realm}`, icon: 'heart', tone: 'success', text: () => t('toast.ruler.wed', { ruler, realm, spouse: String(data?.spouse) }), action: { x, y } });
   });
 
   sim.events.on('pact.signed', ({ data, x = 0, y = 0 }) => {

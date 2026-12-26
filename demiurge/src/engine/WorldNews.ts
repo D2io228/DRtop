@@ -1,6 +1,7 @@
 import { AURAS, ERAS, RANKS } from './config';
 import { DEFS } from '../sim/Kinds';
 import { reportCourts } from './CourtNews';
+import { reportFolk } from './FolkNews';
 import { reportDragons } from './DragonNews';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -13,6 +14,7 @@ import { reportWars } from './WarNews';
 export function reportNews(g: Game, sim: Sim): void {
   const quiet = (): boolean => g.forward.active || g.sim !== sim;
   reportCourts(g, sim);
+  reportFolk(g, sim);
   reportWars(g, sim);
   reportUnrest(g, sim);
   reportFates(g, sim);

@@ -4,6 +4,7 @@ import { passable } from '../sim/Ground';
 import { DEFS, MATURITY, WALK } from '../sim/Kinds';
 import { goToward, idle } from '../sim/Travel';
 import type { World } from '../world/World';
+import { honorBody } from '../folk/Deeds';
 
 /** Which biomes each race calls home. */
 const HOME = Uint8Array.from({ length: RACES.length * BIOMES.length }, (_, k) => {
@@ -78,7 +79,11 @@ export function settle(s: Sim, i: number): void {
   if (near) return s.cities.join(s, i, near);
   if (pool.age[i] < MATURITY[pool.species[i]]) return;
   const site = findSite(s, race, pool.x[i], pool.y[i], SETTLE.reach);
-  if (site) return void s.cities.join(s, i, s.cities.found(s, race, site.x + 1, site.y + 1));
+  if (site) {
+    const city = s.cities.found(s, race, site.x + 1, site.y + 1);
+    honorBody(s, i, 'settler', city.name);
+    return s.cities.join(s, i, city);
+  }
   // Nothing here: on to other lands.
   goToward(s, i, s.rng.range(-1, 1), s.rng.range(-1, 1), SETTLE.reach, WALK[pool.species[i]], 20);
 }

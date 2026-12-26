@@ -1,0 +1,55 @@
+import { BENT, FIRST_RACE, JOB, SKILL } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import { MATURITY } from '../sim/Kinds';
+import type { City } from './City';
+import { takesPlace } from './Places';
+import { dropWork } from './Work';
+
+/** The most urgent trades first. */
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+
+/** What draws somebody to a trade: how urgent it is, what they know about it, and what they are like. */
+function pull(s: Sim, i: number, skills: Float32Array, line: number): number {
+  const job = ORDER[line];
+  let sum = skills[job] * SKILL.known - line * SKILL.line;
+  for (const [gift, share] of BENT[job]) sum += s.animals.pool[gift][i] * share * SKILL.bent;
+  return sum;
+}
+
+const tried = new Uint8Array(ORDER.length);
+
+/** Somebody without a trade takes the one that suits them best among those that still need hands. `left` = hands wanted by trade. */
+export function choose(s: Sim, c: City, i: number, left: Int16Array): number {
+  const { skills } = s.folk.of(s, i);
+  tried.fill(0);
+  for (;;) {
+    let best = -1;
+    let most = -Infinity;
+    for (let n = 0; n < ORDER.length; n++) {
+      if (tried[n] !== 0 || left[ORDER[n]] <= 0) continue;
+      const points = pull(s, i, skills, n);
+      if (points <= most) continue;
+      most = points;
+      best = n;
+    }
+    if (best < 0) return JOB.none;
+    tried[best] = 1;
+    if (takesPlace(s, c, i, ORDER[best])) return ORDER[best];
+  }
+}
+
+/** A smith who picks berries because the forge was cold goes back to it as soon as it needs a hand. */
+export function callBack(s: Sim, c: City, left: Int16Array): void {
+  const { pool } = s.animals;
+  for (const i of c.members) {
+    if (pool.job[i] !== JOB.gatherer || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.age[i] < MATURITY[FIRST_RACE + c.race]) continue;
+    const { skills } = s.folk.of(s, i);
+    for (const job of ORDER) {
+      if (left[job] <= 0 || job === JOB.gatherer || skills[job] - skills[JOB.gatherer] < SKILL.calls) continue;
+      dropWork(s, i);
+      left[JOB.gatherer]++;
+      c.jobs[JOB.gatherer]--;
+      break;
+    }
+  }
+}

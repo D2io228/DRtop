@@ -7,6 +7,7 @@ import type { Sim } from '../src/engine/Sim';
 import { Toasts, type ToastView } from '../src/engine/Toasts';
 import { reportNews } from '../src/engine/WorldNews';
 import { courseOf } from '../src/inspect/course';
+import { fullName } from '../src/inspect/names';
 import { describeTile } from '../src/inspect/tile';
 import { pastWars, warView } from '../src/inspect/war';
 import { CHAPTERS } from '../src/realm/Course';
@@ -176,6 +177,6 @@ describe('the news from a court', () => {
     wed(s, bride, ruler, 'fame');
     go(4);
     expect(read.filter((text) => text.includes(' marries '))).toHaveLength(1);
-    expect(read.some((text) => text.endsWith(`${s.folk.of(s, ruler).name} of ${a.name} marries ${s.folk.of(s, bride).name}`))).toBe(true);
+    expect(read.some((text) => text.endsWith(`${fullName(s.folk.of(s, ruler))} of ${a.name} marries ${s.folk.of(s, bride).name}`))).toBe(true);
   });
 });

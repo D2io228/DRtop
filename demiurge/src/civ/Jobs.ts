@@ -1,4 +1,4 @@
-import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, SOLDIER, TRADE } from '../engine/config';
+import { ARM, BUILDING, BUILDING_DEFS, CITY, GOALS, GOOD, JOB, MASTER, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
@@ -9,12 +9,10 @@ import { goalOf, harvestOf, wallLook } from './Supply';
 import { spares } from './Walls';
 import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
+import { choose, callBack } from './Vocation';
 import { dropWork } from './Work';
 
 const { yields } = TRADE;
-/** Who picks a hand first. */
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
-
 /** Hands that should carry weapons: more of them after an attack. */
 export const guardsOf = (s: Sim, c: City): number => c.held !== 0 ? 0 : c.hands * wayOf(c).guards * (s.tick < c.alarm || s.diplomacy.wars(c.realm) > 0 ? SOLDIER.called : 1);
 
@@ -110,8 +108,9 @@ const left = new Int16Array(32);
 export function assign(s: Sim, c: City): void {
   want(s, c);
   const { pool } = s.animals;
-  const { jobs, wanted, members } = c;
+  const { jobs, wanted, members, masters } = c;
   jobs.fill(0);
+  masters.fill(0);
   left.fill(0);
   for (let j = 0; j < wanted.length; j++) left[j] = wanted[j];
   for (const b of c.buildings) b.people = 0;
@@ -154,14 +153,14 @@ export function assign(s: Sim, c: City): void {
       jobs[pool.job[i]]++;
     } else pool.job[i] = JOB.none;
   }
+  callBack(s, c, left);
   for (const i of members) {
     if (pool.job[i] !== JOB.none || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
-    for (const job of ORDER) {
-      if (left[job] <= 0 || !takesPlace(s, c, i, job)) continue;
-      left[job]--;
-      jobs[job]++;
-      pool.job[i] = job;
-      break;
-    }
+    const job = choose(s, c, i, left);
+    if (job === JOB.none) continue;
+    left[job]--;
+    jobs[job]++;
+    pool.job[i] = job;
   }
+  for (const i of members) if (pool.city[i] === c.id && s.folk.of(s, i).skills[pool.job[i]] >= MASTER) masters[pool.job[i]]++;
 }

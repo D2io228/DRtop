@@ -5,6 +5,7 @@ import { isAlive, MOOD, type Dragon } from '../dragon/Dragon';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 import { followActions } from './creature';
 import { percent, years } from './tile';
+import { personLinks } from './names';
 
 /** Cities and kingdoms shown at most. */
 const RAIDS = 4;
@@ -53,7 +54,7 @@ export function describeDragon(s: Sim, d: Dragon, following: boolean): Inspector
       { label: t('inspect.dragon.hunger'), value: percent(d.hunger), bar: d.hunger, tone: 'plain', why: t('inspect.dragon.hunger.why') },
     );
   } else {
-    now.push({ label: t('inspect.dragon.slayer'), value: d.slayer === '' ? t('inspect.dragon.slayer.sky') : d.slayer, why: d.slayerRealm === '' ? undefined : t('inspect.dragon.slayer.why', { realm: d.slayerRealm }) });
+    now.push({ label: t('inspect.dragon.slayer'), value: d.slayer === '' ? t('inspect.dragon.slayer.sky') : s.folk.get(d.slayerId) ? '' : d.slayer, links: personLinks(s, d.slayerId), why: d.slayerRealm === '' ? undefined : t('inspect.dragon.slayer.why', { realm: d.slayerRealm }) });
   }
   const gold = Math.round(d.hoard);
   now.push({ label: t('inspect.dragon.hoard'), value: t('inspect.dragon.hoard.gold', { n: gold }), why: t(alive ? 'inspect.dragon.hoard.why' : gold > 0 ? 'inspect.dragon.hoard.dead' : 'inspect.dragon.hoard.gone') });

@@ -9,6 +9,7 @@ import { foodOf, hungerOf, take, type City } from './City';
 import { findSite, worthOf } from './Settling';
 import { travelTo, WAY, walkTo } from './Walk';
 import { dropWork } from './Work';
+import { honorBody } from '../folk/Deeds';
 
 /** People on their way to found a new settlement. */
 export interface Trek {
@@ -172,6 +173,7 @@ export class Treks implements System {
     // Everything lies on the plaza until there is a roof for it.
     city.stock[GOOD.grain] += trek.food;
     city.stock[GOOD.wood] += trek.wood;
+    honorBody(s, i, 'settler', city.name);
     this.arrive(s, i, city);
   }
 

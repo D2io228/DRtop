@@ -58,6 +58,8 @@ export interface City {
   helpers: number;
   /** People by trade, and how many of each are wanted. */
   readonly jobs: Uint16Array;
+  /** How many of them have mastered it. */
+  readonly masters: Uint16Array;
   readonly wanted: Uint16Array;
   /** Beds and storage that stand. */
   beds: number;
@@ -99,7 +101,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
     past: new Float32Array(GOODS.length * 8), seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
-    jobs: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
+    jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };
 }

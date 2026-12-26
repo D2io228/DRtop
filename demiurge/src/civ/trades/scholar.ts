@@ -1,4 +1,4 @@
-import { FATE, KNOWLEDGE, LESSON, SCHOLAR, secondsToTicks } from '../../engine/config';
+import { FATE, JOB, KNOWLEDGE, LESSON, SCHOLAR, secondsToTicks } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { STATE } from '../../sim/Creatures';
 import { passable } from '../../sim/Ground';
@@ -9,6 +9,7 @@ import { enter } from '../Home';
 import { learn, witOf } from '../Knowledge';
 import { WAY, walkTo } from '../Walk';
 import { finish, middleX, middleY, type Trade } from './trade';
+import { paceOf } from '../../folk/Skill';
 
 /** Stages of a study, kept in `strokes`. */
 export const STUDY = { out: 0, watch: 1, back: 2, write: 3 } as const;
@@ -77,7 +78,7 @@ export const scholar: Trade = {
         leave(s, i);
         pool.state[i] = STATE.work;
         const realm = s.kingdoms.get(city.realm);
-        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * witOf(realm) * (1 + pool.wits[i]) * FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])]);
+        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * witOf(realm) * (1 + pool.wits[i] + paceOf(s, i, JOB.scholar)) * FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])]);
         s.effects.burst('insight', doorX(s.world, b), b.y + b.h - 0.2, 0.5, 1.6);
         finish(s, i);
       }

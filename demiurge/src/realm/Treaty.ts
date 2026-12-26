@@ -6,6 +6,8 @@ import { remember } from './Memory';
 import { scoreOf } from './Peace';
 import { unite } from './Secession';
 import type { Side, War } from './Wars';
+import { honorBody } from '../folk/Deeds';
+import { rulerOf } from './Rulers';
 
 /** One thing the loser has to do. */
 export type Term =
@@ -99,6 +101,8 @@ export function settle(s: Sim, war: War, treaty = treatyOf(s, war)): void {
   for (const c of s.cities.list) if (c.held !== 0 && s.wars.party(war, c.held)) s.wars.hold(s, c, 0);
   if (has('throne')) unite(s, loser, winner, false);
   const seat = s.cities.get(winner.capital);
+  const victor = treaty.winner === null ? -1 : rulerOf(s, winner);
+  if (victor >= 0) honorBody(s, victor, 'war', loser.name);
   const swords = treaty.winner === null ? { winner: '', loser: '' } : { winner: winner.name, loser: loser.name };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
   s.events.emit('war.ended', 3, { war: war.id, from: first.name, to: second.name, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0 }, seat?.x, seat?.y);

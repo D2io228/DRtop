@@ -90,7 +90,7 @@ export function kingdomRows(s: Sim): KingdomRow[] {
   return s.kingdoms.list
     .filter(({ proclaimed }) => proclaimed)
     .map((k) => ({
-      id: k.id, name: k.name, race: k.race, color: k.color, ruler: k.ruler && rulerOf(s, k) >= 0 ? nameOf(k, k.ruler) : t('kingdoms.throne.empty'),
+      id: k.id, name: k.name, race: k.race, color: k.color, ruler: k.ruler && rulerOf(s, k) >= 0 ? nameOf(s, k, k.ruler) : t('kingdoms.throne.empty'),
       cities: k.cities.length, people: k.people, might: mightView(k), wars: s.diplomacy.wars(k.id),
     }))
     .sort((a, b) => b.people - a.people || a.id - b.id);

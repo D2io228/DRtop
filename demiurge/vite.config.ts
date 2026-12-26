@@ -9,6 +9,8 @@ export default defineConfig({
   // The repository root belongs to another app with a Tailwind PostCSS config.
   // An inline (empty) config stops Vite from walking up and picking it up.
   css: { postcss: { plugins: [] } },
+  // One file with the whole game: sprites, worlds and sounds are made by its code, there is nothing else to load.
+  build: { chunkSizeWarningLimit: 2000 },
   // Tests that let whole years pass take their time on a busy machine.
   test: { testTimeout: 40000 },
 });

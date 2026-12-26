@@ -17,6 +17,7 @@ import { smith } from './trades/smith';
 import { soldier } from './trades/soldier';
 import { trader } from './trades/trader';
 import { craftOf } from './Supply';
+import { paceOf, practise } from '../folk/Skill';
 import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
@@ -39,6 +40,7 @@ export function work(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   // Underground nobody can be disturbed.
   if (pool.state[i] === STATE.indoors && s.tick < pool.until[i]) {
+    practise(s, i, pool.task[i]);
     if (pool.task[i] === JOB.scholar) s.effects.sound('quill', pool.x[i], pool.y[i]);
     return;
   }
@@ -57,12 +59,13 @@ export function work(s: Sim, i: number, city: City): void {
   if (pool.step[i] === STEP.none) next(s, i, city);
 }
 
-/** One stroke, or none under a curse or if somebody is slow; good tools, a blessing or quick hands now and then make it two. */
+/** One stroke, or none under a curse or if somebody is slow or new to the trade; good tools, a blessing, quick or practised hands now and then make it two. */
 function labor(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   const { rng } = s;
   const task = pool.task[i];
-  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(s.kingdoms.get(city.realm), 'toil') * (1 + pool.toil[i]);
+  const toil = FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(s.kingdoms.get(city.realm), 'toil') * (1 + pool.toil[i] + paceOf(s, i, task));
+  practise(s, i, task);
   if (toil < 1 && rng.float() > toil) return;
   BY_JOB[task]?.labor(s, i, city);
   if (pool.strokes[i] === 0 || pool.step[i] !== STEP.labor || pool.state[i] === STATE.indoors) return;

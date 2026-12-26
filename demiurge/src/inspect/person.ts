@@ -3,7 +3,6 @@ import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
 import { homeOf } from '../civ/Home';
-import { personName } from '../civ/Naming';
 import { nearestFlame } from '../civ/Quench';
 import { STUDY } from '../civ/trades/scholar';
 import { MARCH, PART } from '../civ/Raids';
@@ -19,11 +18,13 @@ import { raves } from '../realm/Touched';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
+import { deedSection, skillSection, teacherOf } from './deeds';
 import { fateSection } from './fate';
 import { familySections } from './family';
 import { heroSection, madnessRows } from './hero';
 import { birthRow, natureSection } from './nature';
 import type { InspectorModel, InspectorRow } from './model';
+import { fullName, nameById } from './names';
 import { percent, tone, years } from './tile';
 
 /** Body, thoughts and circumstances of one person. */
@@ -34,10 +35,12 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
   const young = pool.age[i] < ADULT[pool.species[i] - FIRST_RACE];
   const child = pool.age[i] < MATURITY[pool.species[i]];
   const female = (pool.flags[i] & FLAG.female) !== 0;
+  const person = s.folk.of(s, i);
+  const name = fullName(person);
   const stage = dead ? 'dead' : child ? 'young' : young ? 'youth' : pool.age[i] > pool.life[i] * BREEDING.tooOld ? 'old' : 'grown';
   return {
     key: `creature ${pool.handle(i)}`,
-    title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, personName(s, i), female) : pool.hero[i] !== 0 ? t('hero.title', { name: personName(s, i) }) : personName(s, i),
+    title: !dead && pool.job[i] === JOB.ruler ? titled(pool.species[i] - FIRST_RACE, name, female) : pool.hero[i] !== 0 && person.title < 0 ? t('hero.title', { name }) : name,
     subtitle: t('inspect.person.subtitle', {
       race: t(`adjective.${key}`),
       sex: t(female ? (young ? 'sex.girl' : 'sex.woman') : young ? 'sex.boy' : 'sex.man'),
@@ -45,7 +48,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
     }),
     icon: key,
     sections: dead
-      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, natureSection(s, i), ...familySections(s, s.folk.of(s, i))]
+      ? [{ label: t('inspect.life'), rows: [{ label: t('inspect.age'), value: years(pool.age[i]) }, ...lifeRows(s, i)] }, ...deedSection(person), natureSection(s, i), skillSection(person, -1, ''), ...familySections(s, person)]
       : [
           { label: t('inspect.body'), rows: bodyRows(s, i) },
           ...crownSection(s, i),
@@ -53,8 +56,10 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           ...armySection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
+          ...deedSection(person),
           natureSection(s, i),
-          ...familySections(s, s.folk.of(s, i)),
+          skillSection(person, pool.job[i], teacherOf(s, i, s.cities.get(pool.city[i]))),
+          ...familySections(s, person),
           { label: t('inspect.life'), rows: lifeRows(s, i) },
         ],
     actions: followActions(following),
@@ -90,7 +95,7 @@ function outrage(s: Sim, city: City): string {
   if (!realm) return t('mind.wander');
   const [worst] = weighLoyalty(s, realm, city).sort((a, b) => a.points - b.points);
   const why = t(`shout.${worst.key}`);
-  return realm.ruler && rulerOf(s, realm) >= 0 ? t('mind.protest', { why, ruler: titled(realm.race, realm.ruler.name, realm.ruler.female) }) : t('mind.protest.nobody', { why });
+  return realm.ruler && rulerOf(s, realm) >= 0 ? t('mind.protest', { why, ruler: titled(realm.race, nameById(s, realm.ruler.person, realm.ruler.name), realm.ruler.female) }) : t('mind.protest.nobody', { why });
 }
 
 /** The reason behind an action, in the words of the person. */

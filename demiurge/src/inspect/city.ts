@@ -15,6 +15,7 @@ import { loreRows } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
+import { masterRow } from './deeds';
 
 /** Buildings shown while they are being built. */
 const SITES = 3;
@@ -38,7 +39,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
-      { label: t('inspect.city.work'), rows: workRows(c) },
+      { label: t('inspect.city.work'), rows: [...workRows(c), ...masterRow(s, c)] },
     ],
     actions: [
       { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },

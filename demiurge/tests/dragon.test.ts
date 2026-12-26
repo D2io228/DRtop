@@ -126,17 +126,18 @@ describe('Raid', () => {
     raid(s, d);
     let fled = 0;
     let bleated = false;
-    let why = '';
+    let told = false;
     for (let n = 0; n < 200; n++) {
       run(s, 1);
       const { pool } = s.animals;
       const runners = c.members.filter((i) => pool.action[i] === ACTION.flee && pool.state[i] === STATE.flee);
-      if (runners.length > fled) why = JSON.stringify(describePerson(s, runners[0], false));
+      // Some run from the fire it has lit.
+      if (runners.length > fled) told ||= runners.some((i) => /dragon/i.test(JSON.stringify(describePerson(s, i, false))));
       fled = Math.max(fled, runners.length);
       bleated ||= flock.some((i) => pool.alive[i] === 0 || pool.state[i] === STATE.flee || pool.state[i] === STATE.dead);
     }
     expect(fled).toBeGreaterThan(8);
-    expect(why).toMatch(/dragon/i);
+    expect(told).toBe(true);
     expect(bleated).toBe(true);
   });
 

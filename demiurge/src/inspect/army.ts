@@ -9,6 +9,7 @@ import { seatOf, SIEGE_PHASE, type Siege } from '../war/Siege';
 import { fateOf } from '../war/Spoils';
 import { breakdown, type Breakdown } from './breakdown';
 import type { InspectorModel, InspectorRow, Tone } from './model';
+import { nameById } from './names';
 
 /** One army in the list of a kingdom. */
 export interface ArmyRow {
@@ -45,8 +46,15 @@ export function doingOf(s: Sim, army: Army): string {
   return t(word, { goal: army.goalName, base: army.baseName });
 }
 
+/** Who leads an army, by the name others know. */
+function generalOf(s: Sim, { general, generalName }: Army): string {
+  const { pool } = s.animals;
+  const i = pool.resolve(general);
+  return i < 0 ? generalName : nameById(s, pool.who[i], generalName);
+}
+
 export const armyRows = (s: Sim, kingdom: number): ArmyRow[] =>
-  s.armies.of(kingdom).map((army) => ({ id: army.id, color: army.color, title: t('armies.row', { n: army.people, general: army.generalName }), note: doingOf(s, army), morale: moraleView(s, army) }));
+  s.armies.of(kingdom).map((army) => ({ id: army.id, color: army.color, title: t('armies.row', { n: army.people, general: generalOf(s, army) }), note: doingOf(s, army), morale: moraleView(s, army) }));
 
 /** The army somebody belongs to; nothing for everybody else. */
 export function armySection(s: Sim, i: number): InspectorModel['sections'] {
@@ -59,7 +67,7 @@ export function armySection(s: Sim, i: number): InspectorModel['sections'] {
   const n = percent(s, army);
   const rows: InspectorRow[] = [
     { label: t('inspect.army.people'), value: String(army.people), bar: army.people / army.raised, tone: 'plain', why: t('inspect.army.people.why', { n: army.raised, city: army.baseName }) },
-    { label: t('inspect.army.general'), value: army.generalName, why: t(`inspect.army.general.${praise}`) },
+    { label: t('inspect.army.general'), value: general < 0 ? army.generalName : '', links: general < 0 ? undefined : [{ id: pool.who[general], name: generalOf(s, army), gone: false }], why: t(`inspect.army.general.${praise}`) },
     { label: t('inspect.army.goal'), value: army.goalName, why: doingOf(s, army) },
     { label: t('inspect.army.morale'), value: t('inspect.army.morale.of', { n }), bar: n / 100, tone: morale.tone, why: morale.items.slice(0, 3).map(({ label, points }) => `${label} ${points}`).join(', ') },
   ];
@@ -87,7 +95,8 @@ export function marching(s: Sim, i: number): string {
   const { pool } = s.animals;
   const army = s.armies.get(pool.army[i]);
   if (!army) return t('mind.wander');
-  const { generalName: general, goalName: goal, people } = army;
+  const { goalName: goal, people } = army;
+  const general = generalOf(s, army);
   if (pool.post[i] === 0) return t('mind.march.alone');
   if (army.stage === STAGE.rout) return t('mind.march.rout');
   if (army.battle !== 0) return t('mind.march.battle', { goal, n: Math.round(army.morale) });

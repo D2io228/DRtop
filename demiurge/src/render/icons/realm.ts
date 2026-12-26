@@ -47,3 +47,27 @@ export const heart: AsciiFrame = {
     '................',
   ],
 };
+
+/** A wreath of leaves: a name that has been earned. */
+export const laurel: AsciiFrame = {
+  primary: 'gold',
+  secondary: 'grassland',
+  rows: [
+    '................',
+    '...DD......DD...',
+    '..DEC......CED..',
+    '..DC........CD..',
+    '.DD....33....DD.',
+    '.EDC..3443..CDE.',
+    '.DC.33344333.CD.',
+    '.DD..344443..DD.',
+    '.CED..3443..DEC.',
+    '..DC.334433.CD..',
+    '..CDD.3..3.DDC..',
+    '...CEDC..CDEC...',
+    '....CDDCCDDC....',
+    '......CBBC......',
+    '.......BB.......',
+    '................',
+  ],
+};

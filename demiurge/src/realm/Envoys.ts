@@ -8,6 +8,10 @@ import { STATE } from '../sim/Creatures';
 import { MATURITY, WALK } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { rulerOf } from './Rulers';
+import { honorBody } from '../folk/Deeds';
+
+/** Errands that take a good tongue. */
+const SWORN = new Set<ErrandKey>(['trade', 'alliance', 'vassal', 'union', 'peace']);
 
 /** Stages of an errand. */
 export const COURT = { out: 0, waits: 1, speaks: 2, home: 3 } as const;
@@ -147,6 +151,7 @@ export class Envoys implements System {
     const amount = pool.load[i];
     errand.yes = s.diplomacy.hear(s, own, host, errand.kind, amount);
     errand.stage = COURT.home;
+    if (errand.yes && SWORN.has(errand.kind)) honorBody(s, i, 'pact', host.name);
     if (amount > 0) store(court, pool.carry[i], amount);
     pool.load[i] = 0;
     pool.tries[i] = 0;

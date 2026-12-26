@@ -1,10 +1,12 @@
-import { ARM, ARMY, BATTLE, COURAGE, FATE, FATES, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { ARM, ARMY, BATTLE, COURAGE, FATE, FATES, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SKILL, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE, type Cause, type Creatures } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
 import { face, go, stay } from '../sim/Travel';
 import { zestOf } from '../realm/Touched';
 import { forceOf } from './Supply';
+import { felled } from '../folk/Deeds';
+import { edgeIn, practise, prowess } from '../folk/Skill';
 
 const BLOW_TICKS = secondsToTicks(COURAGE.blowEvery);
 const ARROW_TICKS = secondsToTicks(SOLDIER.arrowEvery);
@@ -34,18 +36,20 @@ export function fight(s: Sim, i: number, foe: number): void {
   if (s.tick < pool.breathAt[i]) return;
   if (shoots) {
     pool.breathAt[i] = s.tick + ARROW_TICKS;
+    practise(s, i, JOB.soldier, SKILL.blow);
     shoot(s, i, foe, SOLDIER.arrow * mightOf(s, i), 'slain');
   } else {
     pool.breathAt[i] = s.tick + BLOW_TICKS;
+    practise(s, i, JOB.soldier, SKILL.blow);
     strike(s, i, foe, bladeOf(s, i));
   }
 }
 
-/** What nature, weapons, training, auras, courage and glory make of the strength of somebody. */
+/** What nature, practice, weapons, training, auras, courage and glory make of the strength of somebody. */
 export function mightOf(s: Sim, i: number): number {
   const { pool } = s.animals;
   const city = s.cities.get(pool.city[i]);
-  const weapon = (1 + pool.force[i]) * (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
+  const weapon = (1 + pool.force[i] + prowess(s, i)) * (1 + (city ? forceOf(city) : 0)) * FATE.might[s.auras.at(s.world, pool.x[i], pool.y[i])] * zestOf(city && s.kingdoms.get(city.realm), 'might') * (pool.hero[i] !== 0 ? FATES.hero.force : 1);
   return weapon * (pool.job[i] === JOB.soldier && city ? 1 + SOLDIER.drill * city.drill : 1);
 }
 
@@ -66,6 +70,7 @@ export function softness(s: Sim, i: number): number {
 /** A mark in the record of `i`, and in that of the war. */
 function claim(s: Sim, i: number, foe: number): void {
   s.animals.pool.kills[i]++;
+  felled(s, i, foe);
   s.wars.slain(s, i, foe);
   s.battles.fell(s, foe);
 }
@@ -78,7 +83,7 @@ export function shoot(s: Sim, i: number, foe: number, harm: number, cause: Cause
   const time = d / SHOTS[SHOT.arrow].speed;
   let x = pool.x[foe] + pool.vx[foe] * time;
   let y = pool.y[foe] + pool.vy[foe] * time;
-  if (rng.float() >= WAYS[pool.species[i] - FIRST_RACE].aim) {
+  if (rng.float() >= WAYS[pool.species[i] - FIRST_RACE].aim + edgeIn(s, i, pool.job[i] === JOB.hunter ? JOB.hunter : JOB.soldier) * SKILL.aim) {
     const off = FLYING.astray[0] + FLYING.astray[1] * d * rng.range(0.5, 1.5);
     const angle = rng.range(0, Math.PI * 2);
     x += Math.cos(angle) * off;

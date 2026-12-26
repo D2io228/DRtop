@@ -10,6 +10,19 @@ export const FOLK_VOICES = {
     for (const [k, f] of [784, 988, 1175, 988, 1319].entries()) bell(s, out, at + k * 0.13, f * p, 0.26);
     return bell(s, out, at + 0.72, 1568 * p, 0.3);
   },
+  /** Three steps up on a small anvil: now it is right. */
+  mastery(s, out, at, p) {
+    for (const [k, f] of [659, 880, 1109].entries()) s.tone(out, at + k * 0.1, { wave: 'triangle', from: f * p, gain: 0.3, rise: 0.002, fall: 0.22 });
+    return bell(s, out, at + 0.32, 1319 * p, 0.34);
+  },
+  /** A short call of horns, and a bell over it: remember this name. */
+  acclaim(s, out, at, p) {
+    let end = at;
+    for (const [when, f, hold] of [[0, 294, 0.1], [0.17, 294, 0.06], [0.3, 440, 0.34]] as const) {
+      end = s.tone(out, at + when, { wave: 'sawtooth', from: f * p, gain: 0.34, rise: 0.02, hold, fall: 0.16, filter: { type: 'lowpass', f: 900 * p, to: 2100 * p, q: 0.9 } });
+    }
+    return Math.max(end, bell(s, out, at + 0.34, 880 * p, 0.22));
+  },
   /** Two voices, one over the other. */
   quarrel(s, out, at, p) {
     let end = at;

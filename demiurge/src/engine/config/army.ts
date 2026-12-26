@@ -101,8 +101,8 @@ export const ARMY = {
   levy: { force: 1.15, armor: 0.85 },
   /** A ruler this warlike leads the army in person. */
   leads: 0.3,
-  /** What makes a general: the least, points per kill (up to a limit), for a warlike temper, for a crown. */
-  skill: { base: 0.8, kill: 0.04, kills: 0.3, war: 0.2, crown: 0.15 },
+  /** What makes a general: the least, points for a warlike temper, for a crown; renown and practice add to it (RENOWN). */
+  skill: { base: 0.82, war: 0.2, crown: 0.15 },
 } as const;
 
 /** Banners over armies: pixels of the cloth in CSS pixels at least, size of the number, zoom from which the banner stands beside its bearer and the number is left out, and tiles between general and banner. */

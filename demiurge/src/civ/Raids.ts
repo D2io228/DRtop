@@ -9,6 +9,7 @@ import { appetite, doorX, doorY, radiusOf, storageFor, store, take, wayOf, type 
 import { forgive, wrong } from './Grudges';
 import { bestTarget, prize, worthOfLoad } from './Plunder';
 import { travelTo, WAY, walkTo } from './Walk';
+import { honorBody } from '../folk/Deeds';
 
 /** What a band is doing; it goes from one to the next together. */
 export const MARCH = { gather: 0, out: 1, loot: 2, home: 3 } as const;
@@ -323,6 +324,8 @@ export class Raids implements System {
     if (raid.loot === 0) return;
     s.events.emit('raid.home', 1, { from: raid.fromName, to: raid.toName, worth: Math.round(raid.loot) }, home.x, home.y);
     raid.loot = 0;
+    const leader = s.animals.pool.resolve(raid.leader);
+    if (leader >= 0 && s.animals.pool.state[leader] !== STATE.dead) honorBody(s, leader, 'raid', raid.toName);
     const realm = s.kingdoms.get(home.realm);
     if (raid.debt && realm) forgive(realm, raid.realm);
   }

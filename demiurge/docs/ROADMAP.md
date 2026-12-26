@@ -49,7 +49,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 
 - [x] **4.1 Persons** — a record for everybody that outlives the body: name, age, sex, parents, traits with real effects on body, work and courage, inherited with mutation; "Character" in the Inspector. *Done when* everybody can be asked who they are and why they act so, and people with opposite traits fare measurably differently
 - [x] **4.2 Families and friends** — courtship and marriage, children of couples, homes shared by families, widows; friendships and rivalries that grow out of company, work and quarrels; relatives in the Inspector, one click away. *Done when* any person can be followed to parents, spouse, children, friends and rivals
-- [ ] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
+- [x] **4.3 Skills, renown and titles** — skills per trade that grow with use and count in every trade and fight; renown for deeds; titles ("the Bold", "Dragonslayer"). *Done when* a master works visibly faster than a beginner, and titles tell what somebody has really done
 - [ ] **4.4 Cultures and languages** — generated languages (syllable sets for people, cities and kingdoms), values (martial, mercantile, scholarly, spiritual, expansionist, isolationist) with effects, spread between cities, drift into new cultures; Culture map mode. *Done when* two cultures of one race sound and act differently, and a new one arises on its own
 - [ ] **4.5 Dynasties and succession** — ruling houses, succession laws by culture, family trees, disputes that follow the law. *Done when* the same family gives different heirs under different laws, and a house can be traced to its founder
 - [ ] **4.6 Religions** — prophets and the Revelation power, tenets with effects, priests in temples, missionaries, conversion, schisms, holy wars, faith in opinions; Religion map mode. *Done when* a faith spreads from one prophet over several kingdoms, splits, and a war is fought for it
@@ -308,6 +308,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 4.2 | A first small settlement draws up to eight strangers from afar | without them the children of the first families would find nobody they are not related to |
 | 4.2 | Everybody keeps at most eight ties beside their family; the weakest is forgotten | a list one can read, and memory that does not grow |
 | 4.2 | Settlers are couples with their small children, and whoever is crowned moves with their family | nobody abandons a spouse because a rule needed a body elsewhere |
+| 4.3 | Skill counts from what a common hand can do (30 %), so beginners are slower than before and masters faster | the whole land keeps its pace; 433 people in eight worlds after 32 years, 385 before |
+| 4.3 | Every city offers its free trades by urgency, skill and nature; gatherers who know a trade are called back to it | a master smith should not pick berries because the forge was cold for a month |
+| 4.3 | Learning takes 3.6 to 6 years of real work for two thirds of a trade; people work for about half of their days | measured: they stay one to six years in one trade, so masters are one in ten |
+| 4.3 | Twenty-three deeds, each with points of renown; titles are conditions on deeds, skills and traits, one of a kind per town | a name must be true: the test checks every name in a town that has lived for twelve years |
+| 4.3 | Long reigns are named after the character of the ruler (the Good, the Cruel, the Careful …) | "the Peaceful" for nearly everybody told nothing |
+| 4.3 | Only great names make news; small ones and new masters are a word over their heads | 25 against 160 in 45 years with four peoples |
+| 4.3 | Fixed: good tools and blessings never made builders faster | the second stroke was only given to trades that count their strokes |
 
 ## Known limitations
 

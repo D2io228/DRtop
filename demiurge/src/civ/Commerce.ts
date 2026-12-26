@@ -80,8 +80,8 @@ export function bestDeal(s: Sim, c: City): Deal | null {
   return best;
 }
 
-/** Hands over a load at the market of `o` and picks what goes home. Both sides learn from it. Returns it, or null for empty hands. */
-export function bargain(s: Sim, c: City, o: City, good: number, amount: number): { good: number; amount: number } | null {
+/** Hands over a load at the market of `o` and picks what goes home; `wit` = what a good or a poor trader makes of its price. Both sides learn from it. Returns it, or null for empty hands. */
+export function bargain(s: Sim, c: City, o: City, good: number, amount: number, wit = 0): { good: number; amount: number } | null {
   if (amount > 0) store(o, good, amount);
   c.visits++;
   o.visits++;
@@ -90,8 +90,8 @@ export function bargain(s: Sim, c: City, o: City, good: number, amount: number):
   meet(here, there);
   remember(here, there, 'trade');
   remember(there, here, 'trade');
-  for (const k of kin ? [here] : [here, there]) if (k) learn(s, k, LESSON.trade, (kin ? KNOWLEDGE.kin : KNOWLEDGE.journey) * witOf(k));
-  const credit = kin ? Infinity : amount * price[good];
+  for (const k of kin ? [here] : [here, there]) if (k) learn(s, k, LESSON.trade, (kin ? KNOWLEDGE.kin : KNOWLEDGE.journey) * witOf(k) * (1 + wit));
+  const credit = kin ? Infinity : amount * price[good] * (1 + wit);
   const back = bestLoad(o, c, credit, bagOf(c));
   if (back) return { good: back.good, amount: take(o, back.good, back.amount) };
   if (kin || good === GOOD.gold) return null;

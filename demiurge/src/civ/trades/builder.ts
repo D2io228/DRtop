@@ -1,4 +1,4 @@
-import { BUILDING_DEFS, GOOD, isRampart, STEP, TICKS_PER_SECOND, TRADE } from '../../engine/config';
+import { BUILDING_DEFS, BUILDINGS, GOOD, isRampart, STEP, TICKS_PER_SECOND, TRADE } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { passable } from '../../sim/Ground';
 import { face } from '../../sim/Travel';
@@ -10,6 +10,10 @@ import { spares } from '../Walls';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
 import { chop } from './woodcutter';
+import { honorBody } from '../../folk/Deeds';
+
+/** Houses whose builder is remembered. */
+const PROUD = new Set<string>(['hall', 'temple', 'barracks']);
 
 /** How far a load is carried on to the next piece of a wall, in tiles. */
 const PASS = 7;
@@ -100,6 +104,7 @@ export const builder: Trade = {
     if (!inWork(b)) return b.health >= 1 ? finish(s, i) : mend(s, i, b);
     const tree = treeInTheWay(s.world, b);
     if (tree >= 0) return void chop(s, i, tree);
+    pool.strokes[i] = 0;
     if (b.progress < supplied(b) - 1e-3) return hammer(s, i, b);
     const good = missing(b);
     if (good < 0 || city.stock[good] < 1) return finish(s, i);
@@ -156,7 +161,9 @@ function bring(s: Sim, i: number, city: City, b: Building): void {
 function hammer(s: Sim, i: number, b: Building): void {
   if (!swing(s, i, b)) return;
   const part = Math.min(1 / billOf(b).work, supplied(b) - b.progress);
-  if (s.buildings.build(s, b, part)) finish(s, i);
+  if (!s.buildings.build(s, b, part)) return;
+  if (PROUD.has(BUILDINGS[b.type].key)) honorBody(s, i, 'built', BUILDINGS[b.type].key);
+  finish(s, i);
 }
 
 function mend(s: Sim, i: number, b: Building): void {
@@ -171,6 +178,8 @@ function swing(s: Sim, i: number, b: Building): boolean {
   if (way === WAY.blocked) finish(s, i);
   if (way !== WAY.there) return false;
   const { pool } = s.animals;
+  // A real stroke: good tools and quick hands may add another one.
+  pool.strokes[i] = 1;
   face(s, i, b.x + b.w / 2);
   s.effects.burst('hammer', pool.x[i] + (b.x + b.w / 2 > pool.x[i] ? 0.3 : -0.3), pool.y[i], 1, 0.6);
   s.effects.sound(isRampart(b.type) ? 'pick' : 'hammer', x, y, 0.7, s.rng.range(0.94, 1.08));

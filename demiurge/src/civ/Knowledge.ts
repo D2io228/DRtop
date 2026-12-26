@@ -1,8 +1,11 @@
-import { ERAS, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
+import { ERAS, JOB, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { swayOf } from '../realm/Rulers';
 import type { Kingdom } from './Kingdoms';
+import { honorBody } from '../folk/Deeds';
+import { levelOf } from '../folk/Skill';
+import { STATE } from '../sim/Creatures';
 
 /** Share of a year's sum that a season keeps: the sum of the last year, about. */
 const FADE = 0.75;
@@ -40,6 +43,14 @@ export function learn(s: Sim, k: Kingdom, lesson: number, amount: number): void 
   while (k.era + 1 < ERAS.length && k.knowledge >= ERAS[k.era + 1].knowledge) enter(s, k, k.era + 1);
 }
 
+/** The scholar who knows most, or -1. */
+function brightest(s: Sim, k: Kingdom): number {
+  const { pool } = s.animals;
+  let best = -1;
+  for (const c of k.cities) for (const i of c.members) if (pool.job[i] === JOB.scholar && pool.state[i] !== STATE.dead && pool.city[i] === c.id && (best < 0 || levelOf(s, i, JOB.scholar) > levelOf(s, best, JOB.scholar))) best = i;
+  return best;
+}
+
 /** The first day of a new age. */
 export function enter(s: Sim, k: Kingdom, era: number): void {
   k.era = era;
@@ -47,6 +58,8 @@ export function enter(s: Sim, k: Kingdom, era: number): void {
   for (const c of k.cities) c.era = era;
   const seat = s.cities.get(k.capital);
   s.events.emit('era.reached', 3, { kingdom: k.id, name: k.name, era }, seat?.x, seat?.y);
+  const mind = brightest(s, k);
+  if (mind >= 0) honorBody(s, mind, 'age', ERAS[era].key);
   if (seat) s.effects.sound('dawn', seat.x, seat.y);
   for (const c of k.cities) s.effects.burst('insight', c.x, c.y, 2, 0.6);
 }

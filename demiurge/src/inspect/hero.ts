@@ -2,9 +2,9 @@ import { FATES, JOB, TICKS_PER_SEASON } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { Kingdom } from '../civ/Kingdoms';
-import { personName } from '../civ/Naming';
 import { heroesOf } from '../realm/Heroes';
 import type { InspectorModel, InspectorRow } from './model';
+import { fullName } from './names';
 import { years } from './tile';
 
 /** One hero in the panel of a kingdom. */
@@ -30,7 +30,7 @@ export function heroRows(s: Sim, k: Kingdom): HeroRow[] {
     const note = pool.job[i] === JOB.ruler ? t('kingdoms.heroes.rules', done)
       : army && army.general === pool.handle(i) ? t('kingdoms.heroes.leads', { ...done, goal: army.goalName })
         : t('kingdoms.heroes.guards', { ...done, city: s.cities.get(pool.city[i])?.name ?? k.name });
-    return { handle: pool.handle(i), name: personName(s, i), note };
+    return { handle: pool.handle(i), name: fullName(s.folk.of(s, i)), note };
   });
 }
 

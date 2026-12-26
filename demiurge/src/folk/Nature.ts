@@ -2,6 +2,7 @@ import { GIFTS, INBORN, PERSON, RACES, TRAIT_GIFTS, TRAIT_ODDS, type GiftKey } f
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { ROOT, type Person } from './Person';
+import { honorBody } from './Deeds';
 
 /** Number of a trait, and where it comes from. */
 interface Seed {
@@ -71,4 +72,5 @@ export function escape(s: Sim, i: number): void {
   const { pool } = s.animals;
   pool.health[i] = PERSON.escape;
   s.effects.burst('insight', pool.x[i], pool.y[i], 0.5, 1);
+  honorBody(s, i, 'escape');
 }

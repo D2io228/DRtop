@@ -1,4 +1,4 @@
-import { AURA_KIND, JOB, KINSHIP, LOYALTY, TICKS_PER_YEAR } from '../engine/config';
+import { AURA_KIND, JOB, KINSHIP, LOYALTY, SKILL, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -6,8 +6,9 @@ import { sumOf, type Reason } from './Opinions';
 import { weariness } from './Peace';
 import { rulerOf, swayOf } from './Rulers';
 import { fervorOf, quarrelOf } from './Touched';
+import { edgeIn } from '../folk/Skill';
 
-export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'craft' | 'reign' | 'vacant' | 'famine' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -29,8 +30,9 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
     add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each));
   }
   if (k.proclaimed && rulerOf(s, k) < 0) add('vacant', LOYALTY.vacant);
-  else if (k.ruler) {
+  else if (k.ruler && rulerOf(s, k) >= 0) {
     add('rule', swayOf(k, 'rule') * LOYALTY.rule);
+    add('craft', edgeIn(s, rulerOf(s, k), JOB.ruler) * SKILL.statecraft);
     add('reign', Math.min(LOYALTY.reign[1], ((s.tick - k.ruler.since) / TICKS_PER_YEAR) * LOYALTY.reign[0]));
   }
   if (c.famine) add('famine', LOYALTY.famine);

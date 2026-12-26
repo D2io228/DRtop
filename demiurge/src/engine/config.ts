@@ -21,6 +21,8 @@ export * from './config/ways';
 export * from './config/rulers';
 export * from './config/persons';
 export * from './config/family';
+export * from './config/skills';
+export * from './config/feats';
 export * from './config/diplomacy';
 export * from './config/war';
 export * from './config/army';

@@ -12,6 +12,7 @@ import { STATE } from '../sim/Creatures';
 import { STAND, type Building } from '../world/Building';
 import { shout, type Army } from './Army';
 import type { Siege } from './Siege';
+import { honorBody } from '../folk/Deeds';
 
 export type FateKey = keyof typeof SIEGE.fate;
 
@@ -48,6 +49,7 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   const war = s.wars.get(army.war);
   const own = s.kingdoms.get(c.realm);
   if (!k || !war || !own) return;
+  const general = s.animals.pool.resolve(army.general);
   siege.razed = false;
   siege.torches = 0;
   s.effects.burst('raise', x, y, 2.5, 1);
@@ -55,9 +57,11 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   shout(s, 'cheer', army);
   if (s.wars.party(war, own.id)?.side === s.wars.party(war, k.id)?.side) {
     s.wars.hold(s, c, 0);
+    if (general >= 0) honorBody(s, general, 'freed', c.name);
     s.events.emit('city.freed', 2, { war: war.id, siege: siege.id, city: c.id, name: c.name, by: k.name }, x, y);
     return;
   }
+  if (general >= 0) honorBody(s, general, 'city', c.name);
   siege.razed = sumOf(fateOf(s, army, c)) >= 0;
   siege.torches = Math.round(SIEGE.fires[0] + SIEGE.fires[1] * c.members.length);
   disarm(s, c);

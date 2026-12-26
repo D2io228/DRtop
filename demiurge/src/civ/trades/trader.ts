@@ -1,4 +1,4 @@
-import { CITY, COMMERCE, FOODS, GOOD, JOB, secondsToTicks, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../../engine/config';
+import { CITY, COMMERCE, FOODS, GOOD, JOB, secondsToTicks, SKILL, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { STATE } from '../../sim/Creatures';
 import { WALK } from '../../sim/Kinds';
@@ -8,6 +8,8 @@ import { appetite, doorX, doorY, radiusOf, storageFor, take, type City } from '.
 import { bargain, bestDeal, dealWith } from '../Commerce';
 import { travelTo, WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
+import { honorBody } from '../../folk/Deeds';
+import { edgeIn } from '../../folk/Skill';
 
 /** Stages of a journey, kept in `strokes`. */
 export const TRIP = { pack: 0, away: 1, stall: 2 } as const;
@@ -71,7 +73,8 @@ export const trader: Trade = {
       }
       default: {
         if (s.tick < pool.until[i]) return;
-        const back = bargain(s, city, other, pool.carry[i], pool.load[i]);
+        const back = bargain(s, city, other, pool.carry[i], pool.load[i], edgeIn(s, i, JOB.trader) * SKILL.haggle);
+        honorBody(s, i, 'journey');
         pool.load[i] = 0;
         if (back) bag(s, i, back.good, back.amount);
         s.effects.sound('coin', pool.x[i], pool.y[i], 0.6);

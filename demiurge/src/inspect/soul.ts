@@ -3,8 +3,10 @@ import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { ageOf, type Person } from '../folk/Person';
+import { deedSection, skillSection } from './deeds';
 import { familySections } from './family';
 import type { InspectorModel } from './model';
+import { fullName } from './names';
 import { birthRow, natureRows } from './nature';
 
 /** What is remembered of somebody whose body is gone. */
@@ -15,7 +17,7 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
   const words = { race: t(`adjective.${key}`), sex, from: yearOf(p.born), to: yearOf(p.died) };
   return {
     key: `person ${p.id}`,
-    title: p.name,
+    title: fullName(p),
     subtitle: t(p.born < 0 ? 'soul.subtitle.before' : 'soul.subtitle', words),
     icon: key,
     sections: [
@@ -27,7 +29,9 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
           { label: t('soul.home'), value: p.home || t('soul.home.wild') },
         ],
       },
+      ...deedSection(p),
       { label: t('inspect.nature'), rows: natureRows(p.traits, p.roots, false) },
+      skillSection(p, -1, ''),
       ...familySections(s, p),
     ],
     actions: [],

@@ -12,6 +12,7 @@ import { face, go, stay } from '../sim/Travel';
 import { lineOf, shout, STAGE, type Army } from './Army';
 import { commemorate, overgrow, type Battlefield } from './Battlefield';
 import { moraleOf } from './Morale';
+import { release } from './Veterans';
 
 /** What happens in a battle: lines are formed, one side closes in, everybody fights, the losers run. */
 export const PHASE = { deploy: 0, closing: 1, melee: 2, chase: 3 } as const;
@@ -284,6 +285,7 @@ export class Battles implements System {
     const side = battle.sides[0].includes(army.id) ? 0 : 1;
     battle.sides[side].splice(battle.sides[side].indexOf(army.id), 1);
     s.events.emit('army.routed', 2, { army: army.id, kingdom: army.kingdom, name: army.name, place: battle.place }, army.midX, army.midY);
+    release(s, army, false, battle.place);
     s.armies.scatter(s, army, battle);
   }
 
@@ -292,6 +294,10 @@ export class Battles implements System {
     const [winner, loser] = [battle.names[side], battle.names[1 - side]];
     const war = s.wars.get(battle.war);
     commemorate(this.fields, s, battle, war, side);
+    for (const id of battle.sides[side]) {
+      const army = s.armies.get(id);
+      if (army) release(s, army, true, battle.place);
+    }
     const lead = s.armies.get(battle.sides[side][0] ?? 0);
     const foe = war?.parties.find((p) => p.side !== side);
     if (lead && foe) s.wars.mark(lead.kingdom, foe.kingdom, 'battle', Math.min(1.4, BATTLE.worth[0] + BATTLE.worth[1] * battle.began[1 - side]));

@@ -1,4 +1,4 @@
-import { TICKS_PER_YEAR } from '../engine/config';
+import { FEAT, TICKS_PER_YEAR, type FeatKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STATE, type Cause } from '../sim/Creatures';
 
@@ -25,6 +25,16 @@ export interface Tie {
   /** Number of TIE_ROOTS, and the tick since which they are friends or rivals (-1 = neither). */
   root: number;
   since: number;
+}
+
+/** Something others talk about. `key` = number of FEATS, `about` = who, what or where. */
+export interface Deed {
+  readonly key: number;
+  readonly about: string;
+  /** How often, and the ticks of the first and the last time. */
+  n: number;
+  readonly first: number;
+  last: number;
 }
 
 /** Who somebody is. Begins with the body and outlives it. Others are named by the numbers of their records; 0 = nobody knows. */
@@ -54,10 +64,23 @@ export interface Person {
   /** Numbers of TRAITS they were born with, and the ROOT of each. */
   readonly traits: readonly number[];
   readonly roots: readonly number[];
+  /** What they know about each of JOBS, 0..1. */
+  readonly skills: Float32Array;
+  /** What they have done, in order, and what others make of it; number of TITLES they are known by, or -1. */
+  readonly deeds: Deed[];
+  renown: number;
+  title: number;
   /** Tick of death, or -1; how it came, and where they lived last. */
   died: number;
   cause: Cause | null;
   home: string;
+}
+
+/** How often somebody has done something; `about` = only this. */
+export function countOf({ deeds }: Person, key: FeatKey, about?: string): number {
+  let sum = 0;
+  for (const deed of deeds) if (deed.key === FEAT[key] && (about === undefined || deed.about === about)) sum += deed.n;
+  return sum;
 }
 
 export const lives = (p: Person): boolean => p.died < 0;

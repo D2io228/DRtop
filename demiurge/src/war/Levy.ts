@@ -1,4 +1,4 @@
-import { ARM, ARMY, FATES, HOSTS, JOB, SIEGE } from '../engine/config';
+import { ARM, ARMY, FATES, HOSTS, JOB, RENOWN, SIEGE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -6,6 +6,7 @@ import { leaning, traitsOf } from '../realm/Character';
 import { rulerOf, swayOf } from '../realm/Rulers';
 import { STATE } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
+import { edgeIn } from '../folk/Skill';
 
 /** Somebody who answers the call, and what they bring along. */
 export interface Fighter {
@@ -64,12 +65,12 @@ export function warlord(s: Sim, k: Kingdom): number {
   return i >= 0 && swayOf(k, 'war') >= ARMY.leads && pool.age[i] < pool.life[i] * ARMY.oldest && pool.health[i] > 0.7 && pool.state[i] <= STATE.indoors ? i : -1;
 }
 
-/** How well somebody leads others: battles won, a temper for war, a crown. */
+/** How well somebody leads others: what they are known for, years with a weapon in hand, a temper for war, a crown. */
 export function skillOf(s: Sim, i: number): number {
   const { skill } = ARMY;
   const { pool } = s.animals;
   const ruler = pool.job[i] === JOB.ruler ? s.kingdoms.get(s.cities.get(pool.city[i])?.realm ?? 0)?.ruler : null;
-  return skill.base + Math.min(skill.kills, pool.kills[i] * skill.kill) + Math.max(-0.1, leaning(ruler ? ruler.traits : traitsOf(s, i), 'war') * skill.war) + (ruler ? skill.crown : 0) + (pool.hero[i] !== 0 ? FATES.hero.lead : 0);
+  return skill.base + Math.min(RENOWN.lead[1], s.folk.of(s, i).renown * RENOWN.lead[0]) + edgeIn(s, i, JOB.soldier) * RENOWN.drilled + Math.max(-0.1, leaning(ruler ? ruler.traits : traitsOf(s, i), 'war') * skill.war) + (ruler ? skill.crown : 0) + (pool.hero[i] !== 0 ? FATES.hero.lead : 0);
 }
 
 /** The best leader among these, by number in the list. A hero comes before everybody else. */

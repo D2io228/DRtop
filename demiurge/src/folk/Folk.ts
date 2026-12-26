@@ -1,4 +1,4 @@
-import { FIRST_RACE, PERSON, TICKS_PER_YEAR } from '../engine/config';
+import { FIRST_RACE, JOBS, PERSON, TICKS_PER_YEAR } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -6,6 +6,7 @@ import { givenName } from '../civ/Naming';
 import { FLAG, type Cause } from '../sim/Creatures';
 import { bestow, natureOf } from './Nature';
 import { ORIGIN, type Person } from './Person';
+import { pastOf } from './Skill';
 import { part } from './Couples';
 import { grieve } from './Ties';
 
@@ -73,9 +74,11 @@ export class Folk implements System {
       const [mother, father] = [this.whose(s, pool.mother[i]), this.whose(s, pool.father[i])];
       const { traits, roots } = natureOf(seed, race, mother, father);
       const home = s.cities.get(pool.city[i])?.name ?? '';
+      const skills = new Float32Array(JOBS.length);
+      if (!mother) pastOf(skills, seed, race, pool.age[i]);
       this.all.push({
         id, body: handle, name: givenName(race, female, seed), race, female, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, died: -1, cause: null, home,
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, died: -1, cause: null, home,
       });
       mother?.children.push(id);
       father?.children.push(id);

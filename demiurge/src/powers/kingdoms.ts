@@ -54,7 +54,7 @@ export const KINGDOMS: readonly PowerDef[] = [
       s.effects.burst('gloom', x, y, 2, 0.6);
       s.effects.sound('madness', x, y);
       say(people === 1 ? t('label.madness.one') : t('label.madness', { n: people }), x, y - 1.2, 'gems');
-      for (const k of thrones) if (k.ruler) say(t('label.madness.ruler', { ruler: nameOf(k, k.ruler) }), x, y - 3, 'danger');
+      for (const k of thrones) if (k.ruler) say(t('label.madness.ruler', { ruler: nameOf(s, k, k.ruler) }), x, y - 3, 'danger');
     },
   },
   {

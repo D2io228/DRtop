@@ -3,6 +3,8 @@ import type { Sim } from '../engine/Sim';
 import { personName } from '../civ/Naming';
 import { STATE } from '../sim/Creatures';
 import { isAlive, isFlying, MOOD, type Dragon } from './Dragon';
+import { honor, honorBody } from '../folk/Deeds';
+import { lives } from '../folk/Person';
 
 const DT = 1 / TICKS_PER_SECOND;
 
@@ -26,6 +28,7 @@ export function wound(s: Sim, d: Dragon, share: number, by: number): void {
   }
   const city = by < 0 ? 0 : pool.city[by];
   if (city !== 0) d.wounds.set(city, (d.wounds.get(city) ?? 0) + share);
+  if (by >= 0) d.foes.add(s.folk.of(s, by).id);
   if (d.health <= 0) slay(s, d, by);
 }
 
@@ -37,7 +40,13 @@ function slay(s: Sim, d: Dragon, by: number): void {
   if (by >= 0) {
     pool.kills[by]++;
     d.slayer = personName(s, by);
+    d.slayerId = s.folk.of(s, by).id;
     d.slayerRealm = s.kingdoms.get(s.cities.get(pool.city[by])?.realm ?? 0)?.name ?? '';
+    honorBody(s, by, 'dragon', d.name);
+  }
+  for (const id of d.foes) {
+    const p = s.folk.get(id);
+    if (p && lives(p) && (by < 0 || pool.who[by] !== id)) honor(s, p, 'stood', d.name);
   }
   effects.sound('roar', d.x, d.y, 1.3, 0.72);
   effects.hitStop(120, d.x, d.y);
@@ -93,7 +102,7 @@ function lie(s: Sim, d: Dragon): void {
     effects.burst('gold', x, y, 2.4, 0.6);
   }
   d.loot = 0;
-  s.events.emit('dragon.slain', 3, { dragon: d.id, name: d.name, slayer: d.slayer, realm: d.slayerRealm, people: d.people, houses: d.houses }, x, y);
+  s.events.emit('dragon.slain', 3, { dragon: d.id, name: d.name, slayer: d.slayer, person: d.slayerId, realm: d.slayerRealm, people: d.people, houses: d.houses }, x, y);
 }
 
 /** An arrow comes down at this place and height. Does it meet the dragon? */
