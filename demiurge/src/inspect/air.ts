@@ -1,16 +1,17 @@
-import { CROP, CROP_AIR, GRASS_AIR, YEAR } from '../engine/config';
+import { CROP, CROP_AIR, FLOOD, GRASS_AIR, TICKS_PER_YEAR, YEAR } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
-import { cropPace, grassPace } from '../sim/Seasons';
+import { cropPace, grassPace, swingAt } from '../sim/Seasons';
 import type { InspectorRow } from './model';
-import { percent, tone } from './tile';
+import { percent, tone, years } from './tile';
 
 const degrees = (n: number): string => String(Math.round(n)).replace('-', '−');
 
 /** What the season makes of the temperature of a place. */
-export function airRows({ world, seasons, tick }: Sim, i: number): InspectorRow[] {
-  const off = Math.round(seasons.swing);
+export function airRows(s: Sim, i: number): InspectorRow[] {
+  const { world, seasons, tick } = s;
+  const off = Math.round(swingAt(tick));
   const season = t(`season.${seasonOf(tick)}`);
   const key = off > 0 ? 'inspect.air.warmer' : off < 0 ? 'inspect.air.colder' : 'inspect.air.even';
   const rows: InspectorRow[] = [
@@ -23,7 +24,25 @@ export function airRows({ world, seasons, tick }: Sim, i: number): InspectorRow[
       why: world.drift[i] / 255 > snow / 2 ? t('inspect.snow.fresh') : snow < YEAR.deep ? t('inspect.snow.thin', { line: degrees(seasons.line) }) : t('inspect.snow.deep'),
     });
   }
-  return rows;
+  return [...rows, ...climeRows(s), ...plightRows(s, i)];
+}
+
+/** What warms or cools the whole world at the moment, the strongest first. */
+function climeRows({ climes, tick }: Sim): InspectorRow[] {
+  const off = Math.round(climes.offset);
+  if (off === 0) return [];
+  const label = t('inspect.climate');
+  const value = t(off < 0 ? 'inspect.climate.cold' : 'inspect.climate.warm', { n: Math.abs(off) });
+  const main = climes.list.toSorted((a, b) => Math.abs(b.degrees) - Math.abs(a.degrees)).find(({ degrees }) => Math.sign(degrees) === Math.sign(off));
+  const cause = main?.cause ?? 'slider';
+  return [{ label, value, tone: 'fair', why: t(`inspect.climate.${cause}`, { years: years(Math.max(1, Math.round(((main?.until ?? tick) - tick) / TICKS_PER_YEAR))) }) }];
+}
+
+/** Too little water, or too much. */
+function plightRows({ world }: Sim, i: number): InspectorRow[] {
+  if (world.flood[i] >= FLOOD.wet) return [{ label: t('inspect.flood'), value: t('inspect.flood.value'), tone: 'fair', why: t('inspect.flood.why') }];
+  const dry = world.dry[i] / 255;
+  return dry < 0.12 ? [] : [{ label: t('inspect.drought'), value: percent(dry), bar: dry, tone: dry > 0.5 ? 'bad' : 'fair', why: t('inspect.drought.why') }];
 }
 
 /** Why there is less grass than the soil can carry (`limit`, 0..1), as far as the air has to do with it. */

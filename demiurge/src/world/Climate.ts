@@ -42,6 +42,8 @@ export class Climate {
   /** Fixed random parts, so an edited tile is re-derived exactly like a generated one. */
   readonly warmth: Float32Array;
   readonly humidity: Float32Array;
+  /** Degrees by which the whole world is warmer now than it was made. */
+  shift = 0;
   private readonly fromSea: Float32Array;
   /** Rain of every row by itself, and blended with its neighbors. */
   private readonly rows: Float32Array;
@@ -160,7 +162,7 @@ export class Climate {
   private base(latitude: number): number {
     const { params } = this.world;
     const { equator, poles, flatTemperature } = CLIMATE;
-    return (params.kind === 'grassland' ? flatTemperature : equator + (poles - equator) * latitude) + params.temperature;
+    return (params.kind === 'grassland' ? flatTemperature : equator + (poles - equator) * latitude) + params.temperature + this.shift;
   }
 
   private lapse(height: number): number {

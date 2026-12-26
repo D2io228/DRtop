@@ -48,8 +48,9 @@ export class Seasons implements System {
   }
 
   tick(s: Sim): void {
-    this.swing = swingAt(s.tick);
-    this.line = snowlineAt(s.tick);
+    const ahead = s.climes.ahead(s);
+    this.swing = swingAt(s.tick) + ahead;
+    this.line = snowlineAt(s.tick) - ahead;
   }
 
   /** Temperature of the air at a tile in this moment, in °C. */

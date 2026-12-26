@@ -40,7 +40,7 @@ afterAll(() => setLook(Math.floor(STEPS * 0.375)));
 /** A look as the terrain would have it at a moment. */
 function lookOf(tick: number): SeasonLook {
   const look = new SeasonLook();
-  look.begin(tick);
+  look.begin(tick, snowlineAt(tick));
   return look;
 }
 

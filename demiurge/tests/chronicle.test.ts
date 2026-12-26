@@ -220,7 +220,7 @@ describe('the life of a person', () => {
 });
 
 describe('an age', () => {
-  const calm: Times = { tick: 0, people: 400, kingdoms: 9, wars: 0, giant: { name: '', realm: 0, person: 0, share: 0.1, cities: 1 }, elder: { name: '', realm: 0, person: 0, share: 0, years: 0 }, plague: { name: '', realm: 0, person: 0, share: 0 }, undead: { name: '', realm: 0, person: 0, share: 0 } };
+  const calm: Times = { tick: 0, people: 400, kingdoms: 9, wars: 0, giant: { name: '', realm: 0, person: 0, share: 0.1, cities: 1 }, elder: { name: '', realm: 0, person: 0, share: 0, years: 0 }, plague: { name: '', realm: 0, person: 0, share: 0 }, undead: { name: '', realm: 0, person: 0, share: 0 }, cold: 0 };
   const event = (type: FactType, year: number, data: EventData = {}): Entry => ({ id: 0, nth: 0, type, tick: year * TICKS_PER_YEAR, weight: 3, x: -1, y: -1, data, subjects: [] });
   /** Lives through years of which only the headlines are known. */
   const through = (years: number, entries: Entry[], at: (year: number) => Partial<Times> = () => ({})): Ages => {

@@ -172,6 +172,8 @@ export interface PowerSlice {
   size: number;
   shape: BrushShape;
   strength: number;
+  /** Degrees the player wants, and those the air has reached; null while no dial is shown. */
+  climate: { wish: number; now: number } | null;
 }
 
 /** Counters in the top bar. */

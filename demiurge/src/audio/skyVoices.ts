@@ -1,0 +1,29 @@
+import type { Synth } from './Synth';
+
+type Voice = (s: Synth, out: AudioNode, at: number, pitch: number) => number;
+
+/** What the climate sounds like when it turns. */
+export const SKY_VOICES = {
+  /** Ice that spreads over a lake: glassy cracks above a cold wind. */
+  freeze(s, out, at, p) {
+    for (let k = 0; k < 7; k++) {
+      const when = at + 0.1 + k * s.rng.range(0.07, 0.19);
+      s.tone(out, when, { wave: 'triangle', from: s.rng.range(2200, 4100) * p, to: s.rng.range(900, 1500) * p, gain: 0.2, rise: 0.001, fall: s.rng.range(0.08, 0.3) });
+      s.hiss(out, when, { filter: { type: 'highpass', f: 4200 * p }, gain: 0.3, rise: 0.001, fall: 0.03 });
+    }
+    s.tone(out, at, { from: 220 * p, to: 82 * p, gain: 0.35, rise: 0.4, hold: 0.6, fall: 2.2, vibrato: [4, 6] });
+    return s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 460 * p, to: 1500 * p, q: 3 }, gain: 0.9, rise: 0.9, hold: 0.7, fall: 2.4, tremolo: [1.3, 0.4] });
+  },
+  /** Air that shimmers: a slow swell with insects in it. */
+  swelter(s, out, at, p) {
+    s.tone(out, at, { wave: 'sawtooth', from: 98 * p, to: 110 * p, gain: 0.3, rise: 0.7, hold: 0.6, fall: 1.8, filter: { type: 'lowpass', f: 300 * p, to: 900 * p, q: 2 } });
+    s.tone(out, at + 0.2, { wave: 'square', from: 4300 * p, to: 4550 * p, gain: 0.05, rise: 0.5, hold: 0.8, fall: 1, tremolo: [38, 0.95] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 240 * p, to: 800 * p, q: 0.8 }, gain: 1, rise: 0.8, hold: 0.5, fall: 2, tremolo: [2.1, 0.35] });
+  },
+  /** A river that has found another way. */
+  surge(s, out, at, p) {
+    s.tone(out, at, { from: 70 * p, to: 44 * p, gain: 0.5, rise: 0.5, hold: 0.8, fall: 1.4, tremolo: [5, 0.4] });
+    s.hiss(out, at + 0.2, { filter: { type: 'bandpass', f: 1700 * p, to: 900 * p, q: 0.6 }, gain: 0.35, rise: 0.5, hold: 0.9, fall: 1.5, tremolo: [7, 0.5] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 380 * p, to: 700 * p, q: 0.7 }, gain: 1.2, rise: 0.7, hold: 0.9, fall: 1.8, tremolo: [3.1, 0.3] });
+  },
+} as const satisfies Record<string, Voice>;

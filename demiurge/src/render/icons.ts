@@ -1,4 +1,5 @@
 import * as animalIcons from './icons/animals';
+import * as climateIcons from './icons/climate';
 import * as fateIcons from './icons/fates';
 import * as faithIcons from './icons/faiths';
 import * as giftIcons from './icons/gifts';
@@ -14,7 +15,7 @@ import * as townIcons from './icons/town';
 import type { AsciiFrame } from './ascii';
 
 export const ICONS = {
-  ...interfaceIcons, ...seasonIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons, ...plagueIcons,
+  ...interfaceIcons, ...seasonIcons, ...climateIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons, ...plagueIcons,
 } satisfies Record<string, AsciiFrame>;
 export type IconId = keyof typeof ICONS;
 export const ICON_SIZE = 16;

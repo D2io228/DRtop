@@ -1,4 +1,4 @@
-import { BIOME, BIOMES, ROAD, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, VEGETATION, WATER, WOODS } from '../engine/config';
+import { BIOME, BIOMES, CLIME, ROAD, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, VEGETATION, WATER, WOODS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -50,10 +50,22 @@ export class Vegetation implements System {
         setTree(world, i, 0, STAGE.none);
         continue;
       }
+      if ((stage === STAGE.mature || stage === STAGE.old) && this.strange(world, i, species) && rng.float() < CLIME.trees.dies / VEGETATION.visitsPerYear) {
+        setTree(world, i, species, species === TREE.berry || species === TREE.cactus ? STAGE.log : STAGE.snag);
+        continue;
+      }
       const x = i % world.w;
       const y = (i / world.w) | 0;
       if (treeAge[i] >= this.span(species, stage, x, y)) this.advance(s, i, x, y, species, stage);
     }
+  }
+
+  /** The climate has left this tree behind: it is far too cold or too hot for it by now. */
+  private strange(world: World, i: number, species: number): boolean {
+    if (this.s?.kit.climate.shift === 0) return false;
+    const { warmth } = TREES[species];
+    const t = world.temperature[i];
+    return t < warmth[0] - CLIME.trees.slack || t > warmth[1] + CLIME.trees.slack;
   }
 
   /** Visits this stage lasts. */

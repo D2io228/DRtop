@@ -122,6 +122,7 @@ export class ChunkBaker {
     const worldX = tileX * np + this.pad;
     const worldY = tileY * np + this.pad;
     const bareAny = win.bare[a] | win.bare[a + 1] | win.bare[a + SPAN] | win.bare[a + SPAN + 1];
+    const floodAny = win.flood[a] | win.flood[a + 1] | win.flood[a + SPAN] | win.flood[a + SPAN + 1];
     const ashAny = win.ash[a] | win.ash[a + 1] | win.ash[a + SPAN] | win.ash[a + SPAN + 1];
 
     for (let y = 0; y < np; y++) {
@@ -163,6 +164,15 @@ export class ChunkBaker {
           inks[p] = WET;
           shades[p] = patch > POOL + 20 ? ((worldY + y) % 5 === 0 && patch > POOL + 40 ? 2 : 1) : 0;
           continue;
+        }
+        if (floodAny !== 0) {
+          // It creeps in along the hollows; ripples show that it still runs.
+          const depth = this.blend(win.flood, a, u, v) - (patch >> 1);
+          if (depth > 40) {
+            inks[p] = WET;
+            shades[p] = (worldY + y + (patch >> 5)) % 5 === 0 && depth > 90 ? 2 : depth > 130 ? 0 : 1;
+            continue;
+          }
         }
         if (bareAny !== 0 && mat !== MAT.rock && mat !== MAT.snow && this.blend(win.bare, a, u, v) > patch) {
           color = SOIL;

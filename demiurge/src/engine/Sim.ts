@@ -36,6 +36,8 @@ import { Meteors } from '../sim/Meteors';
 import { Movement } from '../sim/Movement';
 import { Planting } from '../sim/Planting';
 import { Rain } from '../sim/Rain';
+import { Droughts } from '../sim/Droughts';
+import { Floods } from '../sim/Floods';
 import { Seasons } from '../sim/Seasons';
 import { Storms } from '../sim/Storms';
 import { Terraform } from '../sim/Terraform';
@@ -72,6 +74,9 @@ export class Sim {
   readonly seasons = new Seasons();
   /** What warms or cools the whole world. */
   readonly climes = new Climes();
+  readonly droughts = new Droughts();
+  /** Rivers that have left their beds. */
+  readonly floods = new Floods();
   readonly bodies = new Bodies();
   readonly animals: Animals;
   /** Minds and deeds of the peoples; their bodies are in the pool of `animals`. */
@@ -135,7 +140,7 @@ export class Sim {
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
     for (const system of [
-      this.seasons, this.climes, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.storms,
+      this.climes, this.seasons, this.droughts, this.floods, this.cultures, this.houses, this.faiths, this.wind, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.storms,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle,
     ]) {
       this.scheduler.add(system);

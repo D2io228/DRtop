@@ -94,6 +94,8 @@ export class ChunkWindow {
   /** Cover thresholds 0..255: bare soil showing through grass, and ash. */
   readonly bare = new Uint8Array(SPAN * SPAN);
   readonly ash = new Uint8Array(SPAN * SPAN);
+  /** How deep a river stands on it that has left its bed. */
+  readonly flood = new Uint8Array(SPAN * SPAN);
   /** World index of the tile, or -1 outside. */
   readonly tile = new Int32Array(SPAN * SPAN);
   x0 = 0;
@@ -121,6 +123,7 @@ export class ChunkWindow {
     this.texture[k] = BIOME_TEX[biome];
     this.bare[k] = 0;
     this.ash[k] = 0;
+    this.flood[k] = world.flood[i];
     if (water === WATER.ocean || water === WATER.lake) {
       this.material[k] = MAT.water;
       this.light[k] = 0;

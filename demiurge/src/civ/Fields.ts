@@ -1,4 +1,4 @@
-import { CROP, CROP_STAGES, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
+import { CROP, CROP_STAGES, DROUGHT, FLOOD, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { cropPace, swingAt } from '../sim/Seasons';
@@ -45,7 +45,7 @@ export class Fields implements System {
         const crop = world.crop[i];
         if (crop < CROP.sown) continue;
         const ripe = crop >= CROP.ripe;
-        const pace = cropPace(seasons.airAt(world, i));
+        const pace = world.flood[i] >= FLOOD.wet ? 0 : cropPace(seasons.airAt(world, i)) * (1 - (DROUGHT.crops * world.dry[i]) / 255);
         let next: number;
         if (world.fire[i] !== 0 || world.treeStage[i] !== STAGE.none) next = CROP.tilled;
         // Frost lets green blades rest until it thaws, and what is ripe rot.

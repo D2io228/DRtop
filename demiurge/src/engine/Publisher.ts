@@ -91,7 +91,8 @@ export class Publisher {
 
   private power(): PowerSlice {
     const { category, power, brush } = this.g.powers;
-    return { category, power: power.id, size: brush.size, shape: brush.shape, strength: brush.strength };
+    const climes = power.dial ? this.g.sim?.climes : undefined;
+    return { category, power: power.id, size: brush.size, shape: brush.shape, strength: brush.strength, climate: climes ? { wish: climes.wish, now: Math.round(climes.slider) } : null };
   }
 
   private life(): LifeSlice {

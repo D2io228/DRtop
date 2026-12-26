@@ -1,4 +1,4 @@
-import { BIOMES, DRIFTS, FIRST_RACE, KIND_COUNT, ROAD, ROADS, WATER } from '../engine/config';
+import { BIOMES, DRIFTS, FIRST_RACE, FLOOD, KIND_COUNT, ROAD, ROADS, WATER } from '../engine/config';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
 
@@ -29,6 +29,7 @@ export const walkable = (world: World, i: number): boolean => i >= 0 && world.la
 /** Speed factor of the ground. */
 export function paceAt(world: World, i: number, kind: number): number {
   if (SWIMS[kind] === 1) return 1;
+  if (world.flood[i] >= FLOOD.wet) return FLOOD.wade;
   if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1];
   return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
 }

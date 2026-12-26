@@ -243,7 +243,7 @@ export class Weather implements System {
   }
 
   /** Draws all fronts into the maps of clouds and rain, and settles how much water that has cost them. */
-  private paint({ world }: Sim): void {
+  private paint({ world, droughts, tick }: Sim): void {
     const { cols, rows, cloud, rain, thunder, chill, damp, lofty, fronts, vx, vy } = this;
     cloud.fill(0);
     rain.fill(0);
@@ -278,7 +278,8 @@ export class Weather implements System {
           const from = lofty[Math.max(0, Math.min(rows - 1, cy - stepY)) * cols + Math.max(0, Math.min(cols - 1, cx - stepX))];
           const to = lofty[Math.max(0, Math.min(rows - 1, cy + stepY)) * cols + Math.max(0, Math.min(cols - 1, cx + stepX))];
           const lift = Math.max(WEATHER.slope[0], Math.min(WEATHER.slope[1], 1 + (to - from) * WEATHER.lift));
-          const here = Math.min(1, down * damp[c] * lift);
+          const held = droughts.list.length === 0 ? 0 : droughts.gripAt(tick, (cx + 0.5) * CELL, (cy + 0.5) * CELL);
+          const here = Math.min(1, down * damp[c] * lift) * (1 - held);
           if (here > rain[c]) rain[c] = here;
           if (lofty[c] > 0) spent += here * lift;
           else taken++;

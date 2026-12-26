@@ -28,6 +28,7 @@ import { dragon } from './dragon';
 import { fates } from './fates';
 import { tests } from './tests';
 import { daylight } from './daylight';
+import { climate } from './climate';
 import { sky } from './sky';
 import { ways } from './ways';
 import { weather } from './weather';
@@ -63,6 +64,7 @@ export const en = {
   ...sky,
   ...daylight,
   ...weather,
+  ...climate,
 
   'app.name': 'Demiurge',
   'app.fatal.title': 'The world could not begin',

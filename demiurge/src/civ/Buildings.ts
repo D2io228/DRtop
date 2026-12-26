@@ -20,7 +20,7 @@ export interface Plot {
 }
 
 /** How a building can end. */
-export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time';
+export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood';
 
 const DECAY = (STRUCTURE.decay * STRUCTURE.every) / TICKS_PER_YEAR;
 const FIRE_DAMAGE = (STRUCTURE.fire * FIRE.every) / TICKS_PER_SECOND;

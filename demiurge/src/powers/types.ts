@@ -92,6 +92,10 @@ export interface PowerDef {
   input: 'paint' | 'click' | 'hold' | 'grab';
   brush?: { min: number; max: number; shapes: ReadonlyArray<'circle' | 'square'>; strength?: boolean };
   cursor: CursorId;
+  /** What the size of the brush means for this power, if not tiles. */
+  gauge?(size: number): { labelKey: StrKey; descKey: StrKey; readout: string };
+  /** A setting of the whole world that is shown beside it. */
+  dial?: 'climate';
   /** What the brush sounds like while it works. */
   sound?: StrokeSoundId;
   /** Works steadily while the hand rests. */

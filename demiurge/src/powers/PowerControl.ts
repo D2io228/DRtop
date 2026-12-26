@@ -1,4 +1,4 @@
-import { BRUSH, POWER_SLOTS, PRESS, type StrokeSoundId } from '../engine/config';
+import { BRUSH, CLIME, POWER_SLOTS, PRESS, type StrokeSoundId } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { cursorStyle } from '../render/Cursors';
@@ -89,6 +89,20 @@ export class PowerControl {
 
   setSize(size: number): void {
     this.brush.size = Math.min(BRUSH.max, Math.max(BRUSH.min, Math.round(size)));
+    this.g.publishSoon();
+  }
+
+  /** One step on the scale of the power in hand: its brush, or its dial. */
+  resize(step: number): void {
+    const climes = this.power.dial ? this.g.sim?.climes : undefined;
+    if (climes) this.setClimate(climes.wish + step);
+    else this.setSize(this.brush.size + step);
+  }
+
+  /** Degrees by which the player wants the whole world to be warmer than it was made. */
+  setClimate(degrees: number): void {
+    const { most } = CLIME.slider;
+    if (this.g.sim) this.g.sim.climes.wish = Math.min(most, Math.max(-most, Math.round(degrees)));
     this.g.publishSoon();
   }
 

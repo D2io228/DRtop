@@ -43,10 +43,16 @@ export const FACTS = {
   'meteor.impact': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.killed) >= CHRONICLE.impact ? 3 : 2) },
   'storm.hit': { refs: { name: CITY }, weight: (d) => (d.burns === 1 ? 2 : 1) },
 
+  'climate.turned': { refs: {}, weight: 3 },
+  'climate.over': { refs: {}, weight: 2 },
+  'drought.began': { refs: { name: CITY }, weight: (d) => (d.city === 0 ? 0 : 1) },
+  'river.flood': { refs: { name: CITY }, weight: (d) => (d.city === 0 || Number(d.houses) + Number(d.fields) === 0 ? 0 : Number(d.houses) > 0 ? 2 : 1) },
+
   'city.founded': { refs: { name: CITY, from: ['city', 'fromId'], realm: ['realm', 'realmId'] }, weight: 2 },
   'city.grown': { refs: { name: CITY }, weight: (d) => (Number(d.rank) >= 4 ? 3 : Number(d.rank) >= 3 ? 2 : 1) },
   'city.abandoned': { refs: { name: CITY }, weight: 2 },
   'city.famine': { refs: { name: CITY }, weight: 1 },
+  'city.left': { refs: { name: CITY, to: ['city', 'toId'] }, weight: 2 },
   'raid.struck': { refs: TOWNS, weight: 1 },
   'raid.beaten': { refs: TOWNS, weight: 1 },
   'grudge.begun': { refs: { name: REALM, other: ['realm', 'otherId'] }, weight: (d) => (d.why === 'raid' ? 0 : 1) },

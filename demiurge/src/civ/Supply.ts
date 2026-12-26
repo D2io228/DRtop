@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, ERAS, FAMINE, GOALS, GOOD, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WATER, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { passable } from '../sim/Ground';
 import { STAND, type Building } from '../world/Building';
@@ -178,8 +178,11 @@ function worked(world: World, c: City, tile: number): boolean {
   return c.buildings.some((b) => b.type === BUILDING.mine && Math.abs(b.x + 0.5 - x) <= reach + 1 && Math.abs(b.y + 0.5 - y) <= reach + 1);
 }
 
-/** What people expect of their fields in the air of a place, compared with mild land. */
-export const climateAt = ({ world }: Sim, tile: number): number => Math.max(HARVEST.least, bountyOf(world.temperature[tile]));
+/** What people expect of their fields in the air of a place, compared with mild land: they plan for the years to come, and see a drought. */
+export function climateAt(s: Sim, tile: number): number {
+  const { world } = s;
+  return Math.max(HARVEST.least, bountyOf(world.temperature[tile] + s.climes.ahead(s)) * (1 - (DROUGHT.crops * world.dry[tile]) / 255));
+}
 
 /** What one farmer of the city brings in per year, for planning. */
 export const reapOf = (c: City): number => TRADE.yields.farmer * harvestOf(c) * c.climate;
@@ -240,6 +243,17 @@ function share(c: City, good: number, perYear: number): number {
   return need === 0 ? 0 : take(c, good, need) / need;
 }
 
+export type Hardship = 'cold' | 'heat' | 'drought' | 'flood' | '';
+
+/** What the sky has to do with the empty stores of a city. */
+export function hardshipOf(s: Sim, c: City): Hardship {
+  const i = s.world.at(c.x, c.y);
+  if (s.floods.list.some(({ tiles }) => tiles.some((k) => s.world.owner[k] === c.id))) return 'flood';
+  if (s.world.dry[i] > 90) return 'drought';
+  const mean = s.world.temperature[i] + s.climes.ahead(s);
+  return c.climate > 0.7 ? '' : mean < 8 ? 'cold' : mean > 27 ? 'heat' : '';
+}
+
 /** Is the whole city hungry? Returns 1 when a famine begins, -1 when it is over. */
 export function famine(s: Sim, c: City): number {
   if (c.members.length < FAMINE.people) {
@@ -251,6 +265,7 @@ export function famine(s: Sim, c: City): number {
   hunger /= c.members.length;
   if (!c.famine && hunger > FAMINE.from && foodOf(c) < 1) {
     c.famine = true;
+    c.starving = s.tick;
     return 1;
   }
   if (c.famine && hunger < FAMINE.over) {

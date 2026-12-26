@@ -27,11 +27,13 @@ export interface Times {
   /** Share of the people who have died of sickness, and of those who have risen, within the years that count. */
   readonly plague: Star & { readonly share: number };
   readonly undead: Star & { readonly share: number };
+  /** Degrees by which the whole world is colder than usual. */
+  readonly cold: number;
 }
 
 /** One reason why a time is remembered for something: what, how often, and its points. */
 export interface Trait {
-  readonly key: FactType | 'share' | 'reign' | 'dead' | 'risen' | 'calm';
+  readonly key: FactType | 'share' | 'reign' | 'dead' | 'risen' | 'calm' | 'cold';
   readonly n: number;
   readonly points: number;
 }
@@ -63,7 +65,7 @@ export function survey(s: Sim): Times {
     const share = (plague.kind === 0 ? plague.dead : plague.risen) / Math.max(1, people);
     if (share > toll[plague.kind].share) toll[plague.kind] = { ...NOBODY, name: plague.name, share };
   }
-  return { tick: s.tick, people, kingdoms: realms.length, wars: s.wars.list.length, giant, elder, plague: toll[0], undead: toll[1] };
+  return { tick: s.tick, people, kingdoms: realms.length, wars: s.wars.list.length, giant, elder, plague: toll[0], undead: toll[1], cold: Math.max(0, -s.climes.offset) };
 }
 
 /** What a time is like, theme by theme, the strongest first. */
@@ -96,6 +98,7 @@ export function judge(now: Times, entries: readonly Entry[]): Verdict[] {
   add('undead', now.undead, [{ key: 'risen', n: Math.round(now.undead.share * now.people), points: now.undead.share * AGE.toll }]);
   if (now.kingdoms >= AGE.realms && now.giant.cities >= AGE.realms) add('empire', now.giant, [{ key: 'share', n: Math.round(now.giant.share * 100), points: (now.giant.share - AGE.empire[0]) * AGE.empire[1] }]);
   add('ruler', now.elder, [{ key: 'reign', n: Math.floor(now.elder.years), points: (now.elder.share - AGE.reign[0]) * AGE.reign[1] }]);
+  add('frost', NOBODY, [{ key: 'cold', n: Math.round(now.cold), points: (now.cold - AGE.cold[0]) * AGE.cold[1] }]);
   const noise = (['war.declared', 'battle.ended', 'city.captured', 'city.razed', 'raid.struck', 'city.revolted', 'dragon.raid', 'dragon.came'] as const).reduce((sum, type) => sum + (recent.get(type)?.length ?? 0), now.wars);
   if (now.kingdoms >= AGE.realms) add('peace', NOBODY, [{ key: 'calm', n: noise, points: AGE.calm[0] - (noise * AGE.calm[1]) / scale }]);
   return verdicts.sort((a, b) => b.score - a.score);

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { HOTKEYS, METEOR, POWER_SLOTS, BRUSH, type Hotkey } from '../engine/config';
+import { CLIME, HOTKEYS, POWER_SLOTS, BRUSH, type Hotkey } from '../engine/config';
 import type { PowerSlice } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { powerById, powersOf } from '../powers/PowerRegistry';
@@ -118,6 +118,8 @@ function PowerRow({ powers, selected }: { powers: readonly PowerDef[]; selected:
   );
 }
 
+const signed = (n: number): string => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
+
 /** Name of the power in hand and the settings it understands. Absent while just looking around. */
 function BrushPanel() {
   const slice = useSlice('power');
@@ -131,19 +133,18 @@ function BrushPanel() {
 
 function Brush({ slice, power, closing }: { slice: PowerSlice; power: PowerDef; closing: boolean }) {
   const { cmd } = useEngine();
-  const { size, shape, strength } = slice;
-  const { brush } = power;
-  const meteor = power.id === 'meteor';
-  const crater = Math.round(Math.min(METEOR.max, METEOR.base + METEOR.perSize * size) * 2);
+  const { size, shape, strength, climate } = slice;
+  const { brush, dial } = power;
+  const gauge = power.gauge?.(size);
   return (
     <div className="panel brush" aria-label={t('brush.label')} data-closing={closing || undefined}>
       <span className="brush-name">{t(power.nameKey)}</span>
       {brush && (
         <Slider
-          label={t(meteor ? 'brush.power' : 'brush.size')}
-          description={t(meteor ? 'brush.power.desc' : 'brush.size.desc')}
+          label={t(gauge?.labelKey ?? 'brush.size')}
+          description={t(gauge?.descKey ?? 'brush.size.desc')}
           value={size}
-          readout={meteor ? t('brush.power.radius', { n: crater }) : t(size === 1 ? 'brush.size.tile' : 'brush.size.tiles', { n: size })}
+          readout={gauge?.readout ?? t(size === 1 ? 'brush.size.tile' : 'brush.size.tiles', { n: size })}
           min={brush.min}
           max={brush.max}
           step={1}
@@ -175,6 +176,20 @@ function Brush({ slice, power, closing }: { slice: PowerSlice; power: PowerDef; 
           step={1}
           caps={[HOTKEYS.weaker.cap, HOTKEYS.stronger.cap]}
           onChange={(value) => cmd.setBrush({ strength: value })}
+        />
+      )}
+      {dial && climate && (
+        <Slider
+          label={t('dial.climate')}
+          description={t('dial.climate.desc')}
+          value={climate.wish}
+          readout={climate.wish === climate.now ? t('dial.climate.value', { n: signed(climate.wish) }) : t('dial.climate.now', { now: signed(climate.now), n: signed(climate.wish) })}
+          min={-CLIME.slider.most}
+          max={CLIME.slider.most}
+          step={1}
+          caps={[HOTKEYS.smaller.cap, HOTKEYS.larger.cap]}
+          onChange={(value) => cmd.setBrush({ climate: value })}
+          onReset={() => cmd.setBrush({ climate: 0 })}
         />
       )}
       <IconButton

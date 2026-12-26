@@ -15,7 +15,8 @@ import { assign } from './Jobs';
 import { cityName } from './Naming';
 import { plan, renew } from './Planner';
 import { spotFlames } from './Quench';
-import { climateAt, famine, prospect, wear } from './Supply';
+import { exodus, GONE } from './Exodus';
+import { climateAt, famine, hardshipOf, prospect, wear } from './Supply';
 import type { Trek } from './Treks';
 import { fortify } from './Walls';
 import { dropWork } from './Work';
@@ -173,13 +174,14 @@ export class Cities implements System {
   /** Every few seconds a city thinks about people, work and buildings. */
   private decide(s: Sim, c: City): void {
     if (c.members.length === 0) return this.fade(s, c);
-    c.emptySince = 0;
+    if (c.emptySince !== 0) c.emptySince = c.starving = 0;
     if (s.tick % TICKS_PER_SEASON < CITY.decide) {
       wear(c);
       this.account(c);
       prospect(s, c);
     }
-    if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name }, c.x, c.y);
+    if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name, why: hardshipOf(s, c) }, c.x, c.y);
+    if (exodus(s, c, hardshipOf(s, c))) return;
     this.promote(s, c);
     assign(s, c);
     mingle(s, c);
@@ -229,7 +231,8 @@ export class Cities implements System {
     this.byId[c.id] = null;
     this.list.splice(this.list.indexOf(c), 1);
     s.territory.refresh();
-    s.events.emit('city.abandoned', 2, { city: c.id, name: c.name }, c.x, c.y);
+    // Everybody has already heard of a city whose people have left together.
+    if (c.starving !== GONE) s.events.emit('city.abandoned', 2, { city: c.id, name: c.name }, c.x, c.y);
   }
 
   /** A house is gone: those inside get out with bruises, and nobody waits for it any longer. */

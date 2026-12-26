@@ -1,5 +1,5 @@
 import type { Building } from './Building';
-import { BIOMES, BORDER, CHUNK, FATE, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
+import { BIOMES, BORDER, CHUNK, DROUGHT, FATE, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
 import type { Seed } from '../engine/Seed';
 
 export interface WorldParams {
@@ -49,6 +49,9 @@ export class World {
   readonly moisture: Float32Array;
   readonly wet: Uint8Array;
   readonly fertility: Float32Array;
+  /** How much a drought has taken from the ground, and how deep a river that has left its bed stands on it, 0..255. */
+  readonly dry: Uint8Array;
+  readonly flood: Uint8Array;
   /** Water surface height on lakes and the sea. */
   readonly level: Float32Array;
   readonly flow: Float32Array;
@@ -127,6 +130,8 @@ export class World {
     this.temperature = new Float32Array(n);
     this.moisture = new Float32Array(n);
     this.wet = new Uint8Array(n);
+    this.dry = new Uint8Array(n);
+    this.flood = new Uint8Array(n);
     this.fertility = new Float32Array(n);
     this.aura = new Uint8Array(n);
     this.level = new Float32Array(n);
@@ -193,7 +198,7 @@ export class World {
   }
 
   moistureAt(i: number): number {
-    return Math.min(1, this.moisture[i] + this.wet[i] / 510);
+    return Math.min(1, Math.max(0, this.moisture[i] + this.wet[i] / 510 - (this.dry[i] * DROUGHT.moisture) / 255));
   }
 
   fertilityAt(i: number): number {

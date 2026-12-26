@@ -255,11 +255,12 @@ export class Commands {
     this.g.powers.selectCategory(category);
   }
 
-  setBrush(change: { size?: number; shape?: BrushShape; strength?: number }): void {
+  setBrush(change: { size?: number; shape?: BrushShape; strength?: number; climate?: number }): void {
     const { powers } = this.g;
     if (change.size !== undefined) powers.setSize(change.size);
     if (change.shape !== undefined) powers.setShape(change.shape);
     if (change.strength !== undefined) powers.setStrength(change.strength);
+    if (change.climate !== undefined) powers.setClimate(change.climate);
   }
 
   inspectorAction(id: InspectorActionId): void {
@@ -369,7 +370,7 @@ export class Commands {
       case 'selectPower':
         return this.selectPower(action.power);
       case 'brushSize':
-        return this.setBrush({ size: this.g.powers.brush.size + action.step });
+        return this.g.powers.resize(action.step);
       case 'brushStrength':
         return this.setBrush({ strength: this.g.powers.brush.strength + action.step });
       case 'brushShape':

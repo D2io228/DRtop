@@ -184,6 +184,7 @@ export const AGE_NAMES: Record<ThemeKey, readonly string[]> = {
   settlers: ['The Age of Settlers', 'The Wandering Years', 'The Years of New Roofs', 'The Great Spreading', 'The Age of Axes'],
   learning: ['The Age of Lamps', 'The Years of the Forge', 'The Age of Invention', 'The Bright Years', 'The Years of Open Books', 'The Wisdom of {}'],
   ruin: ['The Broken Crowns', 'The Time of Troubles', 'The Fall of {}', 'The Years of Rebellion', 'The Shattering', 'The Restless Years', 'The Age of Pretenders', 'The Bitter Years'],
+  frost: ['The Long Winter', 'The White Years', 'The Years Without Summer', 'The Age of Ice', 'The Frozen Years'],
   famine: ['The Hungry Years', 'The Lean Years', 'The Years of Empty Stores', 'The Bare Fields', 'The Years of Thin Bread'],
   ruler: ['The Age of {}', 'The Long Reign of {}', 'The Years of {}', 'The Days of {}'],
 };

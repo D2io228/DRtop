@@ -1,5 +1,5 @@
 import { CHUNK, SEASON_LOOK, TICKS_PER_YEAR, YEAR } from '../engine/config';
-import { snowlineAt, snowOn } from '../sim/Seasons';
+import { snowOn } from '../sim/Seasons';
 import type { World } from '../world/World';
 import { CODE_MASK, EDGE_SHADE, FROST, LIES, PAINT, setLook } from './Codes';
 import { PATCH_MASK, PATCH_SHIFT, PATCHES } from './GroundTextures';
@@ -23,21 +23,22 @@ export class SeasonLook {
   private sinceMs = 0;
   private step = -1;
 
-  begin(tick: number): void {
-    this.show(tick);
+  /** `line` = where the snow begins now. */
+  begin(tick: number, line: number): void {
+    this.show(tick, line);
   }
 
   /** Moves on with the year, but never faster than the picture can follow: `settled` = it shows the last look everywhere. */
-  update(tick: number, dtMs: number, settled: boolean): void {
+  update(tick: number, line: number, dtMs: number, settled: boolean): void {
     this.sinceMs += dtMs;
-    if (!settled || this.sinceMs < SEASON_LOOK.everyMs || snowlineAt(tick) === this.line) return;
-    this.show(tick);
+    if (!settled || this.sinceMs < SEASON_LOOK.everyMs || line === this.line) return;
+    this.show(tick, line);
   }
 
-  private show(tick: number): void {
+  private show(tick: number, line: number): void {
     this.sinceMs = 0;
     this.version++;
-    this.line = snowlineAt(tick);
+    this.line = line;
     this.year = (tick / TICKS_PER_YEAR) % 1;
     const step = Math.floor(this.year * SEASON_LOOK.steps);
     if (step !== this.step) setLook(step);

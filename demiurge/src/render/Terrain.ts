@@ -1,5 +1,6 @@
 import { NP_MID, NP_NEAR, SEASON_LOOK, TIERS, TURNING } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { snowlineAt } from '../sim/Seasons';
 import type { World } from '../world/World';
 import { ChunkTier } from './ChunkTier';
 import { FarTerrain } from './FarTerrain';
@@ -33,7 +34,7 @@ export class Terrain implements RenderLayer {
 
   begin(sim: Sim | null): void {
     this.sim = sim;
-    this.look.begin(sim?.tick ?? 0);
+    this.look.begin(sim?.tick ?? 0, sim?.seasons.line ?? snowlineAt(0));
     this.foliage.begin(this.look);
     // A prebaked world is already in place.
     if (sim && sim.world === this.world) return;
@@ -92,7 +93,7 @@ export class Terrain implements RenderLayer {
     const near = nearAlpha === 0 || this.near.recolor(world, view, calm, urgent);
     const mid = nearAlpha === 1 || midAlpha === 0 || this.mid.recolor(world, view, calm, urgent);
     const far = this.far.recolor(world, midAlpha < 1 ? calm : performance.now() + SEASON_LOOK.mapMs);
-    if (this.sim) this.look.update(this.sim.tick, view.dtMs, near && mid && far);
+    if (this.sim) this.look.update(this.sim.tick, this.sim.seasons.line, view.dtMs, near && mid && far);
   }
 
   /** How far the near tier has faded in; trees and creatures fade with it. */

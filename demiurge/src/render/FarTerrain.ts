@@ -3,7 +3,7 @@ import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { sheds, TREE_VARIANTS } from './art/trees';
 import { hollowAt, lightAt, surfaceInk, waterStep } from './ChunkWindow';
-import { type Code, CODE_MASK, FROST, ink, LIES, PAINT, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
+import { type Code, CODE_MASK, FROST, ink, LIES, PAINT, poolCode, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
 import { cropCode, isTilled } from './Crops';
 import { BAYER_4 } from './dither';
 import { shedsAt } from './Foliage';
@@ -123,6 +123,7 @@ export function farCode(world: World, x: number, y: number): Code {
   const way = roadCode(world, i, Math.round(lightAt(world, x, y)));
   if (way !== 0) return way;
   if (water === WATER.river) return riverCode(1);
+  if (world.flood[i] > 80) return poolCode(((x + y * 3) & 7) === 0 ? 2 : 1);
   const b = world.building[i] === 0 ? null : world.buildings[world.building[i]];
   if (b) return roofCode(b, x, y);
   const roll = hash2(x, y, 131);

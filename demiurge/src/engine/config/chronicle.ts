@@ -21,7 +21,7 @@ export const CHRONICLE = {
 } as const;
 
 /** What an age can be about. Order is part of the save format: only append. */
-export const THEMES = ['silence', 'dawn', 'war', 'plague', 'undead', 'dragon', 'faith', 'empire', 'peace', 'settlers', 'learning', 'ruin', 'famine', 'ruler'] as const;
+export const THEMES = ['silence', 'dawn', 'war', 'plague', 'undead', 'dragon', 'faith', 'empire', 'peace', 'settlers', 'learning', 'ruin', 'famine', 'ruler', 'frost'] as const;
 export type ThemeKey = (typeof THEMES)[number];
 
 /** How much each kind of event says about a time, in points. */
@@ -32,7 +32,7 @@ export const AGE_POINTS = {
   settlers: { 'city.founded': 9, 'kingdom.founded': 6 },
   learning: { 'era.reached': 9 },
   ruin: { 'city.revolted': 14, 'kingdom.fallen': 18, 'kingdom.split': 30, 'ruler.deposed': 14, 'city.abandoned': 9 },
-  famine: { 'city.famine': 13 },
+  famine: { 'city.famine': 13, 'drought.began': 4, 'city.left': 14 },
 } as const satisfies Partial<Record<ThemeKey, Partial<Record<EventType, number>>>>;
 
 /** Ages: what the world remembers a time for. */
@@ -58,6 +58,8 @@ export const AGE = {
   realms: 3,
   /** Points per share of the people who have died, or risen. */
   toll: 700,
+  /** Degrees below the usual from which on a time is remembered for its cold, and points per degree beyond that. */
+  cold: [2, 26],
   /** Share of all people, and of a life, from which on an empire and a reign count; and points per share beyond that. */
   empire: [0.3, 220],
   reign: [0.25, 140],

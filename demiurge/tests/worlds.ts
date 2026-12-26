@@ -53,6 +53,8 @@ export function hush(s: Sim): Sim {
 export function calm(s: Sim): Sim {
   const nothing = (): void => undefined;
   Object.assign(s.weather, { arrive: nothing });
+  Object.assign(s.droughts, { chance: nothing });
+  Object.assign(s.floods, { melt: nothing });
   return s;
 }
 

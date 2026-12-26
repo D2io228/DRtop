@@ -150,10 +150,16 @@ const TELLERS: Record<FactType, Teller> = {
     return [isWild(d) ? 'tale.meteor.wild' : 'tale.meteor', { victims: t(n === 0 ? 'tale.victims.none' : n === 1 ? 'tale.victims.one' : 'tale.victims.many', { n }).split(' | ')[e.id % 2] }];
   }),
 
+  'climate.turned': teller('climate', 'danger', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge' : 'tale.climate.heatwave']),
+  'climate.over': teller('climate', 'success', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge.over' : 'tale.climate.heatwave.over']),
+  'drought.began': teller('heatwave', 'warning', 'doom', () => ['tale.drought']),
+  'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? 'tale.flood' : 'tale.flood.houses']),
+
   'city.founded': teller('house', 'success', 'city', (d) => [d.from === '' ? 'tale.city.founded' : 'tale.city.founded.from']),
   'city.grown': teller('house', 'success', 'city', (d) => [`tale.city.grown.${RANKS[Number(d.rank)].key}`]),
   'city.abandoned': teller('house', 'danger', 'city', () => ['tale.city.abandoned']),
-  'city.famine': teller('house', 'danger', 'city', () => ['tale.city.famine']),
+  'city.famine': teller('house', 'danger', 'city', (d) => [d.why === 'cold' ? 'tale.city.famine.cold' : d.why === 'drought' || d.why === 'heat' ? 'tale.city.famine.dry' : d.why === 'flood' ? 'tale.city.famine.flood' : 'tale.city.famine']),
+  'city.left': teller('house', 'danger', 'city', (d) => [d.why === 'cold' ? (d.to === '' ? 'tale.left.cold' : 'tale.left.cold.to') : d.why === 'drought' || d.why === 'heat' ? (d.to === '' ? 'tale.left.dry' : 'tale.left.dry.to') : d.to === '' ? 'tale.left' : 'tale.left.to']),
   'raid.struck': teller('swords', 'danger', 'war', (d) => ['tale.raid.struck', { people: people(Number(d.people)) }]),
   'raid.beaten': teller('swords', 'success', 'war', () => ['tale.raid.beaten']),
   'grudge.begun': teller('swords', 'warning', 'crown', (d) => [d.why === 'felling' ? 'tale.grudge.felling' : 'tale.grudge']),

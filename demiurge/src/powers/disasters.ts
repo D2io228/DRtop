@@ -78,6 +78,7 @@ export const DISASTERS: readonly PowerDef[] = [
   {
     id: 'meteor', category: 'disasters', icon: 'meteor', nameKey: 'power.meteor', descKey: 'power.meteor.desc',
     input: 'click', brush: { min: 1, max: 20, shapes: ['circle'] }, cursor: 'paint',
+    gauge: (size) => ({ labelKey: 'gauge.crater', descKey: 'gauge.crater.desc', readout: t('gauge.crater.value', { n: Math.round(meteorRadius(size) * 2) }) }),
     canApply: inWorld,
     preview({ brush, out }) {
       out.shape = 'target';

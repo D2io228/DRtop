@@ -1,4 +1,4 @@
-import { FIRE, GRASS, GRASS_AIR, RAIN, ROAD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
+import { DROUGHT, FIRE, GRASS, GRASS_AIR, RAIN, ROAD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -44,12 +44,12 @@ export class Grass implements System {
 
   private grow(world: World, i: number, light: number, air: number): void {
     const heat = air > GRASS_AIR.hot;
-    // In great heat the blades of dry land turn brown and thin.
-    const limit = world.grassLimit(i) * (heat ? 1 - scald(air) * (1 - world.moistureAt(i)) : 1);
+    // In great heat the blades of dry land turn brown and thin, and in a drought the ground cannot feed all of it any longer.
+    const limit = world.grassLimit(i) * (heat ? 1 - scald(air) * (1 - world.moistureAt(i)) : 1) * (1 - (DROUGHT.grass * world.dry[i]) / 255);
     const grass = world.grass[i];
     if (Math.abs(limit - grass) < 1) return;
     let rate: number;
-    if (grass > limit) rate = -GRASS.growth * (heat ? 0.5 : 0.25);
+    if (grass > limit) rate = -GRASS.growth * Math.max(heat ? 0.5 : 0.25, 0.25 + world.dry[i] / 400);
     else {
       const moisture = world.moistureAt(i);
       const pace = grassPace(air);
