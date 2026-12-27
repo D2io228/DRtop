@@ -7,8 +7,11 @@ const WIDTH = 1024;
 /** Empty border, so that scaling never picks up a neighbor. */
 const GAP = 1;
 
-/** Height of the pages for sprites that are baked while the game runs. */
-const PAGE = 1024;
+/**
+ * Height of the pages for sprites that are baked while the game runs. A page that has been drawn from is copied
+ * by the browser when something is added to it, so these are small.
+ */
+const PAGE = 256;
 
 /**
  * All pixel art on a few canvases. Images are cropped and packed into shelves: everything known

@@ -149,7 +149,8 @@ export class Routes implements System {
           const ny = y + DY[d];
           if (!world.inside(nx, ny)) continue;
           const j = ny * w + nx;
-          if (!walkable(world, j)) continue;
+          // Most neighbors have been reached before: no need to look at the ground there.
+          if (least[j] <= cost || !walkable(world, j)) continue;
           if ((d & 1) === 1 && !(walkable(world, y * w + nx) && walkable(world, ny * w + x))) continue;
           const sum = cost + Math.max(1, Math.min(BUCKETS - 1, Math.round((d & 1) === 1 ? step * LONG : step)));
           if (sum >= least[j]) continue;

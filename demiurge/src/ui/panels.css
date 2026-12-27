@@ -11,7 +11,14 @@
   .panel {
     background: var(--panel);
     backdrop-filter: blur(10px);
+    transition: background-color var(--ease-panel);
   }
+}
+
+/* On slow machines the world comes first: plain glass costs nothing. */
+.hud[data-glass='plain'] :is(.panel, .topbar) {
+  background-color: var(--panel-solid);
+  backdrop-filter: none;
 }
 
 /* Major panels carry a 3 px gold stud in each corner. */

@@ -5,8 +5,11 @@ import type { FrameView } from '../Renderer';
 import { newCanvas } from './pictures';
 
 const { tile: TILE, cell: CELL, levels: LEVELS } = DOWNPOUR;
-/** A cell can start anywhere in the pattern, so the pattern goes on for one more cell. */
-export const PLATE = TILE + CELL;
+/** So many cells side by side that show as much are cut out in one piece. */
+const RUN = 4;
+/** A piece can start anywhere in the pattern, so the pattern goes on for one more piece on both sides. */
+const PLATE = TILE + CELL * RUN;
+const TALL = TILE + CELL;
 
 /** All levels of one layer, side by side: from a few drops to all of them. */
 export type Plate = HTMLCanvasElement;
@@ -15,8 +18,8 @@ const faded = (pixel: Pixel, alpha: number): Pixel => (((pixel & 0xffffff) | (Ma
 
 /** Draws drops into a pattern that repeats on all sides, then lays it out level by level. */
 export function bake(count: number, seed: number, drop: (rng: Rng, put: (x: number, y: number, pixel: Pixel) => void) => void): Plate {
-  const ctx = newCanvas(PLATE * LEVELS, PLATE);
-  const image = new ImageData(PLATE * LEVELS, PLATE);
+  const ctx = newCanvas(PLATE * LEVELS, TALL);
+  const image = new ImageData(PLATE * LEVELS, TALL);
   const out = new Uint32Array(image.data.buffer);
   const tile = new Uint32Array(TILE * TILE);
   const rng = new Rng(seed);
@@ -28,7 +31,7 @@ export function bake(count: number, seed: number, drop: (rng: Rng, put: (x: numb
         tile[(((y % TILE) + TILE) % TILE) * TILE + (((x % TILE) + TILE) % TILE)] = pixel;
       });
     }
-    for (let y = 0; y < PLATE; y++) {
+    for (let y = 0; y < TALL; y++) {
       for (let x = 0; x < PLATE; x++) out[y * PLATE * LEVELS + level * PLATE + x] = tile[(y % TILE) * TILE + (x % TILE)];
     }
   }
@@ -93,12 +96,14 @@ export function scroll(
     const top = Math.round(view.oy + (y0 + cy) * side);
     const high = Math.round(view.oy + (y0 + cy + 1) * side) - top;
     const sy = wrap((y0 + cy) * CELL - wholeY);
-    for (let cx = 0; cx < cols; cx++, c++) {
+    for (let cx = 0, run = 1; cx < cols; cx += run, c += run) {
       const level = levels[c];
+      run = 1;
       if (level === 0) continue;
+      while (run < RUN && cx + run < cols && levels[c + run] === level) run++;
       const left = Math.round(view.ox + (x0 + cx) * side);
-      const wide = Math.round(view.ox + (x0 + cx + 1) * side) - left;
-      ctx.drawImage(plate, (level - 1) * PLATE + wrap((x0 + cx) * CELL - wholeX), sy, CELL, CELL, left + restX, top + restY, wide, high);
+      const wide = Math.round(view.ox + (x0 + cx + run) * side) - left;
+      ctx.drawImage(plate, (level - 1) * PLATE + wrap((x0 + cx) * CELL - wholeX), sy, CELL * run, CELL, left + restX, top + restY, wide, high);
     }
   }
 }

@@ -24,6 +24,8 @@ interface Deck {
   left: number;
   top: number;
   ready: boolean;
+  /** How often it has been painted. */
+  painted: number;
   sinceMs: number;
 }
 
@@ -50,7 +52,7 @@ export class Decks {
   update(fronts: readonly Front[], dtMs: number, deadline: number): void {
     const { list } = this;
     for (let k = list.length - 1; k >= 0; k--) if (!fronts.includes(list[k].front)) list.splice(k, 1);
-    for (const front of fronts) if (!list.some((deck) => deck.front === front)) list.push({ front, ctx: newCanvas(1, 1), tufts: new Tufts(1, 1), image: new ImageData(1, 1), left: 0, top: 0, ready: false, sinceMs: Infinity });
+    for (const front of fronts) if (!list.some((deck) => deck.front === front)) list.push({ front, ctx: newCanvas(1, 1), tufts: new Tufts(1, 1), image: new ImageData(1, 1), left: 0, top: 0, ready: false, painted: 0, sinceMs: Infinity });
     for (const deck of list) deck.sinceMs += dtMs;
     if (this.job && !list.includes(this.job)) this.job = null;
     do {
@@ -133,6 +135,7 @@ export class Decks {
     deck.left = x0 * TUFT - MARGIN;
     deck.top = y0 * TUFT - MARGIN;
     deck.ready = true;
+    deck.painted++;
     deck.sinceMs = 0;
     this.job = null;
   }

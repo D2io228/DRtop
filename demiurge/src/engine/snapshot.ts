@@ -228,6 +228,8 @@ export interface ShellSlice {
   controlsOpen: boolean;
   galleryOpen: boolean;
   fullscreen: 'off' | 'native' | 'maximized';
+  /** Panels blur the world behind them; off when frames take too long. */
+  frost: boolean;
   /** Set by the `crashtest panel` command to prove that UI errors stay isolated. */
   crashPanel: boolean;
 }

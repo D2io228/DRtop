@@ -8,11 +8,13 @@ import { cloudPictures, newCanvas } from './pictures';
 const { cell: CELL } = WEATHER;
 /** Cells over which the darkness fades towards the edge of the map. */
 const RIM = 4;
+/** Pixels of the screen that share one of the shade: it is too soft for anybody to see them, and far less to paint. */
+const GRAIN = 3.5;
 const GLOOM = hexToPixel(SKY_LOOK.gloomColor) & 0xffffff;
 
 /**
  * Shadows of clouds glide over the ground, and below a front the light turns cold and grey. All of
- * it is put together in one small picture, one pixel per tile, and laid over the view once.
+ * it is put together in one small picture, and laid over the view once.
  */
 export class ShadeLayer implements RenderLayer {
   readonly id = 'shade';
@@ -49,10 +51,14 @@ export class ShadeLayer implements RenderLayer {
     const w = view.x1 - view.x0 + 2;
     const h = view.y1 - view.y0 + 2;
     if (w <= 2 || h <= 2) return;
-    if (shade.canvas.width < w || shade.canvas.height < h) {
-      shade.canvas.width = Math.max(shade.canvas.width, w);
-      shade.canvas.height = Math.max(shade.canvas.height, h);
+    const perTile = Math.max(0.5, Math.round(view.ppt / GRAIN));
+    const wide = Math.ceil(w * perTile);
+    const high = Math.ceil(h * perTile);
+    if (shade.canvas.width < wide || shade.canvas.height < high) {
+      shade.canvas.width = Math.max(shade.canvas.width, wide);
+      shade.canvas.height = Math.max(shade.canvas.height, high);
     }
+    shade.setTransform(perTile, 0, 0, perTile, 0, 0);
     shade.clearRect(0, 0, w, h);
     shade.imageSmoothingEnabled = true;
     const drawn = this.clouds(left, top, w, h);
@@ -65,12 +71,8 @@ export class ShadeLayer implements RenderLayer {
     // Only the world lies in the shade, not what is around it.
     const x0 = Math.round(view.ox + view.x0 * view.ppt);
     const y0 = Math.round(view.oy + view.y0 * view.ppt);
-    const wide = Math.round(view.ox + view.x1 * view.ppt) - x0;
-    const high = Math.round(view.oy + view.y1 * view.ppt) - y0;
-    const { imageSmoothingEnabled } = ctx;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(shade.canvas, view.x0 - left, view.y0 - top, view.x1 - view.x0, view.y1 - view.y0, x0, y0, wide, high);
-    ctx.imageSmoothingEnabled = imageSmoothingEnabled;
+    const [sx, sy, sw, sh] = [(view.x0 - left) * perTile, (view.y0 - top) * perTile, (view.x1 - view.x0) * perTile, (view.y1 - view.y0) * perTile];
+    ctx.drawImage(shade.canvas, sx, sy, sw, sh, x0, y0, Math.round(view.ox + view.x1 * view.ppt) - x0, Math.round(view.oy + view.y1 * view.ppt) - y0);
   }
 
   private clouds(left: number, top: number, w: number, h: number): boolean {

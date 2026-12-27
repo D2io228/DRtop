@@ -8,16 +8,22 @@ import { drawFlameAt } from './FireLayer';
 import { kingdomRamp, ramp } from './Palette';
 import { fontReady, writeText } from './PixelText';
 import type { FrameView, RenderLayer } from './Renderer';
+import { newCanvas } from './sky/pictures';
 
 /** A swallow-tailed banner: '1'-'4' the color of the kingdom, 'W' its sign. */
 const CLOTH = ['2333333333', '3344444443', '3344W44433', '334WWW433.', '3344W44433', '3344444443', '1222222222'];
 const POLE = 17;
+/** Pictures of a cloth in one wave of the wind, and room around it for the outline and the waves. */
+const WAVES = 20;
+const MARGIN = 2;
+const WIDE = CLOTH[0].length + 3 + MARGIN * 2;
 
 /** Banners over armies: large enough to be found from far away, with the number of those who follow. */
 export class ArmyBanners implements RenderLayer {
   readonly id = 'armyBanners';
   private sim: Sim | null = null;
   private readonly numbers = new Map<string, HTMLCanvasElement>();
+  private readonly pictures = new Map<number, HTMLCanvasElement>();
   private font = false;
 
   begin(sim: Sim | null): void {
@@ -54,35 +60,50 @@ export class ArmyBanners implements RenderLayer {
     const dot = Math.max(Math.round(ARMY_BANNER.dot * view.scale), Math.round(view.ppt / NP_NEAR));
     const left = Math.round(x) + (view.zoom >= ARMY_BANNER.beside ? dot * 3 : 0);
     const top = Math.round(y) - POLE * dot;
-    const { hex } = kingdomRamp(army.color - 1);
     const wind = view.reduceMotion ? 0 : view.time * 5 + army.id;
-    ctx.fillStyle = INK;
-    ctx.fillRect(left - dot, top - dot, dot * 3, (POLE + 1) * dot);
-    this.cloth(ctx, left + dot * 2, top + dot, dot, wind, null, INK);
-    ctx.fillStyle = ramp('bark').hex[3];
-    ctx.fillRect(left, top, dot, POLE * dot);
-    ctx.fillStyle = ramp('gold').hex[4];
-    ctx.fillRect(left, top - dot, dot, dot);
-    this.cloth(ctx, left + dot, top + dot, dot, wind, hex, '');
+    const picture = this.picture(army.color - 1, wind);
+    ctx.drawImage(picture, left - (MARGIN + 1) * dot, top - (MARGIN + 1) * dot, picture.width * dot, picture.height * dot);
     if (view.zoom >= ARMY_BANNER.beside) return;
     const words = this.number(army.people, Math.round(ARMY_BANNER.size * view.scale), view.scale);
     ctx.drawImage(words, left - Math.round(words.width / 2), top + POLE * dot);
   }
 
+  /** A banner of this color at one moment of the wind, with one pixel per dot: every frame needs all of them. */
+  private picture(color: number, wind: number): HTMLCanvasElement {
+    const turn = wind / (Math.PI * 2);
+    const wave = Math.floor((turn - Math.floor(turn)) * WAVES);
+    const key = color * WAVES + wave;
+    const ready = this.pictures.get(key);
+    if (ready) return ready;
+    const ctx = newCanvas(WIDE, POLE + 1 + MARGIN * 2);
+    const at = MARGIN + 1;
+    const moment = (wave / WAVES) * Math.PI * 2;
+    ctx.fillStyle = INK;
+    ctx.fillRect(at - 1, at - 1, 3, POLE + 1);
+    this.cloth(ctx, at + 2, at + 1, moment, null);
+    ctx.fillStyle = ramp('bark').hex[3];
+    ctx.fillRect(at, at, 1, POLE);
+    ctx.fillStyle = ramp('gold').hex[4];
+    ctx.fillRect(at, at - 1, 1, 1);
+    this.cloth(ctx, at + 1, at + 1, moment, kingdomRamp(color).hex);
+    this.pictures.set(key, ctx.canvas);
+    return ctx.canvas;
+  }
+
   /** The cloth in the wind: every column hangs a little higher or lower. As an outline first, then in color. */
-  private cloth(ctx: CanvasRenderingContext2D, left: number, top: number, dot: number, wind: number, hex: readonly string[] | null, ink: string): void {
+  private cloth(ctx: CanvasRenderingContext2D, left: number, top: number, wind: number, hex: readonly string[] | null): void {
     for (let c = 0; c < CLOTH[0].length; c++) {
-      const y = top + Math.round(Math.sin(wind - c * 0.7) * Math.min(1, c / 4)) * dot;
+      const y = top + Math.round(Math.sin(wind - c * 0.7) * Math.min(1, c / 4));
       if (!hex) {
-        ctx.fillStyle = ink;
-        ctx.fillRect(left + (c - 1) * dot, y - dot, dot * 2, (CLOTH.length + 2) * dot);
+        ctx.fillStyle = INK;
+        ctx.fillRect(left + c - 1, y - 1, 2, CLOTH.length + 2);
         continue;
       }
       for (let r = 0; r < CLOTH.length; r++) {
         const sign = CLOTH[r][c];
         if (sign === '.') continue;
         ctx.fillStyle = sign === 'W' ? HIGHLIGHT : hex[Number(sign)];
-        ctx.fillRect(left + c * dot, y + r * dot, dot, dot);
+        ctx.fillRect(left + c, y + r, 1, 1);
       }
     }
   }

@@ -44,11 +44,12 @@ export const EFFECT_QUEUE = 1024;
 
 /** Adaptive quality: levels from the least to the most decoration. */
 export const QUALITY = {
+  /** `frost`: panels blur what lies behind them. Without a graphics card that takes longer than drawing the world, so it goes first. */
   levels: [
-    { particles: 0.2, decoration: 0 },
-    { particles: 0.4, decoration: 0 },
-    { particles: 0.7, decoration: 0.5 },
-    { particles: 1, decoration: 1 },
+    { particles: 0.2, decoration: 0, frost: false },
+    { particles: 0.4, decoration: 0, frost: false },
+    { particles: 0.7, decoration: 0.5, frost: false },
+    { particles: 1, decoration: 1, frost: true },
   ],
   /** Average frame time over this long decides. */
   windowMs: 3000,

@@ -223,5 +223,12 @@ export const FOG = {
   fadeS: 1.2,
 } as const;
 
+/**
+ * `yeartest`: ticks between two looks at every so many-th tile; the rain that counts. Then what a year must be:
+ * so much whiter in winter (share of the land) and warmer in summer (°C), so many fronts a year that travel
+ * so far (share of the map), and so much of the map wet in every season.
+ */
+export const YEAR_TEST = { seeds: 2, years: 20, every: 25, step: 101, drop: 0.08, whiter: 0.12, warmer: 9, fronts: 1.5, travel: 0.6, wet: 0.01 } as const;
+
 /** Words for how strong something is: shares of the most there can be. */
 export const FORCE = { rain: [0.3, 0.62], wind: [0.25, 0.45, 0.72], cloud: 0.2 } as const;

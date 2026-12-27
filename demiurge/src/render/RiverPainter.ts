@@ -1,6 +1,7 @@
 import { HYDRO, REFERENCE_AREA, RIVER_LOOK, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import { DX, DY, NO_FLOW, type World } from '../world/World';
+import { BAYER_4 } from './dither';
 
 /** What the painter leaves in the buffer; higher values win. */
 export const RIVER = { none: 0, bank: 1, edge: 2, body: 3, deep: 4, plume: 5 } as const;
@@ -121,7 +122,7 @@ export function paintRivers(
       const i = y * world.w + x;
       if (world.water[i] !== WATER.river || !curve.load(world, i)) continue;
       any = true;
-      const run = curve.mouth ? steps + 5 : steps;
+      const run = curve.mouth ? steps + RIVER_LOOK.plume : steps;
       for (let k = 0; k <= run; k++) {
         const t = k / steps;
         curve.at(Math.min(1, t));
@@ -133,14 +134,16 @@ export function paintRivers(
           cy += (curve.py[2] - curve.py[1]) * (t - 1);
         }
         const r = (curve.r0 + (curve.r1 - curve.r0) * Math.min(1.4, t)) * np;
-        stamp(out, side, (cx - originX) * np, (cy - originY) * np, r, curve.mouth && t > 0.55, np);
+        // Fresh water thins out in the sea, the farther the more.
+        const fresh = curve.mouth && t > 0.55 ? 1 - Math.max(0, k - steps * 0.8) / (steps * 0.2 + RIVER_LOOK.plume) : 0;
+        stamp(out, side, (cx - originX) * np, (cy - originY) * np, r, fresh, np, originX * np, originY * np);
       }
     }
   }
   return any;
 }
 
-function stamp(out: Uint8Array, side: number, cx: number, cy: number, r: number, plume: boolean, np: number): void {
+function stamp(out: Uint8Array, side: number, cx: number, cy: number, r: number, fresh: number, np: number, left: number, top: number): void {
   const bank = r + (np > 4 ? 1.1 : 0.7);
   const x0 = Math.max(0, Math.floor(cx - bank));
   const x1 = Math.min(side - 1, Math.ceil(cx + bank));
@@ -158,7 +161,7 @@ function stamp(out: Uint8Array, side: number, cx: number, cy: number, r: number,
       if (d > r2) {
         if (d > bank * bank) continue;
         value = RIVER.bank;
-      } else if (plume) value = RIVER.plume;
+      } else if (fresh > 0) value = fresh * (1.3 - (1.1 * d) / r2) > (BAYER_4[(((y + top) & 3) << 2) | ((x + left) & 3)] + 0.5) / 16 ? RIVER.plume : RIVER.body;
       else if (deep > 0.8 && d < deep * deep) value = RIVER.deep;
       else value = d < inner * inner || r < 1.6 ? RIVER.body : RIVER.edge;
       const p = y * side + x;

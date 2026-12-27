@@ -73,6 +73,14 @@ describe('the proofreader', () => {
     if (annal) annal.gone = declared.tick - 1;
     expect(flaws(s)).toEqual(['after', 'lost']);
     if (annal) annal.gone = -1;
+    // But an age may be named after one that has fallen.
+    s.events.emit('age.begun', 3, { age: 2, name: `The Fall of ${b.name}`, of: b.name, realmId: b.id, who: '', person: 0 });
+    s.events.flush();
+    expect(entries.at(-1)?.type).toBe('age.begun');
+    if (annal) annal.gone = s.tick - 1;
+    expect(declared.tick).toBeLessThan(s.tick);
+    expect(flaws(s)).not.toContain('after');
+    if (annal) annal.gone = -1;
     s.folk.all[a.reigns[0].person] = null;
     expect(flaws(s)).toContain('lost');
   });

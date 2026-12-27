@@ -105,5 +105,7 @@ export const TURNING = {
   softTiles: 4000,
   /** Baking the looks of plants (ms per frame): in the background, and for what is already on screen. */
   warmMs: 0.3,
+  /** So many sprites are put on the sheet together. */
+  batch: 40,
   urgentMs: 2,
 } as const;

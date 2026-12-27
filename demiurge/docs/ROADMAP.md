@@ -60,7 +60,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **4.11 "Why?", sound and polish** — itemized reasons for weddings, conversions, inheritance and drift; sounds for all of it; news that does not flood. *Done when* every new number explains itself
 - [x] **4.12 Performance and verification** — `histtest` over 200 years, speed, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
-## Phase 5 — Living planet
+## Phase 5 — Living planet (complete)
 
 - [x] **5.1 Seasons** — remaps of ground and trees (blossom, autumn reds and golds, bare crowns), a snowline that travels by temperature over ground, trees, roofs and rivers, in all three tiers and on the minimap; crops and grass that follow the air of the season. *Done when* a year can be told by its picture alone at every zoom, nothing pops, and the same field yields more in a warm year's autumn than in the cold north
 - [x] **5.2 Day and night** — a grading curve (dawn pink, noon neutral, amber dusk, deep blue night) under names and interface, additive lights of windows, torches, fires and lava that go on one after the other at dusk. *Done when* a town glows at night at every zoom, everything stays readable, and paused time keeps its light
@@ -72,7 +72,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
 - [x] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
 - [x] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
-- [ ] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
+- [x] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -483,6 +483,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.10 | Snow makes no noise, it takes noise away: a low-pass filter over all that sounds outside closes with the snow in view | this is how a winter morning sounds, and it costs one filter |
 | 5.10 | The sky changes how the music is played, not which music: a box an octave higher by night, more notes at dawn, a low tone under dark clouds, bells of ice in snow | the season keeps its mode, and no loop has to be cut |
 | 5.10 | News of the weather stays small news: only what has done harm, and the first snow | in 20 years a player at 1× reads one message every ten seconds, and one in six is about the sky |
+| 5.11 | A day lasts 24 seconds now, not 28 (see 5.2) | at 1× a year takes 30 seconds; with days nearly as long, a season fell on the same hour for years: whole autumns were only seen by night. Now the hour moves on by a quarter of a day from year to year |
+| 5.11 | The first step down of the adaptive quality also turns the frosted glass of the panels into plain dark glass | without a graphics card the blur costs more than drawing the world: measured, 8 of 9 ms per frame of the compositor. The design names 0.96 opacity as the fallback, and side by side the two are hard to tell apart |
+| 5.11 | The shade of clouds is painted with one pixel for about 3.5 of the screen; pages for sprites baked during play are small, and sprites go there forty at a time | both were the largest hidden costs of a frame: a browser copies a whole canvas when something is added after it has been drawn from |
+| 5.11 | River water thins out into the sea with the same dither as everything else | it ended in a pale disc with a hard edge |
+| 5.11 | In a window lower than 860 px only the latest message says why; the Chronicle knows the rest | three long messages reached down to the minimap |
 
 ## Known limitations
 
@@ -494,6 +499,13 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
   3,000 beings gave 51–54, and well above 3,000 single views fell to 43. In Phase 4 the same views gave 60 on the quiet machine with 2,500–2,800
   beings, and 49–59 while other programs were running. About 45 FPS with four blurred panels open and far less at 1080p and 4K, because every pixel is
   drawn without a GPU there. To be confirmed on a real graphics card.
+- Phase 5, a full year at 1× with weather on the move, days and nights and 2,950–3,200 beings, 512²: 57 FPS from far, 58 from
+  the middle, 56 from close by; single seasons with a thunderstorm in view 52–55. At 5× with 2,500–2,950 beings: 55–57,
+  but 40–48 in a thunderstorm at night, because the light of the night covers the whole picture (about 4.5 ms per frame
+  without a graphics card), and with the processor of this machine running a third slower at the time.
+- Towns on different islands seldom trade by ship before year 60 on a default world, because most of its peoples share one land;
+  worlds of islands (`archipelago`) show it earlier. In `wartest 6 80 sea` a kingdom takes a city beyond the sea in 4 worlds of 6.
+- The first look at a foreign shore can cost a single tick of 5–24 ms, when a city's field of ways is built for it.
 - With the performance overlay, a menu, a legend, the brush settings and messages all open at once, panels
   overlap on windows narrower than about 1000 px; every one of them can be closed on its own.
 - Sound was checked by measuring it (levels, clipping, voice limits, what plays when), not by ear, so the

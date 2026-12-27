@@ -313,7 +313,9 @@ describe('Adaptive quality', () => {
     const q = new Quality();
     q.update(180);
     expect(seconds(q, 10, 60)).toEqual([]);
+    expect(q.frost).toBe(true);
     expect(seconds(q, 3.2, 40)).toEqual([best - 1]);
+    expect(q.frost).toBe(false);
     expect(seconds(q, 20, 40)).toEqual([best - 2, best - 3]);
   });
 

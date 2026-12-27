@@ -115,6 +115,8 @@ export function proofread(s: Sim): Proof {
 
 /** Until when somebody or something could be part of what happened. */
 function endOf(s: Sim, { type }: Entry, { to, id }: Subject): number {
+  // A time may well be named after a kingdom that has fallen.
+  if (type === 'age.begun') return Infinity;
   const died = to === 'person' && DEEDS.has(type) ? (s.folk.get(id)?.died ?? -1) : -1;
   const gone = to === 'realm' ? (s.chronicle.annals.realms.get(id)?.gone ?? -1) : to === 'city' ? (s.chronicle.annals.cities.get(id)?.gone ?? -1) : -1;
   return died >= 0 ? died : gone >= 0 ? gone : Infinity;

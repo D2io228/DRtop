@@ -1,4 +1,4 @@
-import { CIV_TEST, ECO_TEST, HIST_TEST, RACES, SEA_TEST, WAR_TEST, WORLD_SIZES } from '../config';
+import { CIV_TEST, ECO_TEST, HIST_TEST, RACES, SEA_TEST, WAR_TEST, WORLD_SIZES, YEAR_TEST } from '../config';
 import { CivTest, describeCiv, raceOf } from '../CivTest';
 import { describeResult, EcoTest } from '../EcoTest';
 import type { Game } from '../Game';
@@ -6,6 +6,7 @@ import { describeHistory, HistTest } from '../HistTest';
 import { t } from '../strings';
 import { describeWar, WarTest } from '../WarTest';
 import { testSeeds } from '../WorldTest';
+import { describeYear, YearTest } from '../YearTest';
 
 const MAX_SEEDS = 20;
 const MAX_YEARS = 1000;
@@ -19,7 +20,7 @@ function sizes(args: string[], usual: { seeds: number; years: number }): { count
 }
 
 /** Prints how a series went. */
-function conclude(g: Game, test: 'ecotest' | 'civtest' | 'wartest' | 'histtest', results: ReadonlyArray<{ verdict: { pass: boolean } }>, ms: number, cancelled: boolean): void {
+function conclude(g: Game, test: 'ecotest' | 'civtest' | 'wartest' | 'histtest' | 'yeartest', results: ReadonlyArray<{ verdict: { pass: boolean } }>, ms: number, cancelled: boolean): void {
   const passed = results.filter((r) => r.verdict.pass).length;
   const good = passed === results.length;
   const word = cancelled ? 'cancelled' : good ? 'pass' : 'fail';
@@ -81,6 +82,20 @@ export function histTest(g: Game, args: string[]): boolean {
     testSeeds(count), years, g.hooks,
     (result) => describeHistory(result).forEach((line) => g.console.print(line)),
     (ms, cancelled) => conclude(g, 'histtest', test.results, ms, cancelled),
+  );
+  g.forward.run(test);
+  return true;
+}
+
+export function yearTest(g: Game, args: string[]): boolean {
+  const series = args.length > 2 ? null : sizes(args, YEAR_TEST);
+  if (!series) return false;
+  const { count, years } = series;
+  g.console.print(t('cmd.yeartest.start', { n: count, years, size: WORLD_SIZES.L }), 'info');
+  const test: YearTest = new YearTest(
+    testSeeds(count), years, g.hooks,
+    (result) => describeYear(result).forEach((line) => g.console.print(line)),
+    (ms, cancelled) => conclude(g, 'yeartest', test.results, ms, cancelled),
   );
   g.forward.run(test);
   return true;

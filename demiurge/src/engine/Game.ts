@@ -312,5 +312,6 @@ export class Game implements LoopHost {
     this.audio.setVolumes(this.settings.volume, this.settings.muted);
     this.stage.fx.particles.density = DENSITY[this.settings.particles] * this.quality.particles;
     this.stage.fx.decorated = this.quality.decoration;
+    this.store.patch('shell', { frost: this.quality.frost });
   }
 }

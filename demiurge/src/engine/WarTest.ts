@@ -53,7 +53,7 @@ export interface DragonFacts {
   readonly raids: number;
   readonly people: number;
   readonly houses: number;
-  /** Tiles of ash around its lair. */
+  /** Tiles of ash around its lair when they were most. */
   readonly waste: number;
 }
 
@@ -82,6 +82,8 @@ const nothing = (): Omit<WarResult, 'seed' | 'verdict'> => ({
 export class WarTest extends WorldTest<WarResult> {
   private facts: Omit<WarResult, 'seed' | 'verdict'> = nothing();
   private beast: Dragon | null = null;
+  /** How far the ash around its lair has reached: when a dragon is slain, the land heals. */
+  private waste = 0;
 
   constructor(seeds: readonly string[], years: number, hooks: SimHooks, onResult: (result: WarResult) => void, onEnd: (ms: number, cancelled: boolean) => void, private readonly sea = false) {
     super(seeds, years, hooks, onResult, onEnd);
@@ -94,6 +96,7 @@ export class WarTest extends WorldTest<WarResult> {
 
   protected open(sim: Sim): void {
     this.beast = null;
+    this.waste = 0;
     const facts = (this.facts = nothing());
     const overseas: SeaFacts = (facts.overseas = { shores: this.sea && settleShores(sim), landings: 0, fights: 0, conquests: 0, landed: 0, conquered: 0 });
     if (!overseas.shores) settlePeoples(sim);
@@ -130,6 +133,7 @@ export class WarTest extends WorldTest<WarResult> {
   }
 
   protected sample(sim: Sim): void {
+    if (this.beast) this.waste = Math.max(this.waste, this.beast.waste);
     if (this.sea || this.beast || sim.tick < this.years * TICKS_PER_YEAR * WAR_TEST.dragon) return;
     // Where a player would call it: over the largest city.
     const city = sim.cities.list.reduce<City | null>((most, c) => (most && most.members.length >= c.members.length ? most : c), null);
@@ -142,8 +146,8 @@ export class WarTest extends WorldTest<WarResult> {
     facts.people = sim.ecology.counts.slice(FIRST_RACE, UNDEAD).reduce((sum, n) => sum + n, 0);
     facts.kingdoms = sim.kingdoms.list.length;
     if (beast) {
-      const { name, raids, people, houses, waste } = beast;
-      facts.dragon = { name, alive: isAlive(beast), raids: raids.length, people, houses, waste: Math.round(waste ** 2 * Math.PI * 0.68) };
+      const { name, raids, people, houses } = beast;
+      facts.dragon = { name, alive: isAlive(beast), raids: raids.length, people, houses, waste: Math.round(Math.max(this.waste, beast.waste) ** 2 * Math.PI * 0.68) };
     }
     return { seed, ...facts, verdict: judgeWar(facts) };
   }

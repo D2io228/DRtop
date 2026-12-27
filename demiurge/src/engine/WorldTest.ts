@@ -33,6 +33,8 @@ export abstract class WorldTest<Result> implements ForwardJob {
   /** Once per season. */
   protected abstract sample(sim: Sim): void;
   protected abstract close(sim: Sim, seed: string): Result;
+  /** After every tick, for those who want to look more closely. */
+  protected watch(_: Sim): void {}
 
   get progress(): number {
     const ticks = this.sim?.tick ?? 0;
@@ -67,6 +69,7 @@ export abstract class WorldTest<Result> implements ForwardJob {
 
   private live(sim: Sim): boolean {
     sim.step();
+    this.watch(sim);
     if (sim.tick % TICKS_PER_SEASON === 0) this.sample(sim);
     if (sim.tick < this.years * TICKS_PER_YEAR) return false;
     const result = this.close(sim, this.seeds[this.index]);

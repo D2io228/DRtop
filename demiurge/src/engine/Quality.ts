@@ -24,6 +24,11 @@ export class Quality {
     return QUALITY.levels[this.level].decoration;
   }
 
+  /** Are panels made of frosted glass, or of a plain dark one? */
+  get frost(): boolean {
+    return QUALITY.levels[this.level].frost;
+  }
+
   /** Once per frame. Returns true when the level has changed. */
   update(intervalMs: number): boolean {
     if (intervalMs <= 0 || intervalMs > QUALITY.ignoreMs) return false;

@@ -67,7 +67,8 @@ export const WATER_LOOK = {
   edge: 9,
 } as const;
 
-export const RIVER_LOOK = { minWidth: 2, maxWidth: 12, growth: 1.25, jitter: 1.6, samples: 9, dashSpeed: 1.1 } as const;
+/** `samples` = steps along the river per tile; `plume` = steps by which its water reaches out into the sea. */
+export const RIVER_LOOK = { minWidth: 2, maxWidth: 12, growth: 1.25, jitter: 1.6, samples: 9, plume: 8, dashSpeed: 1.1 } as const;
 
 export const CAMERA = {
   minZoom: 1,

@@ -255,7 +255,7 @@ export const PATHS = {
   direct: 18,
 } as const;
 
-/** Series of fresh worlds, called "eden 1", "eden 2" …, for `ecotest`, `civtest`, `wartest` and `histtest`. */
+/** Series of fresh worlds, called "eden 1", "eden 2" …, for `ecotest`, `civtest`, `wartest`, `histtest` and `yeartest`. */
 export const WORLD_TEST = { seedName: 'eden', buildSliceMs: 20 } as const;
 
 /** `ecotest`, and what a balanced world is (section 7.4). */

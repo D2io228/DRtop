@@ -68,7 +68,7 @@ export function App() {
 
 function Hud() {
   const { reduceMotion, showPerf } = useSlice('settings');
-  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, chronicleOpen, consoleOpen } = useSlice('shell');
+  const { fullscreen, settingsOpen, mapMenuOpen, populationOpen, kingdomsOpen, chronicleOpen, consoleOpen, frost } = useSlice('shell');
   const { screen } = useSlice('flow');
   const inspecting = useSlice('inspector') !== null;
   const menu = settingsOpen || mapMenuOpen || populationOpen;
@@ -77,6 +77,7 @@ function Hud() {
       className="hud"
       data-motion={reduceMotion ? 'reduced' : 'full'}
       data-view={fullscreen}
+      data-glass={frost ? 'frosted' : 'plain'}
       data-screen={screen}
       data-right-panel={screen !== 'playing' ? undefined : menu ? 'menu' : inspecting || kingdomsOpen || chronicleOpen ? 'inspector' : undefined}
       data-wide={chronicleOpen || undefined}

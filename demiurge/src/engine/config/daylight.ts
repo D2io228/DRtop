@@ -2,7 +2,7 @@
 
 export const DAY = {
   /** Seconds of real time from one midnight to the next, at any speed of the game. */
-  seconds: 28,
+  seconds: 24,
   /** Hour (0..1, 0 = midnight) at which a new world wakes up. */
   begins: 0.3,
   /** Shares of a day in spring and autumn. The night lies around midnight; the rest is daylight. */
