@@ -4,16 +4,19 @@ import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES, type M
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { shallowEqual } from './Store';
+import { t } from './strings';
+import { bestGood, worthOf } from '../trade/Route';
 import { kingdomRows, kingdomView } from '../inspect/kingdom';
 import { stanceTo } from '../inspect/relations';
 import { pastWars, warViews } from '../inspect/war';
-import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, FaithRow, TimeSlice, UiSnapshot } from './snapshot';
+import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, FaithRow, RouteRow, TimeSlice, UiSnapshot } from './snapshot';
 
 /** Season progress moves in this many steps, so the date block does not re-render needlessly. */
 const PROGRESS_STEPS = 60;
 const NOBODY: readonly RealmRow[] = [];
 const NONE: readonly CultureRow[] = [];
 const NO_FAITH: readonly FaithRow[] = [];
+const NO_ROUTE: readonly RouteRow[] = [];
 /** Maps whose legend names kingdoms. */
 const REALM_MAPS: ReadonlySet<MapModeId> = new Set(['political', 'relations']);
 
@@ -47,6 +50,7 @@ export class Publisher {
       realms: g.sim && REALM_MAPS.has(g.stage.mapModes.mode) ? this.realms(g.sim) : NOBODY,
       cultures: g.sim && g.stage.mapModes.mode === 'cultures' ? this.cultures(g.sim) : NONE,
       faiths: g.sim && g.stage.mapModes.mode === 'faiths' ? this.faiths(g.sim) : NO_FAITH,
+      routes: g.sim && g.stage.mapModes.mode === 'trade' ? this.routes(g.sim) : NO_ROUTE,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
@@ -70,6 +74,7 @@ export class Publisher {
       realms: NOBODY,
       cultures: NONE,
       faiths: NO_FAITH,
+      routes: NO_ROUTE,
       life: this.life(),
       power: this.power(),
       inspector: null,
@@ -165,6 +170,18 @@ export class Publisher {
       rows.push(old && shallowEqual(old, row) ? old : row);
     }
     return rows.sort((a, b) => b.people - a.people || a.id - b.id);
+  }
+
+  private routes(sim: Sim): readonly RouteRow[] {
+    const former = this.g.store.get().routes;
+    return sim.trade.list
+      .map((route): RouteRow => {
+        const { id, names: [a, b], sea, halt } = route;
+        const row = { id, name: t('route.title', { a, b }), sea, closed: halt !== null, worth: Math.round(worthOf(route)), good: bestGood(route) };
+        const old = former.find((r) => r.id === id);
+        return old && shallowEqual(old, row) ? old : row;
+      })
+      .sort((x, y) => Number(x.closed) - Number(y.closed) || y.worth - x.worth || x.id - y.id);
   }
 
   private flow(): FlowSlice {

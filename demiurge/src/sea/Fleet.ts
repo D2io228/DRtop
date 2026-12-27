@@ -6,7 +6,7 @@ export type BoatStateKey = (typeof BOAT_STATES)[number];
 export const AFLOAT = Object.fromEntries(BOAT_STATES.map((key, k) => [key, k])) as Record<BoatStateKey, number>;
 
 /** What it is out for. Every order that has something to do at its goal has a duty (`Duties`). */
-export const ORDERS = ['none', 'home', 'beach', 'fish'] as const;
+export const ORDERS = ['none', 'home', 'beach', 'fish', 'trade'] as const;
 export type OrderKey = (typeof ORDERS)[number];
 export const ORDER = Object.fromEntries(ORDERS.map((key, k) => [key, k])) as Record<OrderKey, number>;
 

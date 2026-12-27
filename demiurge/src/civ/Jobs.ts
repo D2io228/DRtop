@@ -85,6 +85,8 @@ function want(s: Sim, c: City): void {
   }
   if (food > 0) hire(JOB.gatherer, food / gathered);
   if (!starving) industry(s, c, hire, 1);
+  // Hungry towns send for bread as long as there is somebody to ask.
+  else if (s.trade.hands(s, c) > 0) hire(JOB.trader, Math.min(1, openPlaces(s, c, JOB.trader)));
   if (wanted[JOB.builder] + wanted[JOB.woodcutter] === 0) build();
   // More than three only get in each other's way.
   hire(JOB.builder, Math.min(people / 12, sites * 3 - wanted[JOB.builder]));
@@ -102,7 +104,8 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   const goods = goodsOf(c) < c.goodsRoom * 0.95;
   if (goods && (stock[GOOD.tools] < goalOf(c, GOOD.tools) * GOALS.export || stock[GOOD.weapons] < goalOf(c, GOOD.weapons) * GOALS.export)) hire(JOB.smith, more(JOB.smith));
   if (goods) hire(JOB.miner, more(JOB.miner));
-  hire(JOB.trader, more(JOB.trader));
+  // Partners who wait for goods are worth another pair of hands.
+  hire(JOB.trader, more(JOB.trader, most + s.trade.hands(s, c)));
   const guards = Math.round(guardsOf(s, c));
   hire(JOB.soldier, Math.min(more(JOB.soldier, guards), (most === 1 ? guards / 2 : guards) - wanted[JOB.soldier]));
   hire(JOB.scholar, more(JOB.scholar, Math.max(1, Math.round(most * wayOf(c).study))));

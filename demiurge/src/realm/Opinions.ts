@@ -7,7 +7,7 @@ import { swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
 import { standOf, teaches } from '../faith/Faith';
 
-export type OpinionKey = 'kin' | 'custom' | 'house' | 'wed' | 'aloof' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'mercy' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
+export type OpinionKey = 'kin' | 'custom' | 'house' | 'wed' | 'aloof' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'mercy' | 'border' | 'fear' | 'charm' | 'mood' | 'foe' | 'raid' | 'felling' | 'routes' | `bond.${Exclude<RelationKey, 'peace'> | 'lord'}` | DeedKey;
 
 /** One reason to like or dislike somebody, in points. */
 export interface Reason<K extends string = string> {
@@ -40,6 +40,7 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   add('border', Math.max(border.most, s.territory.border(k.id, o.id) * border.perTile) * (close ? border.allied : 1) * (1 + leanOf(customs, 'expansionist') * CREED.expansionist.border));
   const ratio = mightOf(o) / mightOf(k);
   if (!close && ratio > fear.from && k.met.has(o.id)) add('fear', Math.max(fear.most, fear.points * (ratio / fear.from)));
+  add('routes', s.trade.bond(k.id, o.id));
   add('charm', swayOf(o, 'charm'));
   add('mood', swayOf(k, 'mood'));
   if (kind === RELATION.trade) add('bond.trade', OPINION.trade);

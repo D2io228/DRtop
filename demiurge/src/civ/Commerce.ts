@@ -1,11 +1,11 @@
-import { COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION } from '../engine/config';
+import { CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
-import { store, take, wayOf, type City } from './City';
+import { foodOf, goodsOf, hungerOf, isFood, store, take, wayOf, type City } from './City';
 import { remember } from '../realm/Memory';
 import { shunned } from '../plague/Quarantine';
 import { atOdds } from './Grudges';
 import { learn, meet, witOf } from './Knowledge';
-import { lackOf, spareOf } from './Supply';
+import { goalOf, lackOf, spareOf } from './Supply';
 
 const { price, bag: BAG, least: LEAST } = COMMERCE;
 const COIN = price[GOOD.gold];
@@ -19,12 +19,33 @@ export interface Deal {
   worth: number;
 }
 
-/** The most valuable load that `from` can spare and `to` lacks; -1 if there is none. */
-function bestLoad(from: City, to: City, credit: number, bag: number): { good: number; amount: number; worth: number } | null {
+/** How goods travel. */
+export interface Carrier {
+  /** What fits in, and the worth the way costs. */
+  readonly bag: number;
+  readonly toll: number;
+  /** A standing route: there people also buy what they do not need, and somebody waits for them. */
+  readonly keen: boolean;
+  /** Points for a partner they are used to. */
+  readonly habit: number;
+}
+
+/** What people like to have although they do not lack it, as long as the others have clearly more of it. */
+function fancyOf(from: City, to: City, good: number): number {
+  const { fill, more, food } = TRADE_ROUTE.wares;
+  const [ours, theirs] = [from.stock[good] / Math.max(1, from.members.length), to.stock[good] / Math.max(1, to.members.length)];
+  if (theirs > ours * 0.7) return 0;
+  const evenly = ((ours - theirs) / 2) * to.members.length;
+  if (isFood(good)) return Math.max(0, Math.min(evenly, to.foodRoom - foodOf(to), hungerOf(to) * CITY.reserve * food - foodOf(to)));
+  return Math.max(0, Math.min(evenly, to.goodsRoom * 0.95 - goodsOf(to), goalOf(to, good) * fill + more - to.stock[good]));
+}
+
+/** The most valuable load that `from` can spare and `to` lacks, or null if there is none. `not` = what comes the other way. */
+function bestLoad(from: City, to: City, credit: number, bag: number, keen = false, not = -1): { good: number; amount: number; worth: number } | null {
   let best: { good: number; amount: number; worth: number } | null = null;
   for (let g = 0; g < GOODS.length; g++) {
-    if (g === GOOD.gold) continue;
-    const amount = Math.min(spareOf(from, g), lackOf(to, g), bag, credit / price[g]);
+    if (g === GOOD.gold || (keen && g === not)) continue;
+    const amount = Math.min(spareOf(from, g), keen ? Math.max(lackOf(to, g), fancyOf(from, to, g)) : lackOf(to, g), bag, credit / price[g]);
     if (amount < LEAST * Math.min(1, 2 / price[g])) continue;
     const worth = amount * price[g] * (g < FOODS && to.famine ? COMMERCE.mercy : 1);
     if (!best || worth > best.worth) best = { good: g, amount, worth };
@@ -33,16 +54,18 @@ function bestLoad(from: City, to: City, credit: number, bag: number): { good: nu
 }
 
 /** What a trader of a city carries. */
-const bagOf = (c: City): number => BAG * wayOf(c).trading;
+export const bagOf = (c: City): number => BAG * wayOf(c).trading;
+/** One trader with a bag, on foot; with a standing route there and time for it, a caravan. */
+const onFoot = (s: Sim, c: City, o: City): Carrier => s.trade.caravan(s, c, o) ?? { bag: bagOf(c), toll: s.routes.between(s, c, o) * COMMERCE.perTile, keen: false, habit: s.trade.known(s, c, o) };
 /** Gold that can be spent: some never let go of it. */
 const purseOf = (c: City): number => (wayOf(c).hoards ? 0 : c.stock[GOOD.gold]);
 
 /** A trip to one other city. Kin share what they have; strangers pay with goods or gold. */
-export function dealWith(s: Sim, c: City, o: City): Deal | null {
+export function dealWith(s: Sim, c: City, o: City, how = onFoot(s, c, o)): Deal | null {
   const kin = c.realm === o.realm;
-  const load = bagOf(c);
-  const back = bestLoad(o, c, Infinity, load);
-  let out = bestLoad(c, o, kin ? Infinity : (back?.worth ?? 0) + purseOf(o) * COIN, load);
+  const { bag: load, keen } = how;
+  const back = bestLoad(o, c, Infinity, load, keen);
+  let out = bestLoad(c, o, kin ? Infinity : (back?.worth ?? 0) + purseOf(o) * COIN, load, keen, back?.good);
   let gain = back?.worth ?? 0;
   if (!out && back && !kin) {
     // Nothing to barter with: then gold must do.
@@ -55,14 +78,14 @@ export function dealWith(s: Sim, c: City, o: City): Deal | null {
   const bond = kin ? RELATION.peace : s.diplomacy.relation(c.realm, o.realm);
   // Among friends there are no tolls.
   const favor = bond === RELATION.trade || bond === RELATION.alliance || bond === RELATION.vassal ? PACTS.bonus : 1;
-  const worth = ((out?.worth ?? 0) + gain) * favor - s.routes.between(s, c, o) * COMMERCE.perTile;
+  const worth = ((out?.worth ?? 0) + gain) * favor + how.habit - how.toll;
   return worth <= 0 ? null : { city: o.id, good: out?.good ?? -1, amount: out?.amount ?? 0, worth };
 }
 
 /** Do people of two kingdoms trade at all? */
-const deals = (s: Sim, a: number, b: number): boolean => !atOdds(s, a, b) && s.diplomacy.relation(a, b) !== RELATION.war;
+export const deals = (s: Sim, a: number, b: number): boolean => !atOdds(s, a, b) && s.diplomacy.relation(a, b) !== RELATION.war;
 
-/** Cities a trader can walk to. */
+/** Cities a trader can walk to. Those beyond the sea are the business of ships (`trade/Overseas`). */
 export function* partners(s: Sim, c: City): Generator<City> {
   const { world } = s;
   const land = world.landmass[world.at(c.x, c.y)];
@@ -81,8 +104,8 @@ export function bestDeal(s: Sim, c: City): Deal | null {
   return best;
 }
 
-/** Hands over a load at the market of `o` and picks what goes home; `wit` = what a good or a poor trader makes of its price. Both sides learn from it. Returns it, or null for empty hands. */
-export function bargain(s: Sim, c: City, o: City, good: number, amount: number, wit = 0): { good: number; amount: number } | null {
+/** Hands over a load at the market of `o` and picks what goes home; `wit` = what a good or a poor trader makes of its price. Both sides learn from it. `room` = what fits in on the way back; `keen` = a standing route. Returns it, or null for empty hands. */
+export function bargain(s: Sim, c: City, o: City, good: number, amount: number, wit = 0, room = bagOf(c), keen = false): { good: number; amount: number } | null {
   if (amount > 0) store(o, good, amount);
   c.visits++;
   o.visits++;
@@ -93,9 +116,9 @@ export function bargain(s: Sim, c: City, o: City, good: number, amount: number, 
   remember(there, here, 'trade');
   for (const k of kin ? [here] : [here, there]) if (k) learn(s, k, LESSON.trade, (kin ? KNOWLEDGE.kin : KNOWLEDGE.journey) * witOf(k) * (1 + wit));
   const credit = kin ? Infinity : amount * price[good] * (1 + wit);
-  const back = bestLoad(o, c, credit, bagOf(c));
+  const back = bestLoad(o, c, credit, room, keen, amount > 0 ? good : -1);
   if (back) return { good: back.good, amount: take(o, back.good, back.amount) };
   if (kin || good === GOOD.gold) return null;
-  const coins = take(o, GOOD.gold, Math.min(credit / COIN, bagOf(c), purseOf(o)));
+  const coins = take(o, GOOD.gold, Math.min(credit / COIN, room, purseOf(o)));
   return coins > 0 ? { good: GOOD.gold, amount: coins } : null;
 }

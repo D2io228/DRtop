@@ -20,6 +20,7 @@ import { percent } from './tile';
 import { customRows } from './culture';
 import { creedRows } from './faith';
 import { masterRow } from './deeds';
+import { routeSection } from './route';
 
 /** Buildings shown while they are being built. */
 const SITES = 3;
@@ -42,6 +43,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       ...cityFate(s, c),
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
+      ...routeSection(s, c),
       { label: t('inspect.culture'), rows: customRows(s, c) },
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },

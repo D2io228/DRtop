@@ -1,10 +1,11 @@
-import { BOAT_DEFS, BOAT_HARM, BOATS, BUILDING, GOOD, GOODS, RACES, TICKS_PER_YEAR } from '../engine/config';
+import { BOAT, BOAT_DEFS, BOAT_HARM, BOATS, BUILDING, GOOD, GOODS, RACES, TICKS_PER_YEAR } from '../engine/config';
 import { foodOf, type City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { BOAT_NAMES } from '../engine/strings/boats';
 import { fullName } from './names';
 import { followActions } from './creature';
+import { shipmateThought, voyageDoing } from './journey';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { percent, tone, years } from './tile';
 import { AFLOAT, ORDER } from '../sea/Fleet';
@@ -46,6 +47,8 @@ function doing(s: Sim, b: number): Doing {
   const { fleet, harbors } = s.boats;
   const def = BOAT_DEFS[fleet.kind[b]];
   const city = s.cities.get(fleet.city[b]);
+  const voyage = fleet.kind[b] === BOAT.trader && city && fleet.health[b] >= BOAT_HARM.worn && !s.sieges.of(city.id) ? voyageDoing(s, b) : null;
+  if (voyage) return voyage;
   switch (fleet.state[b]) {
     case AFLOAT.slip:
       return { value: t('boat.doing.slip'), why: t('boat.doing.slip.why', { n: Math.round(fleet.work[b] * def.work), all: def.work }) };
@@ -118,7 +121,7 @@ export function describeBoat(s: Sim, b: number, following: boolean): InspectorMo
       label: t('inspect.boat.record'),
       rows: [
         { label: t('inspect.boat.trips'), value: String(fleet.trips[b]) },
-        { label: t('inspect.boat.brought'), value: String(Math.round(fleet.brought[b])) },
+        { label: t(fleet.kind[b] === BOAT.trader ? 'ship.brought' : 'inspect.boat.brought'), value: String(Math.round(fleet.brought[b])) },
         { label: t('inspect.boat.age'), value: years((s.tick - fleet.launched[b]) / TICKS_PER_YEAR) },
       ],
     });
@@ -180,6 +183,8 @@ export function sailorsThought(s: Sim, i: number): string | null {
   const b = fleet.resolve(aboard ? pool.boat[i] : -pool.spot[i]);
   if (b < 0) return null;
   if (!aboard) return t(fleet.state[b] !== AFLOAT.slip ? 'mind.boat.board' : pool.strokes[i] > 0 ? 'mind.boat.build' : 'mind.boat.build.way');
+  const abroad = shipmateThought(s, i, b);
+  if (abroad !== null) return abroad;
   if (fleet.state[b] <= AFLOAT.boarding) return t('mind.boat.ready');
   if (fleet.state[b] === AFLOAT.work) return t('mind.boat.fish');
   return t(fleet.order[b] === ORDER.home ? 'mind.boat.home' : fleet.order[b] === ORDER.beach ? 'mind.boat.beach' : 'mind.boat.out');

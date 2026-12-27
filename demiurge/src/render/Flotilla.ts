@@ -117,7 +117,7 @@ export class Flotilla {
   private rigOf(sim: Sim, b: number, dir: number): number {
     const { fleet } = sim.boats;
     const state = fleet.state[b];
-    if (state !== AFLOAT.sail) return state === AFLOAT.work && fleet.trip[b] !== ORDER.fish ? RIG.set : RIG.furled;
+    if (state !== AFLOAT.sail) return state === AFLOAT.work && fleet.trip[b] !== ORDER.fish && fleet.trip[b] !== ORDER.trade ? RIG.set : RIG.furled;
     const { wind } = sim;
     // Against the wind they take the sail down and row.
     const ahead = (Math.cos(dir) * wind.x + Math.sin(dir) * wind.y) * wind.strength;

@@ -1,10 +1,11 @@
-import { BIOMES, ERAS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, type MapModeId, type ScaleId } from '../engine/config';
+import { BIOMES, ERAS, GOODS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, TRADE_MAP, type MapModeId, type ScaleId } from '../engine/config';
 import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { cultureColor, FAITHLESS_COLOR } from '../render/MindMap';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
 import { STANCE_COLORS } from '../render/RelationMap';
+import { CLOSED_COLOR, goodColor } from '../render/TradeMap';
 import { Arms } from './Arms';
 import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
@@ -102,6 +103,8 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Cultures />;
     case 'faiths':
       return <Faiths />;
+    case 'trade':
+      return <Trade />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -192,6 +195,34 @@ function Faiths() {
       ))}
       <Swatch color={FAITHLESS_COLOR} label={t('legend.faiths.faithless')} />
     </ul>
+  );
+}
+
+/** The colors on the map, and the richest routes: every name opens its card. */
+function Trade() {
+  const routes = useSlice('routes');
+  const { cmd } = useEngine();
+  if (routes.length === 0) return <p className="legend-note legend-trade">{t('legend.trade.none')}</p>;
+  return (
+    <div className="legend-trade">
+      <ul className="legend-swatches" data-dense>
+        {GOODS.map(({ key }, g) => routes.some((r) => r.good === g && !r.closed) && <Swatch key={key} color={goodColor(g)} label={t(`good.${key}`)} />)}
+        {routes.some((r) => r.closed) && <Swatch color={CLOSED_COLOR} label={t('legend.trade.closed')} />}
+      </ul>
+      <ul className="legend-swatches legend-realms legend-routes">
+        {routes.slice(0, TRADE_MAP.rows).map(({ id, name, sea, closed, worth, good }) => (
+          <li key={id}>
+            <span className="legend-swatch" style={{ background: closed ? CLOSED_COLOR : goodColor(good) }} />
+            <Button className="person-link" tip={{ title: name, desc: t('legend.trade.tip') }} onClick={() => cmd.openLink(id, 'route')}>
+              <span>{name}</span>
+            </Button>
+            <span className="legend-count">{t(closed ? 'legend.trade.row.closed' : 'legend.trade.row', { way: t(sea ? 'legend.trade.sea' : 'legend.trade.land'), n: worth.toLocaleString('en') })}</span>
+          </li>
+        ))}
+      </ul>
+      {routes.length > TRADE_MAP.rows && <p className="legend-note">{t('legend.trade.more', { n: routes.length - TRADE_MAP.rows })}</p>}
+      <p className="legend-note">{t('legend.trade.width')}</p>
+    </div>
   );
 }
 

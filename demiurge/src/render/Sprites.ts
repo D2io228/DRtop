@@ -11,6 +11,7 @@ import { Grove } from './Grove';
 import { Masonry } from './Masonry';
 import { ramp } from './Palette';
 import { SpriteAtlas } from './SpriteAtlas';
+import { Stable } from './Stable';
 import { Wardrobe } from './Wardrobe';
 import { Workshop } from './Workshop';
 
@@ -61,6 +62,7 @@ class Sprites {
   readonly masonry = new Masonry(this.atlas);
   readonly workshop = new Workshop(this.atlas);
   readonly boathouse = new Boathouse(this.atlas);
+  readonly stable = new Stable(this.atlas);
   readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;

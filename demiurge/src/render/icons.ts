@@ -13,11 +13,12 @@ import * as terrainIcons from './icons/terrain';
 import * as toolIcons from './icons/tools';
 import * as realmIcons from './icons/realm';
 import * as townIcons from './icons/town';
+import * as tradeIcons from './icons/trade';
 import * as upheavalIcons from './icons/upheaval';
 import type { AsciiFrame } from './ascii';
 
 export const ICONS = {
-  ...interfaceIcons, ...seasonIcons, ...climateIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...seaIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons, ...plagueIcons, ...upheavalIcons,
+  ...interfaceIcons, ...seasonIcons, ...climateIcons, ...terrainIcons, ...natureIcons, ...toolIcons, ...animalIcons, ...peopleIcons, ...townIcons, ...tradeIcons, ...seaIcons, ...realmIcons, ...giftIcons, ...fateIcons, ...faithIcons, ...plagueIcons, ...upheavalIcons,
 } satisfies Record<string, AsciiFrame>;
 export type IconId = keyof typeof ICONS;
 export const ICON_SIZE = 16;

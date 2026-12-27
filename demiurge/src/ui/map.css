@@ -162,6 +162,26 @@
   padding-left: 0;
 }
 
+/* As wide as every other legend: beside it begins the bar of powers. */
+.legend-trade {
+  width: 194px;
+}
+
+.legend-routes .button.person-link {
+  justify-content: start;
+  max-width: 174px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.legend-routes {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .legend-note {
   max-width: 240px;
   margin: 6px 0 0;

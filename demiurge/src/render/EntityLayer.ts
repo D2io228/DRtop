@@ -13,6 +13,7 @@ import { mainOf, middleOf, middleShareOf, overOf, shareOf, underOf } from './Fol
 import type { FallingTree, Fx } from './Fx';
 import type { LightSource } from './Glow';
 import { Herds } from './Herds';
+import { PackTrain } from './PackTrain';
 import type { FrameView, RenderLayer } from './Renderer';
 import { SPARK, sprites } from './Sprites';
 import { Structures } from './Structures';
@@ -35,6 +36,7 @@ export class EntityLayer implements RenderLayer, LightSource {
   readonly herds = new Herds();
   readonly structures: Structures;
   readonly flotilla: Flotilla;
+  readonly packs: PackTrain;
   private sim: Sim | null = null;
   private readonly board = new Board();
   private crowded = false;
@@ -46,6 +48,7 @@ export class EntityLayer implements RenderLayer, LightSource {
     this.herds.newborn = fx.newborn;
     this.structures = new Structures(fx, terrain.foliage);
     this.flotilla = new Flotilla(fx);
+    this.packs = new PackTrain(fx);
   }
 
   begin(sim: Sim | null): void {
@@ -53,18 +56,21 @@ export class EntityLayer implements RenderLayer, LightSource {
     this.herds.halo = this.herds.held = -1;
     this.structures.halo = 0;
     this.flotilla.begin();
+    this.packs.begin();
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
-    const { sim, herds, flotilla } = this;
+    const { sim, herds, flotilla, packs } = this;
     sprites().grove.warm();
     if (!sim) return;
     const alpha = this.terrain.nearAlpha;
     herds.collect(sim, view);
     flotilla.collect(sim, view);
+    packs.collect(sim, view);
     if (alpha < 1) {
       ctx.globalAlpha = 1 - alpha;
       flotilla.drawMarks(ctx, sim, view, this.terrain.midAlpha);
+      if (packs.drawn > 0) packs.drawMarks(ctx, view, this.terrain.midAlpha);
       herds.drawMarkers(ctx, sim, view, this.terrain.midAlpha);
     }
     if (alpha === 0) {
@@ -99,13 +105,15 @@ export class EntityLayer implements RenderLayer, LightSource {
     if (!this.sim || nearAlpha <= 0) return;
     this.structures.drawLights(ctx, view, nearAlpha);
     this.flotilla.drawLights(ctx, this.sim, view, nearAlpha);
+    this.packs.drawLights(ctx, view, nearAlpha);
   }
 
   private drawAll(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
-    const { herds, structures, flotilla } = this;
+    const { herds, structures, flotilla, packs } = this;
     const { world } = sim;
     const dragons = sim.dragons.list.length > 0;
     const boats = flotilla.drawn > 0;
+    const trains = packs.drawn > 0;
     flotilla.drawWater(ctx, sim, view);
     if (sim.battles.fields.length > 0) drawFields(ctx, sim, view);
     if (dragons) drawLairs(ctx, sim, view, 0);
@@ -117,12 +125,14 @@ export class EntityLayer implements RenderLayer, LightSource {
     const y1 = Math.min(world.h, view.y1 + REACH_UP);
     for (let y = view.y0; y < y1; y++) {
       herds.drawRow(ctx, sim, view, y * 2);
+      if (trains) packs.drawRow(ctx, sim, view, y * 2);
       this.drawTrees(ctx, world, view, y);
       structures.drawRow(ctx, sim, view, y);
       if (sieges) drawEngines(ctx, sim, view, y);
       if (boats) flotilla.drawRow(ctx, sim, view, y);
       if (dragons) drawGrounded(ctx, sim, view, y);
       herds.drawRow(ctx, sim, view, y * 2 + 1);
+      if (trains) packs.drawRow(ctx, sim, view, y * 2 + 1);
       if (burning) this.drawFire(ctx, world, view, y);
       for (const tree of this.fx.falling) if (Math.floor(tree.y) === y) this.drawFalling(ctx, world, view, tree);
     }

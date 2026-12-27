@@ -1,4 +1,4 @@
-import { ARMY_BANNER, BOAT_LOOK, BUILDING, CAMERA, isPerson, UNDEAD } from '../engine/config';
+import { ARMY_BANNER, BOAT_LOOK, BUILDING, CAMERA, isPerson, TRADE_MAP, UNDEAD } from '../engine/config';
 import type { Game } from '../engine/Game';
 import { NO_PANEL } from '../engine/Commands';
 import type { Sim } from '../engine/Sim';
@@ -23,6 +23,9 @@ import { describePlague, describeRisen } from './plague';
 import { describeHouse } from './house';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
+import { describeRoute } from './route';
+import { middleOf } from '../render/TradeLines';
+import type { TradeRoute } from '../trade/Route';
 import { describeSoul } from './soul';
 import type { InspectorActionId, InspectorModel } from './model';
 import { describeTile } from './tile';
@@ -49,12 +52,13 @@ export class Selection {
   house: House | null = null;
   faith: Faith | null = null;
   plague: Plague | null = null;
+  route: TradeRoute | null = null;
   private readonly spot = { x: 0, y: 0 };
 
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.vessel === 0 && this.culture === null && this.house === null && this.faith === null && this.plague === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.vessel === 0 && this.culture === null && this.house === null && this.faith === null && this.plague === null && this.route === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -77,7 +81,7 @@ export class Selection {
     this.city = null;
     this.dragon = null;
     this.vessel = 0;
-    this.culture = this.house = this.faith = this.plague = null;
+    this.culture = this.house = this.faith = this.plague = this.route = null;
     this.g.publishSoon();
   }
 
@@ -95,6 +99,8 @@ export class Selection {
     if (boat >= 0) return this.board(s, boat);
     const general = this.bannerAt(s, x, y, zoom);
     if (general >= 0) return this.choose(s, general);
+    const line = this.g.stage.mapModes.mode === 'trade' ? this.g.stage.tradeMap.lines.at(x, y, TRADE_MAP.click / zoom) : null;
+    if (line) return this.study(line.id, 'route');
     const tile = s.world.at(x, y);
     this.clear();
     if (tile < 0) return;
@@ -153,13 +159,19 @@ export class Selection {
     this.shown();
   }
 
-  /** Looks at a culture, a ruling house, a faith or a sickness, or at what is remembered of it. */
-  study(id: number, of: 'culture' | 'house' | 'faith' | 'plague'): void {
+  /** On the map of trade the line of a route shines itself, and needs no frame. */
+  get shines(): boolean {
+    return this.route !== null && this.g.stage.mapModes.mode === 'trade';
+  }
+
+  /** Looks at a culture, a ruling house, a faith or a sickness, or at what is remembered of it, or at a trade route. */
+  study(id: number, of: 'culture' | 'house' | 'faith' | 'plague' | 'route'): void {
     const s = this.g.sim;
     this.clear();
     if (of === 'culture') this.culture = s?.cultures.get(id) ?? null;
     else if (of === 'house') this.house = s?.houses.get(id) ?? null;
     else if (of === 'faith') this.faith = s?.faiths.get(id) ?? null;
+    else if (of === 'route') this.route = s?.trade.get(id) ?? null;
     else this.plague = s?.plagues.get(id) ?? null;
     if (!this.empty) this.shown();
   }
@@ -202,6 +214,7 @@ export class Selection {
     const { sim } = this.g;
     if (!sim) return;
     if (id === 'follow') return this.toggleFollow();
+    if (id === 'tradeMap') return this.g.cmd.setMapMode('trade');
     if (id === 'story') return this.subject ? this.g.reader.open(this.subject) : undefined;
     const realm = sim.kingdoms.get(this.city?.realm ?? 0);
     if (id === 'ruler') return realm ? this.meetRuler(realm) : undefined;
@@ -250,6 +263,7 @@ export class Selection {
     if (this.house) return describeHouse(s, this.house);
     if (this.faith) return describeFaith(s, this.faith);
     if (this.plague) return describePlague(s, this.plague);
+    if (this.route && s.trade.list.includes(this.route)) return describeRoute(s, this.route);
     if (this.city && s.cities.get(this.city.id) === this.city) return describeCity(s, this.city);
     if (this.building && s.world.buildings[this.building.id] === this.building) return describeBuilding(s, this.building);
     if (this.dragon && s.dragons.list.includes(this.dragon)) return describeDragon(s, this.dragon, this.g.stage.camera.following);
@@ -286,6 +300,13 @@ export class Selection {
     }
     if (this.plague) {
       const { x, y } = s.cities.get(this.plague.towns.at(-1)?.city ?? 0) ?? this.plague;
+      out.x = x;
+      out.y = y;
+      return true;
+    }
+    if (this.route) {
+      if (this.route.way.length < 4) return false;
+      const { x, y } = middleOf(this.route);
       out.x = x;
       out.y = y;
       return true;

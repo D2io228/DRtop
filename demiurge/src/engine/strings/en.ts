@@ -26,6 +26,7 @@ import { siege } from './siege';
 import { upheaval } from './upheaval';
 import { unrest } from './unrest';
 import { boats } from './boats';
+import { trade } from './trade';
 import { dragon } from './dragon';
 import { fates } from './fates';
 import { tests } from './tests';
@@ -62,7 +63,7 @@ export const en = {
   ...upheaval,
   ...unrest,
   ...fates,
-  ...dragon, ...boats,
+  ...dragon, ...boats, ...trade,
   ...auras,
   ...sky,
   ...daylight,

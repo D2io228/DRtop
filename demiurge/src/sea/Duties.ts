@@ -2,6 +2,7 @@ import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { ORDERS, type OrderKey } from './Fleet';
 import { fishing } from './Fishing';
+import { trading } from './Trading';
 
 /** What the crew of a boat does on a trip. How it gets from place to place is the business of `Sailing`. */
 export interface Duty {
@@ -14,5 +15,5 @@ export interface Duty {
   unload(s: Sim, b: number, city: City): void;
 }
 
-const BY_ORDER: Partial<Record<OrderKey, Duty>> = { fish: fishing };
+const BY_ORDER: Partial<Record<OrderKey, Duty>> = { fish: fishing, trade: trading };
 export const DUTIES: ReadonlyArray<Duty | null> = ORDERS.map((key) => BY_ORDER[key] ?? null);

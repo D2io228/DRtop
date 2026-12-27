@@ -150,7 +150,7 @@ export class Overlays implements RenderLayer {
 
   private drawSelection(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
     const { selection, at } = this;
-    if (!selection.locate(sim, at)) return;
+    if (selection.shines || !selection.locate(sim, at)) return;
     const slot = selection.slot(sim);
     const breath = view.reduceMotion ? 0 : Math.sin(view.time * 4) * OVERLAY.breathe * view.scale;
     if (selection.building) return brackets(ctx, view, at.x, at.y - 0.3, Math.max(selection.building.w, selection.building.h) + 0.6, GOLD, breath);

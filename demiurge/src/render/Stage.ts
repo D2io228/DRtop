@@ -28,6 +28,7 @@ import { LavaLayer } from './LavaLayer';
 import { MapModes } from './MapModes';
 import { MeteorLayer } from './MeteorLayer';
 import { TornadoLayer } from './TornadoLayer';
+import { TradeMap } from './TradeMap';
 import { Minimap } from './Minimap';
 import { ArrowsInFlight, ArrowsInGround } from './Missiles';
 import { MoonPath } from './MoonPath';
@@ -58,6 +59,8 @@ export class Stage {
   /** Fog of the morning. */
   private readonly fog: FogLayer;
   readonly mapModes = new MapModes();
+  /** Trade routes on the map of trade. */
+  readonly tradeMap = new TradeMap(this.mapModes);
   /** The hour of the day, for everything that follows it. */
   readonly day = new DayClock();
   readonly minimap = new Minimap(this.terrain.far);
@@ -125,6 +128,8 @@ export class Stage {
     this.renderer.add(beams);
     this.renderer.add(this.mapModes);
     this.renderer.add(new BorderOverlay(borders));
+    this.tradeMap.chosen = () => selection.route;
+    this.renderer.add(this.tradeMap);
     this.renderer.add(new WarMarks());
     this.renderer.add(new CityNames());
     this.renderer.add(new MountNames());
@@ -172,7 +177,7 @@ export class Stage {
     if (sim) camera.update(dtMs, this.input.gesture, this.input.held);
     this.terrain.hurry = this.powers.idleMs < TIERS.hurryMs || (sim?.volcanoes.rising ?? false);
     this.fog.dawn = mistAt(this.day.watch);
-    this.entities.flotilla.night = this.day.night;
+    this.entities.flotilla.night = this.entities.packs.night = this.day.night;
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
     const race = RACES.findIndex(({ key }) => key === this.powers.power.id);

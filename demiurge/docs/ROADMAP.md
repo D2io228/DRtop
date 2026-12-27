@@ -69,7 +69,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.5 Earthquake and volcano** — shaking ground, fissures, debris; eruptions with viscous lava that cools into basalt and builds land, ballistic bombs, a cloud of ash that drifts and cools the climate. *Done when* a volcano in the sea leaves an island, and a quake leaves a town damaged but readable
 - [x] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
 - [x] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
-- [ ] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
+- [x] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
 - [ ] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
 - [ ] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
 - [ ] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
@@ -453,6 +453,18 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.7 | Large ships row against the wind | an army that never arrives is no army |
 | 5.7 | Fishers go home before a thunderstorm or a blizzard and stay there; a storm wears down who stays out, a tornado breaks what it meets | the weather belongs to the sea as well, and a boat that is lost has a reason |
 | 5.7 | The sea does not freeze | rivers and lakes do so only in the picture, and a dock that rests for a season would starve its town |
+| 5.8 | Two journeys within 8 years open a route; single traders stay as they were and are what opens it | nobody plans a route, it grows out of a habit, and small towns still trade as before |
+| 5.8 | On a route people also buy what they do not lack, as long as the others have clearly more of it | with needs alone goods move only in a crisis, and a route would fall asleep in good years |
+| 5.8 | The gold of a route is itemized (market, age, distance, kinds of goods, roads, friends, open sea) and fades to nothing as a town reaches 8 + 0.32 per head | the card can say why, and routes cannot make a town rich without end |
+| 5.8 | A plague, a siege or a blockade closes a route for up to 4 years; war, a grudge, three robberies in 5 years, 7 idle years, a lost way or harbor or a dead town end it | what closes and what ends are different stories, and both can be read |
+| 5.8 | The leader of a caravan is a real trader, up to two more people of the town walk along, pack animals are drawn in the leader's trail and are no creatures | several are seen to travel together, and the count of beings does not grow |
+| 5.8 | Raiders and armies at war take everything a caravan has, the animals too; the people go home | a robbery hurts and is remembered, without killing off the few traders of a town |
+| 5.8 | Towns on other land are partners only by ship, no farther than 210 tiles as the ship goes; on the same land a ship sails if the way is a quarter shorter | beyond that crews starved on the way; a ship should not compete with a good road |
+| 5.8 | A trade ship needs a finished market at home, takes bread for the real way there and back, and waits in port during a storm | before, hulls lay on the slip for 5 to 24 years, and ships drifted because their crews had starved |
+| 5.8 | Trade improves an opinion by 1.5 per route and 0.25 per year of its age, 10 at most | steady and small: it can tip a close decision, not undo a hatred |
+| 5.8 | The Trade map colors a line by its best good and gives width and a number to its worth; goods have map colors of their own | tools, weapons and stone are nearly the same grey in the stores |
+| 5.8 | News only for the first route between two kingdoms, for robberies, and for the end of a route of 12 years or more | a large world opens a route every year or two |
+| 5.8 | Statistics got three numbers (routes, traded a year, trade ships), no curve | it is one more row, and a curve would need a history of its own |
 
 ## Known limitations
 

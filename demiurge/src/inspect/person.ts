@@ -8,7 +8,8 @@ import { STUDY } from '../civ/trades/scholar';
 import { MARCH, PART } from '../civ/Raids';
 import { TRAINING } from '../civ/trades/soldier';
 import { likenessOf } from '../folk/Guise';
-import { onRoad, TRIP } from '../civ/trades/trader';
+import { onRoad } from '../civ/trades/trader';
+import { journey } from './journey';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE, STATE_KEYS, type Creatures } from '../sim/Creatures';
 import { DREAD } from '../sim/Heat';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -256,18 +257,6 @@ function march(s: Sim, i: number): string {
   if (raid.stage === MARCH.loot) return t('mind.raid.loot');
   const goal = s.cities.get(raid.to);
   return t(raid.debt ? 'mind.raid.debt' : 'mind.raid.out', { city, n: goal ? Math.round(Math.hypot(goal.x - pool.x[i], goal.y - pool.y[i])) : 0 });
-}
-
-/** Where a trader stands on a journey. */
-function journey(s: Sim, i: number): string {
-  const { pool } = s.animals;
-  const other = s.cities.get(pool.spot[i]);
-  if (!other) return t('mind.work.none');
-  const { name } = other;
-  if (pool.strokes[i] === TRIP.pack) return t('mind.work.trader.pack', { city: name });
-  if (pool.strokes[i] === TRIP.stall) return t('mind.work.trader.stall', { city: name });
-  if (pool.load[i] === 0) return t('mind.work.trader.bare', { city: name });
-  return t('mind.work.trader', { city: name, n: Math.round(Math.hypot(other.x - pool.x[i], other.y - pool.y[i])) });
 }
 
 /** Trade, load and home of somebody who lives in a settlement. */

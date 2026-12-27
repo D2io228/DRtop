@@ -90,6 +90,7 @@ function trade(s: Sim, c: City): string {
     if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), era: t(`era.${ERAS[eraFor(c.race, BUILDING.market)].key}`) });
     return c.members.length < DEMAND.market.from ? t('inspect.city.trade.young', { n: DEMAND.market.from }) : countOf(c, BUILDING.market, true) > 0 ? t('inspect.city.trade.market') : t('lack.planned', { building: t(`building.${BUILDINGS[BUILDING.market].key}`).toLowerCase() });
   }
+  if (s.trade.merchants.hasOffer(c.id) && !bestDeal(s, c)) return t('inspect.city.trade.sea');
   if (partners(s, c).next().done) return t('inspect.city.trade.alone');
   const deal = bestDeal(s, c);
   const other = deal && s.cities.get(deal.city);

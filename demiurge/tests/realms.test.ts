@@ -145,7 +145,9 @@ describe('civtest', () => {
       expect(r.people).toBeGreaterThanOrEqual(2);
       expect(r.verdict.pass).toBe(false);
     }
-    expect(lines).toHaveLength(6);
+    // People, realms, trade, and the verdict, for each of them.
+    expect(lines).toHaveLength(8);
+    expect(lines.filter((line) => /trade/i.test(line))).toHaveLength(2);
     expect(lines.join()).not.toContain('{');
   }, 60_000);
 });

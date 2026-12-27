@@ -47,7 +47,7 @@ export interface Belief {
   /** Everything that opened their heart to a sermon, or closed it, in percent (`because`). */
   readonly because: string;
 }
-export type Turn = 'born' | 'first' | 'sermon' | 'neighbors' | 'court' | 'sword' | 'schism' | 'prophet';
+export type Turn = 'born' | 'first' | 'sermon' | 'neighbors' | 'court' | 'sword' | 'schism' | 'prophet' | 'trader';
 
 /** Does a faith teach something? */
 export const teaches = (faith: Faith | null, key: TenetKey): boolean => faith !== null && faith.tenets.includes(TENETS.indexOf(key));

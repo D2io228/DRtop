@@ -11,6 +11,10 @@ export const PENNANT: Sign = ['#......', '####...', '#######', '####...', '#....
 /** Raised fists over a city that has had enough of its crown. */
 export const FIST: Sign = ['.#.#.#.', '######.', '#######', '#######', '.#####.', '..###..', '..###..'];
 
+/** Somebody on the road with a pack, and a sail: caravans and trade ships on the map of trade. */
+export const WALKER: Sign = ['.###...', '#####..', '#####.#', '#######', '######.', '#...#..', '#...#..'];
+export const SAIL: Sign = ['...#...', '..##...', '.###.#.', '####.##', '...#...', '#######', '.#####.'];
+
 /** Two bones over a city with the plague. */
 export const BONES: Sign = ['##...##', '###.###', '..###..', '...#...', '..###..', '###.###', '##...##'];
 /** A lock on a city that lets no stranger in. */

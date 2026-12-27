@@ -1,5 +1,5 @@
 import {
-  BIOME, BIOMES, CULTURE_MAP, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, CULTURE_MAP, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, TRADE_MAP, WATER, type MapModeId, type ScaleId,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -52,6 +52,8 @@ const RESOURCE_PIXELS = Uint32Array.from(RESOURCE_COLORS, (hex) => hexToPixel(he
 export const FISH_COLOR = ramp('shallow').hex[4];
 const FISH = hexToPixel(FISH_COLOR);
 const DIM = alpha(ramp('voidMist').pixels[0], 0.62);
+const WILD = alpha(ramp('voidMist').pixels[0], TRADE_MAP.paper.wild);
+const SEA = alpha(ramp('voidMist').pixels[0], TRADE_MAP.paper.deep);
 
 /** Modes that keep a map of their own instead of one pixel per tile. */
 type CoarseMode = 'terrain' | 'life' | 'sites';
@@ -90,6 +92,12 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
   },
   cultures: (world, i, _, { cultures }) => minds(world, i, cultures),
   faiths: (world, i, _, { faiths }) => minds(world, i, faiths),
+  // Paper for the lines of the trade routes: the land of the kingdoms is only hinted at.
+  trade: (world, i, { cities }) => {
+    const c = cities.get(world.owner[i]);
+    if (world.isDeep(i)) return SEA;
+    return c ? alpha(kingdomRamp(c.color - 1).pixels[1], TRADE_MAP.paper.owned) : WILD;
+  },
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
     if (!c) return world.isDeep(i) ? 0 : DIM;
@@ -99,11 +107,11 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false,
 };
 
 /** Maps whose colors already let the land shine through. */
-const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths']);
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade']);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -136,7 +144,7 @@ class ModeMap {
     if (coarse(this.mode)) return;
     const { world } = sim;
     if (this.row === 0) {
-      const now = this.mode === 'political' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : world.version;
+      const now = this.mode === 'political' || this.mode === 'trade' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : world.version;
       if (this.seen === now) return;
       if (byCity(this.mode)) maps[this.mode].read(sim);
       this.target = now;

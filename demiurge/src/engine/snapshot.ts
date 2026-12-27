@@ -28,6 +28,8 @@ export interface UiSnapshot {
   cultures: readonly CultureRow[];
   /** The same for the map of faiths. */
   faiths: readonly FaithRow[];
+  /** Standing trade routes, the richest first; empty while their map is closed. */
+  routes: readonly RouteRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
   /** null while the Kingdoms panel is closed. */
@@ -121,6 +123,18 @@ export interface CultureRow {
 }
 
 /** One faith in the legend of its map, the largest first. */
+export interface RouteRow {
+  id: number;
+  /** "Oakford and Westmoor". */
+  name: string;
+  sea: boolean;
+  closed: boolean;
+  /** Per year, in whole numbers. */
+  worth: number;
+  /** The good that is worth most: GOOD, or -1. */
+  good: number;
+}
+
 export interface FaithRow {
   id: number;
   name: string;

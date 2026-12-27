@@ -17,6 +17,8 @@ export interface CivResult {
   /** Tiles of beaten path, and of real road or pavement. */
   paths: number;
   roads: number;
+  /** Standing trade routes and their worth per year, over land and over the sea; how many were opened, and how many have ended. */
+  trade: { land: number; sea: number; landWorth: number; seaWorth: number; ships: number; opened: number; closed: number };
   verdict: CivVerdict;
 }
 
@@ -80,12 +82,13 @@ export class CivTest extends WorldTest<CivResult> {
       buildings: sim.buildings.list.length,
       paths: tiles[ROAD.path],
       roads: tiles[ROAD.road] + tiles[ROAD.stone],
+      trade: { ...sim.trade.totals(sim), opened: sim.trade.opened, closed: sim.trade.closed },
     };
     return { seed, ...facts, verdict: judgeCiv(facts) };
   }
 }
 
-/** Two lines for the console: the story of a world, then the judgement. */
+/** Lines for the console: the story of a world, its trade, then the judgement. */
 export function describeCiv(r: CivResult): string[] {
   const year = (n: number): string => (n > 0 ? String(n) : t('civtest.never'));
   const word = (ok: boolean): string => t(ok ? 'worldtest.ok' : 'worldtest.bad');
@@ -94,6 +97,7 @@ export function describeCiv(r: CivResult): string[] {
       seed: r.seed, settled: year(r.settled), proclaimed: year(r.proclaimed), spread: year(r.spread), cities: CIV_TEST.cities,
     }),
     t('civtest.end', { people: r.people, cities: r.cities, buildings: r.buildings, paths: r.paths, roads: r.roads }),
+    t('civtest.trade', { ...r.trade, landWorth: Math.round(r.trade.landWorth), seaWorth: Math.round(r.trade.seaWorth) }),
     t('civtest.verdict', { kingdom: word(r.verdict.kingdom), roads: word(r.verdict.roads) }),
   ];
 }

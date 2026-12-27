@@ -112,9 +112,10 @@ export function harborWork(s: Sim, i: number, city: City): boolean {
     const dock = s.world.buildings[fleet.dock[b]];
     if (!dock || dock.stand !== STAND.whole) continue;
     let worth = 0;
-    if (fleet.state[b] === AFLOAT.slip) worth = fleet.called[b] < 3 ? 2 : 0;
+    // A trade ship that partners beyond the sea wait for is worth more than one more boat for the nets.
+    if (fleet.state[b] === AFLOAT.slip) worth = fleet.called[b] >= 3 ? 0 : fleet.kind[b] === BOAT.trader && s.trade.merchants.hasOffer(city.id) ? 3.6 : 2;
     // A crew that is nearly complete comes first.
-    else if (fleet.state[b] !== AFLOAT.launch && fleet.benches(b) > fleet.called[b] && readyToFish(s, b, city)) worth = 3 + fleet.crew[b] + fleet.called[b] * 0.5;
+    else if (fleet.state[b] !== AFLOAT.launch && fleet.benches(b) > fleet.called[b] && (readyToFish(s, b, city) || s.trade.merchants.calls(s, b, city, true))) worth = 3 + fleet.crew[b] + fleet.called[b] * 0.5;
     if (worth === 0) continue;
     worth -= (Math.abs(dock.x - pool.x[i]) + Math.abs(dock.y - pool.y[i])) * 0.01;
     if (worth <= most) continue;
@@ -147,7 +148,7 @@ export function tendBoat(s: Sim, i: number, city: City): void {
     // Nobody leaves hungry.
     if (foodOf(city) >= 1) provide(s, i, city, PACKED);
     pool.step[i] = 0;
-    if (!s.boats.enter(s, b, i, ORDER.fish)) done(s, i, b);
+    if (!s.boats.enter(s, b, i, fleet.kind[b] === BOAT.trader ? ORDER.trade : ORDER.fish)) done(s, i, b);
     return;
   }
   face(s, i, fleet.x[b]);

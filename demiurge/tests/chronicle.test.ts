@@ -58,6 +58,9 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'city.scorched': [{ mount: 'Ashra', ruined: 4 }, { mount: 'Ashra', dead: 0, ruined: 1 }],
   'grudge.begun': [{ why: 'felling' }, { why: 'insult' }],
   'person.titled': TITLES.map((_, title) => ({ title })),
+  'route.opened': [{ sea: 0, first: 1, kin: 0 }, { sea: 1, first: 0, kin: 0 }, { sea: 0, first: 0, kin: 1 }, { sea: 1, first: 1, kin: 1 }],
+  'route.closed': ['war', 'grudge', 'robbed', 'idle', 'gone', 'way', 'harbor', 'plague', 'siege', 'blockade'].flatMap((why) => [{ why, gone: 'Oakford', sea: 0, years: 12 }, { why, gone: 'Oakford', sea: 1, years: 1 }]),
+  'caravan.robbed': [{ byId: 0 }, { byId: 4, worth: 30 }],
   'sea.taken': [{ race: 0, first: 1 }, { race: 2, first: 0 }],
   'boat.lost': [{ race: 1, boat: 0, people: 2, cause: 'fire' }, { race: 3, boat: 3, people: 20, cause: 'age' }, { race: 0, boat: 1, people: 1, cause: 'meteor' }],
 };

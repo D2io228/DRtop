@@ -1,0 +1,23 @@
+import { JOB, SKILL } from '../engine/config';
+import type { City } from '../civ/City';
+import { bargain } from '../civ/Commerce';
+import type { Sim } from '../engine/Sim';
+import { honorBody } from '../folk/Deeds';
+import { edgeIn } from '../folk/Skill';
+import { stow } from '../plague/Contagion';
+import type { Load } from './TradeRoutes';
+
+/**
+ * Somebody from `c` stands at the stall, or at the quay, of `o`: goods change hands, both sides learn
+ * from it, rats and prayers come along. Returns what goes home, and the gold that belongs there.
+ */
+export function haggle(s: Sim, i: number, c: City, o: City, good: number, amount: number, room?: number, keen = false, sea = false): { back: Load | null; gold: number } {
+  const { pool } = s.animals;
+  const back = bargain(s, c, o, good, amount, edgeIn(s, i, JOB.trader) * SKILL.haggle, room, keen);
+  if (stow(s, i, c, o)) s.trade.sicken(s, c, o);
+  honorBody(s, i, 'journey');
+  const gold = s.trade.journey(s, i, c, o, amount > 0 ? { good, amount } : null, back, sea);
+  s.effects.sound('coin', pool.x[i], pool.y[i], 0.6);
+  s.events.emit('trade.made', 0, { from: c.id, to: o.id, sea: sea ? 1 : 0 }, pool.x[i], pool.y[i]);
+  return { back, gold };
+}

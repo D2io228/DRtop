@@ -14,6 +14,7 @@ import { dateOf } from './course';
 import { groundsOf, type Grounds } from './grounds';
 import { epithetOf, nameById, realmName } from './names';
 import { years } from './tile';
+import type { EndKey } from '../trade/Route';
 
 /** What a line is about. The player can leave out whole topics. */
 export const TOPICS = ['war', 'crown', 'city', 'faith', 'folk', 'doom'] as const;
@@ -257,6 +258,10 @@ const TELLERS: Record<FactType, Teller> = {
   'boat.lost': teller('boat', 'warning', 'folk', (d) => [
     FATES.has(String(d.cause)) ? `tale.boat.lost.${d.cause as 'fire'}` : 'tale.boat.lost', { boat: boatName(Number(d.race), Number(d.boat)), crew: people(Number(d.people)) },
   ]),
+
+  'route.opened': teller('caravan', 'success', 'city', (d) => [d.sea === 1 ? 'tale.route.sea' : 'tale.route.land']),
+  'route.closed': teller('caravan', 'warning', 'city', (d) => [`tale.route.over.${d.why as EndKey}`, { gone: d.gone, age: lasted(Number(d.years)) }]),
+  'caravan.robbed': teller('caravan', 'danger', 'war', (d) => [d.byId === 0 ? 'tale.caravan.army' : 'tale.caravan.robbed', { by: d.byId === 0 ? realmName(String(d.by)) : d.by }]),
 
   'dragon.came': teller('dragon', 'danger', 'doom', () => ['tale.dragon.came']),
   'dragon.raid': teller('dragon', 'danger', 'doom', () => ['tale.dragon.raid']),

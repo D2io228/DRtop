@@ -23,7 +23,7 @@ export function InspectorPanel() {
   return mounted && shown ? <Inspector model={shown} closing={closing} /> : null;
 }
 
-const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown', realm: 'globe', story: 'scroll' };
+const ACTION_ICONS: Record<InspectorActionId, IconId> = { follow: 'follow', flyTo: 'goTo', ruler: 'crown', realm: 'globe', story: 'scroll', tradeMap: 'caravan' };
 
 function Inspector({ model, closing }: { model: InspectorModel; closing: boolean }) {
   const { cmd } = useEngine();
@@ -84,7 +84,7 @@ function Inspector({ model, closing }: { model: InspectorModel; closing: boolean
   );
 }
 
-const LINK_TIPS = { person: 'inspect.link.desc', city: 'inspect.link.city.desc', culture: 'inspect.link.culture.desc', house: 'inspect.link.house.desc', realm: 'inspect.link.realm.desc', faith: 'legend.faiths.tip', plague: 'inspect.link.plague.desc' } as const;
+const LINK_TIPS = { person: 'inspect.link.desc', city: 'inspect.link.city.desc', culture: 'inspect.link.culture.desc', house: 'inspect.link.house.desc', realm: 'inspect.link.realm.desc', faith: 'legend.faiths.tip', plague: 'inspect.link.plague.desc', route: 'inspect.link.route.desc' } as const;
 
 /** Names that lead to whatever bears them. */
 export function Names({ links }: { links: PersonLink[] }) {

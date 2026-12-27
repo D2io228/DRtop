@@ -60,7 +60,7 @@ export interface WarRow {
 }
 
 export interface Tile {
-  readonly key: 'people' | 'born' | 'came' | 'died' | 'wars' | 'fallen';
+  readonly key: 'people' | 'born' | 'came' | 'died' | 'wars' | 'fallen' | 'routes' | 'trade' | 'ships';
   readonly value: number;
   readonly desc: string;
   /** What the number consists of. */
@@ -206,8 +206,18 @@ function rowOf(s: Sim, war: WarRecord): WarRow {
   return { id, colors: [a.color, b.color], spans: [before, link(a, true), between, link(b, false)].filter((span) => span !== ''), note: `${lasted(war)} ${slain(war)}` };
 }
 
+/** What is traded today, however far one looks back. */
+function tradeOf(s: Sim): Tile[] {
+  const { land, sea, landWorth, seaWorth, ships } = s.trade.totals(s);
+  return [
+    { key: 'routes', value: land + sea, desc: t('stats.tile.routes.desc', { land, sea }) },
+    { key: 'trade', value: Math.round(landWorth + seaWorth), desc: t('stats.tile.trade.desc', { land: written(Math.round(landWorth)), sea: written(Math.round(seaWorth)) }) },
+    { key: 'ships', value: ships, desc: t('stats.tile.ships.desc') },
+  ];
+}
+
 /** People then and now, and everything that made the difference. */
-function tilesOf(base: Count, now: Count, wars: readonly WarRecord[]): Tile[] {
+function tilesOf(s: Sim, base: Count, now: Count, wars: readonly WarRecord[]): Tile[] {
   const born = now.born - base.born;
   const died = sum(now.died) - sum(base.died);
   // Nobody comes or goes in any other way.
@@ -225,6 +235,7 @@ function tilesOf(base: Count, now: Count, wars: readonly WarRecord[]): Tile[] {
     { key: 'died', value: died, desc: t('stats.tile.died.desc') },
     { key: 'wars', value: wars.length, desc: t('stats.tile.wars.desc', { n: wars.filter(({ until }) => until < 0).length }) },
     { key: 'fallen', value: wars.reduce((all, { fallen }) => all + fallen, 0), desc: t('stats.tile.fallen.desc') },
+    ...tradeOf(s),
   ];
 }
 
@@ -251,7 +262,7 @@ export function statsOf(s: Sim, split: SplitKey, span: number): StatsView {
     split, span, top,
     moments: columns.map(({ tick, people }) => ({ when: dateOf(tick), age: ages.at(tick).name, people })),
     bands: bandsOf(s, split, columns), lines: linesOf(top), years: yearsOf(base.tick, now.tick),
-    tiles: tilesOf(base, now, wars), wars: barsOf(wars, base.tick, now.tick),
+    tiles: tilesOf(s, base, now, wars), wars: barsOf(wars, base.tick, now.tick),
     deadliest: wars.filter(({ fallen }) => fallen > 0).sort((a, b) => b.fallen - a.fallen || a.id - b.id).slice(0, CHART.wars).map((war) => rowOf(s, war)),
     deaths: deathsOf(base, now),
   };

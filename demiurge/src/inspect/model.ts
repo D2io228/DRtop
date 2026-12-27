@@ -16,7 +16,7 @@ export interface PersonLink {
   gone: boolean;
 }
 
-export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague';
+export type LinkKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague' | 'route';
 
 /** What a coat of arms is drawn from, or the seal of a faith if there is a sign. */
 export interface Arms {
@@ -52,7 +52,7 @@ export interface InspectorRow {
 }
 
 /** Actions the interface can offer; `Commands.inspectorAction` carries them out. */
-export type InspectorActionId = 'follow' | 'flyTo' | 'ruler' | 'realm' | 'story';
+export type InspectorActionId = 'follow' | 'flyTo' | 'ruler' | 'realm' | 'story' | 'tradeMap';
 
 /** Whatever can be looked at describes itself like this; the Inspector shows any of them. */
 export interface InspectorModel {

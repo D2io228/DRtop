@@ -39,13 +39,13 @@ function arrive(s: Sim, i: number, plague: Plague, by: number): void {
   s.events.emit('plague.reached', 1, { plague: plague.id, name: plague.name, city: c.id, town: c.name, by, person: from?.name ?? '', race: from?.race ?? c.race }, c.x, c.y);
 }
 
-/** Goods change hands between two cities, and rats with them. */
-export function stow(s: Sim, i: number, home: City, other: City): void {
-  if ((home.sick === 0) === (other.sick === 0) || s.rng.float() >= SICKNESS.bales) return;
+/** Goods change hands between two cities, and rats with them. Returns whether somebody has caught it. */
+export function stow(s: Sim, i: number, home: City, other: City): boolean {
+  if ((home.sick === 0) === (other.sick === 0) || s.rng.float() >= SICKNESS.bales) return false;
   const plague = s.plagues.get(home.sick > 0 ? home.plague : other.plague);
-  if (!plague || plague.kind !== 0 || s.rng.float() >= vigor(plague, s.tick)) return;
-  if (other.sick > 0) infect(s, i, plague, 0);
-  else if (other.members.length > 0) infect(s, other.members[s.rng.int(0, other.members.length - 1)], plague, s.animals.pool.who[i]);
+  if (!plague || plague.kind !== 0 || s.rng.float() >= vigor(plague, s.tick)) return false;
+  if (other.sick > 0) return infect(s, i, plague, 0);
+  return other.members.length > 0 && infect(s, other.members[s.rng.int(0, other.members.length - 1)], plague, s.animals.pool.who[i]);
 }
 
 /** How catching a sickness still is, 1..0: people learn to live with it. */
