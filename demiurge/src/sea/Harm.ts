@@ -94,7 +94,7 @@ export function countTheDead(s: Sim): void {
 }
 
 /** How wild the sea is at a place, 0..1. */
-export const roughAt = (s: Sim, x: number, y: number): number => Math.max(s.weather.thunderAt(x, y), s.blizzards.at(s, x, y));
+export const roughAt = (s: Sim, x: number, y: number): number => s.seas.heightAt(x, y);
 
 /** Half a second in a storm. Returns true when a small boat had better go home. */
 export function weather(s: Sim, b: number): boolean {

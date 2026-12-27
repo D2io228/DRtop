@@ -74,6 +74,22 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
 - [x] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
+## World of forces — physics that hangs together (in progress)
+
+Asked for by the player after Phase 5: water, waves, weather, earth, mountains, wind and rivers as one physical system in which
+everything acts on everything, creatures and buildings included. Models, units and who asks whom: [PHYSICS.md](PHYSICS.md).
+
+- [ ] **F.1 Wind over the land** — a wind of its own for every place: faster over ridges and the open sea, weaker behind mountains, in woods and towns; gusts before a storm, air drawn in by fires; trees that break or tip, roofs that suffer, birds and walkers that feel it; a power that turns the wind, a Wind map. *Done when* a mountain has a windward and a lee side in fire, seeds, trees, smoke and damage, and the Inspector says why
+- [ ] **F.2 Water that runs** — ground that fills with rain and thaw, runoff that reaches the rivers with a delay, high water that travels down the bed, leaves it by the real shape of the land, flows, drags along and drains away; floods come out of that and of nothing else. *Done when* rain in the mountains raises the river of a town downstream later, long rain floods the plain, dry ground swallows a shower, and a held rain cloud makes a brook burst its banks
+- [ ] **F.3 The living sea** — waves that grow with wind, fetch and time, run on as swell, break in the shallows; surf, foam and sound to match; boats that ride, slow down, take water or stay in port because of the waves; storm surge at the coast. *Done when* the lee of an island is calm while its windward shore roars, and a gale floods a beach
+- [ ] **F.4 Loose things** — trunks, boulders, planks, barrels, crates that roll, slide, bounce, float with the current, pile up, hit and break; wreckage and flotsam that people gather; the Hand can take and throw them. *Done when* a boulder rolls down a slope into a house, and a log thrown into a brook arrives in the sea
+- [ ] **F.5 Earth that gives way** — slopes that hold or fail by steepness, water, roots and shaking; mudslides, avalanches and rockfalls that run, bury and come to rest as real ground; dammed valleys whose lake runs over and breaks through. *Done when* cutting a wooded slope makes it slide in the next long rain, and a slide into a river ends in a flood wave
+- [ ] **F.6 Great storms** — named storms with an eye that feed on warm sea and die over land; wind, rain, waves, surge and lightning of one body; a power that calls one, news that follow it. *Done when* a great storm can be watched from birth to end, and each of its harms can be traced to wind, water or waves
+- [ ] **F.7 Great waves and moving shores** — quakes, falling stars and slides below or into the sea heave it up, the wave slows and rises at the coast and runs inland; storms eat beaches and cliffs, rivers eat bends and build deltas; ice on lakes and rivers that thickens, bears, and breaks up with the thaw. *Done when* a quake at sea floods a coast some seconds later, and a century changes a river mouth
+- [ ] **F.8 The answer of the living** — people and animals that see water, wind and slopes coming: they flee uphill, bring in the herds, bar the doors, haul up boats; towns that remember, build higher and heap up dikes, and gather what the water leaves. *Done when* the second flood of a town costs fewer lives than the first, and its Inspector says why
+- [ ] **F.9 Forces one can read** — a map of waters and one of dangers, chains of causes in Inspector and Chronicle ("three days of rain", "the wood above had been cut"), sound of all of it. *Done when* every harm of the forces names its cause
+- [ ] **F.10 Performance and verification** — `forcetest`, budget of PHYSICS.md section 9, centuries of balance, earlier checks repeated. *Done when* the Definition of Done holds, and a report is written
+
 ## Later phases (each starts on "Start Phase N")
 
 - [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance

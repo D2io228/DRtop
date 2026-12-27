@@ -52,6 +52,8 @@ export class World {
   /** How much a drought has taken from the ground, and how deep a river that has left its bed stands on it, 0..255. */
   readonly dry: Uint8Array;
   readonly flood: Uint8Array;
+  /** How full of water the ground is down to the roots: 0 = dust, 255 = not a drop more goes in. */
+  readonly soak: Uint8Array;
   /** Water surface height on lakes and the sea. */
   readonly level: Float32Array;
   readonly flow: Float32Array;
@@ -136,6 +138,7 @@ export class World {
     this.wet = new Uint8Array(n);
     this.dry = new Uint8Array(n);
     this.flood = new Uint8Array(n);
+    this.soak = new Uint8Array(n);
     this.fertility = new Float32Array(n);
     this.aura = new Uint8Array(n);
     this.level = new Float32Array(n);

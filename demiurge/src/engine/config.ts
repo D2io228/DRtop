@@ -12,6 +12,7 @@ export * from './config/blizzard';
 export * from './config/animals';
 export * from './config/elements';
 export * from './config/weather';
+export * from './config/forces';
 export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';
