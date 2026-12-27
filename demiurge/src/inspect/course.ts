@@ -27,6 +27,10 @@ function endOf(d: EventData): string {
   return t(`toast.war.ended.${how}`, d);
 }
 
+const sunkIn = (d: EventData): number => Number(d.sunk) + Number(d.own);
+/** "One ship goes down". */
+const shipsLost = (d: EventData): string => (sunkIn(d) === 1 ? t('sea.battle.ships.one') : t('sea.battle.ships', { n: sunkIn(d) }));
+
 type Teller = readonly [tone: ToastTone, tell: (d: EventData) => string];
 
 /** What is said about each event of a war, in the news and in its story. */
@@ -49,6 +53,8 @@ const TELLERS: Record<Chapter, Teller> = {
   'refugees.fled': ['warning', (d) => t(d.to === '' ? 'toast.refugees.nowhere' : 'toast.refugees', d)],
   'peace.refused': ['warning', (d) => t('toast.peace.refused', d)],
   'war.ended': ['success', endOf],
+  'army.landed': ['danger', (d) => t('toast.army.landed', d)],
+  'sea.battle': ['warning', (d) => t(sunkIn(d) === 0 ? 'toast.sea.battle.even' : 'toast.sea.battle', { ...d, ships: shipsLost(d) })],
 };
 
 export const toneOf = (type: Chapter): ToastTone => TELLERS[type][0];

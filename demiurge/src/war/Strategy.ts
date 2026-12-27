@@ -1,14 +1,16 @@
-import { ARMY, SIEGE, WAR } from '../engine/config';
+import { ARMY, NAVY, SIEGE, WAR } from '../engine/config';
 import type { Dragon } from '../dragon/Dragon';
 import { huntOf } from '../dragon/Hunt';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { fightersOf } from '../realm/Causes';
+import { lengthOfLane, type Lane } from '../sea/Lanes';
 import { sumOf } from '../realm/Opinions';
 import { weariness } from '../realm/Peace';
 import type { War } from '../realm/Wars';
 import { STAGE, type Army } from './Army';
+import { LEG } from './Voyage';
 
 /** Where an army should go, and from where. */
 export interface Plan {
@@ -20,6 +22,8 @@ export interface Plan {
   /** The army it is raised against. */
   readonly foe: Army | null;
   readonly prey: Dragon | null;
+  /** The way over the sea, if the city lies on another land. */
+  readonly lane?: Lane;
 }
 
 const forces = (s: Sim, war: War, side: number): number =>
@@ -50,7 +54,7 @@ function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: numb
   let best: Plan | null = null;
   let least = Infinity;
   for (const foe of s.armies.list) {
-    if (foe.stage !== STAGE.march && foe.stage !== STAGE.stand && foe.stage !== STAGE.storm) continue;
+    if ((foe.stage !== STAGE.march && foe.stage !== STAGE.stand && foe.stage !== STAGE.storm) || (foe.voyage && foe.voyage.leg < LEG.sail)) continue;
     const goal = s.cities.get(foe.goal);
     if (goal?.realm !== k.id || foe.battle !== 0 || foe.people * ARMY.dares > fightersOf(k)) continue;
     const war = s.wars.between(k.id, foe.kingdom);
@@ -85,6 +89,9 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
   if (relief) return relief;
   let best = null as Plan | null;
   let least = Infinity;
+  /** The best target across the water, and what it costs to get there. */
+  let over = null as (Plan & { readonly lane: Lane }) | null;
+  let farther = Infinity;
   for (const war of s.wars.of(k.id)) {
     const own = s.wars.party(war, k.id);
     if (!own || sumOf(weariness(s, war, k)) > ARMY.weary) continue;
@@ -97,6 +104,13 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
         least = cost;
         best = { war, base, goal, foe: null, prey: null };
       }
+      const lane = s.lanes.best(s, k, goal.id);
+      const port = lane && bases.find(({ base }) => base.id === lane.port);
+      if (!port) return;
+      const cost = (port.far + lengthOfLane(lane) + NAVY.detour) * share;
+      if (cost >= farther) return;
+      farther = cost;
+      over = { war, base: port.base, goal, foe: null, prey: null, lane };
     };
     // Own people under a foreign banner wait to be freed.
     for (const c of k.cities) if (c.held !== 0 && s.wars.party(war, c.held)?.side === other) aim(c, SIEGE.frees);
@@ -111,6 +125,8 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
       }
     }
   }
+  // A fleet takes time to build. Until it is ready there may be somebody within reach on foot.
+  if (over && farther < least && s.navy.ready(s, k, over)) return over;
   // Dragons come after wars.
   return best ?? (s.dragons.list.length > 0 ? huntOf(s, k, bases) : null);
 }

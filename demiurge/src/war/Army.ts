@@ -1,5 +1,6 @@
 import { ARMY, BATTLE, HOSTS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { LEG, type Voyage } from './Voyage';
 
 /** What an army is doing. From `home` on it no longer takes part in the war. */
 export const STAGE = { muster: 0, march: 1, stand: 2, storm: 3, guard: 4, home: 5, disband: 6, rout: 7 } as const;
@@ -48,6 +49,8 @@ export interface Army {
   readonly foe: number;
   /** The dragon it has come to slay, or 0. Such an army fights in no war, and its goal is its own base. */
   readonly prey: number;
+  /** Its way over the sea, if its goal lies on another land. */
+  voyage: Voyage | null;
   /** The battle it fights in, or 0; people when that began, and people per rank of its line. */
   battle: number;
   strength: number;
@@ -136,7 +139,7 @@ export function lineOf(army: Army, post: number, out: { x: number; y: number }):
 }
 
 /** Do they stand side by side, or march one behind the other? */
-export const lined = (army: Army): boolean => army.battle !== 0 || army.stage === STAGE.stand || army.stage === STAGE.guard;
+export const lined = (army: Army): boolean => army.battle !== 0 || army.stage === STAGE.stand || army.stage === STAGE.guard || army.voyage?.leg === LEG.land;
 
 /** Where somebody belongs now, in the column or in the line. */
 export const stationOf = (army: Army, post: number, ahead: number, out: { x: number; y: number }): void => (lined(army) ? lineOf(army, post, out) : placeOf(army, post, ahead, out));

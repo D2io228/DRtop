@@ -1,4 +1,4 @@
-import { CITY, FISHING, GOOD, JOB, SAILING, STEP } from '../engine/config';
+import { BOAT, CITY, FISHING, GOOD, JOB, SAILING, STEP } from '../engine/config';
 import { doorX, doorY } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, STATE } from '../sim/Creatures';
@@ -6,6 +6,7 @@ import { passable } from '../sim/Ground';
 import { leave } from '../sim/Shelter';
 import { stay } from '../sim/Travel';
 import { AFLOAT } from './Fleet';
+import { report } from './Press';
 
 /**
  * Whoever is on board has the state `indoors` and the number of the boat in `pool.boat`: nobody
@@ -72,6 +73,7 @@ export function carry(s: Sim, b: number): void {
 export function crewman(s: Sim, i: number): void {
   const { fleet } = s.boats;
   const { pool } = s.animals;
+  if (pool.boat[i] < 0) return report(s, i);
   const b = fleet.resolve(pool.boat[i]);
   if (b < 0) {
     // There is no boat any more: whoever is still here has to swim.
@@ -88,7 +90,17 @@ export function crewman(s: Sim, i: number): void {
     meal = Math.min(fleet.load[b], pool.hunger[i] / CITY.meal);
     fleet.load[b] -= meal;
   }
+  // Warriors have no nets, but on a long watch somebody always holds a line over the side.
+  if (meal === 0 && fleet.kind[b] >= BOAT.warship && fleet.state[b] > AFLOAT.boarding) meal = angle(s, fleet.x[b], fleet.y[b], pool.hunger[i] / CITY.meal);
   pool.hunger[i] = Math.max(0, pool.hunger[i] - meal * CITY.meal);
+}
+
+/** Takes so much fish from the water at a point, if there is any. Returns the food. */
+function angle({ world }: Sim, x: number, y: number, want: number): number {
+  const tile = world.at(x, y);
+  const got = tile < 0 ? 0 : Math.min(want * FISHING.perFood, Math.max(0, world.fish[tile] - FISHING.leaves));
+  if (got > 0) world.fish[tile] -= got;
+  return got / FISHING.perFood;
 }
 
 /** One of the crew steps onto dry ground at (x, y). */

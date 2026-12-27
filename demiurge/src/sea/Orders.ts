@@ -1,4 +1,4 @@
-import { SAILING } from '../engine/config';
+import { BOAT, SAILING } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND } from '../world/Building';
 import { landOnBeach } from './Crews';
@@ -62,9 +62,12 @@ export function rehome(s: Sim, b: number): boolean {
 export function freeBerth(s: Sim, harbor: Harbor, kind: number): number {
   const { fleet, harbors } = s.boats;
   const all = harbors.places(harbor, kind);
+  // Large ships ride at anchor, and are in nobody's way beside the pier.
+  const beside = harbor.berths.length > 0;
+  const small = kind === BOAT.fisher && beside;
   for (let place = 0; place < all; place++) {
     let taken = false;
-    for (let b = 0; b < fleet.count && !taken; b++) taken = fleet.alive[b] === 1 && fleet.dock[b] === harbor.dock && fleet.berth[b] === place && fleet.state[b] !== AFLOAT.sink;
+    for (let b = 0; b < fleet.count && !taken; b++) taken = fleet.alive[b] === 1 && fleet.dock[b] === harbor.dock && fleet.berth[b] === place && (fleet.kind[b] === BOAT.fisher && beside) === small && fleet.state[b] !== AFLOAT.sink;
     if (!taken) return place;
   }
   return -1;

@@ -70,7 +70,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.6 Tornado and blizzard** — a wandering funnel that lifts creatures and debris on orbits and flings them; a storm of snow that buries, slows and freezes. *Done when* both can be called, watched, survived and read about
 - [x] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
 - [x] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
-- [ ] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
+- [x] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
 - [ ] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
 - [ ] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
@@ -465,6 +465,19 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.8 | The Trade map colors a line by its best good and gives width and a number to its worth; goods have map colors of their own | tools, weapons and stone are nearly the same grey in the stores |
 | 5.8 | News only for the first route between two kingdoms, for robberies, and for the end of a route of 12 years or more | a large world opens a route every year or two |
 | 5.8 | Statistics got three numbers (routes, traded a year, trade ships), no curve | it is one more row, and a curve would need a history of its own |
+| 5.9 | An army that crosses the sea stays an `Army` with a `voyage`; from the beach on it is like every other army | battles, sieges, conquest and peace work over there without a second set of rules |
+| 5.9 | Soldiers sit in the boats as real people | when a transport goes down, those who drown are missing at home, and those who swim ashore have a story |
+| 5.9 | A `Lane` (port, sea road, beach, walk) is worked out in slices for each harbor of a kingdom; no lane = no war over there | without harbors everything stays as it was, and rulers weigh the real way, not the straight line |
+| 5.9 | "The waters between them" is a cause of war of its own, up to 18 points like a border, weaker the wider the water | neighbors quarrel over a border, and nothing did that for two shores: strong rulers knew the way over the sea and stayed at home |
+| 5.9 | The ruler asks for ships first, and the army is called when they are ready; after 2.5 years it goes with what there is | nobody waits on a pier for years, and a poor harbor can still make war |
+| 5.9 | The slip belongs to the war before it belongs to the fishers, and more hands are called to it | a small harbor needed six years for one transport |
+| 5.9 | At sea ships ram and shoot, nobody boards | ramming can be read from above, a fight on two decks cannot |
+| 5.9 | Warships look for their crews in the city each time, half of them soldiers | a navy costs the hands of a town, and nobody sits on a ship for life |
+| 5.9 | No fleet puts to sea in a storm; it waits up to 90 seconds with everybody on board | the weather belongs to the war as well |
+| 5.9 | Two people stay with every boat on the beach. If they fall, the army takes the boat back when it returns, unless the wind has it | a beach is worth attacking, and an army is not lost for two arrows |
+| 5.9 | Whoever is left on a foreign shore asks for shelter in a town after 40 seconds, or founds one with at least six | nobody stands on a beach forever, and some colonies begin with a defeat |
+| 5.9 | A battle at sea weighs as much in the Chronicle as it has cost; a sunk fishing boat is a small line | many small fights must not drown the great ones |
+| 5.9 | `wartest … sea` sets two peoples on each side of a sea and asks one question: does somebody take a city over there? | the old `wartest` looks at one land, and its question stays as it was |
 
 ## Known limitations
 

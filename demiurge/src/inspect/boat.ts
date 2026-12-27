@@ -7,7 +7,9 @@ import { fullName } from './names';
 import { followActions } from './creature';
 import { shipmateThought, voyageDoing } from './journey';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
+import { deedsRow, navyRow, shipDoing, warCrewsThought } from './ships';
 import { percent, tone, years } from './tile';
+import { seaward } from './voyage';
 import { AFLOAT, ORDER } from '../sea/Fleet';
 import { roughAt } from '../sea/Harm';
 import { mate } from '../sea/Crews';
@@ -20,7 +22,7 @@ export function boatName(race: number, seed: number): string {
   return t('boat.name', { first: first[seed % first.length], second: second[Math.floor(seed / first.length) % second.length] });
 }
 
-interface Doing { value: string; why?: string }
+export interface Doing { value: string; why?: string }
 
 /** Why a boat stays at its quay. */
 function idle(s: Sim, b: number, city: City | null): string {
@@ -49,6 +51,8 @@ function doing(s: Sim, b: number): Doing {
   const city = s.cities.get(fleet.city[b]);
   const voyage = fleet.kind[b] === BOAT.trader && city && fleet.health[b] >= BOAT_HARM.worn && !s.sieges.of(city.id) ? voyageDoing(s, b) : null;
   if (voyage) return voyage;
+  const ship = shipDoing(s, b, city);
+  if (ship) return ship;
   switch (fleet.state[b]) {
     case AFLOAT.slip:
       return { value: t('boat.doing.slip'), why: t('boat.doing.slip.why', { n: Math.round(fleet.work[b] * def.work), all: def.work }) };
@@ -104,15 +108,19 @@ export function describeBoat(s: Sim, b: number, following: boolean): InspectorMo
   else {
     now.push({
       label: t('inspect.boat.health'), value: percent(Math.max(0, health)), bar: Math.max(0, health), tone: tone(health),
-      why: fleet.burning[b] !== 0 ? t('inspect.boat.burning') : health < BOAT_HARM.worn ? t('inspect.boat.worn') : undefined,
+      why: fleet.burning[b] !== 0 ? t('inspect.boat.burning') : health < BOAT_HARM.worn ? t(fleet.state[b] <= AFLOAT.boarding ? 'inspect.boat.worn' : 'inspect.boat.worn.out') : undefined,
     });
   }
   now.push({ label: t('inspect.boat.home'), value: city ? '' : t('inspect.boat.home.none'), links: city ? [{ id: city.id, name: city.name, to: 'city', gone: false }] : undefined });
   if (fleet.state[b] > AFLOAT.launch && fleet.state[b] !== AFLOAT.sink) {
-    now.push(crewRow(s, b), {
-      label: t('inspect.boat.cargo'), bar: Math.min(1, load / def.hold), tone: 'plain',
-      value: load === 0 ? t('inspect.boat.cargo.empty') : t('inspect.boat.cargo.of', { n: load, all: def.hold, good: t(`good.${GOODS[fleet.good[b]].key}`).toLowerCase() }),
-    });
+    now.push(crewRow(s, b));
+    // Ships of war carry people, and nothing else.
+    if (fleet.kind[b] < BOAT.warship) {
+      now.push({
+        label: t('inspect.boat.cargo'), bar: Math.min(1, load / def.hold), tone: 'plain',
+        value: load === 0 ? t('inspect.boat.cargo.empty') : t('inspect.boat.cargo.of', { n: load, all: def.hold, good: t(`good.${GOODS[fleet.good[b]].key}`).toLowerCase() }),
+      });
+    }
     if (fleet.state[b] === AFLOAT.sail) now.push(windRow(s, b));
   }
   const sections: InspectorModel['sections'] = [{ label: t('inspect.boat'), rows: now }];
@@ -121,7 +129,7 @@ export function describeBoat(s: Sim, b: number, following: boolean): InspectorMo
       label: t('inspect.boat.record'),
       rows: [
         { label: t('inspect.boat.trips'), value: String(fleet.trips[b]) },
-        { label: t(fleet.kind[b] === BOAT.trader ? 'ship.brought' : 'inspect.boat.brought'), value: String(Math.round(fleet.brought[b])) },
+        deedsRow(fleet.kind[b], fleet.brought[b]),
         { label: t('inspect.boat.age'), value: years((s.tick - fleet.launched[b]) / TICKS_PER_YEAR) },
       ],
     });
@@ -159,7 +167,7 @@ export function fleetRow(s: Sim, c: City): InspectorRow[] {
   const { fleet, harbors } = s.boats;
   let [all, out, hands, slip] = [0, 0, 0, false];
   for (let k = 0; k < fleet.count; k++) {
-    if (fleet.alive[k] === 0 || fleet.city[k] !== c.id || fleet.state[k] === AFLOAT.sink) continue;
+    if (fleet.alive[k] === 0 || fleet.city[k] !== c.id || fleet.kind[k] !== BOAT.fisher || fleet.state[k] === AFLOAT.sink) continue;
     if (fleet.state[k] <= AFLOAT.launch) {
       slip = true;
       continue;
@@ -169,10 +177,10 @@ export function fleetRow(s: Sim, c: City): InspectorRow[] {
     out++;
     hands += fleet.crew[k];
   }
-  if (all === 0 && !slip) return [];
+  if (all === 0 && !slip) return navyRow(s, c);
   let last = 0;
   for (const b of c.buildings) if (b.type === BUILDING.dock && b.stand === STAND.whole) last += harbors.log(b.id, s.tick).last;
-  return [{ label: t('inspect.city.boats'), value: String(all), why: [t('inspect.city.boats.why', { out, hands, n: Math.round(last) }), ...(slip ? [t('inspect.city.boats.slip')] : [])].join(' ') }];
+  return [{ label: t('inspect.city.boats'), value: String(all), why: [t('inspect.city.boats.why', { out, hands, n: Math.round(last) }), ...(slip ? [t('inspect.city.boats.slip')] : [])].join(' ') }, ...navyRow(s, c)];
 }
 
 /** What somebody with a boat, or on one, has in mind. Null for those who fish with a rod. */
@@ -180,8 +188,12 @@ export function sailorsThought(s: Sim, i: number): string | null {
   const { fleet } = s.boats;
   const { pool } = s.animals;
   const aboard = pool.boat[i] !== 0;
-  const b = fleet.resolve(aboard ? pool.boat[i] : -pool.spot[i]);
+  const b = fleet.resolve(aboard ? Math.abs(pool.boat[i]) : -pool.spot[i]);
   if (b < 0) return null;
+  if (pool.boat[i] < 0) return t('mind.navy.call', { boat: boatName(fleet.race[b], fleet.seed[b]) });
+  if (aboard && fleet.kind[b] === BOAT.warship) return warCrewsThought(s, b);
+  const army = aboard ? s.armies.get(pool.army[i]) : null;
+  if (army) return seaward(s, i, army, army.generalName) ?? t('mind.ferry.wait');
   if (!aboard) return t(fleet.state[b] !== AFLOAT.slip ? 'mind.boat.board' : pool.strokes[i] > 0 ? 'mind.boat.build' : 'mind.boat.build.way');
   const abroad = shipmateThought(s, i, b);
   if (abroad !== null) return abroad;

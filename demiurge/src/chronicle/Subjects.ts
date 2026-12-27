@@ -88,6 +88,8 @@ export const FACTS = {
   'city.razed': { refs: { name: CITY, from: ['realm', 'fromId'], by: ['realm', 'byId'] }, weight: 3, ends: ['siege.begun', 'siege'] },
   'city.freed': { refs: { name: CITY, by: ['realm', 'byId'] }, weight: 2, ends: ['siege.begun', 'siege'] },
   'refugees.fled': { refs: TOWNS, weight: 1 },
+  'army.landed': { refs: { name: REALM, goal: ['city', 'goalId'], general: PERSON }, weight: 2 },
+  'sea.battle': { refs: { by: ['realm', 'byId'], from: ['realm', 'fromId'] }, weight: (_, importance) => importance },
   'city.ceded': { refs: { name: CITY, ...REALMS }, weight: (d) => (d.from === '' ? 2 : 1) },
   'city.revolted': { refs: { name: CITY, ...REALMS }, weight: 3 },
   'city.returned': { refs: { name: CITY, ...REALMS }, weight: 2 },

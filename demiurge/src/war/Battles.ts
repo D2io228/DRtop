@@ -13,6 +13,7 @@ import { lineOf, shout, STAGE, type Army } from './Army';
 import { commemorate, overgrow, type Battlefield } from './Battlefield';
 import { moraleOf } from './Morale';
 import { release } from './Veterans';
+import { embarked } from './Voyage';
 
 /** What happens in a battle: lines are formed, one side closes in, everybody fights, the losers run. */
 export const PHASE = { deploy: 0, closing: 1, melee: 2, chase: 3 } as const;
@@ -99,7 +100,7 @@ export class Battles implements System {
       for (let m = n + 1; m < list.length; m++) {
         const [a, b] = [list[n], list[m]];
         // Whoever stands behind a wall stays there.
-        if (a.stage >= STAGE.guard || b.stage >= STAGE.guard || (a.battle !== 0 && b.battle !== 0)) continue;
+        if (a.stage >= STAGE.guard || b.stage >= STAGE.guard || (a.battle !== 0 && b.battle !== 0) || embarked(a) || embarked(b)) continue;
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d > BATTLE.sight || (d > BATTLE.surprise && !(gathered(a) && gathered(b)))) continue;
         const war = s.wars.between(a.kingdom, b.kingdom);

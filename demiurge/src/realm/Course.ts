@@ -6,6 +6,7 @@ import type { War } from './Wars';
 export const CHAPTERS = [
   'war.declared', 'war.joined', 'war.refused', 'raid.struck', 'army.marches', 'army.home', 'battle.begun', 'battle.ended', 'general.fell',
   'siege.begun', 'siege.lifted', 'wall.breached', 'city.captured', 'city.razed', 'city.freed', 'refugees.fled', 'peace.refused', 'war.ended',
+  'army.landed', 'sea.battle',
 ] as const satisfies readonly EventType[];
 export type Chapter = (typeof CHAPTERS)[number];
 

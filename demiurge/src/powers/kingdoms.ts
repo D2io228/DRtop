@@ -23,7 +23,7 @@ function realmAt(s: Sim, x: number, y: number): Kingdom | null {
 const attacker = ({ s, pick }: PowerCtx): Kingdom | null => s.kingdoms.get(pick);
 
 /** Could `k` march against `o`, if only somebody made it? */
-const canFight = (s: Sim, k: Kingdom, o: Kingdom): boolean => s.wars.between(k.id, o.id) === null && s.envoys.way(s, k, o) < Infinity;
+const canFight = (s: Sim, k: Kingdom, o: Kingdom): boolean => s.wars.between(k.id, o.id) === null && (s.envoys.way(s, k, o) < Infinity || s.lanes.between(s, k, o) !== null);
 
 /** Marks all cities of the kingdom under the cursor. */
 function mark({ s, x, y, out }: PreviewCtx): void {

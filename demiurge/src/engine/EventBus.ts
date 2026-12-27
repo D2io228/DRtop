@@ -15,7 +15,7 @@ export type EventType =
   | 'plague.begun' | 'plague.reached' | 'plague.over' | 'city.locked' | 'city.unlocked' | 'trader.refused'
   | 'age.begun'
   | 'climate.turned' | 'climate.over' | 'drought.began' | 'river.flood' | 'city.left'
-  | 'sea.taken' | 'boat.lost'
+  | 'sea.taken' | 'boat.lost' | 'army.landed' | 'sea.battle'
   | 'route.opened' | 'route.closed' | 'caravan.robbed'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard'
   | 'storm.hit' | 'snow.first' | 'tornado.began' | 'tornado.over' | 'blizzard.began' | 'blizzard.over'

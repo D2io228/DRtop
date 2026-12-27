@@ -32,6 +32,7 @@ const CALLS = {
   'city.freed': { text: 'label.city.freed', ramp: 'success' },
   'refugees.fled': { text: 'label.refugees', ramp: 'wool', above: 1 },
   'peace.refused': { text: 'label.peace.refused', ramp: 'wool' },
+  'army.landed': { text: 'label.army.landed', ramp: 'danger', above: 2.4 },
   'city.ceded': { text: 'label.city.ceded', ramp: 'gold', above: 1.4 },
 } as const satisfies Record<string, Call>;
 
@@ -55,6 +56,8 @@ const TOPICS = {
   'city.captured': front,
   'city.razed': front,
   'city.freed': front,
+  'army.landed': front,
+  'sea.battle': front,
   'peace.refused': war,
   'war.ended': war,
 } as const satisfies Record<string, Topic>;
@@ -76,13 +79,13 @@ export function reportWars(g: Game, sim: Sim): void {
     });
   }
   for (const type of keys(TOPICS)) {
-    const icon: IconId = type === 'war.ended' ? 'pact' : 'swords';
-    sim.events.on(type, ({ data = {}, x, y }) => {
+    const icon: IconId = type === 'war.ended' ? 'pact' : type === 'army.landed' || type === 'sea.battle' ? 'boat' : 'swords';
+    sim.events.on(type, ({ data = {}, importance, x, y }) => {
       if (quiet()) return;
       const text = tell(type, data);
       const more = (n: number): string => t(n === 2 ? 'toast.war.joinedToo' : 'toast.war.joined.more', { name: String(data.name), n: n - 1 });
       g.toasts.push({
-        key: TOPICS[type](data), icon, tone: toneOf(type), light: SMALL.has(type), text: (n) => (type === 'war.joined' && n > 1 ? more(n) : text),
+        key: TOPICS[type](data), icon, tone: toneOf(type), light: SMALL.has(type) || (type === 'sea.battle' && importance < 2), text: (n) => (type === 'war.joined' && n > 1 ? more(n) : text),
         why: type === 'war.declared' ? gistOf(type, data) : [], action: x === undefined || y === undefined ? undefined : { x, y },
       });
     });

@@ -3,9 +3,11 @@ import type { City } from '../civ/City';
 import { isAlive, type Dragon } from '../dragon/Dragon';
 import { lairNear } from '../dragon/Lair';
 import type { EventData, EventType } from './EventBus';
-import { settlePeoples } from './Peoples';
+import { settlePeoples, settleShores } from './Peoples';
+import type { Seed } from './Seed';
 import type { Sim, SimHooks } from './Sim';
 import { t } from './strings';
+import type { WorldParams } from '../world/World';
 import { WorldTest } from './WorldTest';
 
 export interface WarResult {
@@ -27,8 +29,22 @@ export interface WarResult {
   /** Wars that have ended, and treaties that have given land to the winner. */
   ended: number;
   treaties: number;
+  overseas?: SeaFacts;
   dragon: DragonFacts | null;
   verdict: WarVerdict;
+}
+
+/** What has happened over the water. */
+export interface SeaFacts {
+  /** Do the peoples live on both sides of a sea? */
+  shores: boolean;
+  /** Armies that have landed on a foreign shore, battles between ships, and cities taken over there. */
+  landings: number;
+  fights: number;
+  conquests: number;
+  /** Year of the first landing, and of the first of these cities. */
+  landed: number;
+  conquered: number;
 }
 
 export interface DragonFacts {
@@ -54,7 +70,8 @@ export function judgeWar(r: Omit<WarResult, 'verdict' | 'seed'>): WarVerdict {
   const armies = r.marches > 0 && r.sieges > 0;
   const treaties = r.treaties > 0;
   const dragon = r.dragon !== null && r.dragon.houses >= WAR_TEST.houses && r.dragon.waste + r.dragon.houses * WAR_TEST.ground >= WAR_TEST.ash;
-  return { reasons, armies, treaties, dragon, pass: reasons && armies && treaties && dragon };
+  // Between two shores one thing counts: does somebody come over and stay?
+  return { reasons, armies, treaties, dragon, pass: r.overseas?.shores ? r.overseas.conquests > 0 : reasons && armies && treaties && dragon };
 }
 
 const nothing = (): Omit<WarResult, 'seed' | 'verdict'> => ({
@@ -63,23 +80,30 @@ const nothing = (): Omit<WarResult, 'seed' | 'verdict'> => ({
 
 /** Four peoples on a fresh default world, and late in it a dragon: does history happen on its own (`wartest`)? */
 export class WarTest extends WorldTest<WarResult> {
-  private facts = nothing();
+  private facts: Omit<WarResult, 'seed' | 'verdict'> = nothing();
   private beast: Dragon | null = null;
 
-  constructor(seeds: readonly string[], years: number, hooks: SimHooks, onResult: (result: WarResult) => void, onEnd: (ms: number, cancelled: boolean) => void) {
+  constructor(seeds: readonly string[], years: number, hooks: SimHooks, onResult: (result: WarResult) => void, onEnd: (ms: number, cancelled: boolean) => void, private readonly sea = false) {
     super(seeds, years, hooks, onResult, onEnd);
+  }
+
+  protected override params(seed: Seed): WorldParams {
+    const usual = super.params(seed);
+    return this.sea ? { ...usual, preset: 'archipelago' } : usual;
   }
 
   protected open(sim: Sim): void {
     this.beast = null;
     const facts = (this.facts = nothing());
-    settlePeoples(sim);
+    const overseas: SeaFacts = (facts.overseas = { shores: this.sea && settleShores(sim), landings: 0, fights: 0, conquests: 0, landed: 0, conquered: 0 });
+    if (!overseas.shores) settlePeoples(sim);
+    const year = (): number => Math.max(1, Math.round(sim.tick / TICKS_PER_YEAR));
     const on = (type: EventType, note: (data: EventData) => void): void => {
       sim.events.on(type, ({ data = {} }) => note(data));
     };
     on('war.declared', ({ cause }) => {
       facts.wars++;
-      facts.first ||= Math.max(1, Math.round(sim.tick / TICKS_PER_YEAR));
+      facts.first ||= year();
       const key = CAUSES[Number(cause)];
       if (key) facts.causes[key] = (facts.causes[key] ?? 0) + 1;
     });
@@ -90,13 +114,23 @@ export class WarTest extends WorldTest<WarResult> {
     on('army.marches', () => facts.marches++);
     on('battle.ended', () => facts.battles++);
     on('siege.begun', () => facts.sieges++);
-    on('city.captured', () => facts.taken++);
+    on('city.captured', ({ city, byId }) => {
+      facts.taken++;
+      if (!sim.armies.of(Number(byId)).some((army) => army.voyage !== null && army.goal === city)) return;
+      overseas.conquests++;
+      overseas.conquered ||= year();
+    });
+    on('army.landed', () => {
+      overseas.landings++;
+      overseas.landed ||= year();
+    });
+    on('sea.battle', () => overseas.fights++);
     on('city.razed', () => facts.razed++);
     on('city.revolted', () => facts.revolts++);
   }
 
   protected sample(sim: Sim): void {
-    if (this.beast || sim.tick < this.years * TICKS_PER_YEAR * WAR_TEST.dragon) return;
+    if (this.sea || this.beast || sim.tick < this.years * TICKS_PER_YEAR * WAR_TEST.dragon) return;
     // Where a player would call it: over the largest city.
     const city = sim.cities.list.reduce<City | null>((most, c) => (most && most.members.length >= c.members.length ? most : c), null);
     const lair = city && lairNear(sim, city.x, city.y);
@@ -118,17 +152,22 @@ export class WarTest extends WorldTest<WarResult> {
 /** The history of a world for the console, then the judgement. */
 export function describeWar(r: WarResult): string[] {
   const word = (ok: boolean): string => t(ok ? 'worldtest.ok' : 'worldtest.bad');
-  const { verdict, dragon } = r;
+  const { verdict, dragon, overseas } = r;
   const causes = (Object.keys(r.causes) as CauseKey[]).map((key) => `${t(`cause.${key}.for`)} ${r.causes[key]}`).join(', ');
   const lines = [
     r.wars > 0 ? t('wartest.world', { seed: r.seed, wars: r.wars, first: r.first, causes }) : t('wartest.peace', { seed: r.seed }),
     t('wartest.armies', { marches: r.marches, battles: r.battles, sieges: r.sieges, taken: r.taken, razed: r.razed }),
     t('wartest.end', { ended: r.ended, treaties: r.treaties, revolts: r.revolts, kingdoms: r.kingdoms, people: r.people }),
   ];
+  if (overseas && (overseas.shores || overseas.landings + overseas.fights > 0)) {
+    const { shores, landings, fights, conquests, landed, conquered } = overseas;
+    lines.push(t('wartest.sea', { landings, fights, conquests }));
+    if (shores) lines.push(conquests > 0 ? t('wartest.sea.taken', { landed, conquered }) : t('wartest.sea.none'));
+  }
   if (dragon) {
     const { alive, ...deeds } = dragon;
     lines.push(t(alive ? 'wartest.dragon' : 'wartest.dragon.slain', deeds));
   }
-  lines.push(t('wartest.verdict', { reasons: word(verdict.reasons), armies: word(verdict.armies), treaties: word(verdict.treaties), dragon: word(verdict.dragon) }));
+  if (!overseas?.shores) lines.push(t('wartest.verdict', { reasons: word(verdict.reasons), armies: word(verdict.armies), treaties: word(verdict.treaties), dragon: word(verdict.dragon) }));
   return lines;
 }

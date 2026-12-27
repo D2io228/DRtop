@@ -62,7 +62,9 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'route.closed': ['war', 'grudge', 'robbed', 'idle', 'gone', 'way', 'harbor', 'plague', 'siege', 'blockade'].flatMap((why) => [{ why, gone: 'Oakford', sea: 0, years: 12 }, { why, gone: 'Oakford', sea: 1, years: 1 }]),
   'caravan.robbed': [{ byId: 0 }, { byId: 4, worth: 30 }],
   'sea.taken': [{ race: 0, first: 1 }, { race: 2, first: 0 }],
-  'boat.lost': [{ race: 1, boat: 0, people: 2, cause: 'fire' }, { race: 3, boat: 3, people: 20, cause: 'age' }, { race: 0, boat: 1, people: 1, cause: 'meteor' }],
+  'boat.lost': [{ race: 1, boat: 0, people: 2, cause: 'fire' }, { race: 3, boat: 3, people: 20, cause: 'age' }, { race: 0, boat: 1, people: 1, cause: 'meteor' }, { race: 2, boat: 2, people: 9, cause: 'war' }],
+  'army.landed': [{ goal: 'Eastmoor', people: 24 }],
+  'sea.battle': [[1, 0, 4], [1, 0, 0], [0, 1, 1], [2, 1, 9], [2, 1, 0], [0, 0, 3], [3, 2, 60]].map(([sunk, own, fallen]) => ({ by: 'Oakford', from: 'Westmoor', place: 'Eastmoor', ships: 6, sunk, own, fallen })),
 };
 
 describe('every kind of event', () => {

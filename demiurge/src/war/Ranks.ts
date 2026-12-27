@@ -7,7 +7,9 @@ import { paceAt } from '../sim/Ground';
 import { RUN, WALK } from '../sim/Kinds';
 import { face, go, goToward, idle, stay } from '../sim/Travel';
 import { camping, lined, placeOf, STAGE, type Army } from './Army';
+import { wade } from './Boarding';
 import { besiege } from './Duties';
+import { overThere } from './Voyage';
 
 /** Seconds from one thought to the place where the next one finds a marching person. */
 const AHEAD = (THINK_EVERY * 1.4) / TICKS_PER_SECOND;
@@ -26,6 +28,7 @@ export function march(s: Sim, i: number, home: City | null): void {
   if (pool.health[i] < ARMY.hurt) pool.post[i] = 0;
   if (army.stage === STAGE.rout && s.tick - army.since < FLEES) return run(s, i, army);
   if (pool.post[i] === 0 || army.stage === STAGE.disband) return goHome(s, i, home);
+  if (army.voyage && wade(s, i, army)) return;
   const battle = s.battles.get(army.battle);
   if (battle) return s.battles.follow(s, i, army, battle);
   if (lined(army) && !army.camps) return besiege(s, i, army);
@@ -89,7 +92,7 @@ function catchUp(s: Sim, i: number, army: Army): void {
     pool.post[i] = 0;
     return;
   }
-  const mark = s.cities.get(army.stage === STAGE.muster || army.stage === STAGE.home ? army.base : army.goal);
+  const mark = s.cities.get(army.voyage ? (overThere(army) ? army.goal : army.base) : army.stage === STAGE.muster || army.stage === STAGE.home ? army.base : army.goal);
   if (!mark) return halt(s, i, army);
   if (travelTo(s, i, mark, army.x, army.y, 2, ARMY.catchUp) === WAY.blocked) pool.post[i] = 0;
 }

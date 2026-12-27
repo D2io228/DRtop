@@ -1,7 +1,7 @@
 import { RACES, type RaceKey } from './races';
 
 /** What a war can be about. A kingdom that has none of these stays at home, however strong it is. */
-export const CAUSES = ['raid', 'felling', 'broken', 'insult', 'border', 'hatred', 'conquest', 'revolt', 'throne', 'divine', 'faith'] as const;
+export const CAUSES = ['raid', 'felling', 'broken', 'insult', 'border', 'hatred', 'conquest', 'revolt', 'throne', 'divine', 'faith', 'waters'] as const;
 export type CauseKey = (typeof CAUSES)[number];
 
 /** What the attacker wants to have in the end. */
@@ -34,6 +34,7 @@ export const WAR = {
     throne: { points: 40, goal: 'throne' },
     divine: { points: 0, goal: 'land' },
     faith: { points: 27, goal: 'creed' },
+    waters: { points: 18, goal: 'land' },
   } as const satisfies Record<CauseKey, { points: number; goal: GoalKey }>,
   /** Tiles of common border from which there is something to quarrel about, and for all the points of it. */
   border: [14, 70],

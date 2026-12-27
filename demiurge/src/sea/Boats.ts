@@ -134,7 +134,7 @@ export class Boats implements System {
         const storm = weather(s, b);
         if (fleet.alive[b] === 0 || fleet.state[b] === AFLOAT.sink) return;
         if (fleet.order[b] === ORDER.home && !this.harbors.of(s, fleet.dock[b]) && !rehome(s, b)) seekBeach(s, b);
-        else if (fleet.order[b] > ORDER.beach && (!city || storm || fleet.health[b] < BOAT_HARM.retreat || fleet.burning[b] !== 0)) goHome(s, b);
+        else if (fleet.order[b] > ORDER.beach && (!city || storm || fleet.health[b] < BOAT_HARM.retreat || fleet.burning[b] !== 0) && !DUTIES[fleet.trip[b]]?.steady?.(s, b)) goHome(s, b);
         else if (state === AFLOAT.sail && (fleet.waits[b] !== 0 || fleet.chart[b] !== this.ways.version)) plan(s, b, this.harbors.of(s, fleet.dock[b]));
         return;
       default:

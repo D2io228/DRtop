@@ -4,9 +4,10 @@ import { ageOf } from '../war/Battlefield';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
 import { ring } from './Rings';
+import { drawVoyages } from './SeaMarks';
 import { drawSign, SWORDS } from './Signs';
 
-/** From above: crossed swords over every battle, a ring around every siege, and pale swords where battles were. */
+/** From above: crossed swords over every battle, the way of every fleet, a ring around every siege, and pale swords where battles were. */
 export class WarMarks implements RenderLayer {
   readonly id = 'warMarks';
   private sim: Sim | null = null;
@@ -32,7 +33,9 @@ export class WarMarks implements RenderLayer {
     }
     // They beat like a heart as long as people fight.
     const beat = view.reduceMotion ? 1 : 1 + 0.2 * Math.max(0, Math.sin(view.time * 5)) ** 2;
+    drawVoyages(ctx, view, sim);
     for (const { x, y } of sim.battles.list) swords(ctx, view, x, y, WAR_MARKS.above, WAR_MARKS.large * beat, ramp('danger').hex[3]);
+    for (const { x, y } of sim.navy.fights.list) swords(ctx, view, x, y, WAR_MARKS.above, WAR_MARKS.large * beat, ramp('danger').hex[3]);
   }
 }
 

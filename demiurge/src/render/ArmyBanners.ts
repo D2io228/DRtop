@@ -1,7 +1,9 @@
-import { ARMY_BANNER, HIGHLIGHT, INK, NP_NEAR } from '../engine/config';
+import { ARMY_BANNER, BOAT_DEFS, HIGHLIGHT, INK, NP_NEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Army } from '../war/Army';
 import { STATE } from '../sim/Creatures';
+import { embarked, flagshipOf } from '../war/Voyage';
+import { SLANT } from './art/shipwright';
 import { drawFlameAt } from './FireLayer';
 import { kingdomRamp, ramp } from './Palette';
 import { fontReady, writeText } from './PixelText';
@@ -41,8 +43,12 @@ export class ArmyBanners implements RenderLayer {
     const i = pool.resolve(army.general);
     // Until the general has come, the banner stands where the others gather.
     const led = i >= 0 && pool.state[i] !== STATE.indoors && Math.hypot(pool.x[i] - army.x, pool.y[i] - army.y) < ARMY_BANNER.near;
-    const x = view.ox + (led ? pool.prevX[i] + (pool.x[i] - pool.prevX[i]) * view.alpha : army.x) * view.ppt;
-    const y = view.oy + (led ? pool.prevY[i] + (pool.y[i] - pool.prevY[i]) * view.alpha : army.y) * view.ppt;
+    const { fleet } = sim.boats;
+    // At sea it stands at the stern of the first boat.
+    const b = embarked(army) ? flagshipOf(fleet, army) : -1;
+    const stern = b < 0 ? 0 : BOAT_DEFS[fleet.kind[b]].long * 0.42;
+    const x = view.ox + (b >= 0 ? fleet.prevX[b] + (fleet.x[b] - fleet.prevX[b]) * view.alpha - Math.cos(fleet.dir[b]) * stern : led ? pool.prevX[i] + (pool.x[i] - pool.prevX[i]) * view.alpha : army.x) * view.ppt;
+    const y = view.oy + (b >= 0 ? fleet.prevY[b] + (fleet.y[b] - fleet.prevY[b]) * view.alpha - Math.sin(fleet.dir[b]) * stern * SLANT - 0.5 : led ? pool.prevY[i] + (pool.y[i] - pool.prevY[i]) * view.alpha : army.y) * view.ppt;
     if (x < -80 || y < -20 || x > view.width + 80 || y > view.height + 120) return;
     // Pixels as large as those of the world when seen up close, and never too small to be seen.
     const dot = Math.max(Math.round(ARMY_BANNER.dot * view.scale), Math.round(view.ppt / NP_NEAR));

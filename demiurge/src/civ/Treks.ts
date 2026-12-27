@@ -108,6 +108,17 @@ export class Treks implements System {
     this.leave(s, c, this.send(c, party, site.x, site.y, to?.id ?? 0, true), party);
   }
 
+  /** Castaways on a foreign shore make for a city there, or settle where they are, with the planks of their boats. */
+  strand(s: Sim, c: City, party: readonly number[], to: City | null, x: number, y: number): void {
+    const trek: Trek = {
+      id: this.byId.length, from: c.name, home: c.id, realm: c.realm, culture: c.culture, race: c.race, color: c.color, x: to?.x ?? x, y: to?.y ?? y,
+      food: party.length, wood: to ? 0 : EXPAND.wood, people: party.length, until: 0, weary: false, city: to?.id ?? 0, flight: to === null,
+    };
+    this.byId.push(trek);
+    this.list.push(trek);
+    this.leave(s, c, trek, party);
+  }
+
   private send(c: City, party: readonly number[], x: number, y: number, to: number, flight: boolean): Trek {
     let food = 0;
     for (let g = 0; g < GOOD.wood && food < EXPAND.food; g++) food += take(c, g, EXPAND.food - food);
@@ -133,7 +144,8 @@ export class Treks implements System {
       // What they carry can be seen; the trek keeps the books.
       pool.carry[i] = n % 2 === 0 ? GOOD.grain : GOOD.wood;
       pool.load[i] = LOAD;
-      c.members.splice(c.members.indexOf(i), 1);
+      const at = c.members.indexOf(i);
+      if (at >= 0) c.members.splice(at, 1);
     }
   }
 

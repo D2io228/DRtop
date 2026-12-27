@@ -1,4 +1,4 @@
-import { CIV_TEST, ECO_TEST, HIST_TEST, RACES, WAR_TEST, WORLD_SIZES } from '../config';
+import { CIV_TEST, ECO_TEST, HIST_TEST, RACES, SEA_TEST, WAR_TEST, WORLD_SIZES } from '../config';
 import { CivTest, describeCiv, raceOf } from '../CivTest';
 import { describeResult, EcoTest } from '../EcoTest';
 import type { Game } from '../Game';
@@ -55,15 +55,18 @@ export function civTest(g: Game, args: string[]): boolean {
   return true;
 }
 
+/** `wartest [worlds] [years] [sea]`: on one land, or on both sides of a sea. */
 export function warTest(g: Game, args: string[]): boolean {
-  const series = args.length > 2 ? null : sizes(args, WAR_TEST);
+  const sea = args.at(-1) === 'sea';
+  const numbers = sea ? args.slice(0, -1) : args;
+  const series = numbers.length > 2 ? null : sizes(numbers, sea ? SEA_TEST : WAR_TEST);
   if (!series) return false;
   const { count, years } = series;
-  g.console.print(t('cmd.wartest.start', { n: count, years, size: WORLD_SIZES.L }), 'info');
+  g.console.print(t(sea ? 'cmd.wartest.sea' : 'cmd.wartest.start', { n: count, years, size: WORLD_SIZES.L }), 'info');
   const test: WarTest = new WarTest(
     testSeeds(count), years, g.hooks,
     (result) => describeWar(result).forEach((line) => g.console.print(line)),
-    (ms, cancelled) => conclude(g, 'wartest', test.results, ms, cancelled),
+    (ms, cancelled) => conclude(g, 'wartest', test.results, ms, cancelled), sea,
   );
   g.forward.run(test);
   return true;

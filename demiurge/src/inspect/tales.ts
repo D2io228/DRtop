@@ -1,4 +1,4 @@
-import { CAUSES, CHRONICLE, ERAS, RACES, RANKS, TITLES } from '../engine/config';
+import { CAUSES, CHRONICLE, ERAS, NAVY, RACES, RANKS, TITLES } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
 import type { Sim } from '../engine/Sim';
@@ -145,7 +145,7 @@ function warOver(d: EventData): StrKey {
 }
 
 /** Ends of a boat that have words of their own. */
-const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon']);
+const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon', 'war']);
 
 /** What is said about each kind of event, and how it is shown. */
 const TELLERS: Record<FactType, Teller> = {
@@ -217,6 +217,13 @@ const TELLERS: Record<FactType, Teller> = {
   'city.razed': teller('fire', 'danger', 'war', () => ['tale.city.razed']),
   'city.freed': teller('swords', 'success', 'war', () => ['tale.city.freed']),
   'refugees.fled': teller('house', 'warning', 'war', (d) => [d.to === '' ? 'tale.refugees.nowhere' : 'tale.refugees', { people: people(Number(d.people)) }]),
+  'army.landed': teller('boat', 'danger', 'war', (d) => ['tale.army.landed', { people: people(Number(d.people)) }]),
+  'sea.battle': teller('boat', 'warning', 'war', (d) => {
+    const n = Number(d.sunk) + Number(d.own);
+    const lives = Number(d.fallen) === 1 ? t('tale.life') : t('tale.lives', { n: Number(d.fallen) });
+    const ships = t(`tale.sea.${n === 1 ? 'ship' : 'ships'}${d.fallen === 0 ? '.dry' : ''}`, { n, lives });
+    return [n === 0 ? 'tale.sea.battle.even' : n >= NAVY.battle.great ? 'tale.sea.battle.great' : 'tale.sea.battle', { lives, ships }];
+  }),
   'city.ceded': teller('house', 'info', 'crown', (d) => [d.from === '' ? 'tale.city.ceded.new' : d.from === d.name ? 'tale.city.ceded.seat' : 'tale.city.ceded']),
   'city.revolted': teller('swords', 'danger', 'crown', (d) => [Number(d.cities) > 1 ? 'tale.city.revolted.more' : d.name === d.to ? 'tale.city.revolted.same' : 'tale.city.revolted', { why: t(`why.revolt.${d.why as 'habit'}`) }]),
   'city.returned': teller('swords', 'danger', 'crown', () => ['tale.city.returned']),

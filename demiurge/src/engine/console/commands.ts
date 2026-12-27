@@ -29,7 +29,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'ff', usage: '<years>', descKey: 'cmd.ff.desc', run: fastForward },
   { name: 'ecotest', usage: `[seeds=${ECO_TEST.seeds}] [years=${ECO_TEST.years}]`, descKey: 'cmd.ecotest.desc', run: ecoTest },
   { name: 'civtest', usage: `[seeds=${CIV_TEST.seeds}] [years=${CIV_TEST.years}] [race]`, descKey: 'cmd.civtest.desc', run: civTest },
-  { name: 'wartest', usage: `[seeds=${WAR_TEST.seeds}] [years=${WAR_TEST.years}]`, descKey: 'cmd.wartest.desc', run: warTest },
+  { name: 'wartest', usage: `[seeds=${WAR_TEST.seeds}] [years=${WAR_TEST.years}] [sea]`, descKey: 'cmd.wartest.desc', run: warTest },
   { name: 'histtest', usage: `[seeds=${HIST_TEST.seeds}] [years=${HIST_TEST.years}]`, descKey: 'cmd.histtest.desc', run: histTest },
   { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
   { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },

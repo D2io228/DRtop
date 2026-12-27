@@ -76,7 +76,7 @@ export class Merchants {
     const { per, most } = VOYAGE.ships;
     const ships = boats.countOf(c.id, BOAT.trader, true);
     // Without a market nobody knows what to do with a whole ship full of goods.
-    if (market && slipFree && this.allBusy(s, c) && best && best.deal.worth >= VOYAGE.build * (1 + ships) && ships < Math.min(most, 1 + Math.floor(c.members.length / per))) layKeel(s, c, docked, BOAT.trader);
+    if (market && slipFree && !s.navy.claims(docked.id) && this.allBusy(s, c) && best && best.deal.worth >= VOYAGE.build * (1 + ships) && ships < Math.min(most, 1 + Math.floor(c.members.length / per))) layKeel(s, c, docked, BOAT.trader);
   }
 
   /** Nobody builds a second ship while the first one lies idle. */

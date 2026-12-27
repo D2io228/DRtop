@@ -6,14 +6,14 @@ export type BoatStateKey = (typeof BOAT_STATES)[number];
 export const AFLOAT = Object.fromEntries(BOAT_STATES.map((key, k) => [key, k])) as Record<BoatStateKey, number>;
 
 /** What it is out for. Every order that has something to do at its goal has a duty (`Duties`). */
-export const ORDERS = ['none', 'home', 'beach', 'fish', 'trade'] as const;
+export const ORDERS = ['none', 'home', 'beach', 'fish', 'trade', 'ferry', 'guard'] as const;
 export type OrderKey = (typeof ORDERS)[number];
 export const ORDER = Object.fromEntries(ORDERS.map((key, k) => [key, k])) as Record<OrderKey, number>;
 
 const SLOTS = 512;
 const FLOATS = ['x', 'y', 'prevX', 'prevY', 'dir', 'prevDir', 'speed', 'health', 'load', 'brought', 'work', 'goalX', 'goalY', 'near'] as const;
 const BYTES = ['alive', 'kind', 'state', 'order', 'trip', 'good', 'crew', 'color', 'race', 'berth', 'called', 'tries', 'burning', 'marks', 'mark', 'waits', 'hauls'] as const;
-const INTS = ['city', 'dock', 'seed', 'since', 'until', 'moved', 'calledAt', 'chart', 'left', 'launched', 'trips'] as const;
+const INTS = ['city', 'dock', 'seed', 'since', 'until', 'moved', 'calledAt', 'chart', 'left', 'launched', 'trips', 'army', 'foe'] as const;
 
 /**
  * All boats of a world as a struct of arrays of a fixed size. A handle is never 0 and never points
@@ -80,10 +80,13 @@ export class Fleet {
   readonly until = new Int32Array(SAILING.most);
   readonly moved = new Int32Array(SAILING.most);
   readonly left = new Int32Array(SAILING.most);
-  /** When it first swam, how often it came home, and how much it has brought. */
+  /** When it first swam, how often it came home, and how much it has brought: fish, soldiers put ashore, or, for a warship, the enemy ships its battles have sunk. */
   readonly launched = new Int32Array(SAILING.most);
   readonly trips = new Int32Array(SAILING.most);
   readonly brought = new Float32Array(SAILING.most);
+  /** The army it carries or guards, and the handle of the boat it is after; 0 = none. */
+  readonly army = new Int32Array(SAILING.most);
+  readonly foe = new Int32Array(SAILING.most);
   /** The map of the seas the way was planned with. */
   readonly chart = new Int32Array(SAILING.most);
   /** Handles of the people on board, SAILING.seats per boat, and the marks of the way: x and y in turn. */
@@ -126,6 +129,14 @@ export class Fleet {
     if (handle <= 0) return -1;
     const b = (handle - 1) % SLOTS;
     return b < this.count && this.alive[b] === 1 && this.generation[b] === Math.floor((handle - 1) / SLOTS) ? b : -1;
+  }
+
+  /** Whoever sits in front gets up; the others move on. */
+  shift(b: number): void {
+    const from = b * SAILING.seats;
+    if (this.crew[b] === 0) return;
+    this.seats.copyWithin(from, from + 1, from + this.crew[b]);
+    this.crew[b]--;
   }
 
   /** Benches still empty for the crew. */

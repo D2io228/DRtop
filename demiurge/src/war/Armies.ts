@@ -4,17 +4,18 @@ import type { Sim } from '../engine/Sim';
 import { radiusOf, store, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { atLair, starved, worthwhile } from '../dragon/Hunt';
-import { personName } from '../civ/Naming';
-import { ACTION, NONE, STATE } from '../sim/Creatures';
+import { ACTION, STATE } from '../sim/Creatures';
 import { paceAt } from '../sim/Ground';
 import { WALK } from '../sim/Kinds';
 import { stay } from '../sim/Travel';
 import { type Army, carry, inField, lengthOf, lined, placeOf, STAGE, stationOf } from './Army';
 import type { Battle } from './Battles';
-import { bestLeader, skillOf } from './Levy';
+import { closeRanks, scatter, succession } from './Command';
+import { atWater, backOver, cross, onward } from './Crossing';
 import { muster, rally } from './Muster';
 import { march } from './Ranks';
 import { planOf, settled, type Plan } from './Strategy';
+import { LEG } from './Voyage';
 
 const GATHER = secondsToTicks(ARMY.gather);
 const FORMS = secondsToTicks(ARMY.forms);
@@ -23,7 +24,6 @@ const STANDS = yearsToTicks(SIEGE.patience);
 const PLANS = 24;
 /** Ticks people have to find a place by the fire before they lie down. */
 const SETTLE = secondsToTicks(7);
-const SHOCK = secondsToTicks(BATTLE.shock);
 const FLEES = secondsToTicks(BATTLE.flees);
 /** Tiles around the banner that count for the middle of an army. */
 const CROWD = 24;
@@ -175,9 +175,11 @@ export class Armies implements System {
       if (waited > FLEES) this.turnBack(s, army);
       return;
     }
-    this.succession(s, army);
+    succession(s, army);
     if (army.battle !== 0 || army.stage === STAGE.guard) return;
-    if (army.stage < STAGE.home && this.pointless(s, army)) return this.turnBack(s, army);
+    const pointless = army.stage < STAGE.home && this.pointless(s, army);
+    if (army.voyage && cross(s, army, pointless)) return;
+    if (pointless) return this.turnBack(s, army);
     if (army.stage === STAGE.muster) {
       if (waited < FORMS || (army.ready < army.people * ARMY.ready && waited < GATHER)) return;
       this.enter(s, army, STAGE.march);
@@ -235,6 +237,7 @@ export class Armies implements System {
 
   private arrive(s: Sim, army: Army): void {
     army.speed = 0;
+    if (atWater(s, army)) return;
     if (army.stage === STAGE.march) {
       this.enter(s, army, STAGE.stand);
       if (army.prey === 0) return s.sieges.begin(s, army);
@@ -242,11 +245,17 @@ export class Armies implements System {
       return this.close(s, army);
     }
     if (army.stage === STAGE.storm) return s.sieges.take(s, army);
+    this.finish(s, army);
+  }
+
+  /** Home again: everybody goes back to what they were. */
+  finish(s: Sim, army: Army): void {
     this.enter(s, army, STAGE.disband);
     s.events.emit('army.home', 1, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, people: army.people, raised: army.raised }, army.x, army.y);
   }
 
-  private enter(s: Sim, army: Army, stage: number): void {
+  /** The army turns to something else. */
+  enter(s: Sim, army: Army, stage: number): void {
     army.stage = stage;
     army.since = s.tick;
     army.until = s.tick + STANDS;
@@ -276,6 +285,7 @@ export class Armies implements System {
 
   /** The same way back, or to the capital if the city it came from is gone. */
   turnBack(s: Sim, army: Army): void {
+    if (backOver(s, army)) return;
     const k = s.kingdoms.get(army.kingdom);
     const base = s.cities.get(army.base);
     const to = base && base.realm === army.kingdom && base.held === 0 ? base : k ? s.cities.get(k.capital) : null;
@@ -288,60 +298,15 @@ export class Armies implements System {
     carry(army);
   }
 
-  /** When the general falls, the best of the others takes the banner. */
-  private succession(s: Sim, army: Army): void {
-    const { pool } = s.animals;
-    const i = pool.resolve(army.general);
-    if (i >= 0 && pool.army[i] === army.id && pool.post[i] === 1 && pool.state[i] !== STATE.dead) return;
-    const band: number[] = [];
-    for (let j = 0; j < pool.count; j++) if (pool.army[j] === army.id && pool.alive[j] === 1 && pool.post[j] !== 0) band.push(j);
-    // From front to back, as they stand now.
-    band.sort((a, b) => pool.post[a] - pool.post[b]);
-    if (band.length === 0) return;
-    band.unshift(...band.splice(bestLeader(s, band), 1));
-    for (const [n, j] of band.entries()) pool.post[j] = n + 1;
-    if (army.battle !== 0) {
-      army.shaken = s.tick + SHOCK;
-      s.events.emit('general.fell', 2, { war: army.war, army: army.id, kingdom: army.kingdom, name: army.name, general: army.generalName, person: army.generalId, next: personName(s, band[0]) }, army.x, army.y);
-    }
-    army.general = pool.handle(band[0]);
-    army.generalName = personName(s, band[0]);
-    army.generalId = pool.who[band[0]];
-    army.skill = skillOf(s, band[0]);
-  }
-
-  /** Closes the gaps before a battle: blades in front, bows behind. */
+  /** Closes the gaps before a battle. */
   close(s: Sim, army: Army): void {
-    const { pool } = s.animals;
-    const band: number[] = [];
-    for (let i = 0; i < pool.count; i++) if (pool.army[i] === army.id && pool.alive[i] === 1 && pool.post[i] > 1) band.push(i);
-    band.sort((a, b) => (pool.arm[a] & ARM.bow) - (pool.arm[b] & ARM.bow) || pool.post[a] - pool.post[b]);
-    for (const [n, i] of band.entries()) pool.post[i] = n + 2;
-    army.wide = Math.max(3, Math.min(BATTLE.widest, Math.ceil(Math.sqrt(band.length * BATTLE.broad))));
+    closeRanks(s, army);
   }
 
-  /** Everybody runs, away from the battle and toward home. Some never come back under this banner. */
+  /** Everybody runs, away from the battle and toward home. */
   scatter(s: Sim, army: Army, battle: Battle): void {
-    const { rng } = s;
-    const { pool } = s.animals;
-    const base = s.cities.get(army.base);
-    let [dx, dy] = [army.midX - battle.x, army.midY - battle.y];
-    const d = Math.max(0.5, Math.hypot(dx, dy));
-    const home = base ? Math.max(1, Math.hypot(base.x - army.midX, base.y - army.midY)) : 1;
-    dx = dx / d + (base ? (base.x - army.midX) / home : 0) * 0.8;
-    dy = dy / d + (base ? (base.y - army.midY) / home : 0) * 0.8;
-    const length = Math.max(0.1, Math.hypot(dx, dy));
     this.enter(s, army, STAGE.rout);
-    army.battle = 0;
-    army.speed = 0;
-    army.dx = dx / length;
-    army.dy = dy / length;
-    for (let i = 0; i < pool.count; i++) {
-      if (pool.army[i] !== army.id || pool.alive[i] === 0 || pool.post[i] === 0) continue;
-      pool.target[i] = NONE;
-      if (pool.post[i] > 1 && rng.float() < BATTLE.scattered) pool.post[i] = 0;
-    }
-    s.effects.sound('horn', army.midX, army.midY, 0.7, 0.75);
+    scatter(s, army, battle);
   }
 
   /** After a battle: onward if enough are left, otherwise home. */
@@ -353,7 +318,9 @@ export class Armies implements System {
     if (army.foe !== 0 || !goal || army.people < army.raised * BATTLE.goesOn || !s.wars.get(army.war)) return this.turnBack(s, army);
     // Back to the siege, if there is one.
     if (s.sieges.laidBy(army)) return this.enter(s, army, STAGE.stand);
-    const way = s.routes.march(s, army.x, army.y, goal, radiusOf(goal) + ARMY.halt);
+    // Surprised on the beach: the others are still coming ashore.
+    if (army.voyage?.leg === LEG.land) return this.enter(s, army, STAGE.march);
+    const way = onward(s, army) ?? s.routes.march(s, army.x, army.y, goal, radiusOf(goal) + ARMY.halt);
     if (!way || way.length < 4) return this.enter(s, army, STAGE.stand);
     this.enter(s, army, STAGE.march);
     army.way = way;

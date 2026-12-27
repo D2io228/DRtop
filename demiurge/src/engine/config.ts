@@ -23,6 +23,7 @@ export * from './config/eras';
 export * from './config/industry';
 export * from './config/boats';
 export * from './config/trade';
+export * from './config/navy';
 export * from './config/roads';
 export * from './config/realms';
 export * from './config/ways';

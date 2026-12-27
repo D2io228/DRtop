@@ -37,6 +37,7 @@ function want(s: Sim, c: City): void {
   let sites = 0;
   const { due } = c;
   due.fill(0);
+  due[GOOD.wood] += s.navy.woodFor(c.id);
   let fields = 0;
   for (const b of c.buildings) {
     const def = BUILDING_DEFS[b.type];
@@ -77,6 +78,8 @@ function want(s: Sim, c: City): void {
   food -= hire(JOB.farmer, Math.min(fields, starving ? Math.max(1, food / reap) : 1)) * reap;
   if (wanted[JOB.farmer] === 0) food -= hire(JOB.gatherer, 1) * gathered;
   if (!starving || hands > c.hands * 0.6) build();
+  // A fleet that is wanted for a war is built by more than the fishers.
+  if (!starving) hire(JOB.fisher, s.navy.wrights(c));
   food -= hire(JOB.farmer, Math.min(fields - wanted[JOB.farmer], Math.max(0, food / reap))) * reap;
   const land = s.world.landmass[s.world.at(c.x, c.y)];
   if (food > 0 && wanted[JOB.fisher] === 0 && findShore(s, c.x, c.y, radiusOf(c), land) >= 0) food -= hire(JOB.fisher, Math.min(1 + people / 12, food / yields.fisher)) * yields.fisher;

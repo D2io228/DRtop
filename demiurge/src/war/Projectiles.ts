@@ -7,6 +7,7 @@ import { pierced } from '../dragon/Wounds';
 import { hostile } from '../civ/Foes';
 import { NONE, STATE, type Cause } from '../sim/Creatures';
 import { DEAD } from '../sim/SpatialHash';
+import { hitDeck } from '../sea/Gunnery';
 import { crash } from './Engines';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -115,6 +116,7 @@ export class Projectiles implements System {
     }
     const tile = s.world.at(x[n], y[n]);
     if (s.world.water[tile] !== 0) {
+      if (hitDeck(s, owner, x[n], y[n], this.force[n], this.causes[n])) return this.remove(n);
       s.effects.burst('droplets', x[n], y[n], 0.6);
       return this.remove(n);
     }

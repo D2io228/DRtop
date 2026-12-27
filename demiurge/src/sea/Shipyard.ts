@@ -13,6 +13,9 @@ const EVERY = secondsToTicks(HARBOR.every);
 /** Tiles of way a bag is packed for before a trip. */
 const PACKED = 45;
 
+/** What a slip that is needed for a ship of war is worth to somebody at the harbor who looks for work: more than a full crew. */
+const URGENT = 8;
+
 /** Docks look after their boats: a few cities per tick, so that the work never piles up. */
 export function tendHarbors(s: Sim): void {
   for (const c of s.cities.list) {
@@ -34,7 +37,7 @@ function furnish(s: Sim, c: City, dock: Building): void {
     if (fleet.state[b] <= AFLOAT.launch) return;
     if (fleet.kind[b] === BOAT.fisher) boats++;
   }
-  if (boats < wanted) layKeel(s, c, dock, BOAT.fisher);
+  if (boats < wanted && !s.navy.claims(dock.id)) layKeel(s, c, dock, BOAT.fisher);
 }
 
 /** Hands the fishing boats of a city have a use for, with those that are still being built. */
@@ -113,7 +116,7 @@ export function harborWork(s: Sim, i: number, city: City): boolean {
     if (!dock || dock.stand !== STAND.whole) continue;
     let worth = 0;
     // A trade ship that partners beyond the sea wait for is worth more than one more boat for the nets.
-    if (fleet.state[b] === AFLOAT.slip) worth = fleet.called[b] >= 3 ? 0 : fleet.kind[b] === BOAT.trader && s.trade.merchants.hasOffer(city.id) ? 3.6 : 2;
+    if (fleet.state[b] === AFLOAT.slip) worth = fleet.called[b] >= 3 ? 0 : s.navy.claims(fleet.dock[b]) ? URGENT : fleet.kind[b] === BOAT.trader && s.trade.merchants.hasOffer(city.id) ? 3.6 : 2;
     // A crew that is nearly complete comes first.
     else if (fleet.state[b] !== AFLOAT.launch && fleet.benches(b) > fleet.called[b] && (readyToFish(s, b, city) || s.trade.merchants.calls(s, b, city, true))) worth = 3 + fleet.crew[b] + fleet.called[b] * 0.5;
     if (worth === 0) continue;
@@ -136,7 +139,8 @@ export function tendBoat(s: Sim, i: number, city: City): void {
   const b = fleet.resolve(-pool.spot[i]);
   const dock = b < 0 ? null : s.world.buildings[fleet.dock[b]];
   const harbor = b < 0 ? null : harbors.of(s, fleet.dock[b]);
-  if (!dock || !harbor || fleet.state[b] > AFLOAT.boarding) return done(s, i, b);
+  // The ships they have built for the war are not theirs to fish with.
+  if (!dock || !harbor || fleet.state[b] > (fleet.kind[b] >= BOAT.warship ? AFLOAT.launch : AFLOAT.boarding)) return done(s, i, b);
   const slip = fleet.state[b] <= AFLOAT.launch;
   const side = ((i % 3) - 1) * 0.45;
   const x = (slip ? harbor.bench.x : doorX(s.world, dock)) + side;

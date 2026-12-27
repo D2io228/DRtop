@@ -78,6 +78,11 @@ export class Routes implements System {
     return far;
   }
 
+  /** Tiles to walk from a point to a city; Infinity = too far, or no way at all. */
+  walk(s: Sim, x: number, y: number, to: City): number {
+    return this.length(s.world, this.field(s, to), footing(s.world, x, y));
+  }
+
   /** Where to go next on the way to a city: the city itself as long as nothing lies between, otherwise a tile on the way around. -1 = straight on. */
   ahead(s: Sim, x: number, y: number, to: City): number {
     const { world } = s;

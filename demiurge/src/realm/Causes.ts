@@ -1,4 +1,4 @@
-import { ALTAR, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import { ALTAR, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, NAVY, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { resents } from '../civ/Grudges';
@@ -10,9 +10,10 @@ import { rulerOf, swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
 import { akin, teaches } from '../faith/Faith';
 import { isA } from '../faith/Persuasion';
+import { lengthOfLane } from '../sea/Lanes';
 
 export type WarKey =
-  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound';
+  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound' | 'sea';
 export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack' | 'faith';
 
 const NEVER = -999;
@@ -32,6 +33,9 @@ export function causesOf(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<CauseKey>
   const [from, all] = WAR.border;
   const border = s.territory.border(k.id, o.id);
   if (border >= from) add('border', 0.4 + (0.6 * (border - from)) / (all - from));
+  // Two shores that see each other's sails quarrel over the water between them, as neighbors do over a border.
+  const strait = s.envoys.way(s, k, o) === Infinity ? s.lanes.between(s, k, o) : null;
+  if (strait && strait.far < NAVY.lanes.hearsay) add('waters', 1 - NAVY.strait * (strait.far / NAVY.lanes.hearsay));
   if (KINSHIP[k.race][o.race] <= -14) add('hatred', KINSHIP[k.race][o.race] / -22);
   add('faith', zealOf(s, k, o));
   // Greed and a loose sword find their own reasons.
@@ -84,7 +88,11 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   // Whoever has sworn an oath does not lightly draw a sword of their own.
   if (lord) add('leave', WAR.leave);
   const way = s.envoys.way(s, k, o);
-  if (way === Infinity) add('noWay', NEVER);
+  const lane = way === Infinity ? s.lanes.between(s, k, o) : null;
+  if (lane) {
+    add('distance', lengthOfLane(lane) * WAR.distance);
+    add('sea', NAVY.dread);
+  } else if (way === Infinity) add('noWay', NEVER);
   else add('distance', way * WAR.distance);
   if (fightersOf(k) < WAR.fighters) add('fewFighters', NEVER);
   const why = causesOf(s, k, o);
@@ -122,17 +130,21 @@ export function divineAim(s: Sim, k: Kingdom, o: Kingdom): ReturnType<typeof aim
   return { cause: 'divine', goal: prize ? 'land' : 'tribute', prize };
 }
 
-/** The city of `o` that is easiest to reach from the land of `k`; its capital only if there is no other. */
+/** The city of `o` that is easiest to reach from the land of `k`, on foot or else by sea; its capital only if there is no other. */
 function nearestCity(s: Sim, k: Kingdom, o: Kingdom): City | null {
-  let best: City | null = null;
+  let best = null as City | null;
   let least = Infinity;
+  const consider = (c: City, way: number): void => {
+    const d = way * (c.id === o.capital && o.cities.length > 1 ? 2 : 1);
+    if (d >= least) return;
+    least = d;
+    best = c;
+  };
+  for (const c of o.cities) for (const own of k.cities) consider(c, s.routes.between(s, own, c));
+  if (best) return best;
   for (const c of o.cities) {
-    for (const own of k.cities) {
-      const d = s.routes.between(s, own, c) * (c.id === o.capital && o.cities.length > 1 ? 2 : 1);
-      if (d >= least) continue;
-      least = d;
-      best = c;
-    }
+    const lane = s.lanes.best(s, k, c.id);
+    if (lane) consider(c, lengthOfLane(lane));
   }
   return best;
 }

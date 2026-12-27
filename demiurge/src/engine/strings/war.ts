@@ -34,7 +34,7 @@ export const war = {
   'war.leave': 'Needs the leave of its overlord',
   'war.hunger': 'The people starve',
   'war.noCause': 'No reason for a war',
-  'war.noWay': 'No way there by land',
+  'war.noWay': 'No way there by land or sea',
   'war.fewFighters': 'Too few who could fight',
   'war.bound': 'Bound by a pact',
 

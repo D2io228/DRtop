@@ -1,7 +1,8 @@
 import { TICKS_PER_SEASON, TICKS_PER_YEAR, WORLD_TEST } from './config';
+import type { WorldParams } from '../world/World';
 import { WorldGen, type WorldKit } from '../world/WorldGen';
 import type { ForwardJob } from './FastForward';
-import { parseSeed } from './Seed';
+import { parseSeed, type Seed } from './Seed';
 import { Sim, type SimHooks } from './Sim';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
@@ -21,6 +22,11 @@ export abstract class WorldTest<Result> implements ForwardJob {
     private readonly onResult: (result: Result) => void,
     private readonly onEnd: (ms: number, cancelled: boolean) => void,
   ) {}
+
+  /** What the worlds of this series are like. */
+  protected params(seed: Seed): WorldParams {
+    return defaultParams(seed);
+  }
 
   /** A new world is ready; its first tick comes next. */
   protected abstract open(sim: Sim): void;
@@ -44,7 +50,7 @@ export abstract class WorldTest<Result> implements ForwardJob {
     if (this.sim) return this.live(this.sim);
     const seed = parseSeed(this.seeds[this.index]);
     if (!seed) return true;
-    this.gen ??= new WorldGen(defaultParams(seed));
+    this.gen ??= new WorldGen(this.params(seed));
     this.gen.advance(WORLD_TEST.buildSliceMs);
     if (this.gen.kit) this.begin(this.gen.finish());
     return false;

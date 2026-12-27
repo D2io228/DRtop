@@ -10,6 +10,7 @@ import { fateOf } from '../war/Spoils';
 import { breakdown, type Breakdown } from './breakdown';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 import { nameById } from './names';
+import { boatsRow, crossing, seaward } from './voyage';
 
 /** One army in the list of a kingdom. */
 export interface ArmyRow {
@@ -38,6 +39,8 @@ const LAYS = { [SIEGE_PHASE.works]: 'armies.works', [SIEGE_PHASE.batter]: 'armie
 export function doingOf(s: Sim, army: Army): string {
   const battle = s.battles.get(army.battle);
   if (battle) return t(FIGHTS[battle.phase as keyof typeof FIGHTS]);
+  const sea = crossing(s, army);
+  if (sea) return sea;
   if (army.prey !== 0 && !army.camps && (army.stage === STAGE.march || army.stage === STAGE.stand)) return t(army.stage === STAGE.march ? 'armies.hunt' : 'armies.lair', { goal: army.goalName });
   const siege = s.sieges.laidBy(army);
   if (siege && army.stage < STAGE.guard) return t(siege.razed ? 'armies.raze' : LAYS[siege.phase as keyof typeof LAYS], { goal: army.goalName });
@@ -69,6 +72,7 @@ export function armySection(s: Sim, i: number): InspectorModel['sections'] {
     { label: t('inspect.army.people'), value: String(army.people), bar: army.people / army.raised, tone: 'plain', why: t('inspect.army.people.why', { n: army.raised, city: army.baseName }) },
     { label: t('inspect.army.general'), value: general < 0 ? army.generalName : '', links: general < 0 ? undefined : [{ id: pool.who[general], name: generalOf(s, army), gone: false }], why: t(`inspect.army.general.${praise}`) },
     { label: t('inspect.army.goal'), value: army.goalName, why: doingOf(s, army) },
+    ...boatsRow(s, army),
     { label: t('inspect.army.morale'), value: t('inspect.army.morale.of', { n }), bar: n / 100, tone: morale.tone, why: morale.items.slice(0, 3).map(({ label, points }) => `${label} ${points}`).join(', ') },
   ];
   const siege = s.sieges.laidBy(army);
@@ -97,9 +101,12 @@ export function marching(s: Sim, i: number): string {
   if (!army) return t('mind.wander');
   const { goalName: goal, people } = army;
   const general = generalOf(s, army);
+  if (s.castaways.stranded(s, i)) return t('mind.castaway');
   if (pool.post[i] === 0) return t('mind.march.alone');
   if (army.stage === STAGE.rout) return t('mind.march.rout');
   if (army.battle !== 0) return t('mind.march.battle', { goal, n: Math.round(army.morale) });
+  const sea = seaward(s, i, army, general);
+  if (sea) return sea;
   if (army.stage === STAGE.guard) return t((pool.arm[i] & ARM.bow) !== 0 ? 'mind.guard.bow' : 'mind.guard', { city: goal });
   const siege = s.sieges.laidBy(army);
   if (siege && army.stage < STAGE.guard && !army.camps) return besieging(s, i, siege);
