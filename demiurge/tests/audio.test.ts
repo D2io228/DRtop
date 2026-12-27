@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { dangerOf } from '../src/audio/AudioEngine';
-import { mingle, survey, type Scene } from '../src/audio/Ambience';
+import { emptyScene, mingle, survey, type Scene } from '../src/audio/Scene';
 import type { AudioEngine } from '../src/audio/AudioEngine';
 import { Ear } from '../src/audio/Ear';
 import { Foley } from '../src/audio/Foley';
@@ -111,7 +111,7 @@ describe('Limits of effect voices', () => {
 describe('Ambience', () => {
   const s = live('velmora');
   const { world } = s;
-  const scene: Scene = { ocean: 0, oceanX: 0, forest: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, people: 0, peopleX: 0, pitch: 1, fighting: 0, fightX: 0, town: null, close: 0 };
+  const scene: Scene = emptyScene();
   /** The place where most tiles around it fulfill a condition. */
   const best = (fits: (i: number) => boolean): [x: number, y: number] => {
     let most = -1;

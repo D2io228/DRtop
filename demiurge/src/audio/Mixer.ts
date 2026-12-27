@@ -1,4 +1,4 @@
-import { AUDIO, type VolumeId } from '../engine/config';
+import { AMBIENCE, AUDIO, type VolumeId } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 
 /** Straight up to the ceiling, then an ever flatter curve that never reaches 1. */
@@ -45,6 +45,8 @@ export class Mixer {
   readonly effects: Bus;
   readonly ui: Bus;
   readonly ambience: Bus;
+  /** All that sounds outside goes through it into `ambience`: snow swallows what is high. */
+  readonly air: BiquadFilterNode;
   private readonly master: GainNode;
 
   constructor(readonly ctx: BaseAudioContext, rng: Rng) {
@@ -68,6 +70,8 @@ export class Mixer {
     this.effects = bus();
     this.ui = bus();
     this.ambience = bus();
+    this.air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: AMBIENCE.hush[0], Q: 0.5 });
+    this.air.connect(this.ambience.dry);
   }
 
   setVolumes(volume: Readonly<Record<VolumeId, number>>, muted: boolean): void {

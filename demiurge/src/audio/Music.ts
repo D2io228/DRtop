@@ -1,4 +1,4 @@
-import { MOODS, MUSIC, type Mood, type Season } from '../engine/config';
+import { MOODS, MUSIC, SKY_MUSIC, type Mood, type Season } from '../engine/config';
 import type { Mixer } from './Mixer';
 import type { Synth } from './Synth';
 
@@ -20,9 +20,25 @@ interface Step {
   readonly step: number;
 }
 
+/** What the sky adds: darkness, the light of a dawn, clouds with rain or snow in them, and snow on the ground; 0..1 each. */
+export interface Sky {
+  readonly night: number;
+  readonly dawn: number;
+  readonly gloom: number;
+  readonly frost: number;
+}
+
+/** 1 = as the season has it. */
+export function skyFactor(kind: Partial<Record<keyof Sky, number>>, sky: Sky): number {
+  let factor = 1;
+  for (const key of ['night', 'dawn', 'gloom', 'frost'] as const) factor *= 1 + (kind[key] ?? 0) * sky[key];
+  return factor;
+}
+
 /**
  * Endless quiet music: four slow chords in the mode of the season, a few plucked notes above them,
- * and now and then nothing but their echo. A low, uneasy layer joins while disasters last.
+ * and now and then nothing but their echo. By night the notes become a music box, at dawn there are
+ * more of them, dark clouds bring a low tone, snow bells of ice. A low, uneasy layer joins while disasters last.
  */
 export class Music {
   private readonly pads: BiquadFilterNode;
@@ -38,6 +54,11 @@ export class Music {
   private phrase: readonly Step[] = [];
   private melody = 4;
   private tension = 0;
+  private sky: Sky = { night: 0, dawn: 0, gloom: 0, frost: 0 };
+  /** The low tone under dark clouds, and the clouds it was tuned for. */
+  private dark = 0;
+  private readonly cloud: GainNode;
+  private readonly rumble: OscillatorNode;
 
   constructor(
     private readonly mixer: Mixer,
@@ -54,12 +75,22 @@ export class Music {
     this.send(this.plucks, 0.8);
     this.root = synth.rng.int(MUSIC.root[0], MUSIC.root[1]);
     this.drone();
+    this.cloud = new GainNode(ctx, { gain: 0 });
+    this.rumble = new OscillatorNode(ctx, { type: 'triangle', frequency: hertz(this.root - 12) });
+    this.rumble.connect(this.cloud).connect(mixer.music.dry);
+    synth.sway(this.rumble.detune, 0.09, 14);
+    this.rumble.start();
   }
 
   /** `danger` 0..1. Plans one chord at a time, shortly before it is due. */
-  update(season: Season, danger: number, dtMs: number): void {
+  update(season: Season, danger: number, sky: Sky, dtMs: number): void {
     const { ctx } = this.synth;
     const now = ctx.currentTime;
+    if (Math.abs(sky.gloom - this.dark) > 0.02) {
+      this.dark = sky.gloom;
+      this.cloud.gain.setTargetAtTime(this.dark ** 2 * SKY_MUSIC.gloom * MUSIC.pad, now, MUSIC.rise);
+    }
+    this.sky = sky;
     if (Math.abs(danger - this.tension) > 0.01) {
       const seconds = danger > this.tension ? MUSIC.rise : MUSIC.calm;
       this.tension += (danger - this.tension) * Math.min(1, dtMs / 1000 / seconds) * 2.5;
@@ -78,19 +109,21 @@ export class Music {
     const beats = rng.int(MUSIC.chord[0], MUSIC.chord[1]);
     const seconds = beats * MUSIC.half;
     const degree = this.progression[this.chord];
-    this.pads.frequency.setTargetAtTime(mood.warmth * rng.range(0.85, 1.15), at, 3);
+    this.pads.frequency.setTargetAtTime(mood.warmth * skyFactor(SKY_MUSIC.warmth, this.sky) * rng.range(0.85, 1.15), at, 3);
     // Root and fifth below, ninth and third above: open and never thick.
     const voicing = [degree - 7, degree - 3, degree, degree + 4, degree + 8, degree + 9];
     for (const [k, note] of voicing.entries()) this.pad(hertz(this.root + pitchOf(mood, note)), at, seconds, k);
     for (const drone of this.drones) {
       drone.frequency.setTargetAtTime(hertz(this.root - 12) * (drone === this.drones[1] ? 2 ** (1 / 12) : 1), at, 0.8);
     }
-    this.sing(mood, at, beats, mood.notes * rng.range(0.4, 1.5));
+    this.rumble.frequency.setTargetAtTime(hertz(this.root - 12), at, 1.5);
+    const notes = mood.notes * skyFactor(SKY_MUSIC.notes, this.sky);
+    this.sing(mood, at, beats, notes * rng.range(0.4, 1.5));
     this.next = at + seconds;
     this.chord = (this.chord + 1) % this.progression.length;
     if (this.chord === 0 && ++this.cycle % MUSIC.restEvery === 0) {
       const rest = rng.int(MUSIC.rest[0], MUSIC.rest[1]);
-      this.sing(mood, this.next, rest, mood.notes * 0.6);
+      this.sing(mood, this.next, rest, notes * 0.6);
       this.next += rest * MUSIC.half;
     }
   }
@@ -109,7 +142,7 @@ export class Music {
     const { ctx, rng } = this.synth;
     const end = at + seconds + MUSIC.fade;
     const swell = MUSIC.swell * rng.range(0.7, 1.3);
-    const loud = MUSIC.pad * (k === 0 ? 1.5 : k > 3 ? 0.6 : 1);
+    const loud = MUSIC.pad * skyFactor(SKY_MUSIC.pads, this.sky) * (k === 0 ? 1.5 : k > 3 ? 0.6 : 1);
     for (const side of [-1, 1]) {
       const osc = new OscillatorNode(ctx, { type: k < 2 ? 'triangle' : 'sawtooth', frequency: f, detune: side * rng.range(4, 9) });
       const envelope = new GainNode(ctx, { gain: 0 });
@@ -149,13 +182,16 @@ export class Music {
     const { synth } = this;
     const { rng, ctx } = synth;
     const octave = Math.floor(step / 5);
-    const f = hertz(this.root + 12 + mood.five[step - octave * 5] + octave * 12);
-    const loud = MUSIC.pluck * rng.range(0.45, 1);
+    // A music box by night: higher, softer, and it rings longer.
+    const box = this.sky.night > SKY_MUSIC.box;
+    const f = hertz(this.root + (box ? 24 : 12) + mood.five[step - octave * 5] + octave * 12);
+    const loud = MUSIC.pluck * rng.range(0.45, 1) * (box ? 0.6 : 1);
     const pan = new StereoPannerNode(ctx, { pan: rng.range(-0.6, 0.6) });
     pan.connect(this.plucks);
     synth.tone(pan, at, { from: f, gain: loud, rise: 0.006, fall: 2.2 });
     synth.tone(pan, at, { from: f * 2, gain: loud * 0.3, rise: 0.004, fall: 0.9 });
-    synth.tone(pan, at, { from: f * 5.4, gain: loud * 0.05, rise: 0.002, fall: 0.12 });
+    synth.tone(pan, at, { from: f * 5.4, gain: loud * (box ? 0.12 : 0.05), rise: 0.002, fall: box ? 0.5 : 0.12 });
+    if (this.sky.frost > 0.3) synth.tone(pan, at + 0.09, { from: f * 4.02, gain: loud * SKY_MUSIC.glass * this.sky.frost, rise: 0.003, fall: 1.6, vibrato: [5.5, 9] });
   }
 
   /** Two low voices a semitone apart, which beat against each other, and one an octave above. */

@@ -7,6 +7,7 @@ import { Fault, type FaultReporter } from '../engine/Fault';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { Ambience } from './Ambience';
+import type { Hour } from './Calls';
 import { Ear } from './Ear';
 import { Mixer } from './Mixer';
 import { Music } from './Music';
@@ -30,6 +31,7 @@ interface Rig {
 export interface Listening {
   camera: { x: number; y: number; zoom: number; tilesWide(): number; tilesHigh(): number };
   paused: boolean;
+  day: Hour;
   /** Material under the working brush, where, and how hard it works (0..1). */
   stroke: { sound: StrokeSoundId | null; x: number; level: number };
 }
@@ -87,7 +89,7 @@ export class AudioEngine {
   }
 
   /** Once per frame. */
-  update(s: Sim | null, { camera, paused, stroke }: Listening, dtMs: number): void {
+  update(s: Sim | null, { camera, paused, day, stroke }: Listening, dtMs: number): void {
     const { rig, ear, fault } = this;
     if (!rig || fault.suspended || rig.ctx.state !== 'running') return;
     const start = performance.now();
@@ -97,9 +99,10 @@ export class AudioEngine {
       ear.zoom = camera.zoom;
       ear.halfW = camera.tilesWide() / 2;
       ear.halfH = camera.tilesHigh() / 2;
-      rig.ambience.update(s, paused, dtMs);
+      rig.ambience.update(s, day, paused, dtMs);
       rig.strokes.update(s ? stroke.sound : null, stroke.x, stroke.level);
-      rig.music.update(s ? seasonOf(s.tick) : 'spring', s ? dangerOf(s) : 0, dtMs);
+      const { gloom, snow } = rig.ambience.scene;
+      rig.music.update(s ? seasonOf(s.tick) : 'spring', s ? dangerOf(s) : 0, { night: day.night, dawn: day.dawn, gloom, frost: snow }, dtMs);
       rig.drums.update(s && !paused ? strifeOf(s, ear) : 0, dtMs);
       fault.succeed(performance.now() - start);
     } catch (error) {

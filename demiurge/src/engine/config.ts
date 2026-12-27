@@ -46,6 +46,7 @@ export * from './config/backdrop';
 export * from './config/input';
 export * from './config/ui';
 export * from './config/audio';
+export * from './config/soundscape';
 export * from './config/powers';
 export * from './config/auras';
 export * from './config/fates';

@@ -71,7 +71,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.7 Docks and fishing boats** — boats as bodies on the water with sails, wakes and a bob; ways over the sea; crews from the dock. *Done when* a coastal town visibly lives off its boats, and an empty shoal sends them farther out
 - [x] **5.8 Trade routes** — standing routes of caravans and trade ships that create wealth, improve relations and carry knowledge, faith and disease; Trade map mode. *Done when* two towns with a sea between them trade, and the map mode shows what flows where and what it is worth
 - [x] **5.9 War at sea** — warships that fight and guard, transports that carry an army to another coast, landings; sieges and wars that no longer end at the beach. *Done when* a kingdom conquers a city on another island on its own
-- [ ] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
+- [x] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
 - [ ] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -478,6 +478,11 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 | 5.9 | Whoever is left on a foreign shore asks for shelter in a town after 40 seconds, or founds one with at least six | nobody stands on a beach forever, and some colonies begin with a defeat |
 | 5.9 | A battle at sea weighs as much in the Chronicle as it has cost; a sunk fishing boat is a small line | many small fights must not drown the great ones |
 | 5.9 | `wartest … sea` sets two peoples on each side of a sea and asks one question: does somebody take a city over there? | the old `wartest` looks at one land, and its question stays as it was |
+| 5.10 | The ear looks at what is in view every half second (`Scene`), and pure functions turn it into loudness (`levelsOf`) and chances (`chanceOf`) | the same place sounds the same for everybody, and tests can compare hours, seasons and weathers without sound |
+| 5.10 | Every hour, season and weather has a sound of its own: dawn a chorus of birds and the rooster of the town, noon in summer cicadas, warm nights crickets and frogs, autumn dry leaves and wild geese, winter crows and a thin howl | season, hour and weather can be told with closed eyes |
+| 5.10 | Snow makes no noise, it takes noise away: a low-pass filter over all that sounds outside closes with the snow in view | this is how a winter morning sounds, and it costs one filter |
+| 5.10 | The sky changes how the music is played, not which music: a box an octave higher by night, more notes at dawn, a low tone under dark clouds, bells of ice in snow | the season keeps its mode, and no loop has to be cut |
+| 5.10 | News of the weather stays small news: only what has done harm, and the first snow | in 20 years a player at 1× reads one message every ten seconds, and one in six is about the sky |
 
 ## Known limitations
 

@@ -209,7 +209,7 @@ export class Game implements LoopHost {
     if (this.sim && !this.forward.active && this.quality.update(frame.intervalMs)) this.useSettings();
     this.publisher.frame(frame.intervalMs);
     this.foley.update(this.store.get());
-    this.audio.update(this.sim, { camera: this.stage.camera, paused: this.loop.paused, stroke: this.powers.noise }, frame.intervalMs);
+    this.audio.update(this.sim, { camera: this.stage.camera, paused: this.loop.paused, day: this.stage.day, stroke: this.powers.noise }, frame.intervalMs);
   }
 
   onLoopError(error: unknown): void {

@@ -194,30 +194,6 @@ export const STROKE_SOUNDS = {
 }>;
 export type StrokeSoundId = keyof typeof STROKE_SOUNDS;
 
-export const AMBIENCE = {
-  /** Milliseconds between two looks at the view, and seconds of a crossfade. */
-  everyMs: 500,
-  fade: 1,
-  /** Points across and down where the view is sampled. */
-  points: [16, 10],
-  /** Loudness of each bed when nothing else is there. */
-  wind: 0.5,
-  ocean: 0.42,
-  leaves: 0.15,
-  fire: 0.9,
-  rain: 0.2,
-  /** Talk of the people on screen: loudness, how many make a full crowd, and the pitch of each race. */
-  crowd: { gain: 0.6, full: 70, pitch: [1, 1.22, 0.76, 0.6] },
-  /** Shouting and steel where people fight: loudness, how many on screen make a full battle, and the pitch of the shouts. */
-  din: { gain: 0.8, full: 46 },
-  /** A town in view plays its signature: people it needs, seconds after it is reached, and seconds between two times. */
-  town: { people: 8, first: 2.5, every: [18, 34], gain: 0.75, zoom: 4 },
-  /** Bird calls per second over full forest, by season; quiet above this height (zoom). */
-  birds: { rate: [0.55, 0.42, 0.2, 0.05], zoom: 5, gain: 0.15 },
-  /** Crackles per second and burning tile on screen, and their most. */
-  crackle: { perTile: 0.5, most: 9 },
-} as const;
-
 export interface Mood {
   /** Semitones of the mode, and its five calm notes for the melody. */
   scale: readonly number[];
