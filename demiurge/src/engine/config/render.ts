@@ -67,6 +67,26 @@ export const WATER_LOOK = {
   edge: 9,
 } as const;
 
+/** Waves in the picture. */
+export const SURF_LOOK = {
+  /** CSS pixels between places where a crest may show; below the first height the sea is smooth. */
+  spacing: 34,
+  /** The same in native pixels, for close views. */
+  apart: 15,
+  calm: 0.1,
+  /** Heights from which the next larger crest is drawn; from the third on they break. */
+  sizes: [0.22, 0.42, 0.68, 1.05],
+  /** Native pixels between two crests, and seconds until the next one takes its place. */
+  length: [15, 19, 24, 31, 40],
+  period: [2.6, 2.7, 2.8, 3, 3.3],
+  /** Seconds between two breakers, bursts of spray per second and tile while one breaks, and share of them that is heard. */
+  every: 3.4,
+  spray: 5,
+  roars: 0.3,
+  /** Zoom from which breakers are drawn. */
+  from: 1.6,
+} as const;
+
 /** `samples` = steps along the river per tile; `plume` = steps by which its water reaches out into the sea. */
 export const RIVER_LOOK = { minWidth: 2, maxWidth: 12, growth: 1.25, jitter: 1.6, samples: 9, plume: 8, dashSpeed: 1.1 } as const;
 
@@ -101,13 +121,30 @@ export const CAMERA = {
 
 export const MINIMAP = { size: 180, refreshMs: 100 } as const;
 
-export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade'] as const;
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'wind', 'waters', 'dangers'] as const;
 export type MapModeId = (typeof MAP_MODE_IDS)[number];
 export const MAP_MODES = {
   fadeMs: 200,
   /** Rows of the map repainted per frame after a change. */
   rowsPerFrame: 64,
   opacity: 0.86,
+} as const;
+
+/** Maps of the forces: they change all the time, so they are painted again every so many ticks. */
+export const FORCE_MAPS = {
+  ticks: { wind: 24, waters: 30, dangers: 60 },
+  rowsPerFrame: 24,
+  /** Lines that run with wind and water: CSS pixels between them, their length per unit of force, most of it, their width, and rounds per second. */
+  streaks: { apart: 30, long: 34, most: 44, width: 2, pace: 0.42, least: 0.06 },
+  /** Tiles per second of a current that counts like a full gale, and height of waves for the same. */
+  current: 5,
+  swell: 1.1,
+  /** Height units above the banks of its river below which land counts as a flood plain, and how much more of it lies in the way of the sea. */
+  plain: 0.011,
+  coast: 0.004,
+  /** Mean surf from which a coast is a wild one. */
+  wild: 0.2,
+  veil: 0.9,
 } as const;
 
 /** Color scales of the continuous map modes: [value, color], low → high. */
@@ -117,6 +154,9 @@ export const SCALES = {
   moisture: [[0, '#c9925a'], [0.3, '#dcc677'], [0.55, '#84bd74'], [0.8, '#3f97a8'], [1, '#30589c']],
   life: [[0, '#1d2238'], [0.25, '#4a4a94'], [0.5, '#a8458c'], [0.75, '#ef7d4f'], [1, '#ffe596']],
   sites: [[0, '#4b4560'], [0.25, '#8c6a5c'], [0.45, '#d0a65c'], [0.65, '#a9c25a'], [1, '#3f9a5b']],
+  wind: [[0, '#232a47'], [0.25, '#35658f'], [0.5, '#5fb0a0'], [0.75, '#d8cf6a'], [1.05, '#ee8a45'], [1.6, '#c23a55']],
+  soak: [[0, '#b08a5e'], [0.35, '#8d9a5f'], [0.7, '#4c8f7c'], [1, '#2b6a86']],
+  waves: [[0, '#1b2f55'], [0.4, '#2f6296'], [0.9, '#6fb7d0'], [1.5, '#e8f4f2']],
   fertility: [[0, '#8c7466'], [0.25, '#b9a26a'], [0.5, '#a5bb5c'], [0.75, '#5fa24a'], [1, '#2c7a3d']],
 } as const satisfies Record<string, ReadonlyArray<readonly [number, string]>>;
 export type ScaleId = keyof typeof SCALES;

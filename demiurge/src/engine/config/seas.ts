@@ -107,3 +107,32 @@ export const SHORE = {
   /** What a harbor on the wildest coast is worth, in tiles of additional way to a calm one. */
   exposed: 14,
 } as const;
+
+/** Coasts that move: storms eat beaches and cliffs, calm bays silt up, and rivers build land into the sea. */
+export const STRAND = {
+  /** Ticks between two runs, and cells of the coast looked at in one of them to find a wild one. */
+  every: 20,
+  looks: 24,
+  /** Surf from which a coast loses ground, height units per bite for each unit beyond, and how well rock withstands. */
+  eats: 0.42,
+  bite: 0.0055,
+  rock: 0.07,
+  /** Land higher than this above the sea is a cliff: the waves hollow it out until a piece of this height falls. Chance per bite. */
+  cliff: 0.022,
+  falls: 0.016,
+  breaks: 0.3,
+  /** What the waves have taken comes to rest where the surf stays below this mean, in water no deeper than that, so much at a time. */
+  calm: 0.07,
+  shoal: 0.03,
+  grain: 0.0011,
+  /** Mud that a river of the largest flow brings to its mouth per visit (height units), how much more in a flood, and the flow (tiles of its valley) from which it is a large one. */
+  mud: 0.0021,
+  spate: 5,
+  great: 1400,
+  /** Tiles to which it spreads out, depth it can fill, and height of the new land above the sea. */
+  fan: 3.6,
+  deep: 0.07,
+  above: 0.0009,
+  /** Visits after which the mouths are looked for again. */
+  mouths: 60,
+} as const;

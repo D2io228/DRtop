@@ -43,6 +43,12 @@ export const SKY_VOICES = {
     }
     return s.hiss(out, at + 0.5, { color: 'pink', filter: { type: 'lowpass', f: 900 * p, to: 380 * p, q: 1 }, gain: 0.5, rise: 0.15, fall: 0.8, tremolo: [3.1, 0.6] });
   },
+  /** One long breath over the land, with leaves in it. */
+  gust(s, out, at, p) {
+    s.hiss(out, at + 0.15, { filter: { type: 'highpass', f: 3600 * p }, gain: 0.12, rise: 0.4, hold: 0.2, fall: 0.8, tremolo: [11, 0.6] });
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 300 * p, to: 640 * p, q: 3 }, gain: 1.2, rise: 0.45, hold: 0.15, fall: 1.1, tremolo: [1.6, 0.35] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 260 * p, to: 520 * p, q: 0.8 }, gain: 0.9, rise: 0.4, hold: 0.3, fall: 1.2 });
+  },
   /** A great storm gathers: thunder below the edge of hearing, and a wind that keeps rising. */
   tempest(s, out, at, p) {
     s.tone(out, at, { from: 38 * p, to: 58 * p, gain: 0.6, rise: 1.4, hold: 1.2, fall: 2.4, tremolo: [1.7, 0.4] });

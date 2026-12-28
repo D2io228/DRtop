@@ -4,6 +4,7 @@ import type { Sim } from '../src/engine/Sim';
 import type { Cyclone } from '../src/physics/Cyclones';
 import { stormWind, holland } from '../src/physics/Holland';
 import { setTree } from '../src/sim/Trees';
+import { god } from './god';
 import { flat, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
@@ -181,5 +182,26 @@ describe('fire and wind', () => {
     s.air.at(200, 128, out);
     expect(Math.hypot(out.x, out.y)).toBeLessThan(0.05);
     expect(FIRE.every).toBeGreaterThan(0);
+  });
+});
+
+describe('the power over the wind', () => {
+  it('sends it along the line of the hand, the longer the harder', () => {
+    const s = flat();
+    const g = god(s);
+    g.use('wind');
+    g.stroke([[100, 100], [100, 110], [100, 118]]);
+    run(s, 160);
+    expect(s.wind.y).toBeGreaterThan(0.9);
+    const gentle = s.wind.strength;
+    g.stroke([[100, 100], [80, 100], [60, 100]]);
+    run(s, 160);
+    expect(s.wind.x).toBeLessThan(-0.9);
+    expect(s.wind.strength).toBeGreaterThan(gentle + 0.2);
+    // A click lets it fall asleep.
+    g.stroke([[100, 100]]);
+    run(s, 160);
+    expect(s.wind.strength).toBeLessThan(0.15);
+    expect(g.labels).toHaveLength(3);
   });
 });

@@ -38,8 +38,11 @@ export class Drifts {
     const { lying } = this;
     const { cols, rows, rain, chill } = weather;
     this.turn = (this.turn + 1) % SHOWER.visits;
-    for (let cy = this.turn; cy < rows; cy += SHOWER.visits) {
-      for (let cx = 0, c = cy * cols; cx < cols; cx++, c++) {
+    const { visits } = SHOWER;
+    // A front is over a place for a few visits only. Were whole rows visited at once, some of them would get more than others.
+    for (let cy = 0; cy < rows; cy++) {
+      const first = (this.turn + cy * 2 + ((cy >> 1) & 1)) % visits;
+      for (let cx = first, c = cy * cols + first; cx < cols; cx += visits, c += visits) {
         const rains = weather.fronts.length > 0 && surround(rain, cols, rows, cx, cy, this.corners) > SHOWER.least;
         if (!rains && lying[c] === 0) continue;
         surround(chill, cols, rows, cx, cy, this.colder);

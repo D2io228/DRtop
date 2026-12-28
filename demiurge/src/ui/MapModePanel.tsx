@@ -1,6 +1,7 @@
 import { BIOMES, ERAS, GOODS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, TRADE_MAP, type MapModeId, type ScaleId } from '../engine/config';
 import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
+import { FORCE_COLORS } from '../render/ForceMaps';
 import { cultureColor, FAITHLESS_COLOR } from '../render/MindMap';
 import { BIOME_COLORS, FISH_COLOR, RESOURCE_COLORS } from '../render/MapModes';
 import { kingdomRamp } from '../render/Palette';
@@ -105,6 +106,12 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Faiths />;
     case 'trade':
       return <Trade />;
+    case 'wind':
+      return <Scale id={mode} marks={[0, 0.75, 1.6]} format={(v) => t(v === 0 ? 'legend.wind.calm' : v < 1 ? 'legend.wind.strong' : 'legend.wind.storm')} />;
+    case 'waters':
+      return <Waters />;
+    case 'dangers':
+      return <Dangers />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -118,6 +125,34 @@ function Sites() {
     <>
       <Scale id="sites" marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.sites.poor' : v === 1 ? 'legend.sites.good' : 'legend.sites.fair')} />
       <p className="legend-note">{t('legend.sites.for', { people: t(`species.${RACES[race].key}.many`) })}</p>
+    </>
+  );
+}
+
+function Waters() {
+  return (
+    <>
+      <Scale id="soak" of="waters" marks={[0, 1]} format={(v) => t(v === 0 ? 'legend.waters.dry' : 'legend.waters.full')} />
+      <Scale id="waves" of="waters" marks={[0, 1.5]} format={(v) => t(v === 0 ? 'legend.waters.calm' : 'legend.waters.wild')} />
+      <ul className="legend-swatches">
+        <Swatch color={FORCE_COLORS.river} label={t('legend.waters.river')} />
+        <Swatch color={FORCE_COLORS.risen} label={t('legend.waters.risen')} />
+        <Swatch color={FORCE_COLORS.flood} label={t('legend.waters.flood')} />
+      </ul>
+    </>
+  );
+}
+
+function Dangers() {
+  return (
+    <>
+      <ul className="legend-swatches">
+        <Swatch color={FORCE_COLORS.gives} label={t('legend.dangers.gives')} />
+        <Swatch color={FORCE_COLORS.near} label={t('legend.dangers.near')} />
+        <Swatch color={FORCE_COLORS.plain} label={t('legend.dangers.plain')} />
+        <Swatch color={FORCE_COLORS.coast} label={t('legend.dangers.coast')} />
+      </ul>
+      <p className="legend-note">{t('legend.dangers.note')}</p>
     </>
   );
 }
@@ -252,13 +287,14 @@ function Swatch({ color, label }: { color: string; label: string }) {
   );
 }
 
-function Scale({ id, marks, format }: { id: ScaleId; marks: number[]; format: (value: number) => string }) {
+function Scale({ id, of, marks, format }: { id: ScaleId; of?: MapModeId; marks: number[]; format: (value: number) => string }) {
+  const mode = of ?? (id as MapModeId);
   const stops: ReadonlyArray<readonly [number, string]> = SCALES[id];
   const from = stops[0][0];
   const span = stops[stops.length - 1][0] - from;
   const at = (value: number): string => `${(((value - from) / span) * 100).toFixed(1)}%`;
   return (
-    <div className="legend-scale" {...tipProps({ title: t(`mode.${id}`), desc: t(`mode.${id}.desc`) })}>
+    <div className="legend-scale" {...tipProps({ title: t(`mode.${mode}`), desc: t(`mode.${mode}.desc`) })}>
       <div
         className="legend-bar"
         style={{ background: `linear-gradient(to right, ${stops.map(([v, c]) => `${c} ${at(v)}`).join(', ')})` }}

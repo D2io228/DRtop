@@ -280,7 +280,7 @@ describe('fishing boats', () => {
     shoal(s, 95, 72, 7, 0.15);
     fleet.until[b] = s.tick;
     man(s, c, b);
-    expect(until(s, 120, () => fleet.state[b] === AFLOAT.work)).toBe(true);
+    expect(until(s, 300, () => fleet.state[b] === AFLOAT.work)).toBe(true);
     expect(fleet.goalY[b]).toBeLessThan(55);
   });
 

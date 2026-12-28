@@ -13,7 +13,7 @@ type Beds = ReturnType<typeof makeBeds>['beds'];
 
 /** How loud every endless sound is for what is in view, 0..1 of its own loudness. */
 export function levelsOf(scene: Scene, season: number, { night, dusk }: Hour, out: Record<keyof Beds, number>): void {
-  const { ocean, forest, fires, rain, people, fighting, close, gale, flakes, stream, meadow, heat } = scene;
+  const { ocean, waves, forest, fires, rain, people, fighting, close, gale, flakes, stream, meadow, heat } = scene;
   const { howling, pouring, cricketsBy, cicadasBy, leavesBy, crowd, din } = AMBIENCE;
   const near = 0.35 + 0.65 * close;
   const storm = Math.max(0, (gale - howling.from) / (1 - howling.from));
@@ -21,7 +21,7 @@ export function levelsOf(scene: Scene, season: number, { night, dusk }: Hour, ou
   const still = Math.max(0, 1 - rain * 2) * (1 - 0.7 * gale) * (0.15 + 0.85 * close);
   out.wind = (0.26 + 0.6 * (1 - close)) * (0.6 + 1.1 * gale);
   out.howl = Math.min(1, storm ** 1.3 + (season === 3 ? howling.winter * (0.4 + gale) : 0));
-  out.ocean = Math.sqrt(ocean) * (0.4 + 0.6 * close) * (0.75 + 0.6 * gale);
+  out.ocean = Math.sqrt(ocean) * (0.4 + 0.6 * close) * (0.7 + 0.9 * waves);
   out.brook = stream * close ** 1.5;
   out.leaves = forest * close * leavesBy[season] * (0.6 + 1.1 * gale);
   out.fire = Math.min(1, Math.sqrt(fires / 45)) * near;

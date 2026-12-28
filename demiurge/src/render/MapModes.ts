@@ -1,15 +1,17 @@
 import {
-  BIOME, BIOMES, CULTURE_MAP, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, TRADE_MAP, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, CULTURE_MAP, FORCE_MAPS, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, TRADE_MAP, WATER, type MapModeId, type ScaleId,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { toMeters, type World } from '../world/World';
 import { hexToPixel, kingdomRamp, mixHex, ramp, type Pixel } from './Palette';
 import { CULTURES, FAITHS, MindMap } from './MindMap';
+import { forceColor, isForce } from './ForceMaps';
 import { LifeMap } from './LifeMap';
 import { RelationMap } from './RelationMap';
 import { SiteMap } from './SiteMap';
 import type { FrameView, RenderLayer } from './Renderer';
+import { Streaks } from './Streaks';
 
 const LUT_SIZE = 256;
 
@@ -55,6 +57,8 @@ const DIM = alpha(ramp('voidMist').pixels[0], 0.62);
 const WILD = alpha(ramp('voidMist').pixels[0], TRADE_MAP.paper.wild);
 const SEA = alpha(ramp('voidMist').pixels[0], TRADE_MAP.paper.deep);
 
+const onScale = (id: ScaleId, v: number): Pixel => shade(LUTS[id], v);
+
 /** Modes that keep a map of their own instead of one pixel per tile. */
 type CoarseMode = 'terrain' | 'life' | 'sites';
 const coarse = (mode: MapModeId): mode is CoarseMode => mode === 'terrain' || mode === 'life' || mode === 'sites';
@@ -98,6 +102,9 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
     if (world.isDeep(i)) return SEA;
     return c ? alpha(kingdomRamp(c.color - 1).pixels[1], TRADE_MAP.paper.owned) : WILD;
   },
+  wind: (world, i, sim) => forceColor('wind', sim, world, i, onScale),
+  waters: (world, i, sim) => forceColor('waters', sim, world, i, onScale),
+  dangers: (world, i, sim) => forceColor('dangers', sim, world, i, onScale),
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
     if (!c) return world.isDeep(i) ? 0 : DIM;
@@ -107,11 +114,11 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false, wind: true, waters: true, dangers: false,
 };
 
 /** Maps whose colors already let the land shine through. */
-const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade']);
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'dangers']);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -144,13 +151,13 @@ class ModeMap {
     if (coarse(this.mode)) return;
     const { world } = sim;
     if (this.row === 0) {
-      const now = this.mode === 'political' || this.mode === 'trade' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : world.version;
+      const now = this.mode === 'political' || this.mode === 'trade' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : isForce(this.mode) ? Math.floor(sim.tick / FORCE_MAPS.ticks[this.mode]) : world.version;
       if (this.seen === now) return;
       if (byCity(this.mode)) maps[this.mode].read(sim);
       this.target = now;
     }
     const color = PAINT[this.mode];
-    const rows = Math.min(MAP_MODES.rowsPerFrame, world.h - this.row);
+    const rows = Math.min(isForce(this.mode) && this.ready ? FORCE_MAPS.rowsPerFrame : MAP_MODES.rowsPerFrame, world.h - this.row);
     const count = rows * world.w;
     const start = this.row * world.w;
     for (let k = 0; k < count; k++) this.pixels[k] = color(world, start + k, sim, maps);
@@ -180,6 +187,7 @@ export class MapModes implements RenderLayer {
   });
   private readonly relations = new RelationMap();
   private readonly maps: Maps = { relations: this.relations, cultures: new MindMap(CULTURES), faiths: new MindMap(FAITHS) };
+  private readonly streaks = new Streaks();
   /** The people whose taste the settlement map shows. */
   race = 0;
 
@@ -239,6 +247,7 @@ export class MapModes implements RenderLayer {
     }
     this.drawMap(ctx, view, former);
     this.drawMap(ctx, view, current);
+    if (isForce(current.mode)) this.streaks.draw(ctx, view, sim, current.mode, current.strength);
     ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = false;
   }

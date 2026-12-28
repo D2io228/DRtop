@@ -1,5 +1,6 @@
+import { waveForce } from '../physics/GreatWaves';
 import {
-  BUILDING, BUILDINGS, FISSURE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
+  BUILDING, BUILDINGS, FISSURE, GREAT_WAVE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -86,6 +87,7 @@ export class Quakes implements System {
     const deep = s.world.isDeep(Math.max(0, s.world.at(x, y)));
     // What lies loose on the mountains comes down at once; slopes that give way follow with the wave (physics/Slopes).
     rockslide(s, x, y, reach * 0.8, Math.round(LOOSE.rocks.quake * force), 'quake');
+    if (deep && size >= GREAT_WAVE.quake) s.greatWaves.rise(s, x, y, waveForce(size), 'quake', hash01(this.nextId, Math.round(x), 1187) * Math.PI);
     if (!deep) this.fissures.crack(s, x, y, reach, force, (FISSURE.speed / QUAKE.speed) * tilesPerTick);
     s.effects.sway(x, y, reach);
     s.effects.scatterBirds(x, y, reach * 1.2);

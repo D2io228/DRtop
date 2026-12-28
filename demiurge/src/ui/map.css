@@ -75,6 +75,7 @@
   z-index: 5;
   bottom: var(--gutter);
   left: var(--gutter);
+  width: min-content;
   min-width: 220px;
   padding: 6px 12px 12px;
   animation: panel-up var(--ease-panel);

@@ -1,4 +1,4 @@
-import { BOAT_DEFS, SAILING, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
+import { BOAT_DEFS, FORCES, SAILING, SEAS, SWELL, THINK_EVERY, TICKS_PER_SECOND, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Push } from '../physics/Push';
 import type { Fleet } from './Fleet';
@@ -9,6 +9,7 @@ const SMALL = BOAT_DEFS[0].long;
 
 const air: Push = { x: 0, y: 0 };
 const swell: Push = { x: 0, y: 0 };
+const stream: Push = { x: 0, y: 0 };
 
 /** Speed of a boat with this heading in this wind, as a share of its speed in calm air. */
 export const windOn = (kind: number, dir: number, wind: Push): number => 1 + (Math.cos(dir) * wind.x + Math.sin(dir) * wind.y) * SAILING.wind * BOAT_DEFS[kind].sail * 2;
@@ -36,11 +37,25 @@ export function feel(s: Sim, b: number): void {
   const { x, y, dir, kind, roll } = fleet;
   s.air.at(x[b], y[b], air);
   s.seas.swellAt(x[b], y[b], swell);
+  if (s.greatWaves.list.length > 0) wall(s, x[b], y[b], swell);
   fleet.airX[b] = air.x;
   fleet.airY[b] = air.y;
   fleet.swellX[b] = swell.x;
   fleet.swellY[b] = swell.y;
   roll[b] += (strainOf(kind[b], dir[b], swell) - roll[b]) * 0.4;
+}
+
+/** Far out a great wave lifts a boat and sets it down again. Where the water is shallow it is a wall that falls over. */
+function wall({ world, waters }: Sim, x: number, y: number, out: Push): void {
+  const i = world.at(x, y);
+  if (i < 0 || world.water[i] !== WATER.ocean) return;
+  const high = Math.abs(waters.surfaceAt(i));
+  const steep = Math.min(1, high / Math.max(0.004, world.level[i] - world.height[i]));
+  const speed = waters.currentAt(i, stream);
+  if (steep < 0.12 || speed < 0.2) return;
+  const push = Math.min(SEAS.most * 1.6, (high * FORCES.meters * steep) / SEAS.meters) / speed;
+  out.x += stream.x * push;
+  out.y += stream.y * push;
 }
 
 /** Half a second at sea: what comes over the rail, and what the crew bails out. True when the boat has filled and turns over. */

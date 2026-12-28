@@ -1,3 +1,4 @@
+import { floodSource } from '../physics/Origin';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { t } from './strings';
@@ -28,7 +29,8 @@ export function reportClimate(g: Game, sim: Sim): void {
     const name = String(data?.name);
     const houses = Number(data?.houses);
     if (name === '' || houses + Number(data?.fields) === 0) return;
-    g.toasts.push({ key: `flood ${name}`, icon: 'river', tone: 'warning', light: houses === 0, text: () => t(houses === 0 ? 'toast.flood.fields' : houses === 1 ? 'toast.flood.house' : 'toast.flood.houses', { name, n: houses }), action: { x, y } });
+    const why = t(`flood.why.${floodSource(data?.source)}`);
+    g.toasts.push({ key: `flood ${name}`, icon: 'river', tone: 'warning', light: houses === 0, text: () => t(houses === 0 ? 'toast.flood.fields' : houses === 1 ? 'toast.flood.house' : 'toast.flood.houses', { name, n: houses, why }), action: { x, y } });
   });
   sim.events.on('tornado.began', ({ x = 0, y = 0 }) => {
     if (quiet()) return;

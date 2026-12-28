@@ -1,3 +1,5 @@
+import { WAVE_CAUSES } from '../physics/GreatWaves';
+import { floodSource } from '../physics/Origin';
 import { CAUSES, CHRONICLE, ERAS, NAVY, RACES, RANKS, TITLES } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
@@ -174,12 +176,17 @@ const TELLERS: Record<FactType, Teller> = {
   'climate.turned': teller('climate', 'danger', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge' : 'tale.climate.heatwave']),
   'climate.over': teller('climate', 'success', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge.over' : 'tale.climate.heatwave.over']),
   'drought.began': teller('heatwave', 'warning', 'doom', () => ['tale.drought']),
-  'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? 'tale.flood' : 'tale.flood.houses']),
+  'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? `tale.flood.${floodSource(d.source)}` : `tale.flood.${floodSource(d.source)}.houses`]),
 
   'blizzard.began': teller('blizzard', 'danger', 'doom', () => ['tale.blizzard.began']),
   'blizzard.over': teller('blizzard', 'danger', 'doom', (d) => {
     const n = Number(d.people) || 0;
     return [d.name === '' ? 'tale.blizzard.wild' : n === 0 ? 'tale.blizzard.fields' : n === 1 ? 'tale.blizzard.one' : 'tale.blizzard', { n }];
+  }),
+  'wave.rose': teller('greatWave', 'danger', 'doom', () => ['tale.wave.rose']),
+  'wave.over': teller('greatWave', 'danger', 'doom', (d) => {
+    const cause = WAVE_CAUSES.find((id) => id === d.cause) ?? 'god';
+    return [Number(d.houses) + Number(d.people) + Number(d.boats) === 0 ? 'tale.wave.idle' : d.name === '' ? 'tale.wave.wild' : `tale.wave.${cause}`, { toll: tollOf(d) }];
   }),
   'tempest.began': teller('tempest', 'danger', 'doom', () => ['tale.tempest.began']),
   'tempest.landed': teller('tempest', 'danger', 'doom', () => ['tale.tempest.landed']),

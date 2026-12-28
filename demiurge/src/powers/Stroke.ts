@@ -18,6 +18,11 @@ export class Stroke {
   /** The last spring placed. */
   springX = -100;
   springY = -100;
+  /** Where a line of the hand began (NaN = no line), and how far it has come. */
+  startX = Number.NaN;
+  startY = Number.NaN;
+  lastX = 0;
+  lastY = 0;
   /** Seconds since the last sound of a repeating kind. */
   quiet = 1;
   /** A refusal was already heard. */
@@ -30,6 +35,7 @@ export class Stroke {
     this.owed = this.made = this.group = this.groupLeft = 0;
     this.blaze = null;
     this.springX = this.springY = -100;
+    this.startX = this.startY = Number.NaN;
     this.quiet = 1;
     this.refused = false;
   }

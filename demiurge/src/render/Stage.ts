@@ -44,6 +44,7 @@ import { FogLayer } from './sky/FogLayer';
 import { Heavens } from './sky/Heavens';
 import { ShadeLayer } from './sky/ShadeLayer';
 import { SkyLayer } from './sky/SkyLayer';
+import { Surf } from './Surf';
 import { Terrain } from './Terrain';
 import { VolcanoLayer } from './VolcanoLayer';
 import { WarMarks } from './WarMarks';
@@ -87,6 +88,7 @@ export class Stage {
     this.renderer.add(new CreatorBackdrop(preview));
     this.renderer.add(this.terrain);
     this.renderer.add(new Water(this.terrain));
+    this.renderer.add(new Surf(this.fx));
     const quakes = new QuakeLayer(this.fx);
     this.renderer.add(quakes);
     const lava = new LavaLayer(this.fx, this.terrain);

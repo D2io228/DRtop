@@ -6,6 +6,7 @@ import { STATE } from '../sim/Creatures';
 import { spotOf, strike } from '../sim/Strike';
 import { isTall } from '../sim/Trees';
 import { ANY_BRUSH, anyTile, area, eachTile } from './common';
+import { GREAT_WAVE_POWER } from './greatWave';
 import { TEMPEST } from './tempest';
 import type { PowerDef } from './types';
 import { UPHEAVAL } from './upheaval';
@@ -132,4 +133,5 @@ export const DISASTERS: readonly PowerDef[] = [
     },
   },
   TEMPEST,
+  GREAT_WAVE_POWER,
 ];

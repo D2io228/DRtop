@@ -1,4 +1,4 @@
-import { FALL, SLIDE, SNOWPACK, TICKS_PER_SECOND, WATER } from '../engine/config';
+import { FALL, GREAT_WAVE, SLIDE, SNOWPACK, TICKS_PER_SECOND, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { isTall } from '../sim/Trees';
@@ -341,6 +341,7 @@ export class Slides {
       s.waters.heave(s, slide.splashX, slide.splashY, 1.5 + SLIDE.wave.radius * root, SLIDE.wave.height * root);
       s.effects.burst('splash', slide.splashX, slide.splashY, Math.min(2.5, 0.8 + root));
       s.effects.sound('splash', slide.splashX, slide.splashY, Math.min(1.5, 0.6 + root * 0.4), 0.6);
+      if (slide.splash <= SLIDE.waves && slide.splash + slide.plunge > SLIDE.waves) s.greatWaves.note(s, slide.splashX, slide.splashY, GREAT_WAVE.slide, 'slide');
       slide.splash += slide.plunge;
       slide.plunge = 0;
     }

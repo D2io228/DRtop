@@ -2,14 +2,16 @@ import { ORIGIN, SEA, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 
 /** What can bring high water. */
-export const WATER_SOURCES = ['rain', 'thaw', 'cloud', 'dam', 'sea'] as const;
+export const WATER_SOURCES = ['rain', 'thaw', 'cloud', 'dam', 'sea', 'wave'] as const;
 export type WaterSource = (typeof WATER_SOURCES)[number];
+/** The source written down in an event. */
+export const floodSource = (source: unknown): WaterSource => WATER_SOURCES.find((id) => id === source) ?? 'rain';
 
 /** Where the high water of a tile comes from: up the river, tile by tile, to see what is on its way there. */
 export function sourceOf(s: Sim, i: number): WaterSource {
   const { world, waters, rain } = s;
   const { beds, runoff, dams } = waters;
-  if (fromSea(s, i)) return 'sea';
+  if (fromSea(s, i)) return s.greatWaves.list.length > 0 && s.greatWaves.over(s, (i % world.w) + 0.5, Math.floor(i / world.w) + 0.5) ? 'wave' : 'sea';
   const reach = rain.radius + ORIGIN.cloud;
   const wept = s.tick - rain.lastFall < ORIGIN.memory;
   let at = beds.isBed(i) ? i : beds.outlet[i];

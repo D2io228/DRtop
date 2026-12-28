@@ -10,6 +10,8 @@ import type { Ear } from './Ear';
 export interface Scene {
   ocean: number;
   oceanX: number;
+  /** Mean height of its waves. */
+  waves: number;
   /** Rivers, and wet ground of every kind. */
   stream: number;
   marsh: number;
@@ -42,7 +44,7 @@ export interface Scene {
 
 /** Nothing but a far wind. */
 export const emptyScene = (): Scene => ({
-  ocean: 0, oceanX: 0, stream: 0, marsh: 0, forest: 0, meadow: 0, heat: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, flakes: 0, snow: 0,
+  ocean: 0, oceanX: 0, waves: 0, stream: 0, marsh: 0, forest: 0, meadow: 0, heat: 0, fires: 0, fireX: 0, rain: 0, rainX: 0, flakes: 0, snow: 0,
   gale: 0.3, gloom: 0, people: 0, peopleX: 0, pitch: 1, fighting: 0, fightX: 0, town: null, close: 0,
 });
 
@@ -64,6 +66,7 @@ function look(s: Sim, ear: Ear, out: Scene): void {
   const { world, seasons } = s;
   let water = 0;
   let waterX = 0;
+  let waves = 0;
   let trees = 0;
   let streams = 0;
   let wet = 0;
@@ -81,6 +84,7 @@ function look(s: Sim, ear: Ear, out: Scene): void {
       water += share;
       waterX += share * x;
       if (kind === WATER.lake) wet++;
+      else waves += s.seas.heightAt(x, y);
       continue;
     }
     if (woods(s, i)) trees++;
@@ -94,6 +98,7 @@ function look(s: Sim, ear: Ear, out: Scene): void {
   }
   out.ocean = water / POINTS;
   out.oceanX = water > 0 ? waterX / water : ear.x;
+  out.waves = water > 0 ? Math.min(1.5, waves / water) : 0;
   out.forest = Math.min(1, (trees / POINTS) * 1.6);
   // A river is a thin line in any view.
   out.stream = Math.min(1, (streams / POINTS) * 5);

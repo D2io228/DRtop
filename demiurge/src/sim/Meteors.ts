@@ -1,4 +1,4 @@
-import { BIOME, DRAGON, METEOR, SLOPES, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { BIOME, DRAGON, GREAT_WAVE, METEOR, SLOPES, STAGE, TICKS_PER_SECOND } from '../engine/config';
 import { wound } from '../dragon/Wounds';
 import { wipeTraces } from '../civ/Traffic';
 import type { System } from '../engine/Scheduler';
@@ -91,6 +91,7 @@ export class Meteors implements System {
       const r = s.rng.float() * radius * 0.8;
       effects.burst(deep ? 'splash' : 'debris', x + Math.cos(a) * r, y + Math.sin(a) * r, 1, 0.2, Math.cos(a) * v, Math.sin(a) * v);
     }
+    if (deep) s.greatWaves.rise(s, x, y, Math.min(1, Math.max(0, force)) * GREAT_WAVE.star, 'star', s.rng.range(0, Math.PI));
     // First the fire, while there is still something to burn; the ground gives way after that.
     this.kindle(s, meteor);
     this.fell(s, meteor);

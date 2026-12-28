@@ -25,3 +25,27 @@ export const boat: AsciiFrame = {
     '................',
   ],
 };
+
+/** A wall of water that is about to fall over, with a white crest. */
+export const greatWave: AsciiFrame = {
+  primary: 'shallow',
+  secondary: 'foam',
+  rows: [
+    '................',
+    '.....EEEE.......',
+    '...EEDDEEEE.....',
+    '..E5544DDDEE....',
+    '..544333CCDEE...',
+    '.544332..CCDE...',
+    '.54332....CD.E..',
+    '544332.....D....',
+    '543322......E...',
+    '543322..........',
+    '5433221.........',
+    '54332211......12',
+    '5443322211111223',
+    '.443332222222233',
+    '..44333333333344',
+    '................',
+  ],
+};

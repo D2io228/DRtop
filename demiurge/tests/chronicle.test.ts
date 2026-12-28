@@ -5,6 +5,8 @@ import { Ages } from '../src/chronicle/Ages';
 import { FACT_TYPES, factOf, type FactType } from '../src/chronicle/Subjects';
 import { judge, survey, type Times } from '../src/chronicle/Times';
 import { AGE, CHRONICLE, FALLS, LOST_WOODS, SPARKS, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
+import { WAVE_CAUSES } from '../src/physics/GreatWaves';
+import { WATER_SOURCES } from '../src/physics/Origin';
 import type { EventData } from '../src/engine/EventBus';
 import type { Game } from '../src/engine/Game';
 import { Reader } from '../src/engine/Reader';
@@ -58,6 +60,8 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'city.scorched': [{ mount: 'Ashra', ruined: 4 }, { mount: 'Ashra', dead: 0, ruined: 1 }],
   'grudge.begun': [{ why: 'felling' }, { why: 'insult' }],
   'gale.over': [{ houses: 3, trees: 40, crops: 0 }, { houses: 1, trees: 1, crops: 30 }, { houses: 0, trees: 200, crops: 0 }, { houses: 0, trees: 0, crops: 40 }, { houses: 0, trees: 300, crops: 0, name: '' }],
+  'river.flood': WATER_SOURCES.flatMap((source) => [{ source, houses: 0, fields: 4 }, { source, houses: 3, fields: 0 }]),
+  'wave.over': [...WAVE_CAUSES.map((cause) => ({ cause, houses: 4, people: 11, boats: 2 })), { cause: 'quake', houses: 0, people: 1, boats: 1, name: '' }, { cause: 'god', houses: 0, people: 0, boats: 0 }],
   'tempest.began': [{ storm: 'Agatha' }],
   'tempest.landed': [{ storm: 'Agatha' }],
   'tempest.over': [{ storm: 'Agatha', houses: 4, people: 11, boats: 2 }, { storm: 'Agatha', houses: 1, people: 0, boats: 0 }, { storm: 'Agatha', houses: 0, people: 1, boats: 1, name: '' }, { storm: 'Agatha', houses: 0, people: 0, boats: 0 }],

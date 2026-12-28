@@ -39,8 +39,8 @@ export const AIR = {
   most: 2.6,
 } as const;
 
-/** The wind of a god: ticks it holds, how soon it is there (share per tick), and its least force. */
-export const SENT = { hold: TICKS_PER_YEAR, approach: 0.035, least: 0.12 } as const;
+/** The wind of a god: ticks it holds, how soon it is there (share per tick), its least force; tiles of the line that asks for a storm, and shorter than which it is only a click. */
+export const SENT = { hold: TICKS_PER_YEAR, approach: 0.035, least: 0.12, reach: 34, click: 1.5 } as const;
 
 /** Gusts: patches of stronger wind that run over the land with it. The picture reads the same ones. */
 export const GUST = {

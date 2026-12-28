@@ -18,7 +18,7 @@ export const air = {
   'inspect.wind.yours': 'You sent this wind.',
 
   'power.wind': 'Wind',
-  'power.wind.desc': 'Drag over the land: the wind goes that way, and the longer the line, the harder it blows. It holds for about a year.',
+  'power.wind.desc': 'Drag over the land: the wind goes that way, and the longer the line, the harder it blows. It holds for about a year. A click without a line lets it fall asleep.',
   'label.wind.0': 'Hardly a breath',
   'label.wind.1': 'Light wind',
   'label.wind.2': 'Fresh wind',
@@ -28,8 +28,9 @@ export const air = {
   'mode.wind': 'Wind',
   'mode.wind.desc': 'How hard it blows, and where it goes. Mountains shelter what lies behind them.',
   'legend.wind.calm': 'Calm',
+  'legend.wind.strong': 'Strong wind',
   'legend.wind.storm': 'Storm',
-  'legend.wind.from': 'It comes from the {from}.',
+
 
   'mind.hide.gale': 'The wind tears at everything. Quick, inside!',
   'mind.hide.gale.now': 'Listens to the beams creak, and stays indoors until the storm is over.',

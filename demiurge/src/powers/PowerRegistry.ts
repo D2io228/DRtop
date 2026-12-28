@@ -9,10 +9,11 @@ import { SLIDE_POWER } from './slide';
 import { PEOPLES } from './peoples';
 import { TERRAIN } from './terrain';
 import { TOOLS } from './tools';
+import { WIND_POWER } from './wind';
 import type { PowerCategory, PowerDef } from './types';
 
 /** Every power there is, in the order of their keys. Interface and hotkeys are made from this list. */
-export const POWERS: readonly PowerDef[] = [...TERRAIN, ...NATURE, CLIMATE, SLIDE_POWER, ...LIFE, ...PEOPLES, ...REVELATIONS, ...KINGDOMS, ...DISASTERS, ...CLIMES_OF_GOD, ...PLAGUES_OF_GOD, ...TOOLS];
+export const POWERS: readonly PowerDef[] = [...TERRAIN, ...NATURE, CLIMATE, SLIDE_POWER, WIND_POWER, ...LIFE, ...PEOPLES, ...REVELATIONS, ...KINGDOMS, ...DISASTERS, ...CLIMES_OF_GOD, ...PLAGUES_OF_GOD, ...TOOLS];
 
 const BY_ID = new Map(POWERS.map((power) => [power.id, power]));
 
