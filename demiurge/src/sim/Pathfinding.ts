@@ -76,7 +76,9 @@ export class Pathfinder {
     const goal = world.at(x, y);
     const start = world.at(pool.x[i], pool.y[i]);
     if (goal < 0 || start < 0 || !passable(world, goal, swims)) return false;
-    if (world.landmass[goal] !== world.landmass[start] || this.waiting >= QUEUE) return false;
+    // Ways lead over ice, but never end there. Whoever stands on it may go to any shore.
+    if (!swims && world.landmass[goal] <= 0) return false;
+    if ((world.landmass[goal] !== world.landmass[start] && (swims || world.landmass[start] > 0)) || this.waiting >= QUEUE) return false;
     if (this.reuse(pool, i, x, y, swims)) return true;
     const slot = this.tail++ % QUEUE;
     this.who[slot] = pool.handle(i);

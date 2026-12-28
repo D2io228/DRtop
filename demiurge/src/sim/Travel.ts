@@ -73,7 +73,7 @@ export function goToward(s: Sim, i: number, dx: number, dy: number, far: number,
     for (let reach = far; reach > 1; reach *= 0.5) {
       const x = px + Math.cos(a) * reach;
       const y = py + Math.sin(a) * reach;
-      if (!passable(world, world.at(x, y), swims) || !lineIsFree(world, px, py, x, y, swims)) continue;
+      if (!passable(world, world.at(x, y), swims) || (!swims && world.landmass[world.at(x, y)] <= 0) || !lineIsFree(world, px, py, x, y, swims)) continue;
       return go(s, i, x, y, pace, patience);
     }
   }

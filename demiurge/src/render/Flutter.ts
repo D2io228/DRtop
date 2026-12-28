@@ -129,7 +129,8 @@ export class Leaps {
       const y = pool.y[i];
       if (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1 || rng.float() >= chance) continue;
       const side = pool.vx[i] < 0 ? -1 : 1;
-      if (!sim.world.isDeep(sim.world.at(x + side * LEAPS.reach, y))) continue;
+      const over = sim.world.at(x + side * LEAPS.reach, y);
+      if (!sim.world.isDeep(over) || sim.world.ice[over] > 0) continue;
       this.leaps.push({ slot: i, x, y, side, age: 0 });
       this.fx.burst('droplets', x, y, 0, 0.8);
       return;

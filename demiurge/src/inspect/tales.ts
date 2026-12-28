@@ -21,6 +21,15 @@ import type { EndKey } from '../trade/Route';
 export const TOPICS = ['war', 'crown', 'city', 'faith', 'folk', 'doom'] as const;
 export type TopicId = (typeof TOPICS)[number];
 
+/** What a great storm took, in words: "4 houses, 2 ships and 11 lives". */
+export function tollOf(d: EventData): string {
+  const parts: string[] = [];
+  for (const [key, n] of [['houses', Number(d.houses)], ['boats', Number(d.boats)], ['people', Number(d.people)]] as const) {
+    if (n > 0) parts.push(t(n === 1 ? `toll.${key}.one` : `toll.${key}`, { n }));
+  }
+  return parts.length < 2 ? (parts[0] ?? t('toll.nothing')) : t('toll.and', { first: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] });
+}
+
 /** A piece of a sentence: plain words, or a name that leads to its own story. */
 export type Span = string | { readonly text: string; readonly to: SubjectKind; readonly id: number; readonly gone: boolean };
 
@@ -172,6 +181,9 @@ const TELLERS: Record<FactType, Teller> = {
     const n = Number(d.people) || 0;
     return [d.name === '' ? 'tale.blizzard.wild' : n === 0 ? 'tale.blizzard.fields' : n === 1 ? 'tale.blizzard.one' : 'tale.blizzard', { n }];
   }),
+  'tempest.began': teller('tempest', 'danger', 'doom', () => ['tale.tempest.began']),
+  'tempest.landed': teller('tempest', 'danger', 'doom', () => ['tale.tempest.landed']),
+  'tempest.over': teller('tempest', 'danger', 'doom', (d) => [Number(d.houses) + Number(d.people) + Number(d.boats) > 0 ? (d.name === '' ? 'tale.tempest.wild' : 'tale.tempest') : 'tale.tempest.idle', { toll: tollOf(d) }]),
   'tornado.began': teller('tornado', 'danger', 'doom', () => ['tale.tornado.began']),
   'tornado.over': teller('tornado', 'danger', 'doom', (d) => {
     const [houses, killed] = [Number(d.houses) || 0, Number(d.killed) || 0];

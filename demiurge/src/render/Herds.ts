@@ -13,6 +13,7 @@ import { FRAME } from './art/poses';
 import { drawMarkers } from './Markers';
 import type { FrameView } from './Renderer';
 import { LOOK, SPARK, sprites } from './Sprites';
+import { iced } from './Tint';
 
 /** Room above and below the view for tall, flying and swimming animals (tiles). */
 const MARGIN = 3;
@@ -92,6 +93,8 @@ export class Herds {
       const kind = pool.species[i];
       if (SWIMS[kind] === 1) {
         if (pool.state[i] === STATE.airborne || hidden.includes(i)) continue;
+        const at = sim.world.at(px[k], py[k]);
+        if (at >= 0 && iced(sim.world, at)) continue;
         ctx.globalAlpha = solid * CREATURE_LOOK.fishAlpha;
         atlas.draw(ctx, view, this.look(sim, view, i), px[k], py[k] + 0.2);
         ctx.globalAlpha = solid;
@@ -172,7 +175,7 @@ export class Herds {
       return;
     }
     const tile = sim.world.at(x, y);
-    const water = tile < 0 ? WATER.none : sim.world.water[tile];
+    const water = tile < 0 || iced(sim.world, tile) ? WATER.none : sim.world.water[tile];
     if (state === STATE.swim) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * CREATURE_LOOK.swimDepth));
     else if (water !== WATER.none) atlas.drawSunk(ctx, view, id, x, y, CREATURE_LOOK.wadeDepth);
     else if (pool.species[i] === UNDEAD && state === STATE.sleep) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * Math.max(0, (pool.until[i] - sim.tick - view.alpha) / DEAD_WALK.climb)));

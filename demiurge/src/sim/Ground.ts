@@ -1,4 +1,4 @@
-import { BIOMES, DRIFTS, FIRST_RACE, KIND_COUNT, ROAD, ROADS, SPATE, WATER } from '../engine/config';
+import { BIOMES, DRIFTS, FIRST_RACE, ICE, KIND_COUNT, ROAD, ROADS, SPATE, WATER } from '../engine/config';
 import { onBridge, WADE } from '../physics/Wading';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
@@ -18,10 +18,10 @@ const WADING = Float32Array.from({ length: 256 }, (_, drift) => 1 - (DRIFTS.slow
 /** Mark in `World.solid` of a gate that is shut: no way for today, but one for tomorrow. */
 export const SHUT = 2;
 
-/** Two kinds of legs: land animals wade through rivers, fish never leave standing water. */
+/** Two kinds of legs: land animals wade through rivers and walk over thick ice, fish never leave standing water. */
 export function passable(world: World, i: number, swims: boolean): boolean {
   if (i < 0) return false;
-  return swims ? world.landmass[i] <= 0 : world.landmass[i] > 0 && world.solid[i] === 0;
+  return swims ? world.landmass[i] <= 0 : (world.landmass[i] > 0 || world.ice[i] >= ICE.bears) && world.solid[i] === 0;
 }
 
 /** Can one walk here in times of peace, when all gates are open? */
@@ -40,7 +40,8 @@ export function paceAt(world: World, i: number, kind: number): number {
     if (deep >= SPATE.ford.from && !onBridge(world, i)) return SPATE.ford.pace;
   }
   if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1];
-  return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
+  if (world.water[i] === WATER.river && world.ice[i] < ICE.bears) return 0.55;
+  return PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
 }
 
 /** Can one walk the straight line? Checks every tile it crosses, corners included. */

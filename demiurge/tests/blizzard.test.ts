@@ -76,7 +76,8 @@ describe('a blizzard', () => {
     run(s, 100);
     for (let x = 120; x < 136; x++) s.world.crop[s.world.at(x, 134)] = CROP.sown;
     const blizzard = still(s, 128, 128);
-    run(s, 12 * TICKS_PER_SECOND);
+    // It holds them back on their way to the door.
+    run(s, 24 * TICKS_PER_SECOND);
     const inside = c.members.filter((i) => pool.state[i] === STATE.indoors);
     expect(inside.length).toBeGreaterThanOrEqual(5);
     expect(c.members.some((i) => pool.action[i] === ACTION.hide)).toBe(true);

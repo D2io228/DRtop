@@ -49,7 +49,7 @@ export class Spate {
 
   tick(s: Sim, ticks: number): void {
     if (this.carried.length > 0) this.carry(s, ticks / TICKS_PER_SECOND);
-    if (s.tick % LOOK !== 0) return;
+    if (s.tick % LOOK >= ticks) return;
     this.houses(s);
     this.ways(s);
   }

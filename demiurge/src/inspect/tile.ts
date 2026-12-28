@@ -13,6 +13,8 @@ import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
 import { slopeSections } from './slopes';
+import { iceRows } from './ice';
+import { tempestSections } from './tempest';
 import { basaltReason, upheavalSections } from './upheaval';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 
@@ -43,6 +45,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
   sections.push(...slopeSections(s, i));
+  sections.push(...tempestSections(s, i));
   sections.push(...upheavalSections(s, i));
   sections.push(...fateSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
   sections.push(...fieldSection(s, (i % world.w) + 0.5, ((i / world.w) | 0) + 0.5));
@@ -130,6 +133,7 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
   const fish = world.fish[i] / 255;
   return [
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
+    ...iceRows(s, i),
     temperatureRow(world, i),
     ...airRows(s, i),
     ...weatherRows(s, i),

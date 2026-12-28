@@ -252,7 +252,7 @@ export class Air implements System {
           one.x = gx;
           one.y = gy;
           let left = 1;
-          for (const { storm, vx, vy } of ways) left *= stormWind((cx + 0.5) * CELL - storm.x, (cy + 0.5) * CELL - storm.y, storm.radius, storm.force, vx, vy, one);
+          for (const { storm, vx, vy } of ways) left *= stormWind((cx + 0.5) * CELL - storm.x, (cy + 0.5) * CELL - storm.y, storm.radius, storm.force, storm.spin, vx, vy, one);
           ux = one.x;
           uy = one.y;
           // It comes from somewhere else than the wind of the world.

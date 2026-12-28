@@ -30,6 +30,7 @@ import { Auras } from '../sim/Auras';
 import { Air } from '../physics/Air';
 import { Cyclones } from '../physics/Cyclones';
 import { Gales } from '../physics/Gales';
+import { Ice } from '../physics/Ice';
 import { Seas } from '../physics/Seas';
 import { Slopes } from '../physics/Slopes';
 import { Soil } from '../physics/Soil';
@@ -104,6 +105,7 @@ export class Sim {
   readonly soil = new Soil();
   readonly seas = new Seas();
   readonly slopes = new Slopes();
+  readonly ice = new Ice();
   readonly things = new Things();
   readonly bodies = new Bodies();
   readonly animals: Animals;
@@ -182,7 +184,7 @@ export class Sim {
     this.land = new Terraform(kit);
     this.lava = new Lava(kit.world);
     for (const system of [
-      this.climes, this.seasons, this.droughts, this.floods, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.slopes,
+      this.climes, this.seasons, this.droughts, this.floods, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.ice, this.slopes,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales,
     ]) {
       this.scheduler.add(system);

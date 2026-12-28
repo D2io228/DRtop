@@ -200,6 +200,29 @@ for (let y = 0; y <= PATCH_MASK; y++) {
   }
 }
 
+/** Plates of ice, on the same grid: how far a pixel lies from the edge of its plate, 0 = right at it. */
+export const PLATES = new Uint8Array(PATCHES.length);
+{
+  const cells = 8;
+  const size = (PATCH_MASK + 1) / cells;
+  const wrap = (n: number): number => (n + cells) % cells;
+  for (let y = 0; y <= PATCH_MASK; y++) {
+    for (let x = 0; x <= PATCH_MASK; x++) {
+      const [cx, cy] = [Math.floor(x / size), Math.floor(y / size)];
+      let [first, second] = [Infinity, Infinity];
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        for (let gx = cx - 1; gx <= cx + 1; gx++) {
+          const d = Math.hypot((gx + 0.1 + 0.8 * hash01(wrap(gx), wrap(gy), 34)) * size - x, (gy + 0.1 + 0.8 * hash01(wrap(gx), wrap(gy), 35)) * size - y);
+          if (d < first) [first, second] = [d, first];
+          else if (d < second) second = d;
+        }
+      }
+      // Edges are a little ragged.
+      PLATES[(y << PATCH_SHIFT) | x] = Math.min(255, Math.max(0, (second - first) * 9 + (hash01(x >> 1, y >> 1, 36) - 0.5) * 9));
+    }
+  }
+}
+
 export const MASK_VARIANTS = 4;
 
 /**

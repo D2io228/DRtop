@@ -86,8 +86,8 @@ export class Waters implements System {
     if (this.beds.work()) runoff.rehome();
     if (runoff.waiting > 0 && this.runs % WATERS.arrives === 0) this.given += runoff.tick(flow, WATERS.every * WATERS.arrives);
     this.coast.tick(s, flow);
-    if (s.tick % DAMS.every === 0) this.dams.tick(s);
-    if (s.tick % BANKS.every === 0) this.banks.tick(s);
+    if (s.tick % DAMS.every < WATERS.every) this.dams.tick(s);
+    if (s.tick % BANKS.every < WATERS.every) this.banks.tick(s);
     if (flow.count === 0) return;
     if (this.runs % WATERS.sorts === 0) flow.sort();
     const steps = flow.stepsFor(SECONDS);

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AIR, FIRE, HURRICANE, SEA, SQUALL, STAGE, TREE } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
+import type { Cyclone } from '../src/physics/Cyclones';
 import { stormWind, holland } from '../src/physics/Holland';
 import { setTree } from '../src/sim/Trees';
 import { flat, run } from './worlds';
@@ -123,24 +124,31 @@ describe('a great storm', () => {
     expect(holland(0.2)).toBeLessThan(0.1);
     expect(holland(4)).toBeLessThan(0.7);
     const out = { x: 0.3, y: 0 };
-    stormWind(0, 0, 12, 2, 0, 0, out);
+    stormWind(0, 0, 12, 2, -1, 0, 0, out);
     expect(Math.hypot(out.x, out.y)).toBeLessThan(0.01);
     // East of the eye it blows north, and a little inward.
     Object.assign(out, { x: 0.3, y: 0 });
-    stormWind(12, 0, 12, 2, 0, 0, out);
+    stormWind(12, 0, 12, 2, -1, 0, 0, out);
     expect(Math.hypot(out.x, out.y)).toBeCloseTo(2, 1);
     expect(out.y).toBeLessThan(-1.8);
     expect(out.x).toBeLessThan(-0.5);
+    // On the other half of the world it is the other way round.
+    Object.assign(out, { x: 0.3, y: 0 });
+    stormWind(12, 0, 12, 2, 1, 0, 0, out);
+    expect(out.y).toBeGreaterThan(1.8);
+    expect(out.x).toBeLessThan(-0.5);
     // Far away the wind of the world is back.
     Object.assign(out, { x: 0.3, y: 0 });
-    expect(stormWind(12 * HURRICANE.reach, 0, 12, 2, 0, 0, out)).toBe(1);
+    expect(stormWind(12 * HURRICANE.reach, 0, 12, 2, -1, 0, 0, out)).toBe(1);
     expect(out).toEqual({ x: 0.3, y: 0 });
   });
 
   it('is stronger on the right of its way, and is felt on the map', () => {
     const s = flat();
     blow(s, 1, 0, 0.3);
-    const storm = { id: 1, name: 'Ada', x: 100, y: 128, radius: 14, force: 1.8 };
+    const storm = { id: 1, name: 'Ada', x: 100, y: 128, radius: 14, force: 1.8, spin: -1 } as Cyclone;
+    // Only its wind: nothing feeds it, moves it or ends it.
+    Object.assign(s.cyclones, { tick: () => undefined });
     s.cyclones.list.push(storm);
     for (let k = 0; k < 60; k++) {
       storm.x += 0.4;

@@ -4,7 +4,7 @@ import type { Entry } from '../src/chronicle/Chronicle';
 import { Ages } from '../src/chronicle/Ages';
 import { FACT_TYPES, factOf, type FactType } from '../src/chronicle/Subjects';
 import { judge, survey, type Times } from '../src/chronicle/Times';
-import { AGE, CHRONICLE, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
+import { AGE, CHRONICLE, FALLS, LOST_WOODS, SPARKS, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
 import type { EventData } from '../src/engine/EventBus';
 import type { Game } from '../src/engine/Game';
 import { Reader } from '../src/engine/Reader';
@@ -57,6 +57,13 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'volcano.ended': [{ ruined: 4 }, { dead: 0, ruined: 0 }],
   'city.scorched': [{ mount: 'Ashra', ruined: 4 }, { mount: 'Ashra', dead: 0, ruined: 1 }],
   'grudge.begun': [{ why: 'felling' }, { why: 'insult' }],
+  'gale.over': [{ houses: 3, trees: 40, crops: 0 }, { houses: 1, trees: 1, crops: 30 }, { houses: 0, trees: 200, crops: 0 }, { houses: 0, trees: 0, crops: 40 }, { houses: 0, trees: 300, crops: 0, name: '' }],
+  'tempest.began': [{ storm: 'Agatha' }],
+  'tempest.landed': [{ storm: 'Agatha' }],
+  'tempest.over': [{ storm: 'Agatha', houses: 4, people: 11, boats: 2 }, { storm: 'Agatha', houses: 1, people: 0, boats: 0 }, { storm: 'Agatha', houses: 0, people: 1, boats: 1, name: '' }, { storm: 'Agatha', houses: 0, people: 0, boats: 0 }],
+  'slide.fell': FALLS.flatMap((kind) => SPARKS.flatMap((spark) => LOST_WOODS.map((wood) => ({ kind, spark, wood, year: 12, dead: 0, ruined: 0, beasts: 0, dam: 0, roads: 0, fields: 0 })))).flatMap((row, k) => [
+    { ...row, dead: k % 3, ruined: k % 2, city: k % 4 === 0 ? '' : 'Oakford' }, { ...row, dam: 1 }, { ...row, roads: 1 }, { ...row, fields: 1 }, { ...row, city: '', name: '', place: '' },
+  ]),
   'person.titled': TITLES.map((_, title) => ({ title })),
   'route.opened': [{ sea: 0, first: 1, kin: 0 }, { sea: 1, first: 0, kin: 0 }, { sea: 0, first: 0, kin: 1 }, { sea: 1, first: 1, kin: 1 }],
   'route.closed': ['war', 'grudge', 'robbed', 'idle', 'gone', 'way', 'harbor', 'plague', 'siege', 'blockade'].flatMap((why) => [{ why, gone: 'Oakford', sea: 0, years: 12 }, { why, gone: 'Oakford', sea: 1, years: 1 }]),

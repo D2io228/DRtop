@@ -5,8 +5,7 @@ import type { DayClock } from './DayClock';
 import type { MapModes } from './MapModes';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
-import type { Terrain } from './Terrain';
-import { frozen } from './Tint';
+import { iced } from './Tint';
 import { nativePixel, snap } from './Water';
 
 const LIGHT = ramp('foam').hex[4];
@@ -30,7 +29,6 @@ export class MoonPath implements RenderLayer {
 
   constructor(
     private readonly day: DayClock,
-    private readonly terrain: Terrain,
     private readonly modes: MapModes,
   ) {}
 
@@ -45,7 +43,6 @@ export class MoonPath implements RenderLayer {
     if (!sim || bright <= 0) return;
     this.time += (view.dtMs / 1000) * (view.reduceMotion ? 0.25 : 1);
     const { world } = sim;
-    const { line } = this.terrain.look;
     const { time } = this;
     const spacing = 2 ** Math.round(Math.log2((MOON.spacing / view.zoom) * 4)) / 4;
     const pixel = nativePixel(view);
@@ -68,7 +65,7 @@ export class MoonPath implements RenderLayer {
         const x = (gx + hash01(gx, gy, 6211 + round)) * spacing;
         const y = (gy + hash01(gx, gy, 9311 + round)) * spacing;
         const i = world.at(x, y);
-        if (i < 0 || (world.water[i] !== WATER.ocean && world.water[i] !== WATER.lake) || frozen(world, i, line)) continue;
+        if (i < 0 || (world.water[i] !== WATER.ocean && world.water[i] !== WATER.lake) || iced(world, i)) continue;
         const alpha = Math.round(Math.sin((age - round) * Math.PI) * STEPS) / STEPS;
         if (alpha <= 0) continue;
         ctx.globalAlpha = alpha * MOON.alpha * bright * (0.4 + 0.9 * chance);

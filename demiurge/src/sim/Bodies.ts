@@ -1,4 +1,5 @@
-import { BODY, CROSSING, FLOOD, KIND_COUNT, SPATE, TICKS_PER_SECOND, isPerson } from '../engine/config';
+import { BODY, CROSSING, FLOOD, ICE, KIND_COUNT, SPATE, TICKS_PER_SECOND, isPerson } from '../engine/config';
+import { bears } from '../physics/Ice';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { FLAG, STATE } from './Creatures';
@@ -206,13 +207,16 @@ export class Bodies implements System {
       if (!deep) animals.hurt(s, i, 0.12, 'drowned');
       return;
     }
-    if (!deep) {
+    const onIce = deep && bears(world, tile);
+    if (!deep || onIce) {
       if (pool.state[i] === STATE.swim) {
         pool.state[i] = STATE.wander;
         pool.flags[i] &= ~FLAG.bound;
         stay(s, i);
         effects.burst('droplets', pool.x[i], pool.y[i]);
       }
+      // Nobody has any business out there: back to the shore, unless they are on their way over it.
+      if (onIce && (pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && pool.state[i] === STATE.wander) this.swimHome(s, i);
       return;
     }
     if (pool.state[i] !== STATE.swim) {
@@ -221,7 +225,7 @@ export class Bodies implements System {
       stay(s, i);
     }
     // While alive, `food` counts the seconds in the water.
-    pool.food[i] += 4 * DT * s.seas.shore.tow(s, i, 4 * DT);
+    pool.food[i] += 4 * DT * s.seas.shore.tow(s, i, 4 * DT) * (world.ice[tile] > 0 ? ICE.bitter : 1);
     const strength = (pool.flags[i] & FLAG.bound) !== 0 ? CROSSING.seconds : BODY.swimSeconds;
     if (pool.food[i] > strength) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
     if (rng.chance(0.1)) effects.burst('droplets', pool.x[i], pool.y[i], 0.5);

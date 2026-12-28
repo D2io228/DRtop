@@ -19,6 +19,8 @@ export * from './config/waters';
 export * from './config/seas';
 export * from './config/things';
 export * from './config/slopes';
+export * from './config/cyclone';
+export * from './config/ice';
 export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';

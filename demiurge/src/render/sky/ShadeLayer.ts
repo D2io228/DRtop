@@ -22,6 +22,9 @@ export class ShadeLayer implements RenderLayer {
   private readonly shade = newCanvas(1, 1);
   /** Darkness below the fronts, one pixel per cell of the weather. */
   private readonly gloom = newCanvas(1, 1);
+  /** The same one run of the weather ago, and both on top of each other: the arms of a great storm swing around instead of jumping. */
+  private readonly before = newCanvas(1, 1);
+  private readonly between = newCanvas(1, 1);
   private image = new ImageData(1, 1);
   private pixels = new Uint32Array(0);
   private painted = -1;
@@ -35,8 +38,10 @@ export class ShadeLayer implements RenderLayer {
     this.painted = -1;
     if (!sim) return;
     const { cols, rows } = sim.weather;
-    this.gloom.canvas.width = cols;
-    this.gloom.canvas.height = rows;
+    for (const { canvas } of [this.gloom, this.before, this.between]) {
+      canvas.width = cols;
+      canvas.height = rows;
+    }
     this.image = new ImageData(cols, rows);
     this.pixels = new Uint32Array(this.image.data.buffer);
   }
@@ -65,7 +70,7 @@ export class ShadeLayer implements RenderLayer {
     if (this.any) {
       const light = heavens.lightAt((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2, view.reduceMotion);
       shade.globalAlpha = (1 - light * SKY_LOOK.flicker) * (0.5 + heavens.sunshine / 2);
-      shade.drawImage(this.gloom.canvas, heavens.dx - left, heavens.dy - top, sim.weather.cols * CELL, sim.weather.rows * CELL);
+      shade.drawImage((sim.cyclones.list.length > 0 ? this.swing() : this.gloom).canvas, heavens.dx - left, heavens.dy - top, sim.weather.cols * CELL, sim.weather.rows * CELL);
       shade.globalAlpha = 1;
     } else if (!drawn) return;
     // Only the world lies in the shade, not what is around it.
@@ -73,6 +78,20 @@ export class ShadeLayer implements RenderLayer {
     const y0 = Math.round(view.oy + view.y0 * view.ppt);
     const [sx, sy, sw, sh] = [(view.x0 - left) * perTile, (view.y0 - top) * perTile, (view.x1 - view.x0) * perTile, (view.y1 - view.y0) * perTile];
     ctx.drawImage(shade.canvas, sx, sy, sw, sh, x0, y0, Math.round(view.ox + view.x1 * view.ppt) - x0, Math.round(view.oy + view.y1 * view.ppt) - y0);
+  }
+
+  private swing(): CanvasRenderingContext2D {
+    const { between, before, gloom, heavens } = this;
+    const now = Math.min(1, heavens.late / WEATHER.every);
+    // Both have gone along with the wind since they were drawn.
+    const back = WEATHER.every / Math.max(1, heavens.late) / CELL;
+    between.globalCompositeOperation = 'copy';
+    between.globalAlpha = 1 - now;
+    between.drawImage(before.canvas, heavens.dx * back, heavens.dy * back);
+    between.globalCompositeOperation = 'lighter';
+    between.globalAlpha = now;
+    between.drawImage(gloom.canvas, 0, 0);
+    return between;
   }
 
   private clouds(left: number, top: number, w: number, h: number): boolean {
@@ -102,6 +121,8 @@ export class ShadeLayer implements RenderLayer {
     const { cloud, rain, thunder, at, cols, rows } = weather;
     const { pixels } = this;
     this.painted = at;
+    this.before.globalCompositeOperation = 'copy';
+    this.before.drawImage(this.gloom.canvas, 0, 0);
     this.any = weather.fronts.length > 0;
     for (let cy = 0, c = 0; cy < rows; cy++) {
       for (let cx = 0; cx < cols; cx++, c++) {

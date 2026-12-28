@@ -1,6 +1,7 @@
 import type { FaultReporter } from '../engine/Fault';
 import type { Input } from '../engine/Input';
 import type { Rng } from '../engine/Rng';
+import { StormNames } from './StormNames';
 import type { Sim } from '../engine/Sim';
 import { CAMERA, PREBAKE_MARGIN, RACES, TIERS } from '../engine/config';
 import type { Selection } from '../inspect/Selection';
@@ -121,7 +122,7 @@ export class Stage {
     const lightning = new LightningLayer(this.fx);
     const beams = new BeamLayer(this.fx);
     this.renderer.add(new Grading(this.day, this.fx, this.terrain, this.mapModes, [auras, this.entities, dragons, fires, meteors, quakes, lava, volcanoes, sky, lightning, beams]));
-    this.renderer.add(new MoonPath(this.day, this.terrain, this.mapModes));
+    this.renderer.add(new MoonPath(this.day, this.mapModes));
     this.renderer.add(new Fireflies(this.day, this.fx, this.terrain, fx));
     this.renderer.add(new SparkLayer(this.fx));
     this.renderer.add(lightning);
@@ -133,6 +134,7 @@ export class Stage {
     this.renderer.add(new WarMarks());
     this.renderer.add(new CityNames());
     this.renderer.add(new MountNames());
+    this.renderer.add(new StormNames());
     this.renderer.add(new ArmyBanners());
     this.renderer.add(new Overlays(powers, selection, this.entities.herds, this.terrain.foliage));
     this.renderer.add(new LabelLayer(this.fx));

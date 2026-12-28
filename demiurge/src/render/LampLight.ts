@@ -56,12 +56,11 @@ export class LampLight {
     } else this.kept = true;
     const deadline = start + LAMPS.budgetMs;
     const urgent = start + LAMPS.holesMs;
-    const { line } = terrain.look;
     const { nearAlpha, midAlpha } = terrain;
-    if (midAlpha < 1 || day) this.far.update(world, lamps, line, jumped ? urgent : deadline);
+    if (midAlpha < 1 || day) this.far.update(world, lamps, jumped ? urgent : deadline);
     if (day) return;
-    if (nearAlpha > 0) this.near.update(world, lamps, view, line, deadline, urgent);
-    if (nearAlpha < 1 && midAlpha > 0) this.mid.update(world, lamps, view, line, deadline, urgent);
+    if (nearAlpha > 0) this.near.update(world, lamps, view, deadline, urgent);
+    if (nearAlpha < 1 && midAlpha > 0) this.mid.update(world, lamps, view, deadline, urgent);
   }
 
   /** `strength` 0..1. What falls on the ground is laid over the darkness, what shines is added to the picture. */

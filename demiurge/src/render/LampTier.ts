@@ -47,7 +47,7 @@ export class LampTier {
   }
 
   /** Paints what has changed in view, longest waiting first, until the deadline; what is missing until `urgent`. */
-  update(world: World, lamps: Lamps, view: FrameView, line: number, deadline: number, urgent: number): void {
+  update(world: World, lamps: Lamps, view: FrameView, deadline: number, urgent: number): void {
     const nowMs = view.time * 1000;
     this.visible = (Math.ceil(view.x1 / CHUNK) - Math.floor(view.x0 / CHUNK)) * (Math.ceil(view.y1 / CHUNK) - Math.floor(view.y0 / CHUNK));
     for (;;) {
@@ -55,7 +55,7 @@ export class LampTier {
       if (key < 0) return;
       const former = this.plates.get(key);
       if (performance.now() >= (former ? deadline : urgent)) return;
-      this.painter.paint(world, lamps, key % world.chunksX, (key / world.chunksX) | 0, line);
+      this.painter.paint(world, lamps, key % world.chunksX, (key / world.chunksX) | 0);
       this.painted++;
       const plate = former ?? { pools: null, shine: null, version: 0, paintedMs: 0 };
       plate.version = lamps.versions[key];
@@ -155,7 +155,7 @@ export class FarLamps {
     }
   }
 
-  update(world: World, lamps: Lamps, line: number, deadline: number): void {
+  update(world: World, lamps: Lamps, deadline: number): void {
     const { seen, painter } = this;
     for (let n = 0; n < seen.length; n++) {
       const key = this.next;
@@ -164,7 +164,7 @@ export class FarLamps {
       seen[key] = lamps.versions[key];
       const cx = key % world.chunksX;
       const cy = (key / world.chunksX) | 0;
-      painter.paint(world, lamps, cx, cy, line);
+      painter.paint(world, lamps, cx, cy);
       this.upload('pools', painter.pools, LAMPS.bands * 2, true, cx, cy);
       this.upload('shine', painter.shine, LAMPS.haloBands * 2, false, cx, cy);
       this.bright++;

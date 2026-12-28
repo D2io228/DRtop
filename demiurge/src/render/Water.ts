@@ -6,7 +6,7 @@ import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
 import { halfWidth, RiverCurve } from './RiverPainter';
 import type { Terrain } from './Terrain';
-import { frozen } from './Tint';
+import { iced } from './Tint';
 
 const GLINT = ramp('foam').hex[2];
 const FLOW = ramp('foam').hex[3];
@@ -69,7 +69,7 @@ export class Water implements RenderLayer {
         const x = (gx + hash01(gx, gy, 151 + round)) * spacing;
         const y = (gy + hash01(gx, gy, 9151 + round)) * spacing;
         const i = world.at(x, y);
-        if (i < 0) continue;
+        if (i < 0 || iced(world, i)) continue;
         const biome = world.biome[i];
         // The open sea glitters, lakes only now and then.
         const chance = biome === BIOME.deepOcean ? 0.75 : biome === BIOME.ocean ? 0.55 : biome === BIOME.lake ? 0.2 : biome === BIOME.shallows ? 0.35 : 0;
@@ -90,12 +90,11 @@ export class Water implements RenderLayer {
   private drawFlow(ctx: CanvasRenderingContext2D, world: World, view: FrameView): void {
     const pixel = nativePixel(view);
     const { curve, time } = this;
-    const { line } = this.terrain.look;
     ctx.fillStyle = FLOW;
     for (let y = view.y0; y < view.y1; y++) {
       for (let x = view.x0; x < view.x1; x++) {
         const i = y * world.w + x;
-        if (world.water[i] !== WATER.river || world.road[i] !== 0 || frozen(world, i, line) || !curve.load(world, i)) continue;
+        if (world.water[i] !== WATER.river || world.road[i] !== 0 || iced(world, i) || !curve.load(world, i)) continue;
         const phase = time * RIVER_LOOK.dashSpeed + hash01(x, y, 163);
         const t = phase - Math.floor(phase);
         curve.at(t);

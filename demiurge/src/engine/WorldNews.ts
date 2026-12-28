@@ -17,6 +17,7 @@ import { reportSeas } from './SeaNews';
 import { reportTrade } from './TradeNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
+import { reportStorms } from './StormNews';
 import { reportWeather } from './WeatherNews';
 
 /** Turns events of the world into notifications and words on the map. */
@@ -37,6 +38,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportTrade(g, sim);
   reportAges(g, sim);
   reportClimate(g, sim);
+  reportStorms(g, sim);
 
   // All wildfires share one message, and it makes room for everything else.
   const fires = { begun: 0, ended: 0, tiles: 0 };

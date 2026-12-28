@@ -75,7 +75,7 @@ export class Floods implements System {
 
   tick(s: Sim): void {
     if (this.springs.length > 0) this.swell(s);
-    if (s.tick % FLOOD.every !== 0 || (this.list.length === 0 && s.waters.flow.count === 0)) return;
+    if (s.tick % FLOOD.every >= this.every || (this.list.length === 0 && s.waters.flow.count === 0)) return;
     this.survey(s);
     for (let k = this.list.length - 1; k >= 0; k--) {
       const flood = this.list[k];

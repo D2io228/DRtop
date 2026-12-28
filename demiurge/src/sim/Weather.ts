@@ -1,9 +1,9 @@
-import { BIOMES, DRIFTS, RAIN, REFERENCE_AREA, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER, WORLD_SIZES } from '../engine/config';
+import { BIOMES, CYCLONE, DRIFTS, RAIN, REFERENCE_AREA, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER, WORLD_SIZES } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { landHeight, type World } from '../world/World';
 import { Drifts, frostOf } from './Drifts';
-import { coverOfSky, densityOf, rainOf, reachOf, smooth, type Front, type FrontKind } from './Fronts';
+import { coverOfSky, densityOf, rainOf, reachOf, smooth, type Front, type FrontKind, type Swirl } from './Fronts';
 
 const { every: RUN, cell: CELL } = WEATHER;
 const mix = ([from, to]: readonly [number, number], t: number): number => from + (to - from) * t;
@@ -105,6 +105,11 @@ export class Weather implements System {
     return this.sample(this.thunder, x, y);
   }
 
+  /** Degrees by which the clouds above a place cool its air. */
+  chillAt(x: number, y: number): number {
+    return this.sample(this.chill, x, y);
+  }
+
   /** Share of the rain that gets to the ground, by how dry the land is. */
   dampAt(x: number, y: number): number {
     return this.sample(this.damp, x, y);
@@ -151,9 +156,17 @@ export class Weather implements System {
     const pace = Math.max(0.01, Math.hypot(this.vx, this.vy));
     const front: Front = {
       ...born, id: this.nextId++, cos: this.vx / pace, sin: this.vy / pace, bow: born.length * rng.range(WEATHER.bow[0], WEATHER.bow[1]), seed: rng.range(0, 64),
-      age: 0, grown: 0, water: 1, leaving: false, told: false,
+      age: 0, grown: 0, water: 1, vx: this.vx * born.pace, vy: this.vy * born.pace, leaving: false, told: false,
     };
     this.fronts.push(front);
+    return front;
+  }
+
+  /** The clouds of a great storm. Where they go, and how long they last, `physics/Cyclones` knows. */
+  wind(s: Sim, x: number, y: number, swirl: Swirl): Front {
+    const length = swirl.radius * CYCLONE.reach;
+    const front = { ...this.add(s, { kind: 'tempest', x, y, length, depth: length, growing: CYCLONE.growing, yields: 1, chill: CYCLONE.chill, pace: 0, dense: CYCLONE.dense }), bow: 0, swirl };
+    this.fronts[this.fronts.length - 1] = front;
     return front;
   }
 
@@ -196,7 +209,7 @@ export class Weather implements System {
     const size = world.w <= WORLD_SIZES.S ? 0 : world.w <= WORLD_SIZES.M ? 1 : 2;
     const season = Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON);
     const births = mix(WEATHER.births, Math.min(1, world.size / REFERENCE_AREA)) * WEATHER.season[season] * (1 - this.dryness);
-    if (this.fronts.length >= WEATHER.most[size] || roll >= (births * RUN) / TICKS_PER_YEAR) return;
+    if (this.fronts.filter((f) => !f.swirl).length >= WEATHER.most[size] || roll >= (births * RUN) / TICKS_PER_YEAR) return;
     const pace = Math.hypot(this.vx, this.vy);
     const cos = this.vx / pace;
     const sin = this.vy / pace;
@@ -236,14 +249,18 @@ export class Weather implements System {
     const pace = Math.hypot(vx, vy);
     for (let k = fronts.length - 1; k >= 0; k--) {
       const f = fronts[k];
-      f.x += vx * RUN * f.pace;
-      f.y += vy * RUN * f.pace;
-      f.cos = vx / pace;
-      f.sin = vy / pace;
+      if (!f.swirl) {
+        f.vx = vx * f.pace;
+        f.vy = vy * f.pace;
+        f.cos = vx / pace;
+        f.sin = vy / pace;
+      }
+      f.x += f.vx * RUN;
+      f.y += f.vy * RUN;
       f.age += RUN;
       const beyond = (f.x - world.w / 2) * f.cos + (f.y - world.h / 2) * f.sin - ((Math.abs(f.cos) + Math.abs(f.sin)) * world.w) / 2;
-      if (f.water < WEATHER.dry || beyond > f.depth) f.leaving = true;
-      const most = 1 - this.dryness * 0.45;
+      if (!f.swirl && (f.water < WEATHER.dry || beyond > f.depth)) f.leaving = true;
+      const most = f.swirl ? 1 : 1 - this.dryness * 0.45;
       if (f.leaving) f.grown -= RUN / WEATHER.fade;
       else f.grown = Math.min(most, f.grown + RUN / f.growing);
       if (f.grown <= 0 && f.leaving) fronts.splice(k, 1);
@@ -259,8 +276,8 @@ export class Weather implements System {
     chill.fill(0);
     // The neighbor from which the air comes, and the one it goes to.
     const pace = Math.hypot(vx, vy);
-    const stepX = Math.round(vx / pace);
-    const stepY = Math.round(vy / pace);
+    let stepX = Math.round(vx / pace);
+    let stepY = Math.round(vy / pace);
     const wet = 1 - this.dryness;
     for (const f of fronts) {
       const reach = reachOf(f);
@@ -280,9 +297,16 @@ export class Weather implements System {
           cells++;
           const cover = coverOfSky(density);
           if (cover > cloud[c]) cloud[c] = cover;
-          if (f.kind === 'storm' && cover > thunder[c]) thunder[c] = cover;
+          if ((f.kind === 'storm' || f.kind === 'tempest') && cover > thunder[c]) thunder[c] = cover;
           if (cover * f.chill > chill[c]) chill[c] = cover * f.chill;
           const down = rainOf(density) * strength;
+          if (f.swirl) {
+            // Around an eye the wind climbs other slopes than everywhere else.
+            const [ax, ay] = [(cx + 0.5) * CELL - f.x, (cy + 0.5) * CELL - f.y];
+            const away = Math.max(1, Math.hypot(ax, ay));
+            stepX = Math.round((-ay * f.swirl.spin) / away);
+            stepY = Math.round((ax * f.swirl.spin) / away);
+          }
           const from = lofty[Math.max(0, Math.min(rows - 1, cy - stepY)) * cols + Math.max(0, Math.min(cols - 1, cx - stepX))];
           const to = lofty[Math.max(0, Math.min(rows - 1, cy + stepY)) * cols + Math.max(0, Math.min(cols - 1, cx + stepX))];
           const lift = Math.max(WEATHER.slope[0], Math.min(WEATHER.slope[1], 1 + (to - from) * WEATHER.lift));

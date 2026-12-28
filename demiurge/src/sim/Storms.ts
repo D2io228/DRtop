@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, LIGHTNING, REFERENCE_AREA, SHOWER, STAGE, THUNDER } from '../engine/config';
+import { BIOMES, BUILDING, CYCLONE, LIGHTNING, REFERENCE_AREA, SHOWER, STAGE, THUNDER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { landHeight } from '../world/World';
@@ -25,10 +25,10 @@ export class Storms implements System {
     // Small worlds have small storms, but fewer of them already.
     const size = Math.sqrt(world.size / REFERENCE_AREA);
     for (const f of weather.fronts) {
-      if (f.kind !== 'storm') continue;
+      if (f.kind !== 'storm' && !f.swirl) continue;
       const [wet, dry] = [rng.float(), rng.float()];
-      if (wet < THUNDER.wet * size * f.grown * f.yields) this.hit(s, f, this.highest(s, f));
-      if (dry < THUNDER.dry * size * f.grown) this.hit(s, f, this.driest(s, f));
+      if (wet < THUNDER.wet * size * f.grown * f.yields * (f.swirl ? CYCLONE.bolts : 1)) this.hit(s, f, this.highest(s, f));
+      if (!f.swirl && dry < THUNDER.dry * size * f.grown) this.hit(s, f, this.driest(s, f));
     }
   }
 

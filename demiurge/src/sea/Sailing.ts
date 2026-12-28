@@ -125,6 +125,7 @@ export function sail(s: Sim, b: number): number {
   if (last && far < SAILING.brake) wanted *= 0.3 + 0.7 * (far / SAILING.brake);
   // A tight turn close to a mark is rowed.
   if (off < 0.5 && far < 1.6) wanted *= 0.4;
+  wanted *= s.ice.drag(s.world, s.world.at(x[b], y[b]));
   speed[b] += Math.max(-def.pull * 2 * DT, Math.min(def.pull * DT, wanted - speed[b]));
   const step = speed[b] * DT;
   move(s, b, Math.cos(dir[b]) * step, Math.sin(dir[b]) * step, dx / far, dy / far, step);

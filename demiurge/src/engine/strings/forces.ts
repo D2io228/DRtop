@@ -1,7 +1,8 @@
 import { air } from './air';
 import { seas } from './seas';
 import { slopes } from './slopes';
+import { tempest } from './tempest';
 import { things } from './things';
 
 /** World of forces: wind, water, waves, loose bodies, slopes and storms. */
-export const forces = { ...air, ...seas, ...slopes, ...things };
+export const forces = { ...air, ...seas, ...slopes, ...tempest, ...things };

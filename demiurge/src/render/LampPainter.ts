@@ -11,7 +11,7 @@ import { LightBuffer, type Light } from './LightBuffer';
 import type { Picture } from './Masonry';
 import { kingdomRamp, mixHex } from './Palette';
 import { sprites } from './Sprites';
-import { frozen } from './Tint';
+import { iced } from './Tint';
 import { slotOf, spotX, spotY, variantAt } from './TreeSpot';
 
 /** Tiles that trees and roofs reach up over what stands behind them. */
@@ -62,7 +62,6 @@ export class LampPainter {
   /** By building: what stands before its lamps, looked up once in a night. */
   private readonly views = new Map<number, Outlook>();
   private world: World | null = null;
-  private line = 0;
   /** Native pixel of the world in the corner of the chunk. */
   private left = 0;
   private top = 0;
@@ -80,13 +79,12 @@ export class LampPainter {
     this.views.clear();
   }
 
-  /** `line` = the snowline of the moment: ice mirrors nothing. */
-  paint(world: World, lamps: Lamps, cx: number, cy: number, line: number): void {
+  /** Ice mirrors nothing. */
+  paint(world: World, lamps: Lamps, cx: number, cy: number): void {
     const { pools, shine, near, np } = this;
     pools.clear();
     shine.clear();
     this.world = world;
-    this.line = line;
     this.left = cx * CHUNK * np;
     this.top = cy * CHUNK * np;
     this.gather(world, lamps, cx * CHUNK, cy * CHUNK);
@@ -217,7 +215,7 @@ export class LampPainter {
   private wet(x: number, y: number): boolean {
     const { world } = this;
     const i = world?.at(x, y) ?? -1;
-    return world !== null && i >= 0 && world.water[i] !== WATER.none && world.road[i] === 0 && world.building[i] === 0 && !frozen(world, i, this.line);
+    return world !== null && i >= 0 && world.water[i] !== WATER.none && world.road[i] === 0 && world.building[i] === 0 && !iced(world, i);
   }
 
   /** Does a tree or a roof farther south hide this native pixel of the world? */

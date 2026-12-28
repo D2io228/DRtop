@@ -7,15 +7,17 @@ import { type Code, CODE_MASK, FROST, ink, LIES, PAINT, poolCode, riverCode, ste
 import { cropCode, isTilled } from './Crops';
 import { BAYER_4 } from './dither';
 import { shedsAt } from './Foliage';
-import { PATCH_MASK, PATCH_SHIFT, PATCHES } from './GroundTextures';
+import { PATCH_MASK, PATCH_SHIFT, PATCHES, PLATES } from './GroundTextures';
 import { roofCode } from './Masonry';
 import { crownInk } from './MidTrees';
 import { roadCode } from './Roads';
-import { coverOf, lies, type SeasonLook } from './Tint';
+import { coverOf, lies, sheetOf, type SeasonLook } from './Tint';
 import { variantAt } from './TreeSpot';
 
 const ASH = ink('ash');
 const SOIL = ink('soil');
+const DRY = LIES.never >> 14;
+const ICY = LIES.ice >> 14;
 /** Inks of the crowns by species: for each variant, and last for trees that keep their leaves. */
 const LEAVES = TREES.map((_, species) =>
   Array.from({ length: TREE_VARIANTS + 1 }, (_, v) => crownInk(species, v, v < TREE_VARIANTS && sheds(species))),
@@ -102,8 +104,11 @@ export class FarTerrain {
       for (let x = x0, i = y * world.w + x0; x < x0 + wide; x++, i++) {
         const code = codes[i];
         const k = code & CODE_MASK;
-        const cover = code >>> 14 === LIES.never >> 14 ? 0 : coverOf(world, i, line);
-        pixels[i] = cover > 0 && lies(code, cover, PATCHES[patches | ((x * PATCH) & PATCH_MASK)]) ? FROST[k] : PAINT[k];
+        const kind = code >>> 14;
+        const snow = kind === DRY ? 0 : coverOf(world, i, line);
+        const cover = kind === ICY ? sheetOf(world, i, snow) : snow;
+        const place = patches | ((x * PATCH) & PATCH_MASK);
+        pixels[i] = cover > 0 && lies(code, cover, PATCHES[place], PLATES[place]) ? FROST[k] : PAINT[k];
       }
     }
     this.ctx.putImageData(this.image, 0, 0, x0, y0, wide, CHUNK);

@@ -1,4 +1,4 @@
-import { SKY_LOOK } from '../../engine/config';
+import { CYCLONE_LOOK, SKY_LOOK } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
 import { smooth } from '../../sim/Fronts';
 import { BAYER_4 } from '../dither';
@@ -88,8 +88,8 @@ export class SkyLayer implements RenderLayer, LightSource {
     let [x0, y0, x1, y1] = [world.w, world.h, 0, 0];
     for (const { front, ready, left, top, ctx: picture } of decks.list) {
       if (!ready) continue;
-      const x = Math.round(front.x + heavens.dx + left);
-      const y = Math.round(front.y + heavens.dy + top);
+      const x = Math.round(front.x + front.vx * heavens.late + left);
+      const y = Math.round(front.y + front.vy * heavens.late + top);
       x0 = Math.min(x0, x);
       y0 = Math.min(y0, y);
       x1 = Math.max(x1, x + picture.canvas.width);
@@ -103,7 +103,10 @@ export class SkyLayer implements RenderLayer, LightSource {
     const h = y1 - y0;
     if (w <= 0 || h <= 0) return;
     if (this.changed(x0, y0, w, h)) this.lay(view, world.w, world.h, x0, y0, w, h);
-    ctx.globalAlpha = SKY_LOOK.deck * far;
+    // A great storm is thicker than other clouds, and worth seeing.
+    let thick = 0;
+    for (const { front } of decks.list) if (front.swirl) thick = Math.max(thick, front.grown);
+    ctx.globalAlpha = (SKY_LOOK.deck + (CYCLONE_LOOK.deck - SKY_LOOK.deck) * thick) * far;
     const left = Math.round(view.ox + x0 * view.ppt);
     const top = Math.round(view.oy + y0 * view.ppt);
     ctx.drawImage(sky.canvas, x0, y0, w, h, left, top, Math.round(view.ox + x1 * view.ppt) - left, Math.round(view.oy + y1 * view.ppt) - top);
@@ -123,8 +126,8 @@ export class SkyLayer implements RenderLayer, LightSource {
     note(w);
     note(h);
     for (const { front, ready, left, top, painted } of decks.list) {
-      note(Math.round(front.x + heavens.dx + left));
-      note(Math.round(front.y + heavens.dy + top));
+      note(Math.round(front.x + front.vx * heavens.late + left));
+      note(Math.round(front.y + front.vy * heavens.late + top));
       note(ready ? painted : 0);
     }
     if (laid.length !== n) same = false;
@@ -140,8 +143,8 @@ export class SkyLayer implements RenderLayer, LightSource {
     sky.clearRect(x0, y0, w, h);
     for (const { front, ready, left, top, ctx: picture } of decks.list) {
       if (!ready) continue;
-      const x = Math.round(front.x + heavens.dx + left);
-      const y = Math.round(front.y + heavens.dy + top);
+      const x = Math.round(front.x + front.vx * heavens.late + left);
+      const y = Math.round(front.y + front.vy * heavens.late + top);
       sky.drawImage(picture.canvas, x0 - x, y0 - y, w, h, x0, y0, w, h);
     }
     if (heavens.sheets.length + fx.bolts.length > 0) {

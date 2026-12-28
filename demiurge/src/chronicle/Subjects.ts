@@ -48,6 +48,9 @@ export const FACTS = {
   'drought.began': { refs: { name: CITY }, weight: (d) => (d.city === 0 ? 0 : 1) },
   'blizzard.began': { refs: {}, weight: 0 },
   'blizzard.over': { refs: { name: CITY }, weight: (d) => (Number(d.people) >= 8 ? 3 : Number(d.people) > 0 || (d.name !== '' && Number(d.crops) >= 12) ? 2 : 0) },
+  'tempest.began': { refs: {}, weight: 1 },
+  'tempest.landed': { refs: { name: CITY }, weight: 0 },
+  'tempest.over': { refs: { name: CITY }, weight: (d) => (Number(d.houses) >= 6 || Number(d.people) >= 10 ? 3 : Number(d.houses) + Number(d.people) + Number(d.boats) > 0 ? 2 : 1) },
   'tornado.began': { refs: {}, weight: 0 },
   'tornado.over': { refs: { name: CITY }, weight: (d) => (Number(d.houses) >= 4 || Number(d.killed) >= 6 ? 3 : Number(d.houses) + Number(d.killed) > 0 ? 2 : 0) },
   'gale.over': { refs: { name: CITY }, weight: (d) => (Number(d.houses) >= 5 ? 3 : Number(d.houses) > 0 ? 2 : Number(d.trees) >= 150 || (d.name !== '' && Number(d.crops) >= 25) ? 1 : 0) },
@@ -126,7 +129,7 @@ export const FACTS = {
   'city.scorched': { refs: { name: CITY }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : 2) },
   'island.formed': { refs: { place: ['city', 'placeId'] }, weight: 2 },
   // Most slides hurt nobody, and nobody speaks of them.
-  'slide.fell': { refs: { city: CITY, place: ['city', 'placeId'] }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : Number(d.dead) + Number(d.ruined) > 0 ? 2 : Number(d.dam) + Number(d.roads) + Number(d.fields) > 0 ? 1 : 0) },
+  'slide.fell': { refs: { city: ['city', 'cityId'], place: ['city', 'placeId'] }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : Number(d.dead) + Number(d.ruined) > 0 ? 2 : Number(d.dam) + Number(d.roads) + Number(d.fields) > 0 ? 1 : 0) },
   'sea.taken': { refs: { name: CITY, realm: ['realm', 'realm'] }, weight: 2 },
   // Whose boat it was nobody can say when the city is gone.
   'boat.lost': { refs: { name: CITY }, weight: (d) => (d.name === '' ? 0 : 1) },

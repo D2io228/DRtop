@@ -1,7 +1,7 @@
 import { FAIR, SKY_LOOK, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../../engine/config';
 import { hash01 } from '../../engine/Rng';
 import type { Sim } from '../../engine/Sim';
-import { smooth } from '../../sim/Fronts';
+import { reachOf, smooth } from '../../sim/Fronts';
 import { FAIR_SIZES, FAIR_VARIANTS } from '../art/clouds';
 import type { DayClock } from '../DayClock';
 import type { Fx } from '../Fx';
@@ -22,7 +22,8 @@ const PICTURES = FAIR_SIZES.length * FAIR_VARIANTS;
  * a fair day on their way with the wind, and flashes. Shadows and clouds are drawn from the same state.
  */
 export class Heavens {
-  /** Tiles by which fronts have moved since the maps of the weather were drawn. */
+  /** Ticks since the maps of the weather were drawn, and the tiles by which the clouds in the middle of the view have moved since. */
+  late = 0;
   dx = 0;
   dy = 0;
   readonly sheets: Sheet[] = [];
@@ -72,15 +73,27 @@ export class Heavens {
     const { sim, fx } = this;
     if (!sim) return;
     const { weather, wind } = sim;
-    const late = Math.max(0, sim.tick - weather.at - 1 + view.alpha);
-    this.dx = weather.vx * late;
-    this.dy = weather.vy * late;
+    this.late = Math.max(0, sim.tick - weather.at - 1 + view.alpha);
+    this.drift(sim, (view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2);
     const pace = (FAIR.drift[0] + (FAIR.drift[1] - FAIR.drift[0]) * wind.strength) * fx.dt * (view.reduceMotion ? 0.5 : 1);
     this.driftX += wind.x * pace;
     this.driftY += wind.y * pace;
     this.place(sim, this.fresh ? 1 : Math.min(1, fx.dt / FAIR.formS));
     this.fresh = false;
     this.flash(sim, view);
+  }
+
+  /** Every front has a pace of its own, but the maps are one picture: it goes with the fronts closest to the eye. */
+  private drift({ weather }: Sim, x: number, y: number): void {
+    let [sum, vx, vy] = [1e-4, weather.vx * 1e-4, weather.vy * 1e-4];
+    for (const f of weather.fronts) {
+      const near = Math.max(0, 1 - Math.hypot(f.x - x, f.y - y) / (reachOf(f) * 1.5)) ** 2 * f.grown;
+      sum += near;
+      vx += f.vx * near;
+      vy += f.vy * near;
+    }
+    this.dx = (vx / sum) * this.late;
+    this.dy = (vy / sum) * this.late;
   }
 
   /** How bright the clouds and the ground are lit by lightning near a place, 0..1. */
@@ -128,11 +141,11 @@ export class Heavens {
     }
     if (fx.dt === 0) return;
     for (const f of weather.fronts) {
-      if (f.kind !== 'storm' || fx.random() > SKY_LOOK.sheet * f.grown * fx.dt * (view.reduceMotion ? 0.4 : 1)) continue;
+      if ((f.kind !== 'storm' && !f.swirl) || fx.random() > SKY_LOOK.sheet * f.grown * fx.dt * (view.reduceMotion ? 0.4 : 1)) continue;
       const aside = (fx.random() * 2 - 1) * 0.8;
       const along = (fx.random() - 0.5) * f.depth - f.bow * aside * aside;
-      const x = f.x + this.dx + along * f.cos - aside * f.length * f.sin;
-      const y = f.y + this.dy + along * f.sin + aside * f.length * f.cos;
+      const x = f.x + f.vx * this.late + along * f.cos - aside * f.length * f.sin;
+      const y = f.y + f.vy * this.late + along * f.sin + aside * f.length * f.cos;
       sheets.push({ x, y, radius: SKY_LOOK.sheetRadius * (0.6 + fx.random() * 0.6), ageMs: 0 });
     }
   }

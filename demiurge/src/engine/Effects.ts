@@ -19,7 +19,7 @@ export const SOUNDS = [
   'hymn', 'fading', 'relief',
   'freeze', 'swelter', 'surge',
   'quake', 'crack', 'eruption', 'magma',
-  'twister', 'blizzard',
+  'twister', 'blizzard', 'tempest', 'icebreak',
   'creak', 'gull',
   'roll', 'knock', 'landslide', 'avalanche', 'rocks',
 ] as const;

@@ -1,8 +1,9 @@
-import { SKY_LOOK } from '../../engine/config';
+import { CYCLONE_LOOK, SKY_LOOK } from '../../engine/config';
 import { hash01 } from '../../engine/Rng';
 import { densityOf, type Front, type FrontKind } from '../../sim/Fronts';
 import { cloudInks, Tufts } from '../art/clouds';
 import { newCanvas } from './pictures';
+import { Whorl } from './Whorl';
 
 const { tuft: TUFT, tuftSize: SIZE } = SKY_LOOK;
 /** Room around the outermost tufts. */
@@ -20,6 +21,8 @@ interface Deck {
   /** Where it is painted: large pictures are not allocated again and again. */
   tufts: Tufts;
   image: ImageData;
+  /** A great storm has a painter of its own. */
+  readonly whorl: Whorl | null;
   /** From the middle of the front to the corner of the picture. */
   left: number;
   top: number;
@@ -52,21 +55,22 @@ export class Decks {
   update(fronts: readonly Front[], dtMs: number, deadline: number): void {
     const { list } = this;
     for (let k = list.length - 1; k >= 0; k--) if (!fronts.includes(list[k].front)) list.splice(k, 1);
-    for (const front of fronts) if (!list.some((deck) => deck.front === front)) list.push({ front, ctx: newCanvas(1, 1), tufts: new Tufts(1, 1), image: new ImageData(1, 1), left: 0, top: 0, ready: false, painted: 0, sinceMs: Infinity });
+    for (const front of fronts) if (!list.some((deck) => deck.front === front)) list.push({ front, ctx: newCanvas(1, 1), tufts: new Tufts(1, 1), image: new ImageData(1, 1), whorl: front.swirl ? new Whorl(front) : null, left: 0, top: 0, ready: false, painted: 0, sinceMs: Infinity });
     for (const deck of list) deck.sinceMs += dtMs;
     if (this.job && !list.includes(this.job)) this.job = null;
     do {
       this.job ??= this.next();
       if (!this.job) return;
-      this.paint(this.job, deadline);
+      if (this.job.whorl) this.wind(this.job, this.job.whorl, deadline);
+      else this.paint(this.job, deadline);
     } while (performance.now() < deadline);
   }
 
   /** The one that has waited longest. */
   private next(): Deck | null {
     let oldest: Deck | null = null;
-    for (const deck of this.list) if (deck.sinceMs >= SKY_LOOK.deckMs && deck.sinceMs > (oldest?.sinceMs ?? 0)) oldest = deck;
-    if (!oldest) return null;
+    for (const deck of this.list) if (deck.sinceMs >= (deck.whorl ? CYCLONE_LOOK.deckMs : SKY_LOOK.deckMs) && deck.sinceMs > (oldest?.sinceMs ?? 0)) oldest = deck;
+    if (!oldest || oldest.whorl) return oldest;
     this.frame(oldest);
     this.inks = inksOf(oldest.front.kind);
     return oldest;
@@ -101,6 +105,22 @@ export class Decks {
     } else deck.tufts.clear();
   }
 
+  private wind(deck: Deck, whorl: Whorl, deadline: number): void {
+    if (!whorl.paint(deadline)) return;
+    const { canvas } = deck.ctx;
+    if (canvas.width !== whorl.side) canvas.width = canvas.height = whorl.side;
+    deck.left = deck.top = -(whorl.side - 1) / 2;
+    this.show(deck, whorl.image);
+  }
+
+  private show(deck: Deck, image: ImageData): void {
+    deck.ctx.putImageData(image, 0, 0);
+    deck.ready = true;
+    deck.painted++;
+    deck.sinceMs = 0;
+    this.job = null;
+  }
+
   private paint(deck: Deck, deadline: number): void {
     const { front, tufts, image } = deck;
     const { inks, x0, x1, y0, y1 } = this;
@@ -131,13 +151,9 @@ export class Decks {
       canvas.height = tufts.h;
     }
     new Uint32Array(image.data.buffer).set(tufts.pixels);
-    deck.ctx.putImageData(image, 0, 0);
     deck.left = x0 * TUFT - MARGIN;
     deck.top = y0 * TUFT - MARGIN;
-    deck.ready = true;
-    deck.painted++;
-    deck.sinceMs = 0;
-    this.job = null;
+    this.show(deck, image);
   }
 }
 

@@ -40,14 +40,19 @@ const SHORE = [mixHex(shallow[4], foam[2], 0.7), mixHex(shallow[4], foam[2], 0.2
 /** Rivers: bank handled by the ground, then edge, body and deep middle; plume at the mouth. */
 const RIVER = [mixHex(shallow[1], ocean[2], 0.3), shallow[3], shallow[2], mixHex(shallow[4], ramp('beach').hex[3], 0.35)];
 const ICE = ['#8fb0cc', '#d3e5ef', '#b9d3e4', '#b9d3e4'];
+/** The sea and lakes under ice: bright near the shore, bluer where the water below is deep. The edge of the world stays as it is. */
+const SEA_ICE = ['#e3eef4', '#dfebf2', '#d9e7f0', '#d1e2ed', '#c9dcea', '#c1d6e6', '#b9d0e2', '#b1c9dd', '#a9c3d9', '#a1bbd2'];
+const SHORE_ICE = ['#eef5f8', '#e8f1f6'];
 /** Swamp pools: water stained by peat; rim, body, reflection. */
 const POOL = [mixHex(shallow[1], swamp[1], 0.6), mixHex(shallow[1], swamp[2], 0.35), mixHex(shallow[3], swamp[4], 0.45)];
 /** Foam that breathes in and out; drawn over the water, so it has no code. */
 export const FOAM_BRIGHT: Pixel = hexToPixel(foam[3]);
 
 const FIXED = [...WATER, ...SHORE, ...RIVER, ...POOL];
-export const waterCode = (step: number): Code => LIES.never | step;
-export const FOAM_CODE: Code = LIES.never | WATER.length;
+export const waterCode = (step: number): Code => (step < SEA_ICE.length ? LIES.ice : LIES.never) | step;
+export const FOAM_CODE: Code = LIES.ice | WATER.length;
+/** Color of the seam between two plates of ice over water of this code. */
+export const iceSeam = (k: number): Pixel => (k < WATER.length ? FROST[Math.min(SEA_ICE.length - 1, k + 3)] : FROST[k]);
 export const LAKE_LIGHT_CODE: Code = FOAM_CODE + 1;
 const RIVER_AT = WATER.length + SHORE.length;
 export const riverCode = (step: number): Code => LIES.ice | (RIVER_AT + step);
@@ -170,6 +175,8 @@ function shadeAll(table: Uint32Array): void {
 
 for (const [k, hex] of FIXED.entries()) PAINT[k] = FROST[k] = hexToPixel(hex);
 for (const [k, hex] of ICE.entries()) FROST[RIVER_AT + k] = hexToPixel(hex);
+for (const [k, hex] of SEA_ICE.entries()) FROST[k] = hexToPixel(hex);
+for (const [k, hex] of SHORE_ICE.entries()) FROST[WATER.length + k] = hexToPixel(hex);
 for (let k = 0; k < POOL.length; k++) FROST[RIVER_AT + RIVER.length + k] = hexToPixel(ICE[k === 0 ? 0 : 3 - k]);
 for (const [i, { own, course }] of inks.entries()) {
   // Where snow lies, crowns have shed their leaves: limbs and twigs stay dark, a crown in one color is white on top.

@@ -188,14 +188,14 @@ describe('farmers', () => {
     for (let k = 0; k < years * TICKS_PER_YEAR; k++) {
       s.step();
       // The stores never fill up: there is always a need for more.
-      if (s.tick % 40 === 0) c.stock[GOOD.grain] = 60;
+      c.stock[GOOD.grain] = 60;
       for (let n = 0; n < land.length; n++) {
         const now = world.crop[land[n]];
         const was = before[n];
         if (now === was) continue;
         before[n] = now;
         const frozen = cropPace(s.seasons.airAt(world, land[n])) === 0;
-        if (was < CROP.sown && now === CROP.sown) {
+        if (was < CROP.sown && now >= CROP.sown) {
           seen.sown.add(seasonAt(s.tick));
           if (frozen) seen.frozen++;
         } else if (was >= CROP.ripe && now === CROP.tilled && !frozen) {

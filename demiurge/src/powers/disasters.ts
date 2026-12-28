@@ -6,6 +6,7 @@ import { STATE } from '../sim/Creatures';
 import { spotOf, strike } from '../sim/Strike';
 import { isTall } from '../sim/Trees';
 import { ANY_BRUSH, anyTile, area, eachTile } from './common';
+import { TEMPEST } from './tempest';
 import type { PowerDef } from './types';
 import { UPHEAVAL } from './upheaval';
 
@@ -130,4 +131,5 @@ export const DISASTERS: readonly PowerDef[] = [
       say(t(paused ? 'label.paused' : 'label.blizzard'), x, y, 'info');
     },
   },
+  TEMPEST,
 ];

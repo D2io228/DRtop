@@ -43,6 +43,7 @@ export const cloudInks = {
   rain: (): Uint32Array => ramp('cloud').pixels,
   snow: (): Uint32Array => Uint32Array.of(ramp('cloud').pixels[1], ramp('cloud').pixels[2], ramp('cloud').pixels[3], ramp('cloud').pixels[4], SNOW.pixels[2]),
   storm: (): Uint32Array => Uint32Array.of(ramp('slate').pixels[0], ramp('slate').pixels[1], ramp('cloud').pixels[0], ramp('cloud').pixels[1], ramp('cloud').pixels[2]),
+  tempest: (): Uint32Array => Uint32Array.of(ramp('slate').pixels[1], ramp('cloud').pixels[0], ramp('cloud').pixels[1], ramp('cloud').pixels[2], ramp('cloud').pixels[3], ramp('cloud').pixels[4], SNOW.pixels[2]),
 };
 
 /**

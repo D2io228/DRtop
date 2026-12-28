@@ -33,6 +33,23 @@ export const SKY_VOICES = {
     s.hiss(out, at + 1.1, { color: 'pink', filter: { type: 'bandpass', f: 900 * p, to: 520 * p, q: 9 }, gain: 1.2, rise: 0.8, hold: 0.4, fall: 1.7, tremolo: [1.4, 0.4] });
     return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 420 * p, to: 640 * p, q: 0.7 }, gain: 1, rise: 0.8, hold: 1.3, fall: 1.9, tremolo: [1.1, 0.35] });
   },
+  /** Ice gives way: a deep crack that runs across the lake, splinters, and water that slaps against floes. */
+  icebreak(s, out, at, p) {
+    s.tone(out, at, { from: 190 * p, to: 46 * p, gain: 0.7, rise: 0.002, fall: 0.5 });
+    s.hiss(out, at, { filter: { type: 'bandpass', f: 1900 * p, to: 500 * p, q: 3 }, gain: 0.7, rise: 0.001, fall: 0.16 });
+    for (let k = 0; k < 6; k++) {
+      const when = at + 0.12 + k * s.rng.range(0.05, 0.16);
+      s.tone(out, when, { wave: 'triangle', from: s.rng.range(1500, 3300) * p, to: s.rng.range(600, 1100) * p, gain: 0.14, rise: 0.001, fall: s.rng.range(0.05, 0.2) });
+    }
+    return s.hiss(out, at + 0.5, { color: 'pink', filter: { type: 'lowpass', f: 900 * p, to: 380 * p, q: 1 }, gain: 0.5, rise: 0.15, fall: 0.8, tremolo: [3.1, 0.6] });
+  },
+  /** A great storm gathers: thunder below the edge of hearing, and a wind that keeps rising. */
+  tempest(s, out, at, p) {
+    s.tone(out, at, { from: 38 * p, to: 58 * p, gain: 0.6, rise: 1.4, hold: 1.2, fall: 2.4, tremolo: [1.7, 0.4] });
+    s.hiss(out, at + 0.4, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 720 * p, q: 5 }, gain: 1.4, rise: 1.6, hold: 0.8, fall: 2.2, tremolo: [0.7, 0.4] });
+    s.hiss(out, at + 1.5, { color: 'pink', filter: { type: 'bandpass', f: 620 * p, to: 1150 * p, q: 9 }, gain: 0.8, rise: 1.2, hold: 0.4, fall: 1.9, tremolo: [1.3, 0.5] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 190 * p, to: 460 * p, q: 0.8 }, gain: 1.3, rise: 1.2, hold: 1.8, fall: 2.8, tremolo: [0.9, 0.3] });
+  },
   /** The roar of a tornado, a breath longer than the pause until the next one: together they never stop. */
   twister(s, out, at, p) {
     s.tone(out, at, { wave: 'sawtooth', from: 46 * p, to: 52 * p, gain: 0.34, rise: 0.35, hold: 0.8, fall: 0.7, filter: { type: 'lowpass', f: 210 * p, to: 320 * p, q: 3 }, tremolo: [8.5, 0.5] });
