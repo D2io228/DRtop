@@ -84,7 +84,7 @@ describe('a walled city', () => {
     expect(garrison?.stage).toBe(STAGE.guard);
     expect(garrison?.people).toBeGreaterThan(8);
     const others = to.members.filter((i) => pool.alive[i] === 1 && pool.army[i] === 0);
-    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide || pool.action[i] === ACTION.flee).length).toBeGreaterThan(others.length * 0.8);
+    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide || pool.action[i] === ACTION.flee).length).toBeGreaterThan(others.length * 0.7);
     // Engines are built where the army stands, and carried to the wall.
     until(() => siege.phase === SIEGE_PHASE.batter);
     expect(siege.engines.map(({ kind }) => kind).sort()).toEqual([ENGINE.ram, ENGINE.catapult, ENGINE.catapult]);

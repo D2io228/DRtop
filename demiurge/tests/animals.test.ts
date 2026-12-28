@@ -3,6 +3,7 @@ import { BODY, KIND_COUNT, SPECIE, SPECIES, TICKS_PER_SECOND, TICKS_PER_YEAR } f
 import { EcoTest, judge } from '../src/engine/EcoTest';
 import type { Sim } from '../src/engine/Sim';
 import { ACTION, Creatures, FLAG, NONE, STATE } from '../src/sim/Creatures';
+import { bears } from '../src/physics/Ice';
 import { lineIsFree, passable } from '../src/sim/Ground';
 import { SWIMS } from '../src/sim/Kinds';
 import { SpatialHash } from '../src/sim/SpatialHash';
@@ -193,7 +194,8 @@ describe('ecology', () => {
       if (pool.alive[i] === 0 || pool.state[i] === STATE.dead) continue;
       counted[pool.species[i]]++;
       const deep = sim.world.landmass[sim.world.at(pool.x[i], pool.y[i])] <= 0;
-      if (deep !== (SWIMS[pool.species[i]] === 1)) misplaced++;
+      // Firm ice is as good as land.
+      if (deep !== (SWIMS[pool.species[i]] === 1) && !bears(sim.world, sim.world.at(pool.x[i], pool.y[i]))) misplaced++;
     }
     expect(counted).toEqual(sim.ecology.counts);
     expect(sim.ecology.total).toBe(pool.living);

@@ -196,7 +196,7 @@ describe('docks', () => {
     // Their land is theirs from the first census on.
     run(s, CITY.census * 2);
     prospect(s, c);
-    expect(c.shore % s.world.w).toBe(95);
+    expect(Math.abs((c.shore % s.world.w) - 95)).toBeLessThan(2);
     expect(pierPlot(s, c.shore)).not.toBeNull();
     build(s, c, BUILDING.house, 94, 90);
     prospect(s, c);

@@ -97,7 +97,8 @@ describe('fire', () => {
     sim.rain.falling = 0;
     expect(sim.fire.tiles).toHaveLength(0);
     expect(sim.fire.ignite(sim, i + 2)).toBe(false);
-    run(sim, TICKS_PER_SEASON);
+    // The puddles have to go first.
+    run(sim, TICKS_PER_SEASON * 4);
     expect(sim.world.wet[i + 2]).toBe(0);
   });
 

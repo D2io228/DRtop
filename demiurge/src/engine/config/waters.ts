@@ -8,11 +8,11 @@ export const SOIL = {
   /** Runs until every tile has been looked at once. */
   visits: 20,
   /** Water that one visit of the heaviest rain brings, and one tick under the full cloud of the player, who pours as nature never does. */
-  rain: 34,
-  cloud: 26,
+  rain: 46,
+  cloud: 4,
   /** Water in a full cover of the snow of the season, and in the deepest drift. */
-  snow: 105,
-  drift: 80,
+  snow: 72,
+  drift: 56,
   /** The most that open, dry ground takes per tick, and the share of it that is left just before it is full. */
   sip: 3.4,
   last: 0.05,
@@ -38,7 +38,7 @@ export const LETS_IN = { sand: 1.5, soil: 1, grass: 0.85, forest: 1.05, snow: 0.
 /** From the slopes to the beds. */
 export const RUNOFF = {
   /** Height units of water in one step of `world.soak`. */
-  unit: 1.2e-5,
+  unit: 2.2e-5,
   /** Share of a river from which on a valley counts as a bed: a brook that only wakes in heavy rain. */
   brook: 0.28,
   /** Ticks until most of the water of a bed has arrived: the least, and per tile of the way down to it. */
@@ -83,6 +83,8 @@ export const WATERS = {
   dries: 0.00002,
   /** A lake or a sea comes back to its level by this share per second. */
   calms: 0.02,
+  /** Height units that the smallest waves of the sea lose per second whatever they do: a ring of ripples does not run around the world. */
+  ebbs: 0.00016,
   /** Runs between two looks at the same tile: seeping, the picture of the flood, falling asleep. */
   looks: 5,
   /** Runs after which the list is put in order. */

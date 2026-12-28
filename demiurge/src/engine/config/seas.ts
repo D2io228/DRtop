@@ -13,9 +13,9 @@ export const SEAS = {
   /** Highest waves there are. */
   most: 1.8,
   /** Force of the wind below the thickest thunderclouds, and in the middle of a blizzard. */
-  squall: 1.12,
+  squall: 1.2,
   /** Seconds in which waves grow by two thirds of what the wind can still give them. */
-  grow: 15,
+  grow: 11,
   /** Seconds in which swell without wind loses two thirds of its energy, and foam that has broken loses it. */
   fade: 30,
   white: 1.6,

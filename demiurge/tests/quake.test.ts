@@ -124,11 +124,12 @@ describe('earthquake', () => {
     hand.stroke([[x - 6, y], [x + 6, y]]);
     for (let i = 0; i < world.size; i++) if (world.treeStage[i] !== STAGE.none) world.treeStage[i] = STAGE.old;
     run(s, 2);
-    const trunks = (): number => world.treeStage.reduce((sum, v) => sum + (v === STAGE.log ? 1 : 0), 0);
-    const before = trunks();
+    // Some fall and lie as logs, others break and roll away.
+    const standing = (): number => world.treeStage.reduce((sum, v) => sum + (v === STAGE.old ? 1 : 0), 0);
+    const before = standing();
     s.quakes.strike(s, x, y, 16);
     run(s, 60);
-    expect(trunks()).toBeGreaterThan(before + 3);
+    expect(standing()).toBeLessThan(before * 0.9);
     const sea = live('quakesea');
     const [wx, wy] = clearing(sea, 12, (i) => sea.world.isDeep(i));
     sea.quakes.strike(sea, wx, wy, 6);

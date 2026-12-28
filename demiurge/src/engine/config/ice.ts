@@ -4,7 +4,7 @@ export const ICE = {
   cm: 0.4,
   /** Every tile is looked at once in so many runs. */
   slices: 8,
-  every: 4,
+  every: 6,
   /**
    * Water freezes when the air is colder than this (°C): lakes, rivers, shallows, the sea and the deep sea. The larger
    * and the wilder the water, the more warmth comes up from below.

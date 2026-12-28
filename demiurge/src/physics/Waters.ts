@@ -101,7 +101,7 @@ export class Waters implements System {
     const { flow, world, lately } = this;
     const { depth } = flow;
     const { flood, wet } = world;
-    const { looks, dust, still, soaks, dries, calms, step } = WATERS;
+    const { looks, dust, still, soaks, dries, calms, ebbs, step, film } = WATERS;
     const seconds = SECONDS * looks;
     // From behind: a tile that leaves is replaced by one that has been looked at already.
     const turn = this.runs % looks;
@@ -109,10 +109,13 @@ export class Waters implements System {
       const i = flow.tiles[k];
       let d = depth[i];
       if (flow.isOpen(i)) {
-        const calm = d * calms * seconds;
+        // Ripples on the wide sea are soon gone, high waves cross it.
+        const wide = world.water[i] === WATER.ocean;
+        const ebb = wide ? Math.min(Math.abs(d), ebbs * seconds) * Math.sign(d) : 0;
+        const calm = d * calms * seconds + ebb;
         d -= calm;
         this.lost += calm;
-        if (Math.abs(d) < still && flow.isCalm(i, still)) {
+        if (wide ? Math.abs(d) < film : Math.abs(d) < still && flow.isCalm(i, still)) {
           this.lost += d;
           d = 0;
         }

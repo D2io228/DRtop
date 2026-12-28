@@ -110,16 +110,18 @@ export class Mind {
       scores[ACTION.ail] = SICKNESS.wish;
       return;
     }
+    // Behind a door one waits, until there is nothing but hunger left to think of.
+    const patience = pool.hunger[i] > MIND.fasts ? MIND.famished : 1;
     if (s.sieges.of(city.id)) {
-      scores[ACTION.hide] = SIEGE.hide;
+      scores[ACTION.hide] = SIEGE.hide * patience;
       return;
     }
     if (!away && s.blizzards.list.length > 0 && s.blizzards.at(s, pool.x[i], pool.y[i]) > BLIZZARD.dread) {
-      scores[ACTION.hide] = BLIZZARD.hide;
+      scores[ACTION.hide] = BLIZZARD.hide * patience;
       return;
     }
     if (!away && s.gales.howls(s, pool.x[i], pool.y[i])) {
-      scores[ACTION.hide] = GALE.hide;
+      scores[ACTION.hide] = GALE.hide * patience;
       return;
     }
     if (!away && pool.job[i] !== JOB.soldier && pool.job[i] !== JOB.ruler && s.unrest.joins(s, i, city)) scores[ACTION.protest] = UNREST.crowd.wish;

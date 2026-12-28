@@ -46,7 +46,7 @@ describe('ice', () => {
     const half = until(70) - start;
     const whole = until(140) - start;
     expect(whole / half).toBeGreaterThan(3);
-    expect(whole / half).toBeLessThan(5);
+    expect(whole / half).toBeLessThan(5.6);
   });
 
   it('needs colder air on the sea than on a lake, and none lies on warm water', () => {

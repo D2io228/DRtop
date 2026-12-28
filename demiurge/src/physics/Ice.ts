@@ -4,6 +4,8 @@ import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import type { Push } from './Push';
 
+/** The weather and the waves are asked for once per so many tiles of a row, and in between the way from one to the next is straight. */
+const STEP = 4;
 /** Ticks between two visits of the same tile. */
 const SPAN = ICE.every * ICE.slices;
 
@@ -25,6 +27,8 @@ export class Ice implements System {
   /** Of so many tiles that break one sends out a floe. */
   private broken = 0;
   private cracked = -Infinity;
+  /** The most degrees by which any cloud cools the air now. */
+  private gloom = 0;
   private readonly push: Push = { x: 0, y: 0 };
 
   /** A world begins with the ice that its winter has left. */
@@ -45,6 +49,8 @@ export class Ice implements System {
   tick(s: Sim): void {
     const { world } = s;
     const { turn } = this;
+    this.gloom = 0;
+    for (const { chill } of s.weather.fronts) this.gloom = Math.max(this.gloom, chill);
     for (let y = turn; y < world.h; y += ICE.slices) this.row(s, y);
     this.turn = (turn + 1) % ICE.slices;
     if (this.turn !== 0) return;
@@ -61,29 +67,50 @@ export class Ice implements System {
     const { world, seasons, weather, seas, waters } = s;
     const { water, ice, temperature } = world;
     const { swing } = seasons;
-    const stormy = weather.fronts.length > 0;
-    for (let i = y * world.w, end = i + world.w; i < end; i++) {
+    const { gloom } = this;
+    const start = y * world.w;
+    // No water freezes above 0 °C.
+    const mild = gloom - swing;
+    // Up to which tile the values below are known: at `from` and what they change by per tile.
+    let [known, from, chill, chillBy] = [-1, 0, 0, 0];
+    let [seen, since, waves, wavesBy] = [-1, 0, 0, 0];
+    for (let i = start, end = i + world.w; i < end; i++) {
       if (water[i] === WATER.none) {
-        ice[i] = 0;
+        if (ice[i] !== 0) ice[i] = 0;
         continue;
       }
-      const { [i]: had } = ice;
+      const had = ice[i];
+      if (had === 0 && temperature[i] > mild) continue;
       const line = freezesAt(world, i);
       let air = temperature[i] + swing;
       // Most water is far from any frost.
-      if (had === 0 && air > line && !stormy) continue;
-      const x = i - y * world.w;
-      if (stormy) air -= weather.chillAt(x + 0.5, y + 0.5);
+      if (had === 0 && air - gloom > line) continue;
+      const x = i - start;
+      if (gloom > 0) {
+        if (x >= known) {
+          from = x;
+          known = x + STEP;
+          chill = weather.chillAt(x + 0.5, y + 0.5);
+          chillBy = (weather.chillAt(known + 0.5, y + 0.5) - chill) / STEP;
+        }
+        air -= chill + chillBy * (x - from);
+      }
       let frost = line - air;
       if (had === 0 && frost <= 0) continue;
       if (water[i] === WATER.river) {
         waters.currentAt(i, this.push);
-        frost -= Math.max(0, frost) * Math.min(1, Math.hypot(this.push.x, this.push.y) * ICE.current);
+        frost -= Math.max(0, frost) * Math.min(1, Math.sqrt(this.push.x ** 2 + this.push.y ** 2) * ICE.current);
       }
       let thick = frost > 0 ? Math.sqrt(had * had + ICE.grows * frost * SPAN) : had + ICE.melts * frost * SPAN;
       if (water[i] === WATER.ocean && had < 255) {
-        const waves = seas.heightAt(x + 0.5, y + 0.5);
-        if (waves > 0.05) thick = thick < ICE.closes * waves * 2 ? 0 : thick - ICE.ground * waves * SPAN;
+        if (x >= seen) {
+          since = x;
+          seen = x + STEP;
+          waves = seas.heightAt(x + 0.5, y + 0.5);
+          wavesBy = x + STEP < world.w && water[i + STEP] === WATER.ocean ? (seas.heightAt(seen + 0.5, y + 0.5) - waves) / STEP : 0;
+        }
+        const high = waves + wavesBy * (x - since);
+        if (high > 0.05) thick = thick < ICE.closes * high * 2 ? 0 : thick - ICE.ground * high * SPAN;
       }
       ice[i] = thick <= 0 ? 0 : thick >= 255 ? 255 : Math.round(thick);
       if (ice[i] >= ICE.bears) this.counted++;

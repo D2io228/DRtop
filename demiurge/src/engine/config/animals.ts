@@ -16,6 +16,9 @@ export const MIND = {
   scavengeFrom: 0.12,
   scavengeSpan: 0.55,
   huntFrom: 0.24,
+  /** Hunger from which on hiding behind a door is worth only this share: nobody starves beside full stores. */
+  fasts: 0.72,
+  famished: 0.55,
   /** Bears would rather eat berries than run. */
   reluctance: 0.5,
   healthyHunger: 0.8,

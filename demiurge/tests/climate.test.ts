@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BIOME, BUILDING, CLIME, CROP, DROUGHT, FLOOD, SHOWER, STAGE, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
+import { BIOME, BUILDING, CLIME, CROP, DROUGHT, FLOOD, STAGE, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { exodus } from '../src/civ/Exodus';
 import { airRows } from '../src/inspect/air';
 import { callClime, degreesOf } from '../src/sim/Climes';
-import type { Front } from '../src/sim/Fronts';
-import { build, city, flat, hush, live, run } from './worlds';
+import { build, calm, city, flat, hush, live, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -178,6 +177,7 @@ function river(s: Sim): number {
     world.flow[i] = 5000;
     world.level[i] = world.height[i] = world.height[world.at(127, y)] - 0.002;
   }
+  s.waters.init(s);
   return world.at(128, 130);
 }
 
@@ -201,33 +201,39 @@ describe('a flood', () => {
     expect(s.floods.at(world, field)).not.toBeNull();
     expect(world.crop[field]).toBe(CROP.tilled);
     expect(house.health).toBeLessThan(health);
+    // It is told of once it has reached its height.
+    run(s, FLOOD.told);
     expect(seen).toEqual([c.name]);
-    run(s, FLOOD.stay + FLOOD.fall + 10);
-    expect(world.flood.every((depth) => depth === 0)).toBe(true);
+    run(s, TICKS_PER_YEAR * 2);
+    expect(world.flood[field]).toBe(0);
     expect(world.fertility[field]).toBeGreaterThan(soil);
     expect(s.floods.list).toHaveLength(0);
   });
 
-  it('comes with a cloudburst over a strong river, and not with a shower', () => {
-    const s = flat();
-    river(s);
-    // Luck is on the side of the water: only the rain decides.
-    Object.assign(s.rng, { float: () => 0 });
-    const rise = vi.spyOn(s.floods, 'rise');
-    const pour = (rain: number): void => {
-      rise.mockClear();
-      const at = vi.spyOn(s.weather, 'rainAt').mockReturnValue(rain);
-      s.weather.fronts.push({} as Front);
-      const int = vi.spyOn(s.rng, 'int').mockReturnValue(s.world.at(128, 130));
-      s.tick = TICKS_PER_YEAR * 0.5;
-      s.floods.tick(s);
-      s.weather.fronts.length = 0;
-      for (const spy of [at, int]) spy.mockRestore();
+  it('comes with rain that does not end, and not with a shower', { timeout: 60_000 }, () => {
+    const wettest = (fronts: number): { most: number; from: Set<string> } => {
+      const s = calm(live('eden 1'));
+      const { world, weather } = s;
+      let mouth = 0;
+      for (let i = 0; i < world.size; i++) if (world.water[i] === WATER.river && world.flow[i] > world.flow[mouth]) mouth = i;
+      const from = new Set<string>();
+      let most = 0;
+      for (let k = 0; k < fronts; k++) {
+        weather.call(s, 'rain', (mouth % world.w) - 14, Math.floor(mouth / world.w) - 14, { dense: fronts > 1 ? 1.8 : 1 });
+        run(s, 40);
+      }
+      for (let k = 0; k < 60; k++) {
+        run(s, 10);
+        for (const { covers, source } of s.floods.list) {
+          most = Math.max(most, covers);
+          from.add(source);
+        }
+      }
+      return { most, from };
     };
-    pour(SHOWER.heavy - 0.1);
-    expect(rise).not.toHaveBeenCalled();
-    pour(SHOWER.heavy + 0.1);
-    expect(rise).toHaveBeenCalledTimes(1);
+    const [shower, flood] = [wettest(1), wettest(9)];
+    expect(flood.most).toBeGreaterThan(Math.max(FLOOD.least * 2, shower.most * 2));
+    expect([...flood.from]).toEqual(['rain']);
   });
 });
 

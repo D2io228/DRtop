@@ -112,9 +112,17 @@ describe('an invasion', () => {
 
   it('is met on the beach by those who live there', { timeout: 60_000 }, () => {
     const { s, a, b, news } = campaign(40, 34, 1);
-    for (const c of b.cities) for (const i of c.members.slice(0, 14)) s.animals.pool.job[i] = JOB.soldier;
+    const muster = (): void => {
+      for (const c of b.cities) for (const i of c.members.slice(0, 14)) s.animals.pool.job[i] = JOB.soldier;
+    };
+    muster();
     expect(until(s, 200, () => heard(news, 'army.landed') || s.armies.of(b.id).length > 0)).toBe(true);
-    expect(until(s, 200, () => s.battles.list.length > 0 || heard(news, 'battle.ended'))).toBe(true);
+    // They stay under arms until the end.
+    const met = (): boolean => {
+      muster();
+      return s.battles.list.length > 0 || heard(news, 'battle.ended');
+    };
+    expect(until(s, 200, met)).toBe(true);
     expect(s.armies.of(a.id).length + s.armies.of(b.id).length).toBeGreaterThan(0);
   });
 

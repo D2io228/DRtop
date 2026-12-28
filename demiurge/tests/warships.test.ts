@@ -31,8 +31,11 @@ describe('warships', () => {
     expect(from.stock[GOOD.ore]).toBeLessThan(40);
     helped();
     const b = fleet.kind.indexOf(BOAT.warship);
-    for (const i of from.members.slice(0, 12)) s.animals.pool.job[i] = JOB.soldier;
-    expect(until(s, 200, () => fleet.state[b] === AFLOAT.sail && fleet.trip[b] === ORDER.guard)).toBe(true);
+    const manned = (): boolean => {
+      for (const i of from.members.slice(0, 12)) s.animals.pool.job[i] = JOB.soldier;
+      return fleet.state[b] === AFLOAT.sail && fleet.trip[b] === ORDER.guard;
+    };
+    expect(until(s, 200, manned)).toBe(true);
     expect(fleet.crew[b]).toBeGreaterThanOrEqual(BOAT_DEFS[BOAT.warship].crew[0]);
     // It comes back in the end, and its people go to their work again.
     expect(until(s, 400, () => fleet.state[b] === AFLOAT.moored && fleet.crew[b] === 0)).toBe(true);
