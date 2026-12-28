@@ -55,7 +55,7 @@ export function calm(s: Sim): Sim {
   Object.assign(s.weather, { arrive: nothing });
   Object.assign(s.droughts, { chance: nothing });
   Object.assign(s.floods, { melt: nothing });
-  Object.assign(s.quakes, { nature: nothing });
+  Object.assign(s.planet.crust, { tick: nothing });
   Object.assign(s.cyclones, { nature: nothing });
   return s;
 }

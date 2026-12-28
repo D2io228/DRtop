@@ -1,3 +1,4 @@
+import { poresOf } from '../planet/Crust';
 import { BIOMES, LETS_IN, ROAD, RUNOFF, STAGE, WATER, WATERS } from '../engine/config';
 import { DX, DY, NO_FLOW, type World } from '../world/World';
 
@@ -5,7 +6,7 @@ import { DX, DY, NO_FLOW, type World } from '../world/World';
 const OPEN = Float32Array.from(BIOMES, ({ material }) => LETS_IN[material]);
 
 /** How well this tile lets water in, 1 = like good soil. */
-export const letsIn = (world: World, i: number): number => (world.road[i] !== ROAD.none ? LETS_IN.road : world.field[i] !== 0 ? LETS_IN.soil : OPEN[world.biome[i]]);
+export const letsIn = (world: World, i: number): number => (world.road[i] !== ROAD.none ? LETS_IN.road : world.field[i] !== 0 ? LETS_IN.soil : OPEN[world.biome[i]]) * poresOf(world, i);
 
 /**
  * Where water runs when there is some: which valleys are beds, where every tile drains to and how far that is, and how

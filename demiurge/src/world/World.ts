@@ -45,6 +45,8 @@ export class World {
 
   readonly height: Float32Array;
   readonly temperature: Float32Array;
+  /** What lies below the ground (ROCK). */
+  readonly rock: Uint8Array;
   /** Climate moisture; `wet` is the short-lived part added by rain. */
   readonly moisture: Float32Array;
   readonly wet: Uint8Array;
@@ -143,6 +145,7 @@ export class World {
     this.size = n;
     this.height = new Float32Array(n);
     this.temperature = new Float32Array(n);
+    this.rock = new Uint8Array(n);
     this.moisture = new Float32Array(n);
     this.wet = new Uint8Array(n);
     this.dry = new Uint8Array(n);

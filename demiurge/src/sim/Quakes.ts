@@ -1,13 +1,12 @@
 import { waveForce } from '../physics/GreatWaves';
 import {
-  BUILDING, BUILDINGS, FISSURE, GREAT_WAVE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
+  BUILDING, BUILDINGS, FISSURE, GREAT_WAVE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, yearsToTicks,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { hash01 } from '../engine/Rng';
 import { rockslide } from '../physics/Remains';
 import { STAND, type Building } from '../world/Building';
-import { landHeight } from '../world/World';
 import { STATE } from './Creatures';
 import { Fissures } from './Fissures';
 import { DREAD, type Heat } from './Heat';
@@ -72,6 +71,7 @@ export class Quakes implements System {
     const reach = reachOf(size);
     const force = mix(QUAKE.force, (size - 1) / 19);
     const tilesPerTick = QUAKE.speed / TICKS_PER_SECOND / pace;
+    s.planet.crust.ease(x, y, size);
     const stood: Quake['stood'] = new Map();
     for (const b of s.buildings.list) {
       if (b.stand !== STAND.whole || Math.hypot(b.x - x, b.y - y) > reach + 40) continue;
@@ -108,7 +108,6 @@ export class Quakes implements System {
     }
     if (this.fissures.list.length > 0) this.fissures.tick(s, this.tollAt);
     if (s.tick % TICKS_PER_SECOND === 0) while (this.rubble.length > 0 && s.tick - this.rubble[0].born > yearsToTicks(QUAKE.rubbleYears)) this.rubble.shift();
-    if (s.tick % TICKS_PER_YEAR === 0) this.nature(s);
   }
 
   /** The quake that opened the ground here; a crack outlives nobody it has caught. */
@@ -279,23 +278,6 @@ export class Quakes implements System {
       out.fireX = px + (quake.x - px) * k;
       out.fireY = py + (quake.y - py) * k;
       out.dragon = DREAD.quake;
-    }
-  }
-
-  /** The earth also moves by itself, along the mountains. Drawn from the year, so that a quiet world takes no chances from anybody. */
-  private nature(s: Sim): void {
-    const { years, size, from, tries, quietYears } = QUAKE.natural;
-    const year = s.tick / TICKS_PER_YEAR;
-    const seed = s.world.params.seed.value & 0xffff;
-    if (year < quietYears || hash01(year, seed, 1153) >= 1 / years) return;
-    const { world } = s;
-    for (let k = 0; k < tries; k++) {
-      const x = hash01(year * 64 + k, seed, 1163) * world.w;
-      const y = hash01(year * 64 + k, seed, 1171) * world.h;
-      const i = world.at(x, y);
-      if (i < 0 || world.isDeep(i) || landHeight(world.height[i]) < from) continue;
-      this.strike(s, x, y, mix(size, hash01(year, seed, 1181) ** 1.5), 1, true);
-      return;
     }
   }
 

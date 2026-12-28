@@ -63,6 +63,7 @@ import { Seasons } from '../sim/Seasons';
 import { Storms } from '../sim/Storms';
 import { Terraform } from '../sim/Terraform';
 import { Vegetation } from '../sim/Vegetation';
+import { Planet } from '../planet/Planet';
 import { Weather } from '../sim/Weather';
 import { Volcanoes } from '../sim/Volcanoes';
 import { Wind } from '../sim/Wind';
@@ -174,6 +175,8 @@ export class Sim {
   readonly quakes = new Quakes();
   readonly volcanoes = new Volcanoes();
   readonly lava: Lava;
+  /** Everything slow: the crust, the shape of the land, all the water there is. */
+  readonly planet = new Planet();
   readonly tornadoes = new Tornadoes();
   readonly blizzards = new Blizzards();
   readonly dragons = new Dragons();
@@ -194,7 +197,7 @@ export class Sim {
     this.lava = new Lava(kit.world);
     for (const system of [
       this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
-      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales,
+      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, ...this.planet.systems,
     ]) {
       this.scheduler.add(system);
     }

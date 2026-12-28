@@ -90,6 +90,24 @@ everything acts on everything, creatures and buildings included. Models, units a
 - [x] **F.9 Forces one can read** — a map of waters and one of dangers, chains of causes in Inspector and Chronicle ("three days of rain", "the wood above had been cut"), sound of all of it. *Done when* every harm of the forces names its cause
 - [x] **F.10 Performance and verification** — `forcetest`, budget of PHYSICS.md section 11, centuries of balance, earlier checks repeated. *Done when* the Definition of Done holds, and a report is written
 
+## The deep world — the slow forces below, above and around (in progress)
+
+Asked for by the player after "World of forces": the slow half of physics. Everything here works in small pieces at a time (a block of land, a slice of
+cells), uses the systems that exist, and changes the same layers (`height`, `water`, `temperature`), so the fast forces feel it by themselves.
+
+- [x] **G.1 The crust** — plates that move, press, part and slip; rock with strength, density and pores; tension that builds up at their seams and breaks loose as a quake where it is highest, below the sea too; volcanoes where plates part or dive. *Done when* natural quakes follow the seams, and a test shows that tension comes before them
+- [ ] **G.2 Land that lives** — mountains that rise and wear down, valleys and gorges by the hardness of the rock, rivers that wander, cut off their bends (oxbow lakes), take streams from each other, split near the sea, fall over ledges and dry up. *Done when* the rivers of a world look different after 500 years, and nothing breaks on the way
+- [ ] **G.3 All the water there is** — one amount of water in sea, ice, lakes, ground and air; a sea level that follows; tides; ground water that feeds rivers and bogs; land that rises in the sea pushes water away. *Done when* the books balance and an ice age bares the shelves
+- [ ] **G.4 Currents** — the sea turns in great circles, carries warmth, things and ships, and makes whirlpools in the straits. *Done when* the same latitude is warmer where a warm current passes
+- [ ] **G.5 The great air** — highs and lows with calm and rough weather, warm and cold fronts, dust storms, hail by size, fog in valleys, charge that builds up in clouds. *Done when* pressure explains the weather one sees
+- [ ] **G.6 Warmth** — every material warms and cools at its own pace; glaciers that grow, creep, scour valleys and melt. *Done when* an ice age sends ice down the valleys and it leaves them wider
+- [ ] **G.7 Great fires** — fuel, damp wood, columns of hot air, fire whirls, smoke on the wind. *Done when* a wet wood hardly burns and a dry one can breed a whirl
+- [ ] **G.8 Bodies and bridges** — strength, friction and bounce for everything loose; bridges that bear only so much; trees that fall with wind and slope. *Done when* an overloaded bridge comes down with all who stand on it
+- [ ] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
+- [ ] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
+- [ ] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
+- [ ] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
+
 ## Later phases (each starts on "Start Phase N")
 
 - [ ] **Phase 6 — Polish and persistence**: saves, World Laws, Photo mode, settings, final audio and performance

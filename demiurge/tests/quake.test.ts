@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIOME, BUILDING, FISSURE, QUAKE, SPECIE, STAGE, TICKS_PER_YEAR, WATER, yearsToTicks } from '../src/engine/config';
+import { BUILDING, FISSURE, QUAKE, SPECIE, STAGE, TICKS_PER_YEAR, WATER, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { STATE } from '../src/sim/Creatures';
 import { Fissures } from '../src/sim/Fissures';
@@ -137,23 +137,28 @@ describe('earthquake', () => {
     expect(sea.quakes.fissures.list).toHaveLength(0);
   });
 
-  it('happens by itself in the mountains, seldom, and is news', () => {
-    const s = live('meadow', { kind: 'grassland' });
-    const natural = s.quakes as unknown as { nature: (s: Sim) => void };
-    const { world } = s;
-    for (let i = 0; i < world.size; i++) if (i % 5 !== 0) world.height[i] = 0.8;
+  it('happens by itself where the crust is tense, seldom, and sets it free', () => {
+    const s = live('crust');
+    const { crust } = s.planet;
     let n = 0;
-    for (let year = 1; year <= 900; year++) {
+    for (let year = 1; year <= 600; year++) {
       const at = s.tick;
       s.tick = year * TICKS_PER_YEAR;
-      natural.nature(s);
+      const top = crust.tightest();
+      const was = crust.tension[top];
+      crust.tick(s);
       s.tick = at;
-      n += s.quakes.list.length;
+      for (const { x, y } of s.quakes.list) {
+        n++;
+        expect(year).toBeGreaterThanOrEqual(QUAKE.natural.quietYears);
+        expect(was).toBeGreaterThan(0.9);
+        expect(crust.tension[crust.cellAt(x, y)]).toBeLessThan(0.5);
+      }
       s.quakes.init();
+      s.volcanoes.init(s);
     }
-    expect(n).toBeGreaterThan(8);
-    expect(n).toBeLessThan(45);
-    expect(world.biome.some((b) => b !== BIOME.ocean)).toBe(true);
+    expect(n).toBeGreaterThan(7);
+    expect(n).toBeLessThan(36);
   });
 
   it('is the same every time', () => {

@@ -1,6 +1,6 @@
 import { BORDER, EROSION, HYDRO, SEA, STAGES, WATER, type StageId } from '../engine/config';
 import { Noise } from '../engine/Noise';
-import { hash2, Rng } from '../engine/Rng';
+import { domainRng } from '../engine/Rng';
 import { deriveBiome, settleGround } from './Biomes';
 import { findBeautySpot } from './BeautySpot';
 import { Climate } from './Climate';
@@ -15,7 +15,6 @@ import { DX, DY, World, type WorldParams } from './World';
 
 /** One stream per domain, so a change in one stage never shifts the ones after it. */
 const DOMAIN = { height: 1, erosion: 2, climate: 3, ground: 4, woods: 5, animals: 6, names: 7 } as const;
-const domainRng = (seed: number, domain: number): Rng => new Rng(hash2(seed, domain, 0x57a1d));
 
 /** Everything the simulation keeps from generation, to re-derive the world after edits. */
 export interface WorldKit {

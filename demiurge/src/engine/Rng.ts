@@ -106,3 +106,6 @@ export class RngStreams {
     this.fx.reseed(hash2(seed, 0, STREAM_SALT.fx));
   }
 }
+
+/** A stream of its own for one part of a world, drawn from its seed. */
+export const domainRng = (seed: number, domain: number): Rng => new Rng(hash2(seed, domain, 0x57a1d));

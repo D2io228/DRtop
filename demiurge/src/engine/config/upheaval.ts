@@ -43,8 +43,8 @@ export const QUAKE = {
   /** Years rubble lies around damaged houses, and how much there is of it at most. */
   rubbleYears: 6,
   rubble: 260,
-  /** On average one in so many years, along the mountains, of these sizes. */
-  natural: { years: 45, size: [3, 11], from: 0.42, tries: 60, quietYears: 12 },
+  /** The crust stays quiet for so many years in a new world (see CRUST). */
+  natural: { quietYears: 12 },
   /** A quake is reported once its last wave has run out; below this nobody speaks of it. */
   notable: 1,
 } as const;

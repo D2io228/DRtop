@@ -12,6 +12,7 @@ import { fateSection } from './fate';
 import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
+import { crustRows } from './planet';
 import { slopeSections } from './slopes';
 import { iceRows } from './ice';
 import { dikeRows } from './water';
@@ -45,6 +46,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
+  sections.push({ label: t('inspect.deep'), rows: crustRows(s, i) });
   sections.push(...slopeSections(s, i));
   sections.push(...tempestSections(s, i));
   sections.push(...upheavalSections(s, i));
