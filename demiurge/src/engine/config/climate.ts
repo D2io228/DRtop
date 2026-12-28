@@ -48,7 +48,7 @@ export const FLOOD = {
   calm: 2,
   told: 90,
   /** A wave that is sent down a river comes for so many ticks, and one that leaves its bed is gone about so many ticks later. */
-  rise: 45,
+  rise: 48,
   stay: 55,
   fall: 90,
   /** Tiles of the river above the place that swell with it. */

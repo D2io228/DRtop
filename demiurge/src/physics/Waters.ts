@@ -95,11 +95,17 @@ export class Waters implements System {
     if (this.runs % WATERS.sorts === 0) flow.sort();
     this.due += SECONDS;
     const hurries = s.greatWaves.list.some(({ force }) => force >= WATERS.hurries);
-    if (hurries || this.runs % WATERS.rests === 0) {
-      const steps = hurries ? WATERS.steps : 1;
-      for (let k = 0; k < steps; k++) flow.step(this.due / steps);
-      this.look(s, this.due, hurries);
+    if (hurries) {
+      for (let k = 0; k < WATERS.steps; k++) flow.step(this.due / WATERS.steps);
+      this.look(s, this.due, true);
       this.due = 0;
+    } else if (this.runs % WATERS.rests === 0) {
+      flow.begin(this.due);
+      this.due = 0;
+    } else if (flow.half > 0) {
+      const passed = flow.half;
+      flow.finish();
+      this.look(s, passed, false);
     }
     this.spate.tick(s, WATERS.every);
   }

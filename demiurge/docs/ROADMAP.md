@@ -88,7 +88,7 @@ everything acts on everything, creatures and buildings included. Models, units a
 - [x] **F.7 Great waves and moving shores** — quakes, falling stars and slides below or into the sea heave it up, the wave slows and rises at the coast and runs inland; storms eat beaches and cliffs, rivers eat bends and build deltas; ice on lakes and rivers that thickens, bears, and breaks up with the thaw. *Done when* a quake at sea floods a coast some seconds later, and a century changes a river mouth
 - [x] **F.8 The answer of the living** — people and animals that see water, wind and slopes coming: they flee uphill, bring in the herds, bar the doors, haul up boats; towns that remember, build higher and heap up dikes, and gather what the water leaves. *Done when* the second flood of a town costs fewer lives than the first, and its Inspector says why
 - [x] **F.9 Forces one can read** — a map of waters and one of dangers, chains of causes in Inspector and Chronicle ("three days of rain", "the wood above had been cut"), sound of all of it. *Done when* every harm of the forces names its cause
-- [ ] **F.10 Performance and verification** — `forcetest`, budget of PHYSICS.md section 9, centuries of balance, earlier checks repeated. *Done when* the Definition of Done holds, and a report is written
+- [x] **F.10 Performance and verification** — `forcetest`, budget of PHYSICS.md section 11, centuries of balance, earlier checks repeated. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -526,6 +526,8 @@ everything acts on everything, creatures and buildings included. Models, units a
 | F.10 | Castaways look at the five nearest cities on the same land; swimmers and those who stand on ice look for the shore every six checks | Searches for a way that does not exist cost up to 180 ms in one tick |
 | F.10 | Most builders work on an open dike before houses, one turn of work reaches three tiles, and a dike closes without the places nobody can get to | In ordinary worlds dikes grew by 10 cm a year and never closed; now they take three to eight years |
 | F.10 | `World.bank` keeps what was heaped up, and the picture draws it as a bank with a lit side, a shaded side and turf on top | A dike is one or two meters high: real for the water, but nobody could see it in the shading of the land |
+| F.10 | A step of everyday water is done in two halves in two runs, and the swell of a flood lasts 48 ticks instead of 45 | The work no longer falls on one tick in four. 48 ticks are twelve whole steps: with 45 the last one came too late to be filled up |
+| F.10 | Where a wave runs into a sea that a storm holds up, the water of the surge is booked as risen from the sea | It used to turn into real water that nobody had counted, up to one percent of all; now the books of eight years differ by less than 0.01 % |
 
 ## Known limitations
 
@@ -541,6 +543,9 @@ everything acts on everything, creatures and buildings included. Models, units a
   the middle, 56 from close by; single seasons with a thunderstorm in view 52–55. At 5× with 2,500–2,950 beings: 55–57,
   but 40–48 in a thunderstorm at night, because the light of the night covers the whole picture (about 4.5 ms per frame
   without a graphics card), and with the processor of this machine running a third slower at the time.
+- World of forces, the built game on the same machine without a graphics card, 1280×720, 512²: with 2,500 beings at 5× 36–46 FPS where the game
+  without this chapter gave 50–57 in the same hours, so the goal of 55 is missed there, most of all in years of great floods. With 2,500 beings
+  at 2× 49–57, with 3,000 at 1× 50–59 (before: 60), so that goal is met only in calm years.
 - Towns on different islands seldom trade by ship before year 60 on a default world, because most of its peoples share one land;
   worlds of islands (`archipelago`) show it earlier. In `wartest 6 80 sea` a kingdom takes a city beyond the sea in 4 worlds of 6.
 - The first look at a foreign shore can cost a single tick of 5–24 ms, when a city's field of ways is built for it.

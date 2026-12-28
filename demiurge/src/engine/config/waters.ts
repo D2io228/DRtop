@@ -58,7 +58,7 @@ export const WATERS = {
   courant: 0.55,
   /** Steps per run while a great wave is on its way. What is too deep for a step has more inertia than it should, and the same speed in the end. */
   steps: 2,
-  /** Runs that everyday water is content with one step for. From this force on (0..1), a great wave wants `steps` in every run. */
+  /** Runs that everyday water is content with one step for: half of it in one of them, half in the next. From this force on (0..1), a great wave wants `steps` in every run. */
   rests: 2,
   hurries: 0.1,
   /** Gravity: tiles per second² for a slope of one height unit per tile. */

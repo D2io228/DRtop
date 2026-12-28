@@ -1,7 +1,7 @@
 import { WATER, WATERS } from '../engine/config';
 import { DX, DY, type World } from '../world/World';
 import type { Beds } from './Beds';
-import { dragOf, NOTE } from './WaterTile';
+import { depthFor, dragOf, NOTE, regear } from './WaterTile';
 
 const { gravity: G, film: FILM } = WATERS;
 
@@ -17,10 +17,10 @@ export class Shallow {
   tiles = new Int32Array(1024);
   count = 0;
   private readonly place: Int32Array;
-  private readonly notes: Uint8Array;
+  readonly notes: Uint8Array;
   /** Water that crosses the edge to the east, to the south, and along a diagonal bed: height units × tiles per second. */
-  private east: Float32Array;
-  private south: Float32Array;
+  east: Float32Array;
+  south: Float32Array;
   private east2: Float32Array;
   private south2: Float32Array;
   readonly slant: Float32Array;
@@ -37,6 +37,8 @@ export class Shallow {
   gone = 0;
   /** Length of the last step in seconds. */
   private pace = 0;
+  /** Length of the step that has begun and waits for its second half; 0 = none. */
+  half = 0;
 
   constructor(
     private readonly world: World,
@@ -150,7 +152,10 @@ export class Shallow {
       else if ((this.notes[i] & NOTE.sea) !== 0 && (was & NOTE.held) === 0) {
         this.gone += this.depth[i];
         this.depth[i] = 0;
-      } else if ((this.notes[i] & (NOTE.sea | NOTE.open)) === 0 && this.depth[i] < 0) this.depth[i] = 0;
+      } else if ((this.notes[i] & (NOTE.sea | NOTE.open)) === 0 && this.depth[i] < 0) {
+        this.gone += this.depth[i];
+        this.depth[i] = 0;
+      }
       if ((was & NOTE.held) !== 0) this.notes[i] |= NOTE.held;
     }
     // Beds may run diagonally now where they did not.
@@ -169,6 +174,7 @@ export class Shallow {
     }
     this.tiles[this.count] = i;
     this.place[i] = ++this.count;
+    this.drain[i] = 0;
     this.learn(i);
   }
 
@@ -191,34 +197,31 @@ export class Shallow {
   }
 
   private open(i: number): void {
-    if ((this.notes[i] & NOTE.sea) !== 0) this.notes[i] = (this.notes[i] & ~(NOTE.sea | NOTE.held)) | NOTE.open;
-  }
-
-  /**
-   * Long steps slow down the waves on deep water. When the length changes, waves keep their energy:
-   * otherwise every change would push them, and the sea would never come to rest.
-   */
-  private regear(dt: number): void {
-    const { tiles, count, notes, depth, east, south, pace } = this;
-    this.pace = dt;
-    if (pace === 0) return;
-    const { w, height, level } = this.world;
-    const [now, before] = [(WATERS.courant / dt) ** 2 / G, (WATERS.courant / pace) ** 2 / G];
-    const change = (i: number, j: number): number => {
-      if ((notes[i] & (NOTE.open | NOTE.sea)) === 0 || (notes[j] & (NOTE.open | NOTE.sea)) === 0) return 1;
-      const h = Math.max(FILM, Math.max(level[i] + depth[i], level[j] + depth[j]) - Math.max(height[i], height[j]));
-      return Math.sqrt(Math.min(h, now) / Math.min(h, before));
-    };
-    for (let k = 0; k < count; k++) {
-      const i = tiles[k];
-      if (east[i] !== 0) east[i] *= change(i, i + 1);
-      if (south[i] !== 0) south[i] *= change(i, i + w);
-    }
+    if ((this.notes[i] & NOTE.sea) === 0) return;
+    // What a storm has pressed in here is water like any other from now on.
+    if ((this.notes[i] & NOTE.held) !== 0) this.risen += this.depth[i];
+    this.notes[i] = (this.notes[i] & ~(NOTE.sea | NOTE.held)) | NOTE.open;
   }
 
   step(dt: number): void {
-    if (dt !== this.pace) this.regear(dt);
+    this.begin(dt);
+    this.finish();
+  }
+
+  /** The first half of a step: what wants to flow. Water may come and go before the second half. */
+  begin(dt: number): void {
+    if (this.half > 0) this.finish();
+    if (this.pace !== 0 && dt !== this.pace) regear(this, this.world, depthFor(dt), depthFor(this.pace));
+    this.pace = dt;
     this.push(dt);
+    this.half = dt;
+  }
+
+  /** The second half: what there is moves on. */
+  finish(): void {
+    const dt = this.half;
+    if (dt === 0) return;
+    this.half = 0;
     this.settle(dt);
     this.move(dt);
     const { east, south } = this;
@@ -234,7 +237,7 @@ export class Shallow {
     const { w } = this.world;
     const { smooth } = WATERS;
     const side = (1 - smooth) / 2;
-    const cap = (WATERS.courant / dt) ** 2 / G;
+    const cap = depthFor(dt);
     for (let k = 0; k < count; k++) {
       const i = tiles[k];
       const note = notes[i];

@@ -5,6 +5,8 @@ import type { Sim } from '../engine/Sim';
 import { clearTree, isTall } from '../sim/Trees';
 import type { World } from '../world/World';
 
+/** Steps of the depth of snow (as a shift) that are seen at once. */
+const SEEN = 6;
 /** What a slide has left of a tile, in `world.slid`: bare ground it broke or tore out, what it laid down, and a heap of snow. */
 export const SLID = { none: 0, scar: 1, fan: 2, snow: 3 } as const;
 
@@ -92,8 +94,14 @@ export class Scars {
       if (world.swept[i] === 0) this.tracks.push(i);
       world.swept[i] = Math.min(240, world.swept[i] + Math.ceil((season / SNOWPACK.season) * 240));
     }
-    if (fresh + season > 0.02) world.touch(i);
+    if (fresh + season > 0.02) this.show(world, i, fresh + season > 0.2);
     return fresh + season;
+  }
+
+  /** The picture follows at once when much has changed, and else a little later. */
+  private show(world: World, i: number, much: boolean): void {
+    if (much) world.touch(i);
+    else world.touchGrass(i);
   }
 
   /** Snow comes to lie on a tile, `high` in height units. */
@@ -110,11 +118,12 @@ export class Scars {
     this.heaps[i] += high;
     if (world.slid[i] === SLID.none) world.slid[i] = SLID.snow;
     if (world.slid[i] === SLID.snow) this.record[i] = id & 0xffff;
+    const before = world.drift[i];
     world.drift[i] = depthOf(this.heaps[i]);
     if (world.fire[i] !== 0) s.fire.extinguish(s, i);
     if (high > COVERS && !isTall(world, i)) clearTree(world, i);
     s.weather.lie(i % world.w, (i / world.w) | 0);
-    world.touch(i);
+    this.show(world, i, before >> SEEN !== world.drift[i] >> SEEN);
   }
 
   /** A clod lies still: from now on it only sinks in. */
