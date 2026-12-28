@@ -16,6 +16,7 @@ export * from './config/forces';
 export * from './config/air';
 export * from './config/gales';
 export * from './config/waters';
+export * from './config/seas';
 export * from './config/particles';
 export * from './config/render';
 export * from './config/creator';

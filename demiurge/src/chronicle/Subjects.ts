@@ -128,6 +128,7 @@ export const FACTS = {
   'sea.taken': { refs: { name: CITY, realm: ['realm', 'realm'] }, weight: 2 },
   // Whose boat it was nobody can say when the city is gone.
   'boat.lost': { refs: { name: CITY }, weight: (d) => (d.name === '' ? 0 : 1) },
+  'dock.lost': { refs: { name: CITY, realm: ['realm', 'realm'] }, weight: 1 },
   // Between the towns of one realm, and for the third pair of the same two realms, it is everyday life.
   'route.opened': { refs: TOWNS, weight: (d) => (d.first === 1 ? (d.sea === 1 ? 2 : 1) : 0) },
   'route.closed': { refs: TOWNS, weight: (d) => (d.kin === 1 || Number(d.years) < TRADE_ROUTE.tale[0] ? 0 : Number(d.years) >= TRADE_ROUTE.tale[1] ? 2 : 1) },

@@ -4,7 +4,7 @@ import { footing } from '../civ/Routes';
 import type { Sim } from '../engine/Sim';
 import { mate } from '../sea/Crews';
 import { AFLOAT } from '../sea/Fleet';
-import { roughAt } from '../sea/Harm';
+import { threatAt } from '../sea/Harm';
 import { landingsAt } from '../sea/Landings';
 import { carry, lengthOf, STAGE, type Army } from './Army';
 import { Scout, trail } from './Scout';
@@ -51,7 +51,7 @@ function leaveBehind(s: Sim, army: Army): void {
 }
 
 /** No fleet puts to sea in a storm. It waits for a while, with everybody on board. */
-export const weathers = (s: Sim, { x, y, voyage }: Army): boolean => voyage !== null && s.tick - voyage.since < STORMS && roughAt(s, x, y) > BOAT_HARM.rough;
+export const weathers = (s: Sim, { x, y, voyage }: Army): boolean => voyage !== null && s.tick - voyage.since < STORMS && threatAt(s, x, y) > BOAT_HARM.rough;
 
 /** What an army does on the water and at its edge. Returns false while it goes on foot like any other. */
 export function cross(s: Sim, army: Army, pointless: boolean): boolean {

@@ -23,4 +23,10 @@ export function reportSeas(g: Game, sim: Sim): void {
     labels.add(t('label.boat.lost'), x, y - 1, 'foam');
     g.toasts.push({ key: 'boat.lost', icon: 'boat', tone: 'warning', light: true, text: (n) => t(n === 1 ? 'toast.boat.lost' : n === 2 ? 'toast.boat.lostToo' : 'toast.boats.lost', { ...words, n: n - 1 }), action: { x, y } });
   });
+  sim.events.on('dock.lost', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const name = String(data?.name);
+    labels.add(t('label.dock.lost'), x, y - 1, 'foam');
+    g.toasts.push({ key: 'dock.lost', icon: 'boat', tone: 'warning', light: true, text: (n) => t(n === 1 ? 'toast.dock.lost' : 'toast.docks.lost', { name, n: n - 1 }), action: { x, y } });
+  });
 }

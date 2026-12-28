@@ -221,7 +221,7 @@ export class Bodies implements System {
       stay(s, i);
     }
     // While alive, `food` counts the seconds in the water.
-    pool.food[i] += 4 * DT;
+    pool.food[i] += 4 * DT * s.seas.shore.tow(s, i, 4 * DT);
     const strength = (pool.flags[i] & FLAG.bound) !== 0 ? CROSSING.seconds : BODY.swimSeconds;
     if (pool.food[i] > strength) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
     if (rng.chance(0.1)) effects.burst('droplets', pool.x[i], pool.y[i], 0.5);

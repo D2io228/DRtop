@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
@@ -223,7 +223,10 @@ export function prospect(s: Sim, c: City): void {
       // A harbor for boats is worth a long walk; a place for a rod is better than nothing.
       const use = shoreAt(s, c, i);
       if (use === 0 || (use === 1 && d + INLAND >= shore)) continue;
-      shore = use === 2 ? d : d + INLAND;
+      // A bay out of the wind is worth a longer way: on an open coast every storm tears at the piles.
+      const cost = use === 2 ? (Math.sqrt(d) + s.seas.exposureAt(x + 0.5, y + 0.5) * SHORE.exposed) ** 2 : d + INLAND;
+      if (cost >= shore) continue;
+      shore = cost;
       c.shore = i;
     }
   }

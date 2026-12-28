@@ -11,9 +11,9 @@ import { deedsRow, navyRow, shipDoing, warCrewsThought } from './ships';
 import { percent, tone, years } from './tile';
 import { seaward } from './voyage';
 import { AFLOAT, ORDER } from '../sea/Fleet';
-import { roughAt } from '../sea/Harm';
+import { threatAt } from '../sea/Harm';
 import { mate } from '../sea/Crews';
-import { windOn } from '../sea/Sailing';
+import { windOn } from '../sea/Swell';
 import { STAND, type Building } from '../world/Building';
 
 /** "Merry Heron". The same seed always gives the same name. */
@@ -30,7 +30,7 @@ function idle(s: Sim, b: number, city: City | null): string {
   if (!city) return t('boat.moored.nobody');
   if (s.sieges.of(city.id)) return t('boat.moored.siege');
   if (fleet.health[b] < BOAT_HARM.worn) return t('boat.moored.worn');
-  if (roughAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.moored.storm');
+  if (threatAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.moored.storm');
   if (foodOf(city) >= city.foodRoom * 0.95) return t('boat.moored.full', { city: city.name });
   return t(s.tick < fleet.until[b] ? 'boat.moored.poor' : 'boat.moored.crew');
 }
@@ -39,7 +39,7 @@ function homeward(s: Sim, b: number): string {
   const { fleet } = s.boats;
   const def = BOAT_DEFS[fleet.kind[b]];
   if (fleet.health[b] < BOAT_HARM.retreat || fleet.burning[b] !== 0) return t('boat.home.hurt');
-  if (roughAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.home.storm');
+  if (threatAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.home.storm');
   if (fleet.load[b] >= def.hold * 0.9) return t('boat.home.full');
   return t(fleet.load[b] > def.hold * 0.3 ? 'boat.home.done' : 'boat.home.empty');
 }
@@ -79,7 +79,7 @@ function doing(s: Sim, b: number): Doing {
 /** How the wind stands to its sail. */
 function windRow(s: Sim, b: number): InspectorRow {
   const { fleet } = s.boats;
-  const push = windOn(s, fleet.kind[b], fleet.dir[b]);
+  const push = windOn(fleet.kind[b], fleet.dir[b], { x: fleet.airX[b], y: fleet.airY[b] });
   const from = push > 1.06 ? 'astern' : push < 0.94 ? 'ahead' : 'abeam';
   return { label: t('inspect.boat.wind'), value: t(`inspect.boat.wind.${from}`), why: t('inspect.boat.wind.why', { speed: fleet.speed[b].toFixed(1), fair: (BOAT_DEFS[fleet.kind[b]].speed * push).toFixed(1) }) };
 }

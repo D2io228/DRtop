@@ -10,7 +10,7 @@ import { harborOf } from '../trade/Survey';
 import { mate } from './Crews';
 import type { Duty } from './Duties';
 import { ORDER } from './Fleet';
-import { roughAt } from './Harm';
+import { dares, threatAt } from './Harm';
 import type { Harbor } from './Harbors';
 import { goHome, sendTo } from './Orders';
 import { rest } from './Sailing';
@@ -107,7 +107,7 @@ export const trading: Duty = {
     const city = s.cities.get(fleet.city[b]);
     const harbor = harbors.of(s, fleet.dock[b]);
     // A storm: what is on board already stays there, and the crew goes home until it is over.
-    if (!city || !harbor || roughAt(s, harbor.x, harbor.y) > BOAT_HARM.rough) return false;
+    if (!city || !harbor || threatAt(s, harbor.x, harbor.y) > BOAT_HARM.rough) return false;
     let voyage = s.trade.merchants.of(s, b);
     if (!voyage) {
       const fresh = begin(s, b, city, harbor);
@@ -137,6 +137,8 @@ export const trading: Duty = {
       giveUp(s, b, city);
       return false;
     }
+    // In the lee of the land it may be calm while the open sea is not.
+    if (!dares(s, fleet.kind[b], harbor.x, harbor.y, port.x, port.y)) return false;
     victual(s, b, city, yearsFor(fleet.kind[b], far * 2));
     voyage.leg = LEG.out;
     const { x, y } = anchorage(s, b, port);
@@ -180,7 +182,7 @@ export const trading: Duty = {
       voyage.leg = LEG.stow;
       // Guests do not leave hungry, unless there is nothing to give.
       if (foodOf(other) > hungerOf(other) * CITY.reserve) victual(s, b, other, yearsFor(fleet.kind[b], VOYAGE.reach));
-    } else if (crane(s, b, voyage.amount) && roughAt(s, fleet.x[b], fleet.y[b]) <= BOAT_HARM.rough) {
+    } else if (crane(s, b, voyage.amount) && threatAt(s, fleet.x[b], fleet.y[b]) <= BOAT_HARM.rough) {
       voyage.leg = LEG.home;
       goHome(s, b);
     }

@@ -1,0 +1,79 @@
+import { BOAT_DEFS, SAILING, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
+import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
+import type { Fleet } from './Fleet';
+
+const THINK_SECONDS = THINK_EVERY / TICKS_PER_SECOND;
+/** The length of a hull for which the numbers in SWELL are meant. */
+const SMALL = BOAT_DEFS[0].long;
+
+const air: Push = { x: 0, y: 0 };
+const swell: Push = { x: 0, y: 0 };
+
+/** Speed of a boat with this heading in this wind, as a share of its speed in calm air. */
+export const windOn = (kind: number, dir: number, wind: Push): number => 1 + (Math.cos(dir) * wind.x + Math.sin(dir) * wind.y) * SAILING.wind * BOAT_DEFS[kind].sail * 2;
+
+/** The same for the waves: they hold back whoever meets them, and carry whoever goes with them. Long hulls cut through. */
+export function wavesOn(kind: number, dir: number, waves: Push): number {
+  const high = Math.sqrt(waves.x * waves.x + waves.y * waves.y);
+  if (high === 0) return 1;
+  const along = Math.cos(dir) * waves.x + Math.sin(dir) * waves.y;
+  const abeam = Math.abs(Math.cos(dir) * waves.y - Math.sin(dir) * waves.x);
+  const change = (along > 0 ? along * SWELL.along : along * SWELL.against) - abeam * SWELL.beam;
+  return Math.max(0.3, 1 + (change * SMALL) / BOAT_DEFS[kind].long);
+}
+
+/** How large the waves are for a boat with this heading, as a share of what it can take: least with the bow or the stern to them. */
+export function strainOf(kind: number, dir: number, waves: Push): number {
+  const high = Math.sqrt(waves.x * waves.x + waves.y * waves.y);
+  const abeam = Math.abs(Math.cos(dir) * waves.y - Math.sin(dir) * waves.x);
+  return (high * SWELL.bow + abeam * (1 - SWELL.bow)) / BOAT_DEFS[kind].waves;
+}
+
+/** Looks at wind and sea around a boat, and lets it roll. Twice a second. */
+export function feel(s: Sim, b: number): void {
+  const { fleet } = s.boats;
+  const { x, y, dir, kind, roll } = fleet;
+  s.air.at(x[b], y[b], air);
+  s.seas.swellAt(x[b], y[b], swell);
+  fleet.airX[b] = air.x;
+  fleet.airY[b] = air.y;
+  fleet.swellX[b] = swell.x;
+  fleet.swellY[b] = swell.y;
+  roll[b] += (strainOf(kind[b], dir[b], swell) - roll[b]) * 0.4;
+}
+
+/** Half a second at sea: what comes over the rail, and what the crew bails out. True when the boat has filled and turns over. */
+export function fill(fleet: Fleet, b: number): boolean {
+  const { roll, water, crew } = fleet;
+  if (roll[b] <= 1 && water[b] === 0) return false;
+  water[b] = Math.max(0, water[b] + ((roll[b] > 1 ? (roll[b] - 1) * SWELL.wash : 0) - crew[b] * SWELL.bail) * THINK_SECONDS);
+  return water[b] >= 1;
+}
+
+/** Bow or stern to the waves: how far to turn away from a course when they are too large from the side. */
+export function helmFor(fleet: Fleet, b: number, course: number): number {
+  swell.x = fleet.swellX[b];
+  swell.y = fleet.swellY[b];
+  if (strainOf(fleet.kind[b], course, swell) < SWELL.heeds) return 0;
+  const left = strainOf(fleet.kind[b], course - SWELL.helm, swell);
+  const right = strainOf(fleet.kind[b], course + SWELL.helm, swell);
+  // On the side it has chosen it stays, unless the other one is much better.
+  const now = Math.sign(fleet.helm[b]) * 0.1;
+  return left - now < right + now ? -SWELL.helm : SWELL.helm;
+}
+
+/** Without a crew it goes where wind and waves carry it: tiles per tick. */
+export function drifting(fleet: Fleet, b: number, out: Push): void {
+  out.x = (fleet.airX[b] * SWELL.blows + fleet.swellX[b] * SWELL.carries) / TICKS_PER_SECOND;
+  out.y = (fleet.airY[b] * SWELL.blows + fleet.swellY[b] * SWELL.carries) / TICKS_PER_SECOND;
+}
+
+/** Pace of a boat on its present heading: wind, waves, and the water in its hold. */
+export function paceOf(fleet: Fleet, b: number): number {
+  air.x = fleet.airX[b];
+  air.y = fleet.airY[b];
+  swell.x = fleet.swellX[b];
+  swell.y = fleet.swellY[b];
+  return windOn(fleet.kind[b], fleet.dir[b], air) * wavesOn(fleet.kind[b], fleet.dir[b], swell) * (1 - fleet.water[b] * SWELL.heavy);
+}

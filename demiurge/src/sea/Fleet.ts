@@ -11,7 +11,7 @@ export type OrderKey = (typeof ORDERS)[number];
 export const ORDER = Object.fromEntries(ORDERS.map((key, k) => [key, k])) as Record<OrderKey, number>;
 
 const SLOTS = 512;
-const FLOATS = ['x', 'y', 'prevX', 'prevY', 'dir', 'prevDir', 'speed', 'health', 'load', 'brought', 'work', 'goalX', 'goalY', 'near'] as const;
+const FLOATS = ['x', 'y', 'prevX', 'prevY', 'dir', 'prevDir', 'speed', 'health', 'load', 'brought', 'work', 'goalX', 'goalY', 'near', 'airX', 'airY', 'swellX', 'swellY', 'roll', 'water', 'helm'] as const;
 const BYTES = ['alive', 'kind', 'state', 'order', 'trip', 'good', 'crew', 'color', 'race', 'berth', 'called', 'tries', 'burning', 'marks', 'mark', 'waits', 'hauls'] as const;
 const INTS = ['city', 'dock', 'seed', 'since', 'until', 'moved', 'calledAt', 'chart', 'left', 'launched', 'trips', 'army', 'foe'] as const;
 
@@ -34,6 +34,16 @@ export class Fleet {
   readonly speed = new Float32Array(SAILING.most);
   /** 0..1 */
   readonly health = new Float32Array(SAILING.most);
+  /** The wind around it, and the waves below it as a vector as long as they are high: looked at twice a second. */
+  readonly airX = new Float32Array(SAILING.most);
+  readonly airY = new Float32Array(SAILING.most);
+  readonly swellX = new Float32Array(SAILING.most);
+  readonly swellY = new Float32Array(SAILING.most);
+  /** How hard it rolls: 1 = as far as it can without taking in water. Share of its hold that is full of it. */
+  readonly roll = new Float32Array(SAILING.most);
+  readonly water = new Float32Array(SAILING.most);
+  /** How far the helmsman turns away from the course to spare the boat, in radians. */
+  readonly helm = new Float32Array(SAILING.most);
   /** What is in its hold: how much, and which GOOD. */
   readonly load = new Float32Array(SAILING.most);
   readonly good = new Uint8Array(SAILING.most);

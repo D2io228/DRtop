@@ -10,7 +10,8 @@ import type { Harbor } from '../src/sea/Harbors';
 import { roughAt } from '../src/sea/Harm';
 import { sendTo, turnTo } from '../src/sea/Orders';
 import { pierPlot, shoreAt } from '../src/sea/Piers';
-import { WAY_ON, sail, windOn } from '../src/sea/Sailing';
+import { WAY_ON, sail } from '../src/sea/Sailing';
+import { windOn } from '../src/sea/Swell';
 import { layKeel } from '../src/sea/Shipyard';
 import { floats } from '../src/sea/SeaChart';
 import { STATE } from '../src/sim/Creatures';
@@ -141,12 +142,11 @@ describe('ways over the sea', () => {
   });
 
   it('are longer against the wind than with it', () => {
-    const s = bay();
-    Object.assign(s.wind, { x: 1, y: 0, strength: 1 });
-    expect(windOn(s, BOAT.trader, 0)).toBeGreaterThan(windOn(s, BOAT.trader, Math.PI / 2));
-    expect(windOn(s, BOAT.trader, Math.PI / 2)).toBeGreaterThan(windOn(s, BOAT.trader, Math.PI));
+    const gale = { x: 1, y: 0 };
+    expect(windOn(BOAT.trader, 0, gale)).toBeGreaterThan(windOn(BOAT.trader, Math.PI / 2, gale));
+    expect(windOn(BOAT.trader, Math.PI / 2, gale)).toBeGreaterThan(windOn(BOAT.trader, Math.PI, gale));
     // Oars do not care.
-    expect(windOn(s, BOAT.warship, Math.PI)).toBeGreaterThan(windOn(s, BOAT.trader, Math.PI));
+    expect(windOn(BOAT.warship, Math.PI, gale)).toBeGreaterThan(windOn(BOAT.trader, Math.PI, gale));
   });
 
   it('do not join waters that land lies between', () => {
@@ -352,9 +352,11 @@ describe('at sea', () => {
     const { s, c, b } = out();
     const fleet = fleetOf(s);
     s.weather.call(s, 'storm', fleet.x[b], fleet.y[b], { dense: 1.6 });
+    // They turn back at the sight of the clouds; the waves take a while to rise.
     expect(until(s, 60, () => fleet.order[b] === ORDER.home)).toBe(true);
-    expect(roughAt(s, fleet.x[b], fleet.y[b])).toBeGreaterThan(BOAT_HARM.rough);
-    expect(fleet.health[b]).toBeLessThan(1);
+    expect(roughAt(s, fleet.x[b], fleet.y[b])).toBeLessThan(BOAT_HARM.rough);
+    expect(until(s, 30, () => roughAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough)).toBe(true);
+    expect(until(s, 5, () => fleet.health[b] < 1)).toBe(true);
     // Whether anybody may set out depends on the sky over the harbor.
     vi.spyOn(s.weather, 'thunderAt').mockReturnValue(0.9);
     expect(until(s, 200, () => fleet.state[b] === AFLOAT.moored || fleet.alive[b] === 0)).toBe(true);

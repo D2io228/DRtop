@@ -7,7 +7,7 @@ import { landAtDock } from './Crews';
 import type { Duty } from './Duties';
 import { AFLOAT, ORDER } from './Fleet';
 import { ram } from './Gunnery';
-import { roughAt } from './Harm';
+import { threatAt } from './Harm';
 import { goHome, sendTo, turnTo } from './Orders';
 import { summon } from './Press';
 import { rest, sail, WAY_ON } from './Sailing';
@@ -43,7 +43,7 @@ export const guard: Duty = {
     const harbor = harbors.of(s, fleet.dock[b]);
     if (!harbor || s.diplomacy.wars(realm) === 0) return false;
     // Nobody casts off in a storm.
-    if (roughAt(s, harbor.x, harbor.y) > BOAT_HARM.rough) return null;
+    if (threatAt(s, harbor.x, harbor.y) > BOAT_HARM.rough) return null;
     const body = ways.bodyOf(harbor.gate);
     const army = convoy(s, realm, body);
     fleet.foe[b] = fleet.army[b] = 0;
@@ -230,7 +230,7 @@ export function idle(s: Sim, b: number, war: boolean, rests: number): void {
   fleet.until[b] = s.tick + ASKS;
   if (!c || !harbor || c.held !== 0 || c.famine || fleet.health[b] < 0.6 || s.sieges.shut(c.id) || s.diplomacy.count(c.realm, RELATION.war) === 0) return;
   const body = ways.bodyOf(harbor.gate);
-  if (roughAt(s, harbor.x, harbor.y) > BOAT_HARM.rough || (!convoy(s, c.realm, body) && !threatened(s, c.realm, body))) return;
+  if (threatAt(s, harbor.x, harbor.y) > BOAT_HARM.rough || (!convoy(s, c.realm, body) && !threatened(s, c.realm, body))) return;
   if (summon(s, b, c) > 0) fleet.until[b] = s.tick;
   else fleet.until[b] = s.tick + rests;
 }

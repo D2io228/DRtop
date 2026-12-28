@@ -115,6 +115,7 @@ export class Vegetation implements System {
     const biome = world.biome[i];
     if (species === TREE.palm ? biome !== BIOME.beach && biome !== BIOME.jungle && biome !== BIOME.savanna : biome === BIOME.beach) return 0;
     if (species === TREE.cactus) return biome === BIOME.desert ? 0.6 : 0;
+    if (species !== TREE.palm && this.s && this.s.seas.shore.salty(this.s.seas, world, (i % world.w) + 0.5, Math.floor(i / world.w) + 0.5)) return 0;
     return WELCOME[biome] * Math.min(1, 0.45 + fertility);
   }
 

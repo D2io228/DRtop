@@ -1,21 +1,26 @@
-import { BOAT_DEFS, BOAT_HARM, LIGHTNING, SAILING, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR } from '../engine/config';
+import { BOAT_DEFS, BOAT_HARM, LIGHTNING, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_YEAR } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Rect, System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { board, carry, landAtDock, landOnBeach, muster } from './Crews';
 import { DUTIES } from './Duties';
 import { AFLOAT, Fleet, ORDER } from './Fleet';
 import { Harbors } from './Harbors';
-import { blastBoats, boltBoats, burn, catchFire, countTheDead, eraseBoats, hurtBoat, scorchBoats, weather, whirlBoats, wreck, type Toll } from './Harm';
+import { blastBoats, boltBoats, burn, catchFire, chafe, countTheDead, eraseBoats, hurtBoat, scorchBoats, weather, whirlBoats, wreck, type Toll } from './Harm';
 import { abandon, goHome, lookAgain, rehome, seekBeach, strand, turnTo } from './Orders';
 import { plan, rest, sail, WAY_ON } from './Sailing';
 import { SeaWays } from './SeaWays';
 import { tendHarbors } from './Shipyard';
+import { drifting, feel, helmFor } from './Swell';
 
 const WAIT = secondsToTicks(SAILING.wait);
 const LAUNCH = secondsToTicks(SAILING.launch);
 const SINKS = secondsToTicks(SAILING.sinks);
 const CALL = secondsToTicks(20);
+/** Cells of open water around a boat that has room to turn its bow into the waves. */
+const ROOM = 3;
+const carried: Push = { x: 0, y: 0 };
 const ROT = THINK_EVERY / (SAILING.rots * TICKS_PER_YEAR);
 const MEND = (BOAT_HARM.mend * THINK_EVERY) / TICKS_PER_YEAR;
 
@@ -115,6 +120,7 @@ export class Boats implements System {
     if (city) fleet.color[b] = city.color;
     else fleet.city[b] = 0;
     if (fleet.crew[b] > 0) muster(s, b);
+    if (state >= AFLOAT.moored) feel(s, b);
     if (s.tick - fleet.calledAt[b] > CALL) fleet.called[b] = 0;
     switch (state) {
       case AFLOAT.slip:
@@ -124,6 +130,10 @@ export class Boats implements System {
         return;
       case AFLOAT.moored:
       case AFLOAT.boarding:
+        chafe(s, b, SWELL.chafe);
+        if (fleet.alive[b] === 0 || fleet.state[b] === AFLOAT.sink) return;
+        // Whoever comes into port bails first.
+        fleet.water[b] = Math.max(0, fleet.water[b] - 0.05);
         return this.lie(s, b, city);
       case AFLOAT.sail:
       case AFLOAT.work:
@@ -135,12 +145,23 @@ export class Boats implements System {
         if (fleet.alive[b] === 0 || fleet.state[b] === AFLOAT.sink) return;
         if (fleet.order[b] === ORDER.home && !this.harbors.of(s, fleet.dock[b]) && !rehome(s, b)) seekBeach(s, b);
         else if (fleet.order[b] > ORDER.beach && (!city || storm || fleet.health[b] < BOAT_HARM.retreat || fleet.burning[b] !== 0) && !DUTIES[fleet.trip[b]]?.steady?.(s, b)) goHome(s, b);
-        else if (state === AFLOAT.sail && (fleet.waits[b] !== 0 || fleet.chart[b] !== this.ways.version)) plan(s, b, this.harbors.of(s, fleet.dock[b]));
+        else if (state === AFLOAT.sail) this.steer(s, b);
         return;
       default:
+        chafe(s, b, SWELL.smash);
         // Nobody bails out the water any more.
-        hurtBoat(s, b, ROT * BOAT_DEFS[fleet.kind[b]].strong, 'age');
+        if (fleet.alive[b] === 1 && fleet.state[b] !== AFLOAT.sink) hurtBoat(s, b, ROT * BOAT_DEFS[fleet.kind[b]].strong, 'age');
     }
+  }
+
+  /** The way there, and how to take the waves on it. */
+  private steer(s: Sim, b: number): void {
+    const { fleet } = this;
+    const { x, y, way, mark, marks, waits, chart } = fleet;
+    if (waits[b] !== 0 || chart[b] !== this.ways.version) plan(s, b, this.harbors.of(s, fleet.dock[b]));
+    const at = (b * SAILING.marks + mark[b]) * 2;
+    // Between rocks there is no room for that.
+    fleet.helm[b] = marks[b] === 0 || this.ways.roomAt(this.ways.cellAt(x[b], y[b])) < ROOM ? 0 : helmFor(fleet, b, Math.atan2(way[at + 1] - y[b], way[at] - x[b]));
   }
 
   /** At the quay: small damage is mended, the crew gathers, and then they are off. */
@@ -237,9 +258,10 @@ export class Boats implements System {
   /** Nobody at the helm. */
   private drift(s: Sim, b: number): void {
     const { fleet } = this;
-    const { wind, world } = s;
-    const nx = fleet.x[b] + wind.x * wind.strength * 0.012;
-    const ny = fleet.y[b] + wind.y * wind.strength * 0.012;
+    const { world } = s;
+    drifting(fleet, b, carried);
+    const nx = fleet.x[b] + carried.x;
+    const ny = fleet.y[b] + carried.y;
     fleet.speed[b] *= 0.95;
     fleet.dir[b] += 0.002;
     if (world.isDeep(world.at(nx, ny)) && world.building[world.at(nx, ny)] === 0) {

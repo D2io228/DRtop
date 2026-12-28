@@ -3,12 +3,15 @@ import type { Sim } from '../engine/Sim';
 import { AFLOAT, type Fleet } from './Fleet';
 import { openWater, type Harbor } from './Harbors';
 import { floats } from './SeaChart';
+import { paceOf } from './Swell';
 
 const DT = 1 / TICKS_PER_SECOND;
 const STUCK = secondsToTicks(SAILING.stuck);
 const TURN = Math.PI * 2;
 /** Ticks between two looks at the neighbors. */
 const LOOKS = 4;
+/** Nearer than this to a mark a helmsman holds his course, whatever the waves do. */
+const OPEN = 5;
 /** What has come of a tick of sailing. */
 export const WAY_ON = { sailing: 0, there: 1, lost: 2 } as const;
 
@@ -16,12 +19,6 @@ export const WAY_ON = { sailing: 0, there: 1, lost: 2 } as const;
 export function turnBetween(from: number, to: number): number {
   const d = (to - from) % TURN;
   return d > Math.PI ? d - TURN : d < -Math.PI ? d + TURN : d;
-}
-
-/** Speed of a boat with this heading in the wind of this moment, as a share of its speed in calm air. */
-export function windOn(s: Sim, kind: number, dir: number): number {
-  const { wind } = s;
-  return 1 + (Math.cos(dir) * wind.x + Math.sin(dir) * wind.y) * wind.strength * SAILING.wind * BOAT_DEFS[kind].sail * 2;
 }
 
 /**
@@ -119,12 +116,12 @@ export function sail(s: Sim, b: number): number {
     near[b] = far;
     moved[b] = s.tick;
   } else if (s.tick - moved[b] > STUCK) return WAY_ON.lost;
-  const want = Math.atan2(dy, dx);
+  const want = Math.atan2(dy, dx) + (far > OPEN ? fleet.helm[b] : 0);
   const turn = turnBetween(dir[b], want);
   const most = def.turn * DT * (far < 2 ? 2.2 : 1);
   dir[b] = turnBetween(0, dir[b] + Math.max(-most, Math.min(most, turn)));
   const off = Math.cos(turn);
-  let wanted = def.speed * windOn(s, kind[b], dir[b]) * (off > 0 ? 0.3 + 0.7 * off : 0.16);
+  let wanted = def.speed * paceOf(fleet, b) * (off > 0 ? 0.3 + 0.7 * off : 0.16);
   if (last && far < SAILING.brake) wanted *= 0.3 + 0.7 * (far / SAILING.brake);
   // A tight turn close to a mark is rowed.
   if (off < 0.5 && far < 1.6) wanted *= 0.4;

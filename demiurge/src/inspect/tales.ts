@@ -145,7 +145,7 @@ function warOver(d: EventData): StrKey {
 }
 
 /** Ends of a boat that have words of their own. */
-const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon', 'war']);
+const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon', 'war', 'wave']);
 
 /** What is said about each kind of event, and how it is shown. */
 const TELLERS: Record<FactType, Teller> = {
@@ -273,6 +273,7 @@ const TELLERS: Record<FactType, Teller> = {
     FATES.has(String(d.cause)) ? `tale.boat.lost.${d.cause as 'fire'}` : 'tale.boat.lost', { boat: boatName(Number(d.race), Number(d.boat)), crew: people(Number(d.people)) },
   ]),
 
+  'dock.lost': teller('boat', 'warning', 'city', () => ['tale.dock.lost']),
   'route.opened': teller('caravan', 'success', 'city', (d) => [d.sea === 1 ? 'tale.route.sea' : 'tale.route.land']),
   'route.closed': teller('caravan', 'warning', 'city', (d) => [`tale.route.over.${d.why as EndKey}`, { gone: d.gone, age: lasted(Number(d.years)) }]),
   'caravan.robbed': teller('caravan', 'danger', 'war', (d) => [d.byId === 0 ? 'tale.caravan.army' : 'tale.caravan.robbed', { by: d.byId === 0 ? realmName(String(d.by)) : d.by }]),

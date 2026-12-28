@@ -4,11 +4,11 @@ import type { Sim } from '../engine/Sim';
 import type { Duty } from './Duties';
 import { ORDER } from './Fleet';
 import type { Harbor } from './Harbors';
-import { roughAt } from './Harm';
+import { dares, threatAt } from './Harm';
 import { goHome, sendTo } from './Orders';
-import { windOn } from './Sailing';
 import { floats } from './SeaChart';
 import type { Course } from './SeaWays';
+import { paceOf } from './Swell';
 
 const HAUL = secondsToTicks(FISHING.haul);
 const TRIP = secondsToTicks(FISHING.trip);
@@ -85,7 +85,7 @@ export function findShoal(s: Sim, b: number, harbor: Harbor, course: Course): { 
     const way = ways.length(course, x, y);
     if (way > FISHING.reach) continue;
     const haul = haulAt(s, x, y);
-    if (haul < FISHING.poor * 1.4 || crowded(s, b, x, y)) continue;
+    if (haul < FISHING.poor * 1.4 || crowded(s, b, x, y) || !dares(s, fleet.kind[b], harbor.x, harbor.y, x, y)) continue;
     const seconds = (way * 2) / def.speed + (HAULS + 1.5) * FISHING.haul;
     const worth = Math.min(def.hold, haul * HAULS) / seconds;
     if (worth <= most) continue;
@@ -108,7 +108,7 @@ export const fishing: Duty = {
     const { fleet, harbors, ways } = s.boats;
     const city = s.cities.get(fleet.city[b]);
     const harbor = harbors.of(s, fleet.dock[b]);
-    if (!city || !harbor || roughAt(s, harbor.x, harbor.y) > BOAT_HARM.rough || !readyToFish(s, b, city)) return false;
+    if (!city || !harbor || threatAt(s, harbor.x, harbor.y) > BOAT_HARM.rough || !readyToFish(s, b, city)) return false;
     const course = ways.toward(harbor.gate);
     if (!course) return null;
     const shoal = findShoal(s, b, harbor, course);
@@ -128,13 +128,13 @@ export const fishing: Duty = {
   work(s, b) {
     const { fleet } = s.boats;
     // Slowly on with the wind, the net behind.
-    const { world, wind } = s;
-    const pace = (FISHING.drift / HAUL) * (0.6 + 0.4 * windOn(s, fleet.kind[b], fleet.dir[b]));
+    const { world } = s;
+    const pace = (FISHING.drift / HAUL) * (0.6 + 0.4 * paceOf(fleet, b));
     const turn = Math.sin((s.tick + b * 37) * 0.011) * 0.004;
     fleet.dir[b] += turn;
     fleet.speed[b] += (pace * TICKS_PER_SECOND - fleet.speed[b]) * 0.06;
-    const nx = fleet.x[b] + Math.cos(fleet.dir[b]) * pace + wind.x * 0.002;
-    const ny = fleet.y[b] + Math.sin(fleet.dir[b]) * pace + wind.y * 0.002;
+    const nx = fleet.x[b] + Math.cos(fleet.dir[b]) * pace + fleet.airX[b] * 0.004;
+    const ny = fleet.y[b] + Math.sin(fleet.dir[b]) * pace + fleet.airY[b] * 0.004;
     if (floats(world, world.at(nx, ny)) && s.boats.ways.roomAt(s.boats.ways.cellAt(nx, ny)) > 0) {
       fleet.x[b] = nx;
       fleet.y[b] = ny;

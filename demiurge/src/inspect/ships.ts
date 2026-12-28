@@ -3,7 +3,7 @@ import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { AFLOAT, ORDER } from '../sea/Fleet';
-import { roughAt } from '../sea/Harm';
+import { threatAt } from '../sea/Harm';
 import { threatened } from '../sea/Waters';
 import { LEG } from '../war/Voyage';
 import { boatName, type Doing } from './boat';
@@ -22,7 +22,7 @@ function idle(s: Sim, b: number, city: City | null): string {
     return army ? t('boat.moored.claimed', { goal: army.goalName }) : t('boat.moored.army');
   }
   if (s.diplomacy.wars(city.realm) === 0) return t('boat.moored.peace');
-  if (roughAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.moored.storm');
+  if (threatAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.moored.storm');
   const harbor = harbors.of(s, fleet.dock[b]);
   return t(harbor && threatened(s, city.realm, ways.bodyOf(harbor.gate)) ? 'boat.moored.hands' : 'boat.moored.war');
 }

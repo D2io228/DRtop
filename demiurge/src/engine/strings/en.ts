@@ -38,6 +38,7 @@ import { sky } from './sky';
 import { ways } from './ways';
 import { weather } from './weather';
 import { realms } from './realms';
+import { seas } from './seas';
 
 export const en = {
   ...nature,
@@ -46,7 +47,7 @@ export const en = {
   ...controls,
   ...buildings,
   ...civ,
-  ...realms,
+  ...realms, ...seas,
   ...eras,
   ...ways,
   ...tests,

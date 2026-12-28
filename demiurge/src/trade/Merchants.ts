@@ -3,7 +3,7 @@ import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { landAtDock, mate } from '../sea/Crews';
 import { AFLOAT, ORDER } from '../sea/Fleet';
-import { roughAt } from '../sea/Harm';
+import { threatAt } from '../sea/Harm';
 import { turnTo } from '../sea/Orders';
 import { layKeel } from '../sea/Shipyard';
 import { STAND, type Building } from '../world/Building';
@@ -110,7 +110,7 @@ export class Merchants {
     if (fleet.state[b] === AFLOAT.moored && s.tick - fleet.since[b] < RESTS) return false;
     // Two sailors leave room for a merchant. When all of them are away for long, somebody else has to haggle.
     if (sailor && city.jobs[JOB.trader] > 0 && (fleet.crew[b] + fleet.called[b] > SAILORS || (fleet.crew[b] === 0 && s.tick - fleet.since[b] < RESTS + WAITS))) return false;
-    return s.sieges.of(city.id) === null && harbors.of(s, fleet.dock[b]) !== null && roughAt(s, fleet.x[b], fleet.y[b]) <= BOAT_HARM.rough;
+    return s.sieges.of(city.id) === null && harbors.of(s, fleet.dock[b]) !== null && threatAt(s, fleet.x[b], fleet.y[b]) <= BOAT_HARM.rough;
   }
 
   /** Is there a trip worth the way right now? */

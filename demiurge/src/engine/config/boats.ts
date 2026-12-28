@@ -17,6 +17,8 @@ export interface BoatDef {
   readonly hold: number;
   /** Blows it can take, against 1 for a fishing boat. */
   readonly strong: number;
+  /** Height of waves from the side that it can take before water comes over the rail, 1 = the sea of an ordinary storm. */
+  readonly waves: number;
   /** Wood it is made of, strokes of a hammer until it floats, and the age its people must have reached. */
   readonly wood: number;
   readonly work: number;
@@ -24,10 +26,10 @@ export interface BoatDef {
 }
 
 export const BOATS = [
-  { key: 'fisher', long: 2.6, wide: 1, speed: 2.3, pull: 1.6, turn: 1.9, sail: 0.4, crew: [1, 2], room: 0, hold: 72, strong: 1, wood: 14, work: 34, era: 0 },
-  { key: 'trader', long: 4, wide: 1.7, speed: 2.7, pull: 1, turn: 1.2, sail: 0.7, crew: [2, 4], room: 2, hold: 120, strong: 2, wood: 34, work: 70, era: 1 },
-  { key: 'warship', long: 5, wide: 1.4, speed: 3.5, pull: 1.5, turn: 1.4, sail: 0.35, crew: [6, 12], room: 0, hold: 40, strong: 3, wood: 46, work: 90, era: 1 },
-  { key: 'transport', long: 4.8, wide: 2, speed: 2.3, pull: 0.8, turn: 1, sail: 0.6, crew: [2, 4], room: 24, hold: 60, strong: 2.5, wood: 44, work: 80, era: 1 },
+  { key: 'fisher', long: 2.6, wide: 1, speed: 2.3, pull: 1.6, turn: 1.9, sail: 0.4, crew: [1, 2], room: 0, hold: 72, strong: 1, waves: 0.5, wood: 14, work: 34, era: 0 },
+  { key: 'trader', long: 4, wide: 1.7, speed: 2.7, pull: 1, turn: 1.2, sail: 0.7, crew: [2, 4], room: 2, hold: 120, strong: 2, waves: 0.75, wood: 34, work: 70, era: 1 },
+  { key: 'warship', long: 5, wide: 1.4, speed: 3.5, pull: 1.5, turn: 1.4, sail: 0.35, crew: [6, 12], room: 0, hold: 40, strong: 3, waves: 0.66, wood: 46, work: 90, era: 1 },
+  { key: 'transport', long: 4.8, wide: 2, speed: 2.3, pull: 0.8, turn: 1, sail: 0.6, crew: [2, 4], room: 24, hold: 60, strong: 2.5, waves: 0.85, wood: 44, work: 80, era: 1 },
 ] as const satisfies readonly BoatDef[];
 export type BoatKey = (typeof BOATS)[number]['key'];
 export const BOAT = Object.fromEntries(BOATS.map(({ key }, k) => [key, k])) as Record<BoatKey, number>;
@@ -83,7 +85,7 @@ export const BOAT_HARM = {
   /** A falling star within its blast, at the edge of the crater. */
   blast: 2.4,
   breath: 0.02,
-  /** Thunderclouds or a blizzard this thick keep fishing boats at home; what the worst storm takes per second, and a tornado. */
+  /** Waves this high keep boats at home, and so do thunderclouds or a blizzard this thick; what the sea of the worst storm takes per second, and a tornado. */
   rough: 0.42,
   storm: 0.02,
   whirl: 0.9,

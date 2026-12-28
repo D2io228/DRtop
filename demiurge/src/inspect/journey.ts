@@ -2,7 +2,7 @@ import { BOAT_HARM, GOODS, JOB } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { AFLOAT, ORDER } from '../sea/Fleet';
-import { roughAt } from '../sea/Harm';
+import { threatAt } from '../sea/Harm';
 import { TREK } from '../trade/Caravan';
 import { TRIP } from '../trade/Caravans';
 import { LEG } from '../trade/Merchants';
@@ -47,7 +47,7 @@ export function journey(s: Sim, i: number): string {
 export function voyageDoing(s: Sim, b: number): { value: string; why: string } | null {
   const { fleet } = s.boats;
   const voyage = s.trade.merchants.of(s, b);
-  const rough = roughAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough;
+  const rough = threatAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough;
   if ((fleet.state[b] === AFLOAT.moored || fleet.state[b] === AFLOAT.boarding) && rough) return { value: t('boat.doing.moored'), why: t('boat.moored.storm') };
   if (fleet.state[b] === AFLOAT.moored) return { value: t('boat.doing.moored'), why: t(s.trade.merchants.hasOffer(fleet.city[b]) ? 'ship.moored.crew' : 'ship.moored.idle') };
   if (!voyage) return null;
