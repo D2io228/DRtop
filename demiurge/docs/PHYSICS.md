@@ -132,8 +132,8 @@ gone or still be there (≤ 1 % missing), and the height of the waves must follo
 
 ## 11. Budget
 
-Measured with about 2,100 beings on a 512² world: 2.2–3.4 ms per tick for the whole simulation against 1.7 ms before this chapter,
-so 0.5–1.7 ms for all of it, depending on how wet the years are. The water takes about 0.1 µs per tile on its list and step, which makes
+Measured with about 2,100 beings on a 512² world: 2.2–3.4 ms per tick for the whole simulation against 1.4–1.5 ms before this chapter,
+so 0.7–1.9 ms for all of it, depending on how wet the years are. The water takes about 0.1 µs per tile on its list and step, which makes
 0.1–0.5 ms per tick, and 1–2 ms while a flood fills whole valleys or a great wave is under way. Work is bounded by lists of what is active, coarse cells and slices, never by the whole map every tick.
 
 ## Sources

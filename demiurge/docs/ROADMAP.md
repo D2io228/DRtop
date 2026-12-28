@@ -543,8 +543,8 @@ everything acts on everything, creatures and buildings included. Models, units a
   the middle, 56 from close by; single seasons with a thunderstorm in view 52–55. At 5× with 2,500–2,950 beings: 55–57,
   but 40–48 in a thunderstorm at night, because the light of the night covers the whole picture (about 4.5 ms per frame
   without a graphics card), and with the processor of this machine running a third slower at the time.
-- World of forces, the built game on the same machine without a graphics card, 1280×720, 512²: with 2,500 beings at 5× 36–46 FPS where the game
-  without this chapter gave 50–57 in the same hours, so the goal of 55 is missed there, most of all in years of great floods. With 2,500 beings
+- World of forces, the built game on the same machine without a graphics card, 1280×720, 512²: with 2,500 beings at 5× 36–50 FPS where the game
+  without this chapter gave 57–59 in the same hour, so the goal of 55 is missed there, most of all in years of great floods. With 2,500 beings
   at 2× 49–57, with 3,000 at 1× 50–59 (before: 60), so that goal is met only in calm years.
 - Towns on different islands seldom trade by ship before year 60 on a default world, because most of its peoples share one land;
   worlds of islands (`archipelago`) show it earlier. In `wartest 6 80 sea` a kingdom takes a city beyond the sea in 4 worlds of 6.
