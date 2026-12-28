@@ -45,7 +45,7 @@ export class AirStir {
     this.high = 0;
     if (anew) this.warm(s);
     if (this.drafty) this.draw();
-    for (const front of s.weather.fronts) if (front.kind === 'storm' && front.grown > SQUALL.grown) this.squall(front);
+    for (const front of s.weather.fronts) if (front.kind === 'storm' && front.grown > SQUALL.grown) this.squall(s, front);
     for (const { front } of s.blizzards.list) this.snowstorm(s, front);
   }
 
@@ -55,8 +55,8 @@ export class AirStir {
     this.high = Math.max(this.high, to + 1);
   }
 
-  /** The cold air below a thunderstorm runs ahead of it and spreads. */
-  private squall(f: Front): void {
+  /** The cold air below a thunderstorm runs ahead of it and spreads, and nothing holds it back on open water. */
+  private squall({ weather, world }: Sim, f: Front): void {
     const { cols, rows, x, y } = this;
     const [gone, full, still, ahead] = SQUALL.band;
     const reach = f.length + f.depth * ahead + f.bow;
@@ -73,15 +73,17 @@ export class AirStir {
         const dy = (cy + 0.5) * CELL - f.y;
         const side = (dy * f.cos - dx * f.sin) / f.length;
         const rim = SQUALL.wide - Math.abs(side);
-        if (rim <= 0) continue;
         const along = (dx * f.cos + dy * f.sin + f.bow * side * side) / f.depth;
-        if (along <= gone || along >= ahead) continue;
-        const band = along < full ? smooth((along - gone) / (full - gone)) : along > still ? smooth((ahead - along) / (ahead - still)) : 1;
-        const push = force * band * smooth(rim / 0.3);
+        const band = rim <= 0 || along <= gone || along >= ahead ? 0 : along < full ? smooth((along - gone) / (full - gone)) : along > still ? smooth((ahead - along) / (ahead - still)) : 1;
+        const c = cy * cols + cx;
+        const cloud = weather.thunder[c];
+        if (band === 0 && cloud === 0) continue;
+        const middle = Math.min(world.h - 1, cy * CELL + CELL / 2) * world.w + Math.min(world.w - 1, cx * CELL + CELL / 2);
+        const push = Math.max(force * band * smooth(rim / 0.3), cloud > 0 && world.isDeep(middle) ? SQUALL.sea * Math.sqrt(cloud) : 0);
+        if (push === 0) continue;
         const turn = side * SQUALL.spread;
         // Good enough for small angles, and always a little weaker at the ends.
         const cos = 1 - (turn * turn) / 2;
-        const c = cy * cols + cx;
         x[c] += (f.cos * cos - f.sin * turn) * push;
         y[c] += (f.sin * cos + f.cos * turn) * push;
       }

@@ -56,10 +56,11 @@ export const WATERS = {
   /** Ticks between two runs, and the longest step of the calculation, in tiles that the fastest wave crosses. */
   every: 2,
   courant: 0.55,
-  /** Steps per run at most; what is too deep for them moves like water of the depth that still fits. */
+  /** Steps per run while a great wave is on its way. What is too deep for a step has more inertia than it should, and the same speed in the end. */
   steps: 2,
-  /** Lakes whose surface moves less than `below` run like water of the depth `cap`. */
-  ripple: { below: 0.0016, cap: 0.009 },
+  /** Runs that everyday water is content with one step for. From this force on (0..1), a great wave wants `steps` in every run. */
+  rests: 2,
+  hurries: 0.1,
   /** Gravity: tiles per second² for a slope of one height unit per tile. */
   gravity: 3000,
   /** Roughness (Manning) of a river bed, of a dry valley, of open land, and of land with trees or houses. */
@@ -80,7 +81,9 @@ export const WATERS = {
   steady: 4.2,
   /** Puddles: what the ground still takes per second (height units), more in dry and sandy ground, and what the air takes. */
   soaks: 0.00016,
-  dries: 0.00002,
+  dries: 0.00007,
+  /** What is shallower than this dries four times as fast. */
+  thin: 0.0007,
   /** A lake or a sea comes back to its level by this share per second. */
   calms: 0.02,
   /** Height units that the smallest waves of the sea lose per second whatever they do: a ring of ripples does not run around the world. */

@@ -159,7 +159,7 @@ export class Scars {
       if (world.slid[i] === SLID.snow) world.slid[i] = SLID.none;
       snow[k] = snow[snow.length - 1];
       snow.length--;
-      world.touch(i);
+      world.touchGrass(i);
     }
   }
 
@@ -172,7 +172,7 @@ export class Scars {
       const cold = seasons.line > world.temperature[i];
       const before = world.swept[i];
       world.swept[i] = cold ? Math.max(0, before - Math.ceil(255 * SNOWPACK.returns)) : 0;
-      if (cold && before >> 5 !== world.swept[i] >> 5) world.touch(i);
+      if (cold && before >> 5 !== world.swept[i] >> 5) world.touchGrass(i);
       if (world.swept[i] > 0) continue;
       tracks[k] = tracks[tracks.length - 1];
       tracks.length--;
@@ -195,7 +195,7 @@ export class Scars {
         if (this.ageOf(i, s.tick) < from + (to - from) * patch) continue;
         if (world.biomeOverride[i] === BIOME.soil || world.biomeOverride[i] === BIOME.mountains) land.paint(i, this.former[i]);
         if (fan) world.fertility[i] = Math.min(1, world.fertility[i] + SCAR.soil);
-        world.touch(i);
+        world.touchGrass(i);
       }
       world.slid[i] = this.heaps[i] > 0 ? SLID.snow : SLID.none;
       ground[k] = ground[ground.length - 1];

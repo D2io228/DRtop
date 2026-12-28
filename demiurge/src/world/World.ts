@@ -241,7 +241,7 @@ export class World {
     this.bump(this.groundVersion, i % this.w, (i / this.w) | 0);
   }
 
-  /** Grass has grown or was eaten; ash and burns have faded. */
+  /** Something has changed slowly: grass has grown or was eaten, ash and burns have faded, high water has come or gone. The picture may follow a little later. */
   touchGrass(i: number): void {
     this.version++;
     this.bump(this.grassVersion, i % this.w, (i / this.w) | 0);

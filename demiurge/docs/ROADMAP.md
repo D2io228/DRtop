@@ -517,7 +517,7 @@ everything acts on everything, creatures and buildings included. Models, units a
 | F.8 | Alarms are short, rest afterwards, and need a higher river where nobody has died yet | Towns that ran uphill at each spring thaw starved on their hills |
 | F.8 | Farms and docks count neither for the mark nor for the dike | Fields belong into the floodplain; a ring around them would be endless |
 | F.9 | A flood tells what its valley looks like only when that is remarkable (burned, felled, died back, full) | A cause that is always there explains nothing |
-| F.10 | `forcetest` compares waves with the wind over the same water, not with the wind of the world | Fronts and storms carry winds of their own: the wildest sea says little about the prevailing wind |
+| F.10 | `forcetest` compares the waves of the whole sea with what the wind of the last seconds should have made of them | Waves need ten seconds to grow and thirty to fade, and fronts carry winds of their own: a single place at a single moment says little |
 
 ## Known limitations
 

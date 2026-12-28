@@ -1,28 +1,9 @@
 import { WATER, WATERS } from '../engine/config';
 import { DX, DY, type World } from '../world/World';
 import type { Beds } from './Beds';
-
-/** Notes on a tile in the list. */
-const NOTE = {
-  /** Its neighbors are in the list too: there is enough water in it to hand some on. */
-  core: 1,
-  /** Its edges to the east and to the south are inside the map. */
-  east: 2,
-  south: 4,
-  /** A lake, or a sea that a wave runs through: its surface moves up and down around its level. */
-  open: 8,
-  /** The sea as it always is: it takes what comes, and nothing in it changes. */
-  sea: 16,
-  /** The sea, held at another level by a storm. */
-  held: 32,
-} as const;
+import { dragOf, NOTE } from './WaterTile';
 
 const { gravity: G, film: FILM } = WATERS;
-/** 1 / h^(4/3) for the friction, by depth. */
-const DRAG_STEPS = 4096;
-const DRAG_DEEPEST = 0.1;
-const DRAG = Float32Array.from({ length: DRAG_STEPS }, (_, k) => 1 / Math.pow(((k + 0.5) / DRAG_STEPS) * DRAG_DEEPEST, 4 / 3));
-const TO_DRAG = DRAG_STEPS / DRAG_DEEPEST;
 
 /**
  * Shallow water over a list of tiles (Bates, Horritt and Fewtrell 2010; smoothed like de Almeida et al. 2012).
@@ -54,8 +35,8 @@ export class Shallow {
   /** Water that came out of the held sea, and that ended in it. */
   risen = 0;
   gone = 0;
-  /** The deepest edge of the last step: it decides how short the next one is. */
-  private deepest = 0;
+  /** Length of the last step in seconds. */
+  private pace = 0;
 
   constructor(
     private readonly world: World,
@@ -93,14 +74,12 @@ export class Shallow {
 
   /** Water flowing through a tile to the east and to the south: the mean of its edges. */
   flowX(i: number): number {
-    const to = this.to[i];
-    return ((i > 0 ? this.east[i - 1] : 0) + this.east[i]) / 2 + (to < 0 ? 0 : this.slant[i] * DX[this.world.flowDir[i]] * Math.SQRT1_2);
+    return ((i > 0 ? this.east[i - 1] : 0) + this.east[i]) / 2 + (this.to[i] < 0 ? 0 : this.slant[i] * DX[this.world.flowDir[i]] * Math.SQRT1_2);
   }
 
   flowY(i: number): number {
-    const { w } = this.world;
-    const to = this.to[i];
-    return ((i >= w ? this.south[i - w] : 0) + this.south[i]) / 2 + (to < 0 ? 0 : this.slant[i] * DY[this.world.flowDir[i]] * Math.SQRT1_2);
+    const { w, flowDir } = this.world;
+    return ((i >= w ? this.south[i - w] : 0) + this.south[i]) / 2 + (this.to[i] < 0 ? 0 : this.slant[i] * DY[flowDir[i]] * Math.SQRT1_2);
   }
 
   /** Water that passes through a tile: height units × tiles per second. */
@@ -215,12 +194,30 @@ export class Shallow {
     if ((this.notes[i] & NOTE.sea) !== 0) this.notes[i] = (this.notes[i] & ~(NOTE.sea | NOTE.held)) | NOTE.open;
   }
 
-  /** Steps that `seconds` have to be cut into, so that no wave crosses more than its share of a tile. */
-  stepsFor(seconds: number): number {
-    return Math.max(1, Math.min(WATERS.steps, Math.ceil((Math.sqrt(G * this.deepest) * seconds) / WATERS.courant)));
+  /**
+   * Long steps slow down the waves on deep water. When the length changes, waves keep their energy:
+   * otherwise every change would push them, and the sea would never come to rest.
+   */
+  private regear(dt: number): void {
+    const { tiles, count, notes, depth, east, south, pace } = this;
+    this.pace = dt;
+    if (pace === 0) return;
+    const { w, height, level } = this.world;
+    const [now, before] = [(WATERS.courant / dt) ** 2 / G, (WATERS.courant / pace) ** 2 / G];
+    const change = (i: number, j: number): number => {
+      if ((notes[i] & (NOTE.open | NOTE.sea)) === 0 || (notes[j] & (NOTE.open | NOTE.sea)) === 0) return 1;
+      const h = Math.max(FILM, Math.max(level[i] + depth[i], level[j] + depth[j]) - Math.max(height[i], height[j]));
+      return Math.sqrt(Math.min(h, now) / Math.min(h, before));
+    };
+    for (let k = 0; k < count; k++) {
+      const i = tiles[k];
+      if (east[i] !== 0) east[i] *= change(i, i + 1);
+      if (south[i] !== 0) south[i] *= change(i, i + w);
+    }
   }
 
   step(dt: number): void {
+    if (dt !== this.pace) this.regear(dt);
     this.push(dt);
     this.settle(dt);
     this.move(dt);
@@ -238,7 +235,6 @@ export class Shallow {
     const { smooth } = WATERS;
     const side = (1 - smooth) / 2;
     const cap = (WATERS.courant / dt) ** 2 / G;
-    this.deepest = 0;
     for (let k = 0; k < count; k++) {
       const i = tiles[k];
       const note = notes[i];
@@ -272,16 +268,17 @@ export class Shallow {
     const sill = broad !== 0 && broadToo !== 0 ? Math.max(height[i], height[j]) : Math.max(base, baseToo);
     let h = Math.max(top, topToo) - sill;
     if (h <= FILM) return 0;
-    // A lake that is hardly stirred does not have to be followed as closely as a wave.
-    if (broad !== 0 && broadToo !== 0 && h > WATERS.ripple.cap && Math.abs(depth[i]) + Math.abs(depth[j]) < WATERS.ripple.below) h = WATERS.ripple.cap;
     const under = h + Math.min(below[i], below[j]) + 0.0004;
     h *= Math.min(wide[i], wide[j]);
-    if (h > this.deepest) this.deepest = h;
-    if (h > cap) h = cap;
-    const at = under * TO_DRAG;
-    const drag = DRAG[at < DRAG_STEPS ? at | 0 : DRAG_STEPS - 1];
-    const q = (before + (G * h * dt * (top - topToo)) / long) / (1 + (dt * Math.max(rough[i], rough[j]) * Math.abs(before) * drag) / h);
+    // What is too deep for this step moves like water of the depth that fits, or, on land, gets going more slowly and ends up as fast as it should.
+    let eager = 1;
     const most = WATERS.froude * h * Math.sqrt(G * h);
+    if (h > cap) {
+      if (broad !== 0 && broadToo !== 0) h = cap;
+      else eager = cap / h;
+    }
+    const drag = dragOf(under);
+    const q = (before + (eager * G * h * dt * (top - topToo)) / long) / (1 + (eager * dt * Math.max(rough[i], rough[j]) * Math.abs(before) * drag) / h);
     return q > most ? most : q < -most ? -most : q;
   }
 
@@ -373,10 +370,9 @@ export class Shallow {
     to[i] = -1;
     place[i] = 0;
     const last = tiles[--this.count];
-    if (last !== i) {
-      tiles[k] = last;
-      place[last] = k + 1;
-    }
+    if (last === i) return true;
+    tiles[k] = last;
+    place[last] = k + 1;
     return true;
   }
 
@@ -389,8 +385,7 @@ export class Shallow {
 
   /** Is there hardly any flow through the edges of this tile? */
   isCalm(i: number, least: number): boolean {
-    const { east, south } = this;
-    const { w } = this.world;
+    const { east, south, world: { w } } = this;
     return Math.abs(east[i]) + Math.abs(south[i]) + (i > 0 ? Math.abs(east[i - 1]) : 0) + (i >= w ? Math.abs(south[i - w]) : 0) < least;
   }
 }

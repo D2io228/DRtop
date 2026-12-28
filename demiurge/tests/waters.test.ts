@@ -71,15 +71,17 @@ describe('running water', () => {
     const { waters, world } = s;
     waters.pour(s, world.at(128, 128), 0.4);
     const first = waters.depthAt(world.at(128, 128));
+    let far = 0;
     for (let k = 0; k < 6; k++) {
       run(s, 40);
+      far = Math.max(far, world.flood[world.at(134, 128)]);
       let there = 0;
       for (let i = 0; i < world.size; i++) there += waters.flow.depth[i];
       expect(there + waters.lost).toBeCloseTo(0.4, 3);
     }
-    // It has spread: the middle has sunk.
+    // It has spread: the middle has sunk, and it has come this far.
     expect(waters.depthAt(world.at(128, 128))).toBeLessThan(first * 0.02);
-    expect(world.flood[world.at(134, 128)]).toBeGreaterThan(0);
+    expect(far).toBeGreaterThan(0);
   });
 
   it('runs downhill, and around what is higher', () => {

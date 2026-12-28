@@ -61,6 +61,8 @@ export const GUST = {
 export const SQUALL = {
   /** Force it adds, and the band it fills, in shares of the depth of the storm ahead of its middle: gone, full, still full, not there yet. */
   force: 0.62,
+  /** On open water nothing holds it back: there it blows as long as thunderclouds stand above, with this force. */
+  sea: 0.8,
   band: [0.55, 0.95, 1.36, 1.52],
   /** It spreads: turn at the ends of the front (radians), and share of the length it fills. */
   spread: 0.55,

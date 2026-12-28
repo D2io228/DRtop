@@ -55,5 +55,5 @@ export const DIKES = {
   longest: 260,
 } as const;
 
-/** `forcetest`: ticks between two looks at every so many-th tile of the sea, wind that counts as weak and as strong; then the share of water that may be missing, and how much wilder the sea must be. */
-export const FORCE_TEST = { seeds: 2, years: 20, every: 25, step: 211, weak: 0.3, strong: 0.6, leak: 0.01, answer: 1.5 } as const;
+/** `forcetest`: ticks between two looks at every so many-th tile of the sea, and how fast waves should grow and fade per look. Then the share of water that may be missing, and how closely the waves must follow. */
+export const FORCE_TEST = { seeds: 2, years: 20, every: 25, step: 211, grows: 0.11, fades: 0.045, leak: 0.01, answer: 0.5 } as const;

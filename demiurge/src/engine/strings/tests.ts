@@ -76,7 +76,7 @@ export const tests = {
   'forcetest.dike.closed': 'dikes closed {n}',
   'forcetest.lives': '{cause} {n}',
   'forcetest.cost': '  lives: {list} · {people} people at the end · land taken by the sea {taken}, built by rivers and calm bays {built} tiles',
-  'forcetest.verdict': '  no water gets lost: {water} ({leak} %) · the sea answers the wind: {sea} ({times} times as wild) · everybody lives with it: {alive}',
+  'forcetest.verdict': '  no water gets lost: {water} ({leak} %) · the sea follows the wind: {sea} ({share} %) · everybody lives with it: {alive}',
   'yeartest.verdict': '  the seasons turn: {seasons} · the weather moves: {weather} · everybody lives with it: {alive}',
   'proof.after': 'Happened after the end: {text}',
   'proof.war': 'A war without an end, or an end without its war: {text}',

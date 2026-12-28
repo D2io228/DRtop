@@ -81,14 +81,24 @@ export class Castaways implements System {
 
   /** A town that takes them in: an own one first, then anybody they are not at war with, and in need even the enemy. */
   private haven(s: Sim, x: number, y: number, home: City, need: boolean): City | null {
-    let best: City | null = null;
-    let least = Infinity;
+    const { world } = s;
+    const land = world.landmass[world.at(x, y)];
+    // No way is shorter than the straight one: the nearest are asked first, and only a few of them.
+    const near: { c: City; own: boolean; dear: number; least: number }[] = [];
     for (const c of s.cities.list) {
-      if (c.members.length === 0) continue;
+      if (c.members.length === 0 || world.landmass[world.at(c.x, c.y)] !== land) continue;
       const own = c.realm === home.realm;
       const foe = !own && atWar(s, c.realm, home.realm);
       if (foe && !need) continue;
-      const cost = s.routes.walk(s, x, y, c) * (own ? 0.4 : foe ? 3 : c.race === home.race ? 1 : 1.5);
+      const dear = own ? 0.4 : foe ? 3 : c.race === home.race ? 1 : 1.5;
+      near.push({ c, own, dear, least: Math.hypot(c.x - x, c.y - y) * dear });
+    }
+    near.sort((a, b) => a.least - b.least);
+    let best: City | null = null;
+    let least = Infinity;
+    for (const { c, own, dear, least: atLeast } of near.slice(0, NAVY.asks)) {
+      if (atLeast >= least) break;
+      const cost = s.routes.walk(s, x, y, c) * dear;
       if (cost >= least || cost > NAVY.shelter * 3 || (!own && !need && cost > NAVY.shelter)) continue;
       [best, least] = [c, cost];
     }

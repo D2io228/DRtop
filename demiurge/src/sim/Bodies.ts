@@ -218,7 +218,7 @@ export class Bodies implements System {
         effects.burst('droplets', pool.x[i], pool.y[i]);
       }
       // Nobody has any business out there: back to the shore, unless they are on their way over it.
-      if (onIce && (pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && pool.state[i] === STATE.wander) this.swimHome(s, i);
+      if (onIce && ((s.tick >> 2) + i) % ICE.asks === 0 && (pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && pool.state[i] === STATE.wander) this.swimHome(s, i);
       return;
     }
     if (pool.state[i] !== STATE.swim) {

@@ -61,6 +61,8 @@ export const NAVY = {
   /** Seconds after which somebody without a boat stops waiting on a foreign shore, tiles they look around for shelter, and people who begin a town of their own there. */
   strands: 40,
   shelter: 130,
+  /** Nearest towns whose roads they ask for. */
+  asks: 5,
   colony: 6,
 
   /** Warships. */

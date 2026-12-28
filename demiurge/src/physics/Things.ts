@@ -72,7 +72,8 @@ export class Things implements System {
       const speed = Math.sqrt(p.vx[i] * p.vx[i] + p.vy[i] * p.vy[i]);
       if (speed > LOOSE.harm.from) strike(s, p, i, speed);
     }
-    if (p.state[i] !== LIE.sink && p.turn[i] >= 0) meet(s, p, i);
+    // What drifts is slow: it is enough to look for others in every second tick.
+    if (p.state[i] !== LIE.sink && p.turn[i] >= 0 && (p.state[i] !== LIE.afloat || ((s.tick + i) & 1) === 0)) meet(s, p, i);
     if (p.alive[i] === 0) return;
     p.place(i);
     if (p.state[i] !== LIE.land) return;

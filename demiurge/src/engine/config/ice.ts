@@ -1,5 +1,7 @@
 /** Ice on lakes, rivers and the sea (docs/PHYSICS.md). Thickness 0..255; times in ticks. */
 export const ICE = {
+  /** Whoever stands around on it looks for the shore every so many checks (four ticks each). */
+  asks: 6,
   /** Centimeters of ice in one step of the thickness. */
   cm: 0.4,
   /** Every tile is looked at once in so many runs. */

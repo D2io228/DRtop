@@ -10,6 +10,7 @@ import { RUN, WALK } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import type { City } from './City';
 import { planDike, type Dike } from './Dikes';
+import { stay } from '../sim/Travel';
 import { WAY, walkTo } from './Walk';
 
 /** What a town remembers of the floods it has seen. */
@@ -212,6 +213,8 @@ export class WaterWatch implements System {
     const spread = WATCH.stand * Math.sqrt((i % 11) / 11);
     const kind = pool.species[i];
     if (!isPerson(kind)) return false;
+    // Whoever was on the way to somewhere else drops everything.
+    if (Math.hypot(pool.goalX[i] - high.safeX, pool.goalY[i] - high.safeY) > WATCH.stand + 1) stay(s, i);
     return walkTo(s, i, high.safeX + Math.cos(turn) * spread, high.safeY + Math.sin(turn) * spread, 1.2, RUN[kind] / WALK[kind]) !== WAY.blocked;
   }
 }

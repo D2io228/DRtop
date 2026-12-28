@@ -115,18 +115,16 @@ export class Seas implements System {
     [this.white, this.white2] = [this.white2, this.white];
   }
 
-  /** Asks for the wind over a share of the map. Under thunderclouds and in a blizzard it blows harder. */
+  /** Asks for the wind over a share of the map: the same air that bends trees raises the waves. */
   private feel(s: Sim, from: number, to: number): void {
     const { patches, force, windX, windY } = this;
-    const { air, weather, blizzards, world } = s;
-    const snow = blizzards.list.length > 0;
+    const { air, world } = s;
     const side = PATCH * CELL;
     for (let p = Math.floor(force.length * from), end = Math.floor(force.length * to); p < end; p++) {
       const x = Math.min(world.w - 0.5, ((p % patches) + 0.5) * side - CELL);
       const y = Math.min(world.h - 0.5, (Math.floor(p / patches) + 0.5) * side - CELL);
       const u = air.at(x, y, scratch);
-      const cloud = Math.max(weather.thunderAt(x, y), snow ? blizzards.at(s, x, y) : 0);
-      force[p] = Math.max(u, cloud > 0 ? SEAS.squall * Math.sqrt(cloud) : 0);
+      force[p] = u;
       windX[p] = u > 0 ? scratch.x / u : s.wind.x;
       windY[p] = u > 0 ? scratch.y / u : s.wind.y;
     }

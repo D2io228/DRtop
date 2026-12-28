@@ -35,6 +35,9 @@ export class Waters implements System {
   private former = new Float32Array(0);
   private world!: World;
   private runs = 0;
+  /** Seconds since the water has moved, and looks at the list so far. */
+  private due = 0;
+  private seen = 0;
   /** Height units of water that have come in, and that have seeped away, dried up or calmed down. */
   given = 0;
   lost = 0;
@@ -49,7 +52,7 @@ export class Waters implements System {
     this.lately = new Float32Array(world.size);
     this.former = new Float32Array(world.size);
     for (let i = 0; i < world.size; i++) this.former[i] = world.isDeep(i) ? world.level[i] : 0;
-    this.runs = this.given = this.lost = 0;
+    this.runs = this.given = this.lost = this.due = this.seen = 0;
     this.dams.clear();
     this.spate.clear();
     this.banks.clear();
@@ -90,21 +93,26 @@ export class Waters implements System {
     if (s.tick % BANKS.every < WATERS.every) this.banks.tick(s);
     if (flow.count === 0) return;
     if (this.runs % WATERS.sorts === 0) flow.sort();
-    const steps = flow.stepsFor(SECONDS);
-    for (let k = 0; k < steps; k++) flow.step(SECONDS / steps);
-    this.look(s);
+    this.due += SECONDS;
+    const hurries = s.greatWaves.list.some(({ force }) => force >= WATERS.hurries);
+    if (hurries || this.runs % WATERS.rests === 0) {
+      const steps = hurries ? WATERS.steps : 1;
+      for (let k = 0; k < steps; k++) flow.step(this.due / steps);
+      this.look(s, this.due, hurries);
+      this.due = 0;
+    }
     this.spate.tick(s, WATERS.every);
   }
 
   /** A part of the list per run: water seeps away, the picture of the flood follows, and what lies still falls asleep. */
-  private look(s: Sim): void {
+  private look(s: Sim, passed: number, hurries: boolean): void {
     const { flow, world, lately } = this;
     const { depth } = flow;
     const { flood, wet } = world;
     const { looks, dust, still, soaks, dries, calms, ebbs, step, film } = WATERS;
-    const seconds = SECONDS * looks;
+    const seconds = passed * looks;
     // From behind: a tile that leaves is replaced by one that has been looked at already.
-    const turn = this.runs % looks;
+    const turn = this.seen++ % looks;
     for (let k = flow.count - 1 - ((flow.count - 1 - turn + looks) % looks); k >= 0; k -= looks) {
       const i = flow.tiles[k];
       let d = depth[i];
@@ -122,7 +130,7 @@ export class Waters implements System {
       } else if (d > 0 && !world.isDeep(i)) {
         const full = world.soak[i] / 255;
         const bed = this.beds.isBed(i);
-        const sinks = Math.min(d, seconds * (dries + (bed ? 0.1 : 1) * soaks * Math.min(1, letsIn(world, i)) * (1.25 - full)));
+        const sinks = Math.min(d, seconds * ((d < WATERS.thin ? 4 : 1) * dries + (bed ? 0.1 : 1) * soaks * Math.min(1, letsIn(world, i)) * (1.25 - full)));
         d -= sinks;
         this.lost += sinks;
         if (!bed) world.soak[i] = 255;
@@ -142,7 +150,10 @@ export class Waters implements System {
       }
       if (steps !== was) {
         flood[i] = steps;
-        if (Math.floor(steps / step) !== Math.floor(was / step)) world.touch(i);
+        if (Math.floor(steps / step) !== Math.floor(was / step)) {
+          if (hurries) world.touch(i);
+          else world.touchGrass(i);
+        }
       }
       if (d === 0 || (d < WATERS.film && !flow.isOpen(i))) {
         flow.rest(i);

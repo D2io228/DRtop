@@ -122,7 +122,7 @@ hurt whom they hit by momentum, break what is weak, and sleep when nothing moves
 ## 10. Checks
 
 `forcetest [seeds] [years]` in the console lets worlds live and keeps the books: every drop that rain, thaw, slides and waves bring must have
-gone or still be there (≤ 1 % missing), and waves must be at least 1.5 times as high under strong wind as under weak wind.
+gone or still be there (≤ 1 % missing), and the height of the waves must follow what the wind of the last seconds should have made of them (correlation of at least 0.5).
 
 ## 11. Budget
 
