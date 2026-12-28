@@ -2,6 +2,7 @@ import { AQUIFER as A, PLOT, SOIL, TICKS_PER_YEAR, WATER } from '../engine/confi
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { poresOf } from './Crust';
+import { between } from './between';
 
 /**
  * Water below the ground. It takes in what stands in soaked soil, gives it to the streams, creeps from cell to cell where
@@ -33,6 +34,11 @@ export class Aquifers implements System {
       this.norm[c] = A.normal[0] + A.normal[1] * world.moisture[i];
     }
     this.turn = this.when = 0;
+  }
+
+  /** Fill of the wells, even between the middles of the cells. */
+  smoothAt(x: number, y: number): number {
+    return between(this.fill, this.wide, this.high, x / PLOT - 0.5, y / PLOT - 0.5);
   }
 
   tick(s: Sim): void {

@@ -8,6 +8,8 @@ import { ramp } from './Palette';
 const { apart: APART, long: LONG, most: MOST, width: WIDTH, pace: PACE, least: LEAST } = FORCE_MAPS.streaks;
 const LIGHT = ramp('foam').hex[4];
 const BUCKETS = 4;
+/** Maps on which something runs. */
+const RUNS = { wind: 1, waters: 1, pressure: 1, currents: 1 };
 
 /** Short lines that run with the wind, with currents and with the waves, over the maps of the forces. */
 export class Streaks {
@@ -17,7 +19,7 @@ export class Streaks {
   private readonly lines = Array.from({ length: BUCKETS }, () => [] as number[]);
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView, s: Sim, mode: ForceMode, strength: number): void {
-    if (mode === 'dangers' || strength <= 0) return;
+    if (!(mode in RUNS) || strength <= 0) return;
     if (!view.reduceMotion) this.clock += view.dtMs / 1000;
     const { lines, push } = this;
     const { world } = s;
@@ -34,6 +36,17 @@ export class Streaks {
         if (i < 0) continue;
         let force: number;
         if (mode === 'wind') force = s.air.at(x, y, push);
+        else if (mode === 'pressure') {
+          const c = s.planet.pressure.cellAt(x, y);
+          push.x = s.planet.pressure.x[c];
+          push.y = s.planet.pressure.y[c];
+          force = Math.hypot(push.x, push.y);
+        } else if (mode === 'currents') {
+          const { currents } = s.kit.climate;
+          push.x = currents.mean(currents.x, x, y);
+          push.y = currents.mean(currents.y, x, y);
+          force = Math.hypot(push.x, push.y);
+        }
         else if (world.water[i] === WATER.ocean) force = s.seas.swellAt(x, y, push) / FORCE_MAPS.swell;
         else force = Math.min(1.2, s.waters.currentAt(i, push) / FORCE_MAPS.current);
         if (force < LEAST) continue;

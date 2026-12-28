@@ -1,11 +1,12 @@
 import { waveForce } from '../physics/GreatWaves';
 import {
-  BUILDING, BUILDINGS, FISSURE, GREAT_WAVE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, yearsToTicks,
+  BUILDING, BUILDINGS, FIRM, FISSURE, GREAT_WAVE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, yearsToTicks,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { hash01 } from '../engine/Rng';
 import { rockslide } from '../physics/Remains';
+import { firmnessAt } from '../planet/Firmness';
 import { STAND, type Building } from '../world/Building';
 import { STATE } from './Creatures';
 import { Fissures } from './Fissures';
@@ -192,7 +193,7 @@ export class Quakes implements System {
     const { rng, effects } = s;
     const wall = isRampart(b.type) ? 1 : 0;
     const brittle = wall === 1 ? QUAKE.rampart : QUAKE.brittle[b.look];
-    let harm = force * mix(QUAKE.damage, rng.float()) * brittle;
+    let harm = force * mix(QUAKE.damage, rng.float()) * brittle * mix(FIRM.quake, firmnessAt(s.world, s.world.at(b.x + b.w / 2, b.y + b.h / 2)));
     if (harm >= b.health) {
       const all = quake.stood.get(b.city)?.[wall] ?? 1;
       const fallen = quake.fallen.get(b.city) ?? [0, 0];

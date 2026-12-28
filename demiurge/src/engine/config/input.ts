@@ -12,6 +12,7 @@ export type HotkeyAction =
   | { type: 'cycleCity'; step: 1 | -1 }
   | { type: 'visitNews' }
   | { type: 'cycleMapMode'; step: 1 | -1 }
+  | { type: 'toggleSection' }
   | { type: 'selectCategory'; step: 1 | -1 }
   | { type: 'selectSlot'; slot: number }
   | { type: 'selectPower'; power: string }
@@ -48,6 +49,7 @@ export const HOTKEYS = {
   news: { code: 'KeyO', cap: 'O', action: { type: 'visitNews' } },
   mapNext: { code: 'KeyM', cap: 'M', action: { type: 'cycleMapMode', step: 1 } },
   mapBack: { code: 'KeyM', shift: true, cap: 'Shift M', action: { type: 'cycleMapMode', step: -1 } },
+  section: { code: 'KeyX', shift: true, cap: 'Shift X', action: { type: 'toggleSection' } },
   categoryBack: { code: 'KeyQ', cap: 'Q', action: { type: 'selectCategory', step: -1 } },
   categoryNext: { code: 'KeyE', cap: 'E', action: { type: 'selectCategory', step: 1 } },
   smaller: { code: 'BracketLeft', cap: '[', action: { type: 'brushSize', step: -1 }, repeats: true },
@@ -103,6 +105,7 @@ export const CONTROL_GROUPS = [
       { id: 'kingdoms', caps: [HOTKEYS.kingdoms.cap] },
       { id: 'chronicle', caps: [HOTKEYS.chronicle.cap] },
       { id: 'maps', caps: [HOTKEYS.mapNext.cap, HOTKEYS.mapBack.cap] },
+      { id: 'section', caps: [HOTKEYS.section.cap] },
     ],
   },
   {

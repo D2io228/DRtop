@@ -17,6 +17,7 @@ import { Camera } from './Camera';
 import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
+import { CrossSection } from './CrossSection';
 import { DayClock } from './DayClock';
 import { mistAt } from './daylight';
 import { DragonLayer } from './DragonLayer';
@@ -66,6 +67,8 @@ export class Stage {
   /** The hour of the day, for everything that follows it. */
   readonly day = new DayClock();
   readonly minimap = new Minimap(this.terrain.far);
+  /** The world cut open along the middle of the view. */
+  readonly section = new CrossSection();
   private sim: Sim | null = null;
 
   constructor(
@@ -191,5 +194,6 @@ export class Stage {
     if (race >= 0) this.mapModes.race = race;
     renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);
     this.minimap.draw(sim, camera, dtMs);
+    this.section.draw(sim, camera, dtMs, renderer.reduceMotion);
   }
 }

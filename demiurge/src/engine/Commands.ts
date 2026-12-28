@@ -1,11 +1,12 @@
 import { CAMERA, CREATOR, MAP_MODE_IDS, SPEEDS, type HotkeyAction, type MapModeId, type VolumeId } from './config';
 import { completeCommand, runCommand } from './console/commands';
 import type { City } from '../civ/City';
-import type { InspectorActionId } from '../inspect/model';
+import type { InspectorActionId, LinkKind } from '../inspect/model';
 import type { BrushShape } from '../powers/Brush';
 import type { PowerCategory } from '../powers/types';
+import type { CrossSection } from '../render/CrossSection';
 import type { Gallery } from '../render/Gallery';
-import { copyText } from './Clipboard';
+import { copyAndTell } from './Clipboard';
 import type { Creator } from './Creator';
 import type { Game } from './Game';
 import type { Reader } from './Reader';
@@ -13,7 +14,6 @@ import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
-import type { LinkKind } from '../inspect/model';
 
 const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
 
@@ -44,14 +44,26 @@ export class Commands {
     return this.g.reader;
   }
 
-  toggleControls(): void {
+  /** The cut through the world, and everything one can ask of it. */
+  get section(): CrossSection {
+    return this.g.stage.section;
+  }
+
+  toggleSection(): void {
+    this.flip('sectionOpen');
+  }
+
+  private flip(key: 'controlsOpen' | 'galleryOpen' | 'consoleOpen' | 'sectionOpen'): void {
     const { store } = this.g;
-    store.patch('shell', { controlsOpen: !store.get().shell.controlsOpen });
+    store.patch('shell', { [key]: !store.get().shell[key] });
+  }
+
+  toggleControls(): void {
+    this.flip('controlsOpen');
   }
 
   toggleGallery(): void {
-    const { store } = this.g;
-    store.patch('shell', { galleryOpen: !store.get().shell.galleryOpen });
+    this.flip('galleryOpen');
   }
 
   /** Choosing a speed also resumes a paused game. */
@@ -92,12 +104,12 @@ export class Commands {
 
   copySeed(): void {
     const seed = this.g.seed.label;
-    void this.copy(seed, t('toast.seedCopied', { seed }));
+    void copyAndTell(this.g.toasts, seed, t('toast.seedCopied', { seed }));
   }
 
   copyError(id: number): void {
     const text = this.g.diagnostics.format(id);
-    if (text !== null) void this.copy(text, t('toast.errorCopied'));
+    if (text !== null) void copyAndTell(this.g.toasts, text, t('toast.errorCopied'));
   }
 
   setVolume(id: VolumeId, value: number): void {
@@ -232,7 +244,6 @@ export class Commands {
     camera.flyTo(x, y, Math.max(camera.zoom, CAMERA.revealZoom));
   }
 
-  /** The minimap component lends its canvas to the engine. */
   attachMinimap(canvas: HTMLCanvasElement | null): void {
     this.g.stage.minimap.attach(canvas);
   }
@@ -241,10 +252,8 @@ export class Commands {
   minimapTo(u: number, v: number, fly: boolean): void {
     const { sim, stage } = this.g;
     if (!sim) return;
-    const x = Math.min(1, Math.max(0, u)) * sim.world.w;
-    const y = Math.min(1, Math.max(0, v)) * sim.world.h;
-    if (fly) this.flyTo(x, y);
-    else stage.camera.moveTo(x, y);
+    const [x, y] = [Math.min(1, Math.max(0, u)) * sim.world.w, Math.min(1, Math.max(0, v)) * sim.world.h];
+    return fly ? this.flyTo(x, y) : stage.camera.moveTo(x, y);
   }
 
   selectPower(id: string): void {
@@ -282,8 +291,7 @@ export class Commands {
   }
 
   toggleConsole(): void {
-    const { store } = this.g;
-    store.patch('shell', { consoleOpen: !store.get().shell.consoleOpen });
+    this.flip('consoleOpen');
   }
 
   /** Esc: closes the topmost thing that is open. */
@@ -299,6 +307,7 @@ export class Commands {
     else if (shell.settingsOpen) this.toggleSettings();
     else if (shell.kingdomsOpen) this.toggleKingdoms();
     else if (shell.chronicleOpen) this.reader.toggle();
+    else if (shell.sectionOpen) this.toggleSection();
     else if (this.g.powers.power.id !== 'inspect') this.selectPower('inspect');
     else if (!this.g.selection.empty) this.closeInspector();
     else this.g.fullscreen.leaveMaximized();
@@ -363,6 +372,8 @@ export class Commands {
         return this.visitNews();
       case 'cycleMapMode':
         return this.cycleMapMode(action.step);
+      case 'toggleSection':
+        return this.toggleSection();
       case 'selectCategory':
         return this.g.powers.stepCategory(action.step);
       case 'selectSlot':
@@ -384,15 +395,5 @@ export class Commands {
       case 'close':
         return this.close();
     }
-  }
-
-  private async copy(text: string, done: string): Promise<void> {
-    const copied = await copyText(text);
-    this.g.toasts.push({
-      key: done,
-      icon: copied ? 'copy' : 'warning',
-      tone: copied ? 'success' : 'warning',
-      text: () => (copied ? done : t('toast.copyFailed')),
-    });
   }
 }

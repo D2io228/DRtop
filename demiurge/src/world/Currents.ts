@@ -42,6 +42,11 @@ export class Currents {
     return this.mean(this.heat, x, y);
   }
 
+  /** Tiles per second. */
+  speedAt(x: number, y: number): number {
+    return Math.hypot(this.mean(this.x, x, y), this.mean(this.y, x, y));
+  }
+
   mean(layer: Float32Array, x: number, y: number): number {
     const { wide, high } = this;
     const u = Math.max(0, Math.min(wide - 1.001, x / PLOT - 0.5));

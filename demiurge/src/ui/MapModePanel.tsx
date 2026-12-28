@@ -1,4 +1,4 @@
-import { BIOMES, ERAS, GOODS, HOTKEYS, MAP_MODE_IDS, RACES, RESOURCES, SCALES, TRADE_MAP, type MapModeId, type ScaleId } from '../engine/config';
+import { BIOMES, ERAS, GOODS, HOTKEYS, MAP_GROUPS, RACES, RESOURCES, TRADE_MAP, type MapModeId } from '../engine/config';
 import type { Stance } from '../engine/snapshot';
 import { t } from '../engine/strings';
 import { FORCE_COLORS } from '../render/ForceMaps';
@@ -10,7 +10,8 @@ import { CLOSED_COLOR, goodColor } from '../render/TradeMap';
 import { Arms } from './Arms';
 import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
-import { tipProps } from './Tooltip';
+import { Scale, Swatch } from './Legend';
+import { PlanetLegend } from './PlanetLegends';
 import { usePresence } from './usePresence';
 
 export function MapModeMenu() {
@@ -32,19 +33,24 @@ function Menu({ closing }: { closing: boolean }) {
         </span>
       </header>
       <div role="radiogroup" aria-label={t('topbar.map.tip')}>
-        {MAP_MODE_IDS.map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            role="radio"
-            aria-checked={mode === mapMode}
-            className="map-menu-item"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => cmd.setMapMode(mode)}
-          >
-            <span className="map-menu-name">{t(`mode.${mode}`)}</span>
-            <span className="map-menu-desc">{t(`mode.${mode}.desc`)}</span>
-          </button>
+        {MAP_GROUPS.map(({ key, modes }) => (
+          <div key={key} className="map-menu-group">
+            <h3 className="map-menu-head">{t(`maps.group.${key}`)}</h3>
+            {modes.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={mode === mapMode}
+                className="map-menu-item"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => cmd.setMapMode(mode)}
+              >
+                <span className="map-menu-name">{t(`mode.${mode}`)}</span>
+                <span className="map-menu-desc">{t(`mode.${mode}.desc`)}</span>
+              </button>
+            ))}
+          </div>
         ))}
       </div>
     </aside>
@@ -112,6 +118,16 @@ function LegendBody({ mode }: { mode: MapModeId }) {
       return <Waters />;
     case 'dangers':
       return <Dangers />;
+    case 'air':
+    case 'ground':
+    case 'pressure':
+    case 'currents':
+    case 'plates':
+    case 'wells':
+    case 'wear':
+    case 'firm':
+    case 'hazards':
+      return <PlanetLegend mode={mode} />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:
@@ -275,37 +291,5 @@ function Relations() {
       </ul>
       <p className="legend-note">{t('legend.relations.for', { name: seer.name })}</p>
     </>
-  );
-}
-
-function Swatch({ color, label }: { color: string; label: string }) {
-  return (
-    <li>
-      <span className="legend-swatch" style={{ background: color }} />
-      {label}
-    </li>
-  );
-}
-
-function Scale({ id, of, marks, format }: { id: ScaleId; of?: MapModeId; marks: number[]; format: (value: number) => string }) {
-  const mode = of ?? (id as MapModeId);
-  const stops: ReadonlyArray<readonly [number, string]> = SCALES[id];
-  const from = stops[0][0];
-  const span = stops[stops.length - 1][0] - from;
-  const at = (value: number): string => `${(((value - from) / span) * 100).toFixed(1)}%`;
-  return (
-    <div className="legend-scale" {...tipProps({ title: t(`mode.${mode}`), desc: t(`mode.${mode}.desc`) })}>
-      <div
-        className="legend-bar"
-        style={{ background: `linear-gradient(to right, ${stops.map(([v, c]) => `${c} ${at(v)}`).join(', ')})` }}
-      />
-      <div className="legend-marks">
-        {marks.map((value) => (
-          <span key={value} style={{ left: at(value) }}>
-            {format(value)}
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }

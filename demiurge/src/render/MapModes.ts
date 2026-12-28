@@ -105,6 +105,15 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
   wind: (world, i, sim) => forceColor('wind', sim, world, i, onScale),
   waters: (world, i, sim) => forceColor('waters', sim, world, i, onScale),
   dangers: (world, i, sim) => forceColor('dangers', sim, world, i, onScale),
+  air: (world, i, sim) => forceColor('air', sim, world, i, onScale),
+  ground: (world, i, sim) => forceColor('ground', sim, world, i, onScale),
+  pressure: (world, i, sim) => forceColor('pressure', sim, world, i, onScale),
+  currents: (world, i, sim) => forceColor('currents', sim, world, i, onScale),
+  plates: (world, i, sim) => forceColor('plates', sim, world, i, onScale),
+  wells: (world, i, sim) => forceColor('wells', sim, world, i, onScale),
+  wear: (world, i, sim) => forceColor('wear', sim, world, i, onScale),
+  firm: (world, i, sim) => forceColor('firm', sim, world, i, onScale),
+  hazards: (world, i, sim) => forceColor('hazards', sim, world, i, onScale),
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
     if (!c) return world.isDeep(i) ? 0 : DIM;
@@ -114,7 +123,7 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 };
 
 const SMOOTH: Record<MapModeId, boolean> = {
-  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false, wind: true, waters: true, dangers: false,
+  terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false, wind: true, waters: true, dangers: false, air: true, ground: true, pressure: true, currents: true, plates: false, wells: true, wear: true, firm: false, hazards: true,
 };
 
 /** Maps whose colors already let the land shine through. */

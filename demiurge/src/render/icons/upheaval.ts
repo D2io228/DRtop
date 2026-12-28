@@ -97,3 +97,29 @@ export const basalt: AsciiFrame = {
     '................',
   ],
 };
+
+/** Layers below a hill: grass, soil, rock, magma. */
+export const section: AsciiFrame = {
+  outline: false,
+  primary: 'soil',
+  secondary: 'grassland',
+  swap: 'lava',
+  rows: [
+    '................',
+    '................',
+    '......DDC.......',
+    '....DDCCCCD.....',
+    '..DDCC2222CCDD..',
+    '.DCC22333222CCD.',
+    '.C2233444333222.',
+    '.23344444443332.',
+    '.33444433444433.',
+    '.34433222334443.',
+    '.43322mmm223344.',
+    '.3222mm4mm22233.',
+    '.222mm444mm2222.',
+    '.11mmm444mmm111.',
+    '................',
+    '................',
+  ],
+};

@@ -219,6 +219,8 @@ export interface ShellSlice {
   /** The "New World" question is on screen. */
   confirmOpen: boolean;
   mapMenuOpen: boolean;
+  /** The cut through the world is on screen. */
+  sectionOpen: boolean;
   populationOpen: boolean;
   kingdomsOpen: boolean;
   chronicleOpen: boolean;

@@ -1,9 +1,10 @@
-import { FORCE_MAPS, FORCES, SEA, SLOPES, WATER } from '../engine/config';
+import { FORCE_MAPS, FORCES, SEA, SLOPES, WATER, type ScaleId } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import { hexToPixel, ramp, type Pixel } from './Palette';
+import { planetColor, type PlanetMode } from './PlanetMaps';
 
-export type ForceMode = 'wind' | 'waters' | 'dangers';
+export type ForceMode = 'wind' | 'waters' | 'dangers' | PlanetMode;
 export const isForce = (mode: string): mode is ForceMode => mode in FORCE_MAPS.ticks;
 
 /** Colors of the legend and of the map. */
@@ -44,7 +45,8 @@ export function dangerAt(s: Sim, i: number): keyof typeof FORCE_COLORS | null {
 }
 
 /** Color of one tile per map of the forces. `shade` looks a value up on one of the scales. */
-export function forceColor(mode: ForceMode, s: Sim, world: World, i: number, shade: (id: 'wind' | 'soak' | 'waves', v: number) => Pixel): Pixel {
+export function forceColor(mode: ForceMode, s: Sim, world: World, i: number, shade: (id: ScaleId, v: number) => Pixel): Pixel {
+  if (mode !== 'wind' && mode !== 'waters' && mode !== 'dangers') return planetColor(mode, s, world, i, shade);
   const x = (i % world.w) + 0.5;
   const y = ((i / world.w) | 0) + 0.5;
   if (mode === 'wind') return shade('wind', s.air.forceAt(x, y));

@@ -14,6 +14,7 @@ import { InspectorPanel } from './InspectorPanel';
 import { KingdomsPanel } from './KingdomsPanel';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
+import { SectionPanel } from './SectionPanel';
 import { PopulationPanel } from './PopulationPanel';
 import { PerfOverlay } from './PerfOverlay';
 import { PowerBar } from './PowerBar';
@@ -127,6 +128,9 @@ function WorldHud() {
       <Guarded name="map modes">
         <MapModeMenu />
         <MapLegend />
+      </Guarded>
+      <Guarded name="cut through the world">
+        <SectionPanel />
       </Guarded>
       <Guarded name="powers">
         <PowerBar />

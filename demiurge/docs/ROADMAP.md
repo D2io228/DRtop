@@ -105,7 +105,7 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 - [x] **G.8 Bodies and bridges** — strength, friction and bounce for everything loose; bridges that bear only so much; trees that fall with wind and slope. *Done when* an overloaded bridge comes down with all who stand on it
 - [x] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
 - [x] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
-- [ ] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
+- [x] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
 - [ ] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -568,6 +568,11 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | G.10 | Dust of a star is a clime of its own; `Veil.dim` takes light from crops and grass and also counts the ash of volcanoes | One place decides how dark it is; harvests, hunger and exodus then follow through what already exists |
 | G.10 | Only craters from radius 7 on darken the sky, and several stars get no colder than 12 degrees | A small star is a tool, a great one an epoch; the world must survive a player who throws ten |
 | G.10 | The shock wave travels (34 tiles per second) and fells trunks by the same rule as a gale | What stands sheltered in a gale stands here too, and one sees it run over the land |
+| G.11 | Nine new maps in one file `PlanetMaps`, painted by the machinery of the force maps; the menu has four groups | No second map engine; 26 maps in one flat list could not be read any more |
+| G.11 | `Hazards.hazardsAt` tells chances within a hundred years, from the state of the world and not from a dice table | The map of perils, the inspector and tests ask the same function, and what a player changes changes the map at once |
+| G.11 | Firmness of the ground also decides how hard a quake shakes a house | A map of something that has no effect would be decoration |
+| G.11 | The cut follows the middle of the view, and is not to scale; the readout names layers and depth | One can fly along it; a true scale would show a line for the land and nothing else |
+| G.11 | Key for the cut: Shift X | X alone belongs to the second tool of every bar |
 
 ## Known limitations
 

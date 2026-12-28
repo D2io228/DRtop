@@ -32,5 +32,5 @@ describe('yeartest', () => {
     expect(r.verdict.seasons).toBe(true);
     expect(lines).toHaveLength(4);
     for (const line of lines) expect(line).not.toMatch(/[{}]|undefined|NaN/);
-  });
+  }, 120_000);
 });

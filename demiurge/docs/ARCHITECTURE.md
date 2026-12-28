@@ -63,7 +63,7 @@ src/render/
   Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places; Signs (small marks), WarMarks
   Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → color codes (section 13): ChunkWindow (tiles around it), GroundTextures, GroundPalette, RiverPainter, Roads, Decals, Crops. No DOM
-  Backdrop (the void), Water, MapModes (with RelationMap, MindMap for cultures and faiths: colors worked out city by city), Minimap, WorldPreview, CreatorBackdrop   [built]
+  Backdrop (the void), Water, MapModes (with RelationMap, MindMap for cultures and faiths: colors worked out city by city), ForceMaps + PlanetMaps (maps of the forces), CrossSection (cut through the world), Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel, boughs), rocks, clouds, cursors, snowfall: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn; Portraits puts a face together from the same art
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works

@@ -188,7 +188,7 @@ function Counters() {
 }
 
 function ViewControls() {
-  const { settingsOpen, mapMenuOpen, kingdomsOpen, chronicleOpen, controlsOpen, fullscreen } = useSlice('shell');
+  const { settingsOpen, mapMenuOpen, sectionOpen, kingdomsOpen, chronicleOpen, controlsOpen, fullscreen } = useSlice('shell');
   const { mapMode } = useSlice('view');
   const { cmd } = useEngine();
   const expanded = fullscreen !== 'off';
@@ -211,6 +211,12 @@ function ViewControls() {
         selected={mapMenuOpen || mapMode !== 'terrain'}
         tip={{ title: t('topbar.map.tip'), desc: t('topbar.map.desc'), cap: HOTKEYS.mapNext.cap }}
         onClick={() => cmd.toggleMapMenu()}
+      />
+      <IconButton
+        icon="section"
+        selected={sectionOpen}
+        tip={{ title: t('section.tip'), desc: t('section.desc'), cap: HOTKEYS.section.cap }}
+        onClick={() => cmd.toggleSection()}
       />
       <IconButton
         icon="settings"

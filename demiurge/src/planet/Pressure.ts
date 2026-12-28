@@ -3,6 +3,7 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { reachOf, smooth, type Front } from '../sim/Fronts';
 import type { World } from '../world/World';
+import { between } from './between';
 
 /** A high: heavy, dry air that sinks, and lies on the land for a season. */
 export interface High {
@@ -81,6 +82,11 @@ export class Pressure implements System {
   /** hPa at a place, as if it lay at the sea. */
   at(x: number, y: number): number {
     return PRESSURE.mean + this.field[this.cellAt(x, y)];
+  }
+
+  /** The same, even between the middles of the cells. */
+  smoothAt(x: number, y: number): number {
+    return PRESSURE.mean + between(this.field, this.cols, this.rows, x / PRESSURE.cell - 0.5, y / PRESSURE.cell - 0.5);
   }
 
   /** The air that a front going this way (unit vector) brings along, in degrees: from the warm side of the world or from the cold one. */

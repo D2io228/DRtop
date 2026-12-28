@@ -16,6 +16,7 @@ import { groundRows, seaRows } from './hydrosphere';
 import { crustRows, riverRows } from './planet';
 import { slopeSections } from './slopes';
 import { earthRows } from './earth';
+import { perilRows } from './perils';
 import { iceRows } from './ice';
 import { loadRows } from './loads';
 import { dikeRows } from './water';
@@ -49,7 +50,7 @@ export function describeTile(s: Sim, i: number): InspectorModel {
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
-  sections.push({ label: t('inspect.deep'), rows: [...riverRows(s, i), ...groundRows(s, i), ...crustRows(s, i)] });
+  sections.push({ label: t('inspect.deep'), rows: [...riverRows(s, i), ...groundRows(s, i), ...crustRows(s, i), ...perilRows(s, i)] });
   sections.push(...slopeSections(s, i));
   sections.push(...tempestSections(s, i));
   sections.push(...upheavalSections(s, i));
@@ -141,7 +142,6 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     ...iceRows(s, i),
     ...loadRows(s, i),
-    ...earthRows(s, i),
     ...dikeRows(s, i),
     temperatureRow(world, i),
     ...airRows(s, i),
@@ -178,7 +178,7 @@ function landRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.fertility'), value: percent(fertility), bar: fertility, tone: tone(fertility) },
     { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(s, i, grass, limit) },
   ];
-  rows.push(...cropRows(s, i));
+  rows.push(...earthRows(s, i), ...cropRows(s, i));
   if (world.road[i] !== ROAD.none || yearly(world, i) >= 1) rows.push(wayRow(world, i));
   return rows;
 }

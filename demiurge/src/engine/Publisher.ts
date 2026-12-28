@@ -83,7 +83,7 @@ export class Publisher {
       chronicle: null,
       shell: {
         settingsOpen: false, confirmOpen: false, consoleOpen: false, controlsOpen: false, galleryOpen: false,
-        mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false, kingdom: 0, fullscreen: 'off', frost: g.quality.frost, crashPanel: false,
+        mapMenuOpen: false, sectionOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false, kingdom: 0, fullscreen: 'off', frost: g.quality.frost, crashPanel: false,
       },
       settings: g.settings,
       perf: null,

@@ -42,3 +42,31 @@ export const GLARE = {
   /** How much of a turn one fire covers (parts of the circle). */
   fires: 8,
 } as const;
+
+/** The map of all perils: chances within a hundred years. */
+export const HAZARDS = {
+  /** A seam: at rest, and what full tension adds. */
+  quake: [0.15, 0.75],
+  /** At the crater of a volcano, and how far its ash reaches, in radii of the mountain. */
+  volcano: 0.85,
+  ash: 5,
+  fire: 1.1,
+  river: 0.75,
+  /** Height above the sea that a great wave reaches, tiles inland, and chance on a quiet and on a wild coast. */
+  wave: 0.02,
+  coast: [0.25, 1.2],
+  /** A slope counts from this safety down. */
+  slide: 1.6,
+} as const;
+
+/** How firm the ground is, by its material. */
+export const FIRM = {
+  ground: { rock: 1, forest: 0.58, grass: 0.6, soil: 0.52, sand: 0.45, snow: 0.65, water: 0 },
+  wet: 0.45,
+  roots: 0.12,
+  /** Frozen ground is firm, and the water in it is stone. */
+  frost: { below: -4, adds: 0.12, wet: 0.2 },
+  packed: 0.12,
+  /** Harm of a quake to houses on the softest and on the firmest ground. */
+  quake: [1.3, 0.75],
+} as const;

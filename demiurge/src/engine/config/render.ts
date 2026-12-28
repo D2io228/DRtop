@@ -121,8 +121,15 @@ export const CAMERA = {
 
 export const MINIMAP = { size: 180, refreshMs: 100 } as const;
 
-export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'wind', 'waters', 'dangers'] as const;
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'air', 'ground', 'pressure', 'wind', 'waters', 'currents', 'plates', 'wells', 'wear', 'firm', 'dangers', 'hazards'] as const;
 export type MapModeId = (typeof MAP_MODE_IDS)[number];
+/** The same as groups of the menu, in the same order. */
+export const MAP_GROUPS = [
+  { key: 'land', modes: ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life'] },
+  { key: 'peoples', modes: ['sites', 'political', 'relations', 'cultures', 'faiths', 'trade'] },
+  { key: 'air', modes: ['air', 'ground', 'pressure', 'wind', 'waters', 'currents'] },
+  { key: 'crust', modes: ['plates', 'wells', 'wear', 'firm', 'dangers', 'hazards'] },
+] as const satisfies ReadonlyArray<{ key: string; modes: readonly MapModeId[] }>;
 export const MAP_MODES = {
   fadeMs: 200,
   /** Rows of the map repainted per frame after a change. */
@@ -132,7 +139,7 @@ export const MAP_MODES = {
 
 /** Maps of the forces: they change all the time, so they are painted again every so many ticks. */
 export const FORCE_MAPS = {
-  ticks: { wind: 24, waters: 30, dangers: 60 },
+  ticks: { wind: 24, waters: 30, dangers: 60, air: 20, ground: 60, pressure: 12, currents: 600, plates: 600, wells: 150, wear: 300, firm: 100, hazards: 200 },
   rowsPerFrame: 24,
   /** Lines that run with wind and water: CSS pixels between them, their length per unit of force, most of it, their width, and rounds per second. */
   streaks: { apart: 30, long: 34, most: 44, width: 2, pace: 0.42, least: 0.06 },
@@ -157,6 +164,13 @@ export const SCALES = {
   wind: [[0, '#232a47'], [0.25, '#35658f'], [0.5, '#5fb0a0'], [0.75, '#d8cf6a'], [1.05, '#ee8a45'], [1.6, '#c23a55']],
   soak: [[0, '#b08a5e'], [0.35, '#8d9a5f'], [0.7, '#4c8f7c'], [1, '#2b6a86']],
   waves: [[0, '#1b2f55'], [0.4, '#2f6296'], [0.9, '#6fb7d0'], [1.5, '#e8f4f2']],
+  ground: [[-45, '#6f62b8'], [-5, '#5b8fd9'], [5, '#74c0c9'], [18, '#8cc56e'], [30, '#eec458'], [45, '#e0563f'], [60, '#8c1f2e']],
+  pressure: [[985, '#4d3f9e'], [1000, '#8f88c8'], [1013, '#c9c6c4'], [1024, '#e3b36a'], [1036, '#c0641a']],
+  currents: [[0, '#16233f'], [0.25, '#28598a'], [0.6, '#4fa3b8'], [1.1, '#d3f0dd']],
+  wells: [[0, '#b98a52'], [0.35, '#cfbd88'], [0.5, '#a3bdb2'], [0.7, '#4c8fb0'], [1, '#1d4f8c']],
+  wear: [[-60, '#8e3219'], [-10, '#d0855a'], [0, '#cfcac2'], [6, '#7fb9a6'], [30, '#1f7a6d']],
+  firm: [[0, '#d95b3c'], [0.35, '#e0a95a'], [0.6, '#a3aa80'], [1, '#41607c']],
+  hazards: [[0, '#262a3d'], [0.2, '#5b4a6b'], [0.45, '#a8505f'], [0.7, '#ec8a48'], [1, '#ffe08a']],
   fertility: [[0, '#8c7466'], [0.25, '#b9a26a'], [0.5, '#a5bb5c'], [0.75, '#5fa24a'], [1, '#2c7a3d']],
 } as const satisfies Record<string, ReadonlyArray<readonly [number, string]>>;
 export type ScaleId = keyof typeof SCALES;

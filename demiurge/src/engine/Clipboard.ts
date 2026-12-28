@@ -1,5 +1,8 @@
+import { t } from './strings';
+import type { Toasts } from './Toasts';
+
 /** Copies text; falls back to a hidden textarea where the Clipboard API is blocked (iframes). */
-export async function copyText(text: string): Promise<boolean> {
+async function copyText(text: string): Promise<boolean> {
   if (!clipboardAllowed()) return copyWithTextarea(text);
   try {
     await navigator.clipboard.writeText(text);
@@ -7,6 +10,12 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     return copyWithTextarea(text);
   }
+}
+
+/** Copies, and says whether it worked. */
+export async function copyAndTell(toasts: Toasts, text: string, done: string): Promise<void> {
+  const copied = await copyText(text);
+  toasts.push({ key: done, icon: copied ? 'copy' : 'warning', tone: copied ? 'success' : 'warning', text: () => (copied ? done : t('toast.copyFailed')) });
 }
 
 interface PolicyDocument extends Document {
