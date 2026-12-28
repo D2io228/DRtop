@@ -1,0 +1,23 @@
+/** Deep time. */
+export const ages = {
+  'ages.tip': 'Ages of the earth',
+  'ages.desc': 'Let a thousand or a million years go by over the land.',
+  'ages.title': 'Let ages go by',
+  'ages.body': 'Plates carry the land of {name} over the globe, ranges rise and wear away, rivers find new ways, seas open and close.',
+  'ages.years': '{n} years',
+  'ages.span.0': 'Rivers wander, coasts shift, slopes grow round.',
+  'ages.span.1': 'Ranges rise and fall. Islands of fire come up.',
+  'ages.span.2': 'Straits open, coasts fold into mountains.',
+  'ages.span.3': 'Continents break apart and meet again.',
+  'ages.price': 'Nobody who lives now will see it: {n} people, their towns and their Chronicle will be gone. The land keeps its name, and new herds walk on it.',
+  'ages.price.none': 'Herds and woods will be others. The land keeps its name.',
+  'ages.go': 'Let it go by',
+  'ages.go.desc': '{n} years in a few seconds. There is no way back.',
+  'ages.passed': '{n} years have gone by',
+  'ages.life': 'Life comes back to the land',
+  'controls.time.ages': 'Let ages of the earth go by',
+  'toast.age': '{n} years have gone by. The land is another',
+  'tale.ages': '{n} years went by with nobody to count them. Land broke apart and met again, and rivers found new ways to other seas.',
+  'tale.ages.peoples': '{n} years went by. {name} and all other towns of the peoples of old have sunk into the ground, and nobody knows their names. Only the stars are the same.',
+  'tale.ages.town': '{n} years went by. {name} has sunk into the ground, and nobody knows its name. Only the stars are the same.',
+} as const;

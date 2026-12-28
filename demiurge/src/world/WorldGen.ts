@@ -4,6 +4,8 @@ import { domainRng } from '../engine/Rng';
 import { deriveBiome, settleGround } from './Biomes';
 import { findBeautySpot } from './BeautySpot';
 import { Climate } from './Climate';
+import type { DeepTime } from './DeepTime';
+import type { Past } from './Drift';
 import { crumble, erode } from './Erosion';
 import { placeFounders } from './Founders';
 import { raiseContinents } from './Heightmap';
@@ -22,6 +24,8 @@ export interface WorldKit {
   readonly climate: Climate;
   readonly hydrology: Hydrology;
   readonly landmass: Landmass;
+  /** The age that has gone by before, if there was one: its plates move on. */
+  readonly past?: Past;
 }
 
 export function nameFor(seed: number): string {
@@ -48,6 +52,8 @@ export class WorldGen {
   constructor(
     private readonly params: WorldParams,
     private readonly preview = false,
+    /** Set when no new world is made, but ages go by in one that was. */
+    readonly ages: DeepTime | null = null,
   ) {
     this.work = this.run();
   }
@@ -91,21 +97,23 @@ export class WorldGen {
   }
 
   private *run(): Generator<number> {
-    const { params, preview } = this;
-    const seed = params.seed.value;
+    const { params, preview, ages } = this;
+    // Another age has other woods and other herds.
+    const seed = params.seed.value + (ages?.past.until ?? 0);
     const world = new World(params);
-    world.name = nameFor(seed);
+    world.name = nameFor(params.seed.value);
     const climate = new Climate(world, domainRng(seed, DOMAIN.climate));
     const hydrology = new Hydrology(world);
     const landmass = new Landmass(world);
 
     yield this.enter('height');
-    if (params.kind === 'generated') yield* raiseContinents(world, domainRng(seed, DOMAIN.height));
+    if (ages) yield* ages.run(world, domainRng(seed, DOMAIN.height));
+    else if (params.kind === 'generated') yield* raiseContinents(world, domainRng(seed, DOMAIN.height));
     else layFlat(world);
 
     if (!preview) yield this.enter('erosion');
     if (!preview && params.kind === 'generated') {
-      yield* erode(world, domainRng(seed, DOMAIN.erosion));
+      if (!ages) yield* erode(world, domainRng(seed, DOMAIN.erosion));
       yield* crumble(world, EROSION.thermalPasses);
     }
 
@@ -142,7 +150,7 @@ export class WorldGen {
       world.beautyX = world.w / 2;
       world.beautyY = world.h / 2;
     }
-    this.kit = { world, climate, hydrology, landmass };
+    this.kit = { world, climate, hydrology, landmass, past: ages?.past };
   }
 }
 

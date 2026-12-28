@@ -576,3 +576,57 @@
     gap: 5px;
   }
 }
+
+.ages {
+  max-width: 460px;
+}
+
+.ages-spans {
+  display: grid;
+  gap: 6px;
+}
+
+.ages-span {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: inherit;
+}
+
+.ages-span:hover {
+  background: var(--panel-raised);
+}
+
+.ages-span:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.ages-span[aria-checked='true'] {
+  border-color: var(--gold);
+  background: var(--gold-tint);
+}
+
+.ages-years {
+  font: 600 var(--size-15) / 1.2 var(--font-title);
+}
+
+.ages-note {
+  color: var(--text-muted);
+  font-size: var(--size-12);
+}
+
+.ages-picture {
+  width: min(420px, 60vh);
+  aspect-ratio: 1;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--ink);
+  image-rendering: pixelated;
+}

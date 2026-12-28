@@ -30,9 +30,10 @@ export class Crust implements System {
   init(s: Sim): void {
     const { world } = s;
     const seed = world.params.seed.value;
-    this.layRock(world, domainRng(seed, 11));
+    const { past } = s.kit;
+    if (!past) this.layRock(world, domainRng(seed, 11));
     const rng = domainRng(seed, 12);
-    this.map = platesOf(world, rng);
+    this.map = past ? past.map : platesOf(world, rng);
     const { seam, rate } = this.map;
     this.tension = new Float32Array(seam.length);
     this.bears = new Float32Array(seam.length);

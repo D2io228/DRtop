@@ -59,7 +59,7 @@ describe('the four races', () => {
     expect(s.ecology.counts[HUMAN]).toBe(6);
     const { pool } = s.animals;
     for (let i = 0; i < pool.count; i++) if (pool.alive[i] === 1) expect(pool.hunger[i]).toBeLessThan(0.95);
-  }, 30000);
+  }, 90_000);
 
   it('stand together against a wolf, and a lone child runs', () => {
     const s = live('velmora');

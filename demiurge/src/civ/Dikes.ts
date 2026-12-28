@@ -1,4 +1,5 @@
-import { BUILDING, DIKES, ROAD, TICKS_PER_YEAR, WATER } from '../engine/config';
+import { BUILDING, DIKES, ROAD, WATER } from '../engine/config';
+import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { face } from '../sim/Travel';
 import { clearTree, isTall, uproot } from '../sim/Trees';
@@ -124,7 +125,7 @@ export function beginDike(s: Sim, i: number, c: City): boolean {
 function close(s: Sim, c: City, dike: Dike): void {
   dike.closed = s.tick;
   s.effects.sound('bells', c.x, c.y, 0.5, 1);
-  s.events.emit('dike.closed', 1, { city: c.id, name: c.name, n: dike.tiles.length, year: Math.floor((c.high?.last ?? 0) / TICKS_PER_YEAR) + 1, source: c.high?.source ?? 'rain' }, c.x, c.y);
+  s.events.emit('dike.closed', 1, { city: c.id, name: c.name, n: dike.tiles.length, year: yearOf(c.high?.last ?? 0), source: c.high?.source ?? 'rain' }, c.x, c.y);
 }
 
 /** Another load of earth on the dike, and on what lies right beside it. */

@@ -6,19 +6,16 @@ import type { BrushShape } from '../powers/Brush';
 import type { PowerCategory } from '../powers/types';
 import type { CrossSection } from '../render/CrossSection';
 import type { Gallery } from '../render/Gallery';
+import type { AgesControl } from './AgesControl';
 import { copyAndTell } from './Clipboard';
 import type { Creator } from './Creator';
 import type { Game } from './Game';
+import { runHotkey } from './Hotkeys';
 import type { Reader } from './Reader';
 import { parseSeed } from './Seed';
 import type { Settings } from './Settings';
 import { t } from './strings';
 import { defaultParams } from './WorldFlow';
-
-const WORLDLESS = new Set<HotkeyAction['type']>(['togglePerf', 'toggleConsole', 'toggleControls', 'close']);
-
-/** Keys whose effect is heard at once by itself, also while held down. */
-const SELF_SOUNDING = new Set<HotkeyAction['type']>(['cycleCity', 'visitNews', 'brushSize', 'brushStrength', 'selectSlot', 'follow']);
 
 /** The panels on the right share one place: whoever opens one closes the others. */
 export const NO_PANEL = { settingsOpen: false, mapMenuOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false } as const;
@@ -47,6 +44,11 @@ export class Commands {
   /** The cut through the world, and everything one can ask of it. */
   get section(): CrossSection {
     return this.g.stage.section;
+  }
+
+  /** Lets ages of the earth go by. */
+  get ages(): AgesControl {
+    return this.g.ages;
   }
 
   toggleSection(): void {
@@ -301,6 +303,7 @@ export class Commands {
     else if (shell.galleryOpen) this.toggleGallery();
     else if (shell.consoleOpen) this.toggleConsole();
     else if (shell.confirmOpen) this.askNewWorld(false);
+    else if (shell.agesOpen) this.ages.toggle();
     else if (shell.controlsOpen) this.toggleControls();
     else if (shell.mapMenuOpen) this.toggleMapMenu();
     else if (shell.populationOpen) this.togglePopulation();
@@ -350,50 +353,6 @@ export class Commands {
   }
 
   hotkey(action: HotkeyAction): void {
-    // Without a world only the tools around it work.
-    if (!this.g.sim && !WORLDLESS.has(action.type)) return;
-    if (!SELF_SOUNDING.has(action.type)) this.g.audio.ui('click');
-    switch (action.type) {
-      case 'togglePause':
-        return this.togglePause();
-      case 'setSpeed':
-        return this.setSpeed(action.index);
-      case 'togglePerf':
-        return this.togglePerf();
-      case 'toggleConsole':
-        return this.toggleConsole();
-      case 'toggleControls':
-        return this.toggleControls();
-      case 'home':
-        return this.home();
-      case 'cycleCity':
-        return this.cycleCity(action.step);
-      case 'visitNews':
-        return this.visitNews();
-      case 'cycleMapMode':
-        return this.cycleMapMode(action.step);
-      case 'toggleSection':
-        return this.toggleSection();
-      case 'selectCategory':
-        return this.g.powers.stepCategory(action.step);
-      case 'selectSlot':
-        return this.g.powers.selectSlot(action.slot);
-      case 'selectPower':
-        return this.selectPower(action.power);
-      case 'brushSize':
-        return this.g.powers.resize(action.step);
-      case 'brushStrength':
-        return this.setBrush({ strength: this.g.powers.brush.strength + action.step });
-      case 'brushShape':
-        return this.setBrush({ shape: this.g.powers.brush.shape === 'circle' ? 'square' : 'circle' });
-      case 'follow':
-        return this.follow();
-      case 'toggleKingdoms':
-        return this.toggleKingdoms();
-      case 'toggleChronicle':
-        return this.reader.toggle();
-      case 'close':
-        return this.close();
-    }
+    runHotkey(this, this.g, action);
   }
 }

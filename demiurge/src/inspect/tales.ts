@@ -177,6 +177,7 @@ const TELLERS: Record<FactType, Teller> = {
   'ice.broke': teller('blizzard', 'warning', 'doom', (d) => ['tale.ice', { n: people(Number(d.n)) }]),
   'shock.over': teller('meteor', 'danger', 'doom', (d) => [Number(d.houses) > 0 ? 'tale.shock.houses' : 'tale.shock', { trees: d.trees, houses: t(Number(d.houses) === 1 ? 'tale.gale.house' : 'tale.gale.many', { n: Number(d.houses) }), dead: people(Number(d.killed)) }]),
   'veil.began': teller('climate', 'danger', 'doom', (d) => ['tale.veil', { light: d.light }]),
+  'age.passed': teller('hourglass', 'info', 'doom', (d) => [Number(d.cities) > 1 ? 'tale.ages.peoples' : Number(d.cities) === 1 ? 'tale.ages.town' : 'tale.ages', { n: Number(d.years).toLocaleString('en'), name: d.name }]),
   'veil.over': teller('climate', 'success', 'doom', (d) => [Number(d.lost) > 0 ? 'tale.veil.over.lost' : Number(d.cities) > 0 ? 'tale.veil.over.hunger' : 'tale.veil.over', { age: years(Number(d.years)), cities: d.cities, lost: d.lost }]),
   firewhirl: teller('fire', 'danger', 'doom', () => ['tale.firewhirl']),
   'hail.fell': teller('blizzard', 'warning', 'doom', (d) => [Number(d.roofs) >= 3 ? 'tale.hail.roofs' : 'tale.hail', { size: d.size }]),

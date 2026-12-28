@@ -83,7 +83,7 @@ export class Publisher {
       chronicle: null,
       shell: {
         settingsOpen: false, confirmOpen: false, consoleOpen: false, controlsOpen: false, galleryOpen: false,
-        mapMenuOpen: false, sectionOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false, kingdom: 0, fullscreen: 'off', frost: g.quality.frost, crashPanel: false,
+        mapMenuOpen: false, sectionOpen: false, agesOpen: false, populationOpen: false, kingdomsOpen: false, chronicleOpen: false, kingdom: 0, fullscreen: 'off', frost: g.quality.frost, crashPanel: false,
       },
       settings: g.settings,
       perf: null,
@@ -192,6 +192,7 @@ export class Publisher {
       stage: job?.stage ?? STAGES[0].id,
       progress: job ? Math.round(job.progress * 100) / 100 : 0,
       name: job ? flow.name : '',
+      years: job?.ages ? job.ages.years : null,
     };
   }
 

@@ -42,6 +42,7 @@ export const FACTS = {
   firewhirl: { refs: {}, weight: 2 },
   'shock.over': { refs: {}, weight: (d) => (Number(d.houses) + Number(d.killed) > 0 || Number(d.trees) >= 60 ? 2 : 0) },
   'veil.began': { refs: {}, weight: 3 },
+  'age.passed': { refs: {}, weight: 3 },
   'veil.over': { refs: {}, weight: 3 },
   'bridge.fell': { refs: { name: CITY }, weight: (d) => (Number(d.n) >= LOADS.told ? 2 : 0) },
   'ice.broke': { refs: { name: CITY }, weight: 2 },

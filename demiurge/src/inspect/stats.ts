@@ -1,5 +1,5 @@
 import { CHART, RACES, TICKS_PER_YEAR, yearsToTicks, type SplitKey } from '../engine/config';
-import { yearOf } from '../engine/Calendar';
+import { tickOf, yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { Subject } from '../chronicle/Subjects';
@@ -174,7 +174,7 @@ function yearsOf(first: number, now: number): Mark[] {
   const step = stepOf(range / TICKS_PER_YEAR, CHART.dates);
   const marks: Mark[] = [];
   for (let year = Math.ceil(yearOf(first) / step) * step; year <= yearOf(now); year += step) {
-    const at = ((year - 1) * TICKS_PER_YEAR - first) / range;
+    const at = (tickOf(year) - first) / range;
     if (at >= 0) marks.push({ at, label: written(year) });
   }
   return marks;

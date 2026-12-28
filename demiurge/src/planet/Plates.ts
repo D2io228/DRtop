@@ -116,6 +116,17 @@ export function platesOf(world: World, rng: Rng): PlateMap {
   }
   const plates = drifts.map(([vx, vy], k): Plate => ({ vx, vy, oceanic: dry[k] < area[k] * 0.35, cells: area[k] }));
 
+  return seamsOf(wide, high, plates, plate);
+}
+
+/** What the plates do to each other as they lie and move now. `even`: a seam that winds counts by its general course, not cell by cell. */
+export function seamsOf(wide: number, high: number, plates: Plate[], plate: Uint8Array, even = false): PlateMap {
+  const cells = wide * high;
+  const pairs: number[] = [];
+  for (let c = 0; c < cells; c++) {
+    if (c % wide < wide - 1 && plate[c] !== plate[c + 1]) pairs.push(c, c + 1, 0);
+    if (c + wide < cells && plate[c] !== plate[c + wide]) pairs.push(c, c + wide, 1);
+  }
   const seam = new Uint8Array(cells);
   const rate = new Float32Array(cells);
   const push = new Float32Array(cells);
@@ -134,11 +145,34 @@ export function platesOf(world: World, rng: Rng): PlateMap {
   }
   for (let c = 0; c < cells; c++) {
     if (met[c] === 0) continue;
-    push[c] /= met[c];
+    push[c] = even ? closing(wide, high, plates, plate, c) : push[c] / met[c];
     rate[c] /= met[c];
     seam[c] = Math.abs(push[c]) < rate[c] * 0.35 ? SEAM.slip : push[c] > 0 ? SEAM.fold : SEAM.rift;
   }
   return { wide, high, plates, plate, seam, rate, lift: liftOf(wide, high, plates, plate, push) };
+}
+
+/** How fast the plate of a cell runs into the neighbor it has most of around here; the way there is that from its cells to the other's. */
+function closing(wide: number, high: number, plates: Plate[], plate: Uint8Array, c: number): number {
+  const { [c]: own } = plate;
+  const cx = c % wide;
+  const cy = (c / wide) | 0;
+  const count = new Int32Array(plates.length);
+  const [sx, sy] = [new Int32Array(plates.length), new Int32Array(plates.length)];
+  for (let y = Math.max(0, cy - 3); y <= Math.min(high - 1, cy + 3); y++) {
+    for (let x = Math.max(0, cx - 3); x <= Math.min(wide - 1, cx + 3); x++) {
+      const { [y * wide + x]: p } = plate;
+      count[p]++;
+      sx[p] += x;
+      sy[p] += y;
+    }
+  }
+  let other = -1;
+  for (let p = 0; p < count.length; p++) if (p !== own && count[p] > 0 && (other < 0 || count[p] > count[other])) other = p;
+  if (other < 0) return 0;
+  const nx = sx[other] / count[other] - sx[own] / count[own];
+  const ny = sy[other] / count[other] - sy[own] / count[own];
+  return ((plates[own].vx - plates[other].vx) * nx + (plates[own].vy - plates[other].vy) * ny) / Math.max(0.1, Math.hypot(nx, ny));
 }
 
 /** Seams lift or lower a strip beside them; a plate that dives draws its own edge down and pushes the other one up. */

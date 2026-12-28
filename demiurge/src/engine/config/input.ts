@@ -13,6 +13,7 @@ export type HotkeyAction =
   | { type: 'visitNews' }
   | { type: 'cycleMapMode'; step: 1 | -1 }
   | { type: 'toggleSection' }
+  | { type: 'openAges' }
   | { type: 'selectCategory'; step: 1 | -1 }
   | { type: 'selectSlot'; slot: number }
   | { type: 'selectPower'; power: string }
@@ -50,6 +51,7 @@ export const HOTKEYS = {
   mapNext: { code: 'KeyM', cap: 'M', action: { type: 'cycleMapMode', step: 1 } },
   mapBack: { code: 'KeyM', shift: true, cap: 'Shift M', action: { type: 'cycleMapMode', step: -1 } },
   section: { code: 'KeyX', shift: true, cap: 'Shift X', action: { type: 'toggleSection' } },
+  ages: { code: 'KeyT', shift: true, cap: 'Shift T', action: { type: 'openAges' } },
   categoryBack: { code: 'KeyQ', cap: 'Q', action: { type: 'selectCategory', step: -1 } },
   categoryNext: { code: 'KeyE', cap: 'E', action: { type: 'selectCategory', step: 1 } },
   smaller: { code: 'BracketLeft', cap: '[', action: { type: 'brushSize', step: -1 }, repeats: true },
@@ -113,6 +115,7 @@ export const CONTROL_GROUPS = [
     rows: [
       { id: 'pause', caps: [HOTKEYS.pause.cap] },
       { id: 'speed', caps: SPEED_HOTKEYS.map(({ cap }) => cap) },
+      { id: 'ages', caps: [HOTKEYS.ages.cap] },
     ],
   },
   {

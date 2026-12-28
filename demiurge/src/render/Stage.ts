@@ -17,6 +17,7 @@ import { Camera } from './Camera';
 import { CityNames } from './CityNames';
 import { CloudLayer } from './CloudLayer';
 import { CreatorBackdrop } from './CreatorBackdrop';
+import { AgesView } from './AgesView';
 import { CrossSection } from './CrossSection';
 import { DayClock } from './DayClock';
 import { mistAt } from './daylight';
@@ -67,6 +68,8 @@ export class Stage {
   /** The hour of the day, for everything that follows it. */
   readonly day = new DayClock();
   readonly minimap = new Minimap(this.terrain.far);
+  /** The land while ages go by. */
+  readonly ages = new AgesView();
   /** The world cut open along the middle of the view. */
   readonly section = new CrossSection();
   private sim: Sim | null = null;

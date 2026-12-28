@@ -2,9 +2,22 @@ import { SEASONS, TICKS_PER_SEASON, TICKS_PER_YEAR, type Season } from './config
 import type { System } from './Scheduler';
 import type { Sim } from './Sim';
 
-/** Year 1 starts in spring at tick 0. */
+/** Years that had gone by when the ticks of this world began: ages of the earth pass without ticks. */
+let past = 0;
+
+/** A world begins, or another age of it. */
+export function beginCalendar(years: number): void {
+  past = years;
+}
+
+/** Year 1 starts in spring at tick 0 of a young world. */
 export function yearOf(tick: number): number {
-  return Math.floor(tick / TICKS_PER_YEAR) + 1;
+  return past + Math.floor(tick / TICKS_PER_YEAR) + 1;
+}
+
+/** First tick of a year. */
+export function tickOf(year: number): number {
+  return (year - past - 1) * TICKS_PER_YEAR;
 }
 
 export function seasonIndexOf(tick: number): number {

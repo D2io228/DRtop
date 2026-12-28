@@ -45,6 +45,7 @@ export function reportPlanet(g: Game, sim: Sim): void {
   sim.events.on('veil.began', () => {
     if (!quiet()) g.toasts.push({ key: 'veil', icon: 'climate', tone: 'danger', text: () => t('toast.veil') });
   });
+  sim.events.on('age.passed', ({ data }) => g.toasts.push({ key: 'age', icon: 'hourglass', tone: 'info', text: () => t('toast.age', { n: Number(data?.years).toLocaleString('en') }) }));
   sim.events.on('veil.over', () => {
     if (!quiet()) g.toasts.push({ key: 'veil', icon: 'climate', tone: 'success', text: () => t('toast.veil.over') });
   });

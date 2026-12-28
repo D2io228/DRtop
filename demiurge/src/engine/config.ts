@@ -71,6 +71,7 @@ export * from './config/warmth';
 export * from './config/earth';
 export * from './config/veil';
 export * from './config/section';
+export * from './config/ages';
 export * from './config/currents';
 export * from './config/chronicle';
 export * from './config/legends';

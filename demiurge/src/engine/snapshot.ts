@@ -68,6 +68,8 @@ export interface FlowSlice {
   /** 0..1 in whole percent. */
   progress: number;
   name: string;
+  /** Years that have gone by while ages pass; null while a new world is made. */
+  years: number | null;
 }
 
 export interface ForwardSlice {
@@ -221,6 +223,8 @@ export interface ShellSlice {
   mapMenuOpen: boolean;
   /** The cut through the world is on screen. */
   sectionOpen: boolean;
+  /** The question how many years shall go by is on screen. */
+  agesOpen: boolean;
   populationOpen: boolean;
   kingdomsOpen: boolean;
   chronicleOpen: boolean;

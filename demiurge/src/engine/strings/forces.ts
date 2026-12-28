@@ -1,3 +1,4 @@
+import { ages } from './ages';
 import { air } from './air';
 import { maps } from './maps';
 import { planet } from './planet';
@@ -9,4 +10,4 @@ import { watch } from './watch';
 import { waves } from './waves';
 
 /** World of forces: wind, water, waves, loose bodies, slopes and storms. */
-export const forces = { ...air, ...seas, ...slopes, ...tempest, ...things, ...waves, ...watch, ...planet, ...maps };
+export const forces = { ...air, ...seas, ...slopes, ...tempest, ...things, ...waves, ...watch, ...planet, ...maps, ...ages };

@@ -14,6 +14,7 @@ import { InspectorPanel } from './InspectorPanel';
 import { KingdomsPanel } from './KingdomsPanel';
 import { MapModeMenu, MapLegend } from './MapModePanel';
 import { MinimapPanel } from './MinimapPanel';
+import { AgesDialog } from './AgesDialog';
 import { SectionPanel } from './SectionPanel';
 import { PopulationPanel } from './PopulationPanel';
 import { PerfOverlay } from './PerfOverlay';
@@ -152,6 +153,9 @@ function WorldHud() {
       </Guarded>
       <Guarded name="settings">
         <SettingsPanel />
+      </Guarded>
+      <Guarded name="ages of the earth">
+        <AgesDialog />
       </Guarded>
       <Guarded name="new world">
         <ConfirmDialog />

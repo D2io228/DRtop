@@ -62,6 +62,7 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'gale.over': [{ houses: 3, trees: 40, crops: 0 }, { houses: 1, trees: 1, crops: 30 }, { houses: 0, trees: 200, crops: 0 }, { houses: 0, trees: 0, crops: 40 }, { houses: 0, trees: 300, crops: 0, name: '' }],
   'river.flood': WATER_SOURCES.flatMap((source) => [{ source, houses: 0, fields: 4, story: '', year: 0 }, { source, houses: 3, fields: 0, story: 'felled', year: 9 }, { source, houses: 3, fields: 0, story: 'full', year: 1 }]),
   'water.watch': [{ year: 12 }],
+  'age.passed': [{ years: 1000, cities: 0 }, { years: 10_000, cities: 1 }, { years: 1_000_000, cities: 7 }],
   'bridge.fell': [{ n: 5 }, { n: 1 }, { n: 8, name: '' }],
   'ice.broke': [{ n: 3 }],
   'shock.over': [{ houses: 0, trees: 90, killed: 0 }, { houses: 1, trees: 20, killed: 1 }, { houses: 12, trees: 300, killed: 40 }],

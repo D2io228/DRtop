@@ -178,16 +178,12 @@
   .seed-chip {
     padding: 0;
   }
-}
 
-/* The icon alone tells the season, and everything moves closer together. */
-@media (max-width: 900px) {
   .topbar {
     gap: 8px;
   }
 
-  .topbar-left,
-  .topbar-center {
+  .topbar-left {
     gap: 4px;
   }
 
@@ -195,12 +191,23 @@
     gap: 10px;
   }
 
-  .topbar-right {
-    gap: 0;
-  }
-
   .topbar .button-icon {
     width: 34px;
+  }
+
+  .date-season {
+    display: none;
+  }
+
+  .date-text {
+    min-width: 96px;
+  }
+}
+
+/* The icon alone tells the season, and everything moves closer together. */
+@media (max-width: 900px) {
+  .topbar-right {
+    gap: 0;
   }
 
   .world-name {
@@ -218,10 +225,6 @@
 
   .date-label {
     font-size: var(--size-13);
-  }
-
-  .date-season {
-    display: none;
   }
 
   .date-text {

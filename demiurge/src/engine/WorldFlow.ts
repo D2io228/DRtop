@@ -1,4 +1,5 @@
 import { GEN_SLICE, PRESET_IDS, SLIDERS, WORLD_SIZES } from './config';
+import type { DeepTime } from '../world/DeepTime';
 import type { WorldParams } from '../world/World';
 import { nameFor, WorldGen, worldStats, type WorldKit } from '../world/WorldGen';
 import type { ConsoleLog } from './console/ConsoleLog';
@@ -36,8 +37,8 @@ export class WorldFlow {
   ) {}
 
   /** `name` replaces the generated one. */
-  begin(params: WorldParams, name = ''): void {
-    this.job = new WorldGen(params);
+  begin(params: WorldParams, name = '', ages: DeepTime | null = null): void {
+    this.job = new WorldGen(params, false, ages);
     this.name = name === '' ? nameFor(params.seed.value) : name;
     this.startedMs = this.lastMs = performance.now();
     this.sliceMs = GEN_SLICE.leastMs;

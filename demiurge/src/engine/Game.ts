@@ -8,6 +8,9 @@ import { Reader } from './Reader';
 import { Stage } from '../render/Stage';
 import type { WorldKit } from '../world/WorldGen';
 import type { WorldParams } from '../world/World';
+import { DeepTime, pastOf } from '../world/DeepTime';
+import { AgesControl } from './AgesControl';
+import { beginCalendar } from './Calendar';
 import { Commands } from './Commands';
 import { DENSITY, PAUSED_FX_MS } from './config';
 import { Creator } from './Creator';
@@ -36,6 +39,7 @@ import { reportNews } from './WorldNews';
 /** Changes to the simulation. They are applied between ticks, never in the middle of one. */
 export type SimCommand =
   | { type: 'beginWorld'; params: WorldParams; name: string }
+  | { type: 'passAges'; span: number }
   | { type: 'leaveWorld' }
   | { type: 'renameWorld'; name: string };
 
@@ -55,6 +59,7 @@ export class Game implements LoopHost {
   readonly quality = new Quality();
   readonly crashTest = new CrashTest();
   readonly cmd = new Commands(this);
+  readonly ages = new AgesControl(this);
   readonly store: Store<UiSnapshot>;
   readonly diagnostics: Diagnostics;
   readonly stage: Stage;
@@ -175,6 +180,7 @@ export class Game implements LoopHost {
   beginFrame(dtMs: number): void {
     if (this.queue.length > 0) this.runQueue();
     this.flow.update();
+    this.stage.ages.draw(this.flow.job?.ages ?? null, dtMs);
     this.forward.update();
     if (!this.sim && !this.flow.job) this.creator.update(dtMs);
     this.powers.update(dtMs);
@@ -225,6 +231,9 @@ export class Game implements LoopHost {
           this.leave();
           this.flow.begin(command.params, command.name);
           break;
+        case 'passAges':
+          this.passAges(command.span);
+          break;
         case 'leaveWorld':
           this.leave();
           break;
@@ -233,6 +242,16 @@ export class Game implements LoopHost {
           this.publishWorld();
       }
     }
+  }
+
+  /** The land goes on without anybody to see it: what it becomes is another world of the same name. */
+  private passAges(span: number): void {
+    const { sim } = this;
+    if (!sim) return;
+    const { world } = sim;
+    const deep = new DeepTime(pastOf(sim, span));
+    this.leave();
+    this.flow.begin({ ...world.params, kind: 'generated' }, world.name, deep);
   }
 
   /** Back to no world at all; the creator takes the stage. */
@@ -263,12 +282,14 @@ export class Game implements LoopHost {
     this.seed = kit.world.params.seed;
     this.loop.resetTime();
     this.loop.setPaused(false);
+    beginCalendar(kit.past?.until ?? 0);
     sim.begin();
     this.selection.clear();
     this.powers.begin(sim);
     this.stage.begin(sim);
     this.toasts.forget();
-    sim.events.emit('world.begun', 1, { seed: this.seed.label });
+    if (kit.past) sim.events.emit('age.passed', 3, { years: kit.past.years, cities: kit.past.cities, people: kit.past.people, name: kit.past.greatest });
+    else sim.events.emit('world.begun', 1, { seed: this.seed.label });
     this.stage.reveal(sim.world);
     this.publishWorld();
     this.publishSoon();

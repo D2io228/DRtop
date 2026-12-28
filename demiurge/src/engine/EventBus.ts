@@ -2,7 +2,7 @@ import { EVENT_FLUSH_LIMIT, EVENT_HISTORY } from './config';
 
 /** Grows with the game. High-volume facts (births, deaths) go to counters, not events. */
 export type EventType =
-  | 'world.begun' | 'season.changed' | 'year.changed' | 'fault.suspended'
+  | 'world.begun' | 'age.passed' | 'season.changed' | 'year.changed' | 'fault.suspended'
   | 'fire.started' | 'fire.ended' | 'species.extinct' | 'species.returned' | 'species.arrived' | 'lake.formed' | 'meteor.impact'
   | 'building.finished' | 'building.lost'
   | 'city.founded' | 'city.grown' | 'city.abandoned' | 'city.famine' | 'trek.sent' | 'trade.made' | 'raid.sent' | 'raid.struck' | 'raid.beaten' | 'raid.home' | 'grudge.begun' | 'aura.faded' | 'vein.exhausted'

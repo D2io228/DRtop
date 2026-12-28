@@ -573,6 +573,11 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | G.11 | Firmness of the ground also decides how hard a quake shakes a house | A map of something that has no effect would be decoration |
 | G.11 | The cut follows the middle of the view, and is not to scale; the readout names layers and depth | One can fly along it; a true scale would show a line for the land and nothing else |
 | G.11 | Key for the cut: Shift X | X alone belongs to the second tool of every bar |
+| G.12 | Ages are an own mode, not a faster clock: the plates carry whole continents, rivers cut with an implicit step, then the pipeline of world making gives the land its climate, rivers, woods and herds again | A step that is stable for any length of time makes a million years cost seconds; the rest is code that is tested already |
+| G.12 | Peoples, towns and their Chronicle do not outlive a leap; the question says so and the new Chronicle begins with it | Nobody could simulate forty thousand generations honestly, and to pretend would be a lie |
+| G.12 | The longer the leap, the fewer tiles per year the plates move (5, 14, 34, 72 beats) | In a year of play plates already move faster than real ones; at that pace nothing would be left to recognize after ten thousand years |
+| G.12 | The water of the sea is kept: when its floor changes its shape, the coast moves | The same law as in play (G.2) |
+| G.12 | The calendar has an offset instead of huge ticks | Every table that keeps ticks stays as exact as before |
 
 ## Known limitations
 

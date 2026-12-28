@@ -93,7 +93,7 @@ function DateBlock() {
       <Icon id={season} />
       <div className="date-text">
         <span className="date-label">
-          <Digits>{t('time.year', { year })}</Digits>
+          <Digits>{t('time.year', { year: year < 10_000 ? year : year.toLocaleString('en') })}</Digits>
           <span className="date-season">{t('time.season', { season: t(`season.${season}`) })}</span>
         </span>
         {/* A new key per season: the bar starts over instead of running backwards. */}
@@ -111,6 +111,7 @@ function DateBlock() {
 
 function SpeedControls() {
   const { paused, speedIndex, effectiveSpeed } = useSlice('time');
+  const { agesOpen } = useSlice('shell');
   const { cmd } = useEngine();
   const pauseTip = paused
     ? { title: t('topbar.resume.tip'), desc: t('topbar.resume.desc') }
@@ -138,6 +139,12 @@ function SpeedControls() {
           {t('time.speed', { speed })}
         </Button>
       ))}
+      <IconButton
+        icon="hourglass"
+        selected={agesOpen}
+        tip={{ title: t('ages.tip'), desc: t('ages.desc'), cap: HOTKEYS.ages.cap }}
+        onClick={() => cmd.ages.toggle()}
+      />
       {effectiveSpeed !== null && !paused && (
         <span
           className="throttled"

@@ -1,5 +1,6 @@
 import { BUILDING, isPerson, SEA, TICKS_PER_YEAR, WATCH, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
+import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { bankOf } from '../physics/Banks';
 import type { WaterSource } from '../physics/Origin';
@@ -180,7 +181,7 @@ export class WaterWatch implements System {
     // The first time it is worth a story, and then only when children have grown up since.
     if (s.tick < high.told) return;
     high.told = s.tick + WATCH.tells * TICKS_PER_YEAR;
-    s.events.emit('water.watch', 1, { city: c.id, name: c.name, year: Math.floor(high.last / TICKS_PER_YEAR) + 1, source: high.source, n: c.members.length }, c.x, c.y);
+    s.events.emit('water.watch', 1, { city: c.id, name: c.name, year: yearOf(high.last), source: high.source, n: c.members.length }, c.x, c.y);
   }
 
   /** Do the bells call this one? */
