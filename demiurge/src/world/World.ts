@@ -54,6 +54,8 @@ export class World {
   readonly flood: Uint8Array;
   /** How full of water the ground is down to the roots: 0 = dust, 255 = not a drop more goes in. */
   readonly soak: Uint8Array;
+  /** Loose earth that lies in river beds, and the height of the bed below it: rivers are worked out as if it were not there. */
+  readonly heaps = new Map<number, number>();
   /** Water surface height on lakes and the sea. */
   readonly level: Float32Array;
   readonly flow: Float32Array;

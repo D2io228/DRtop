@@ -1,188 +1,258 @@
-import { CROP, FLOOD, FOODS, HYDRO, REFERENCE_AREA, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
-import { hash01 } from '../engine/Rng';
+import { CROP, FLOOD, FOODS, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import type { WaterSource } from '../physics/Origin';
 import { STAND } from '../world/Building';
-import type { World } from '../world/World';
+import { DX, DY, type World } from '../world/World';
 
-/** A river that has left its bed. */
+/** Land that is under water for a while: a river has left its bed, or the sea has come over the coast. */
 export interface Flood {
   readonly id: number;
-  /** Where the river is strongest. */
+  /** Where it began. */
   readonly x: number;
   readonly y: number;
   readonly from: number;
-  /** Tiles it takes, and how high they lie above the river compared with its crest, 0..1. */
-  readonly tiles: Int32Array;
-  readonly lag: Float32Array;
-  /** It has reached its height, and has done its damage. */
+  /** Tiles it has taken so far. */
+  readonly tiles: number[];
+  /** What has brought it. */
+  readonly source: WaterSource;
+  /** Tiles under water now, and when most of them were. */
+  covers: number;
+  most: number;
+  /** Looks since it has last grown. */
+  calm: number;
+  /** It has reached its height, and people have heard of it. */
   crested: boolean;
+  /** What it has cost so far. */
+  fields: number;
+  readonly houses: Set<number>;
+  readonly towns: Set<number>;
 }
 
-const EVERY = 5;
-const LENGTH = FLOOD.rise + FLOOD.stay + FLOOD.fall;
-/** Depths (of 255) between two pictures of the same tile. */
-const SHADE = 48;
+/** Water that a river brings down from somewhere above the world: depth above the bed that is held on a tile until a tick. */
+interface Spring {
+  readonly tile: number;
+  readonly depth: number;
+  readonly until: number;
+}
 
-/** Rivers that rise over their banks, take fields and houses, and leave good mud behind. */
+/**
+ * Floods are what the water really does (`physics/Waters`): tiles that are dry on other days stand under water, close to each
+ * other. This system finds them, counts what they cost, and tells of them; what makes the water rise is none of its business.
+ */
 export class Floods implements System {
   readonly id = 'floods';
-  readonly every = EVERY;
+  readonly every = 2;
   readonly list: Flood[] = [];
   private count = 0;
+  private cols = 0;
+  private rows = 0;
+  /** Per cell: the number of its flood, 0 = none, and tiles under water. */
+  private owner = new Int32Array(0);
+  private wet = new Uint8Array(0);
+  /** Cells with water in them, and a mark for tiles that belong to a flood. */
+  private readonly cells: number[] = [];
+  private readonly queue: number[] = [];
+  private mine = new Uint8Array(0);
+  private readonly springs: Spring[] = [];
 
-  init(): void {
-    this.list.length = 0;
+  init({ world }: Sim): void {
+    this.list.length = this.springs.length = this.cells.length = 0;
     this.count = 0;
+    this.cols = Math.ceil(world.w / FLOOD.cell);
+    this.rows = Math.ceil(world.h / FLOOD.cell);
+    this.owner = new Int32Array(this.cols * this.rows);
+    this.wet = new Uint8Array(this.cols * this.rows);
+    this.mine = new Uint8Array(world.size);
   }
 
   /** The flood that covers a tile now, or null. */
   at(world: World, i: number): Flood | null {
-    return world.flood[i] < FLOOD.wet ? null : (this.list.find(({ tiles }) => tiles.includes(i)) ?? null);
+    if (world.flood[i] < FLOOD.wet) return null;
+    const id = this.owner[this.cellOf(world, i)];
+    return id === 0 ? null : (this.list.find((flood) => flood.id === id) ?? null);
   }
 
   tick(s: Sim): void {
-    const day = s.tick % TICKS_PER_YEAR;
-    // Rivers rise when the snow of the mountains melts.
-    if (day < TICKS_PER_SEASON) this.melt(s);
-    if (s.weather.fronts.length > 0) this.pour(s);
-    for (let k = this.list.length - 1; k >= 0; k--) if (!this.flow(s, this.list[k])) this.list.splice(k, 1);
-  }
-
-  private melt(s: Sim): void {
-    const { world, rng, climes } = s;
-    const thaw = climes.ahead(s) > 1 && climes.offset < 0 ? FLOOD.thaw : 1;
-    if (rng.float() < ((FLOOD.perSpring * thaw * EVERY) / TICKS_PER_SEASON) * (world.size / REFERENCE_AREA)) this.swell(s, 0);
-  }
-
-  /** Neither do they stay in their beds under a cloudburst. */
-  private pour(s: Sim): void {
-    if (s.rng.float() < ((FLOOD.perYear * EVERY) / TICKS_PER_YEAR) * (s.world.size / REFERENCE_AREA)) this.swell(s, SHOWER.heavy);
-  }
-
-  /** One of the strong rivers on which it rains at least this hard rises. */
-  private swell(s: Sim, rain: number): void {
-    const { world, rng, weather } = s;
-    const least = ((HYDRO.riverFlow * world.size) / REFERENCE_AREA) * FLOOD.flow;
-    let best = -1;
-    for (let n = 0; n < FLOOD.samples; n++) {
-      const i = rng.int(0, world.size - 1);
-      if (world.water[i] !== WATER.river || world.flow[i] < least) continue;
-      if (rain > 0 && weather.rainAt((i % world.w) + 0.5, Math.floor(i / world.w) + 0.5) < rain) continue;
-      // Of several rivers the one in inhabited land is the one people hear of.
-      if (best < 0 || (world.owner[i] !== 0 && world.owner[best] === 0)) best = i;
+    if (this.springs.length > 0) this.swell(s);
+    if (s.tick % FLOOD.every !== 0 || (this.list.length === 0 && s.waters.flow.count === 0)) return;
+    this.survey(s);
+    for (let k = this.list.length - 1; k >= 0; k--) {
+      const flood = this.list[k];
+      this.follow(s, flood);
+      if (flood.covers >= FLOOD.least * FLOOD.over || this.springs.length > 0) continue;
+      if (!flood.crested) this.crest(s, flood);
+      this.drain(s, flood);
+      this.list.splice(k, 1);
     }
-    if (best >= 0) this.rise(s, best, rng.range(FLOOD.crest[0], FLOOD.crest[1]));
   }
 
-  /** The river on tile `at` rises by `crest` height units over its banks. Returns null where there is no room for a flood. */
+  private cellOf(world: World, i: number): number {
+    return Math.floor(((i / world.w) | 0) / FLOOD.cell) * this.cols + Math.floor((i % world.w) / FLOOD.cell);
+  }
+
+  /** A flood wave comes down the river on tile `at`: for a while it stands `crest` height units above its banks there. Null where no river runs. */
   rise(s: Sim, at: number, crest: number): Flood | null {
     const { world } = s;
-    const { w, water, height, level } = world;
-    const cx = at % w;
-    const cy = (at / w) | 0;
-    // Outward from the river bed: every tile knows the height of the water it would come from.
-    const from = new Map<number, number>();
-    const bed: number[] = [at];
-    const steps = new Map<number, number>([[at, 0]]);
-    for (let head = 0; head < bed.length; head++) {
-      const i = bed[head];
-      const x = i % w;
-      const y = (i / w) | 0;
-      const surface = water[i] === WATER.river ? level[i] : (from.get(i) ?? level[i]);
-      const far = water[i] === WATER.river ? 0 : (steps.get(i) ?? 0) + 1;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx;
-          const ny = y + dy;
-          const j = ny * w + nx;
-          if (!world.inside(nx, ny) || steps.has(j) || world.isDeep(j) || Math.hypot(nx - cx, ny - cy) > FLOOD.along) continue;
-          if (water[j] === WATER.river) steps.set(j, 0);
-          else if (far < FLOOD.wide && height[j] - surface < crest) {
-            steps.set(j, far);
-            from.set(j, surface);
-          } else continue;
-          bed.push(j);
-        }
-      }
+    if (world.water[at] !== WATER.river) return null;
+    let i = at;
+    for (let k = 0; k < FLOOD.along && i >= 0; k++) {
+      this.springs.push({ tile: i, depth: bankAbove(world, i) + crest, until: s.tick + FLOOD.rise });
+      i = s.waters.beds.above(i);
     }
-    if (from.size < FLOOD.least) return null;
-    // Toward its ends it gets shallower, and its edge is never a straight line.
-    const lag = Float32Array.from(bed, (i) => {
-      const x = i % w;
-      const y = (i / w) | 0;
-      const end = Math.max(0, Math.hypot(x - cx, y - cy) / FLOOD.along - 0.5) * 2;
-      const surface = from.get(i);
-      const high = surface === undefined ? 0 : Math.max(0, (height[i] - surface) / crest) * 0.6 + ((steps.get(i) ?? 0) / FLOOD.wide) * 0.25;
-      return high + end * end + hash01(x >> 1, y >> 1, 977) * 0.16;
-    });
-    const flood: Flood = { id: ++this.count, x: cx, y: cy, from: s.tick, tiles: Int32Array.from(bed), lag, crested: false };
+    return this.begin(s, at, 'rain');
+  }
+
+  private swell(s: Sim): void {
+    const { waters } = s;
+    for (let k = this.springs.length - 1; k >= 0; k--) {
+      const { tile, depth, until } = this.springs[k];
+      const lacks = depth - waters.depthAt(tile);
+      if (lacks > 0) waters.pour(s, tile, lacks);
+      if (s.tick >= until) this.springs.splice(k, 1);
+    }
+  }
+
+  private begin(s: Sim, i: number, source: WaterSource): Flood {
+    const flood: Flood = {
+      id: ++this.count, x: i % s.world.w, y: (i / s.world.w) | 0, from: s.tick, source,
+      tiles: [], covers: 0, most: 0, calm: 0, crested: false, fields: 0, houses: new Set(), towns: new Set(),
+    };
     this.list.push(flood);
+    this.owner[this.cellOf(s.world, i)] = flood.id;
     return flood;
   }
 
-  /** The water comes, stays for a while and runs off. False when it is gone. */
-  private flow(s: Sim, flood: Flood): boolean {
-    const { world } = s;
-    const age = s.tick - flood.from;
-    const surge = age < FLOOD.rise ? age / FLOOD.rise : age < FLOOD.rise + FLOOD.stay ? 1 : Math.max(0, 1 - (age - FLOOD.rise - FLOOD.stay) / FLOOD.fall);
-    const { tiles, lag } = flood;
-    for (let k = 0; k < tiles.length; k++) {
+  /** Which cells stand under water, and which of them belong together. */
+  private survey(s: Sim): void {
+    const { cells, wet, owner, queue, cols, rows } = this;
+    const { world, waters } = s;
+    const { tiles, count } = waters.flow;
+    for (const c of cells) wet[c] = 0;
+    cells.length = 0;
+    for (let k = 0; k < count; k++) {
       const i = tiles[k];
-      const depth = world.isDeep(i) || age >= LENGTH ? 0 : Math.min(255, Math.max(0, (surge - lag[k]) * 420));
-      const former = world.flood[i];
-      world.flood[i] = depth;
-      if (depth >= FLOOD.wet && former < FLOOD.wet) this.cover(s, i);
-      if (((former / SHADE) | 0) !== ((world.flood[i] / SHADE) | 0)) world.touch(i);
+      if (world.flood[i] < FLOOD.wet || world.water[i] !== WATER.none || waters.beds.isBed(i)) continue;
+      const c = this.cellOf(world, i);
+      if (wet[c]++ === 0) cells.push(c);
     }
-    if (!flood.crested && age >= FLOOD.rise) {
-      flood.crested = true;
-      this.crest(s, flood);
+    // First those that are known grow, then new ones begin.
+    queue.length = 0;
+    for (const c of cells) if (owner[c] !== 0) queue.push(c);
+    this.spread(cols, rows, 0);
+    for (const start of cells) {
+      if (owner[start] !== 0) continue;
+      queue.length = 0;
+      queue.push(start);
+      owner[start] = -1;
+      const n = this.spread(cols, rows, 0) + wet[start];
+      const id = n < FLOOD.least ? 0 : this.begin(s, this.deepestIn(s, start), s.waters.sourceOf(s, this.deepestIn(s, start))).id;
+      for (const c of queue) owner[c] = id;
     }
-    return age < LENGTH;
   }
 
-  /** Water stands on a tile now. */
-  private cover(s: Sim, i: number): void {
-    const { world } = s;
-    if (world.fire[i] !== 0) s.fire.extinguish(s, i);
-    if (world.water[i] === WATER.river) return;
-    world.wet[i] = 255;
-    world.dry[i] = world.ash[i] = world.scorch[i] = 0;
-    world.fertility[i] = Math.min(1, world.fertility[i] + FLOOD.silt * (1 - world.fertility[i]));
-  }
-
-  /** What is left when the water is at its highest. */
-  private crest(s: Sim, { tiles, x, y }: Flood): void {
-    const { world, buildings, cities } = s;
-    let fields = 0;
-    const houses = new Set<number>();
-    const towns = new Map<number, number>();
-    for (const i of tiles) {
-      if (world.flood[i] < FLOOD.wet) continue;
-      if (world.crop[i] >= CROP.sown) {
-        world.crop[i] = CROP.tilled;
-        fields++;
+  /** From the cells in the queue to their wet neighbors. Returns the tiles found there. */
+  private spread(cols: number, rows: number, found: number): number {
+    const { queue, wet, owner } = this;
+    for (let head = 0; head < queue.length; head++) {
+      const c = queue[head];
+      const x = c % cols;
+      const y = (c / cols) | 0;
+      for (let d = 0; d < 8; d++) {
+        const nx = x + DX[d];
+        const ny = y + DY[d];
+        const n = ny * cols + nx;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || wet[n] === 0 || owner[n] !== 0) continue;
+        owner[n] = owner[c];
+        found += wet[n];
+        queue.push(n);
       }
-      if (world.building[i] !== 0) houses.add(world.building[i]);
-      if (world.owner[i] !== 0) towns.set(world.owner[i], (towns.get(world.owner[i]) ?? 0) + 1);
     }
-    let hit = 0;
-    const spoiled = new Set<number>();
-    for (const id of houses) {
-      const b = world.buildings[id];
-      if (!b || b.stand !== STAND.whole) continue;
-      hit++;
-      buildings.damage(s, b, b.health * FLOOD.damage, 'flood');
-      spoiled.add(b.city);
+    return found;
+  }
+
+  private deepestIn({ world }: Sim, cell: number): number {
+    const x0 = (cell % this.cols) * FLOOD.cell;
+    const y0 = ((cell / this.cols) | 0) * FLOOD.cell;
+    let best = y0 * world.w + x0;
+    for (let y = y0; y < Math.min(world.h, y0 + FLOOD.cell); y++) {
+      for (let x = x0; x < Math.min(world.w, x0 + FLOOD.cell); x++) if (world.flood[y * world.w + x] > world.flood[best]) best = y * world.w + x;
     }
-    for (const id of spoiled) {
-      const c = cities.get(id);
-      if (c) for (let g = 0; g < FOODS; g++) c.stock[g] *= 1 - FLOOD.spoils;
+    return best;
+  }
+
+  /** Counts its tiles, takes new ones, and tells of it when it has reached its height. */
+  private follow(s: Sim, flood: Flood): void {
+    const { world, waters } = s;
+    const { mine, owner } = this;
+    const { tiles, count } = waters.flow;
+    const before = flood.covers;
+    flood.covers = 0;
+    for (let k = 0; k < count; k++) {
+      const i = tiles[k];
+      if (world.flood[i] < FLOOD.wet || world.isDeep(i) || owner[this.cellOf(world, i)] !== flood.id) continue;
+      if (world.water[i] === WATER.none && !waters.beds.isBed(i)) flood.covers++;
+      if (mine[i] !== 0) continue;
+      mine[i] = 1;
+      flood.tiles.push(i);
+      this.cover(s, flood, i);
     }
+    flood.most = Math.max(flood.most, flood.covers);
+    flood.calm = flood.covers > before * (1 + FLOOD.grows) ? 0 : flood.calm + 1;
+    if (!flood.crested && flood.covers >= FLOOD.least && (flood.calm >= FLOOD.calm || s.tick - flood.from >= FLOOD.told)) this.crest(s, flood);
+  }
+
+  /** Water stands on one more tile. */
+  private cover(s: Sim, flood: Flood, i: number): void {
+    const { world } = s;
+    if (world.crop[i] >= CROP.sown) {
+      world.crop[i] = CROP.tilled;
+      world.touchGrass(i);
+      flood.fields++;
+    }
+    const b = world.buildings[world.building[i]];
+    if (!b || b.stand !== STAND.whole || flood.houses.has(b.id)) return;
+    flood.houses.add(b.id);
+    // Water in the houses of a town gets into its stores.
+    const c = flood.towns.has(b.city) ? null : s.cities.get(b.city);
+    flood.towns.add(b.city);
+    if (c) for (let g = 0; g < FOODS; g++) c.stock[g] *= 1 - FLOOD.spoils;
+  }
+
+  /** The water is as high as it gets: time to tell of it. */
+  private crest(s: Sim, flood: Flood): void {
+    flood.crested = true;
+    if (flood.most < FLOOD.least) return;
+    const { world, cities } = s;
+    const towns = new Map<number, number>();
+    for (const i of flood.tiles) if (world.owner[i] !== 0) towns.set(world.owner[i], (towns.get(world.owner[i]) ?? 0) + 1);
     const most = [...towns].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
     const city = cities.get(most);
+    const { x, y, fields } = flood;
+    const houses = flood.houses.size;
     s.effects.sound('surge', x + 0.5, y + 0.5);
-    s.events.emit('river.flood', city && fields + hit > 0 ? 2 : 1, { name: city?.name ?? '', city: city?.id ?? 0, fields, houses: hit }, city?.x ?? x + 0.5, city?.y ?? y + 0.5);
+    s.events.emit('river.flood', city && fields + houses > 0 ? 2 : 1, { name: city?.name ?? '', city: city?.id ?? 0, fields, houses, source: flood.source }, city?.x ?? x + 0.5, city?.y ?? y + 0.5);
   }
+
+  /** The water is gone. What it carried stays: good mud. */
+  private drain({ world }: Sim, flood: Flood): void {
+    const { mine, owner } = this;
+    for (const i of flood.tiles) {
+      mine[i] = 0;
+      if (world.water[i] !== WATER.none) continue;
+      world.fertility[i] = Math.min(1, world.fertility[i] + FLOOD.silt * (1 - world.fertility[i]));
+    }
+    for (let c = 0; c < owner.length; c++) if (owner[c] === flood.id) owner[c] = 0;
+  }
+}
+
+/** How high the lower of the banks beside a river tile stands above the bed. */
+function bankAbove(world: World, i: number): number {
+  let low = Infinity;
+  for (let d = 0; d < 8; d++) {
+    const x = (i % world.w) + DX[d];
+    const y = ((i / world.w) | 0) + DY[d];
+    if (world.inside(x, y) && world.water[y * world.w + x] === WATER.none) low = Math.min(low, world.height[y * world.w + x] - world.height[i]);
+  }
+  return low === Infinity ? 0 : Math.max(0, low);
 }

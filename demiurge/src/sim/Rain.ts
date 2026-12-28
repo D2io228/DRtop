@@ -1,4 +1,4 @@
-import { CLOUD, RAIN } from '../engine/config';
+import { CLOUD, RAIN, RUNOFF, SOIL } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 
@@ -16,6 +16,8 @@ export class Rain implements System {
   falling = 0;
   /** 0..1: how much of the cloud has gathered. */
   cover = 0;
+  /** Tick in which it rained last. */
+  lastFall = -1e6;
   private wishX = 0;
   private wishY = 0;
   private held = false;
@@ -23,6 +25,7 @@ export class Rain implements System {
 
   init(): void {
     this.falling = this.cover = 0;
+    this.lastFall = -1e6;
     this.held = false;
   }
 
@@ -60,7 +63,8 @@ export class Rain implements System {
 
   tick(s: Sim): void {
     if (this.falling <= 0) return;
-    const { world, fire, rng, effects } = s;
+    this.lastFall = s.tick;
+    const { world, fire, rng, effects, soil, seasons } = s;
     const r = this.radius;
     const x0 = Math.max(0, Math.floor(this.x - r));
     const x1 = Math.min(world.w - 1, Math.ceil(this.x + r));
@@ -72,6 +76,9 @@ export class Rain implements System {
         if (dx * dx + dy * dy > r * r) continue;
         const i = y * world.w + x;
         world.wet[i] = Math.min(255, world.wet[i] + RAIN.wetting * this.falling);
+        // It pours as from buckets: what the ground cannot take runs off right here.
+        const over = world.isDeep(i) ? 0 : soil.drink(world, i, SOIL.cloud * this.falling, seasons.airAt(world, i), 1);
+        if (over > 0) s.waters.pour(s, i, over * RUNOFF.unit);
         if (world.fire[i] === 0 || rng.float() > RAIN.douse * this.falling) continue;
         fire.extinguish(s, i);
         effects.burst('steam', x + 0.5, y + 0.5);

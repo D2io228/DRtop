@@ -1,4 +1,5 @@
-import { BIOMES, DRIFTS, FIRST_RACE, FLOOD, KIND_COUNT, ROAD, ROADS, WATER } from '../engine/config';
+import { BIOMES, DRIFTS, FIRST_RACE, KIND_COUNT, ROAD, ROADS, SPATE, WATER } from '../engine/config';
+import { onBridge, WADE } from '../physics/Wading';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
 
@@ -32,7 +33,12 @@ export const unsafe = (world: World, i: number): boolean => world.lava[i] !== 0 
 /** Speed factor of the ground. */
 export function paceAt(world: World, i: number, kind: number): number {
   if (SWIMS[kind] === 1) return 1;
-  if (world.flood[i] >= FLOOD.wet) return FLOOD.wade;
+  const deep = world.flood[i];
+  if (deep >= SPATE.soaks) {
+    if (world.water[i] !== WATER.river) return WADE[deep] * PACE[kind * BIOMES.length + world.biome[i]];
+    // A river in spate is no ford, but a bridge stands above it.
+    if (deep >= SPATE.ford.from && !onBridge(world, i)) return SPATE.ford.pace;
+  }
   if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1];
   return world.water[i] === WATER.river ? 0.55 : PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
 }

@@ -1,8 +1,10 @@
-import { DRIFTS, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER } from '../engine/config';
+import { DRIFTS, SHOWER, SOIL, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Weather } from './Weather';
 
 const { cell: CELL } = WEATHER;
+/** Ticks between two visits of the same tile. */
+const RUN_TICKS = WEATHER.every * SHOWER.visits;
 
 /** Share of snow in what falls through air of this temperature, 0..1. */
 export const frostOf = (air: number): number => Math.max(0, Math.min(1, (DRIFTS.below - air) / DRIFTS.sleet + 0.5));
@@ -43,7 +45,7 @@ export class Drifts {
 
   /** One cell gets its rain or snow. True while snow lies in it. */
   private visit(s: Sim, cx: number, cy: number, rains: boolean): boolean {
-    const { world, seasons } = s;
+    const { world, seasons, soil } = s;
     const { w, water, wet, drift, fire, temperature } = world;
     const [nw, ne, sw, se] = this.corners;
     const { colder } = this;
@@ -66,10 +68,16 @@ export class Drifts {
         const poured = down * (1 - frost);
         if (poured > 0 && wet[i] < SHOWER.most) wet[i] = Math.min(SHOWER.most, wet[i] + SHOWER.wetting * poured);
         const was = drift[i];
-        if (was === 0 && frost === 0) continue;
+        if (was === 0 && frost === 0) {
+          if (poured > 0) soil.soakUp(s, i, poured * SOIL.rain, 0, air, RUN_TICKS);
+          continue;
+        }
         const lost = was === 0 ? 0 : DRIFTS.settle + (air > 0 ? Math.min(DRIFTS.thaw, air * DRIFTS.melt) : 0) + poured * DRIFTS.washed;
         const now = fire[i] !== 0 ? 0 : Math.max(0, Math.min(255, was + frost * down * DRIFTS.fall - lost));
         drift[i] = now;
+        // Meltwater and the rain that falls into it reach the ground together.
+        const melted = air > 0 ? (Math.min(was, lost) / 255) * SOIL.drift : 0;
+        if (melted + poured > 0) soil.soakUp(s, i, poured * SOIL.rain, melted, air, RUN_TICKS);
         if (now > 0) lies = true;
       }
     }

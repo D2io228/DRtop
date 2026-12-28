@@ -62,7 +62,10 @@ export class Terraform {
 
   /** The same for land that grows for a long time in many small steps: nothing slides, and the waters wait for `recount`. */
   lay(i: number, height: number): void {
-    this.kit.world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
+    const { world } = this.kit;
+    // Earth that comes down into a river dams it up (`physics/Dams`). Lava does not let itself be washed away.
+    if (world.water[i] === WATER.river && height > world.height[i] && world.lava[i] === 0 && !world.heaps.has(i)) world.heaps.set(i, world.height[i]);
+    world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
     this.marks[i] = 0;
     this.mark(i);
   }

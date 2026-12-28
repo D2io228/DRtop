@@ -37,31 +37,27 @@ export const DROUGHT = {
 } as const;
 
 export const FLOOD = {
-  /** Chance per spring and reference area that a river leaves its bed, and how much more likely it is while the world thaws. */
-  perSpring: 0.45,
-  thaw: 3,
-  /** The same per year, while a front pours heavy rain on a strong river. */
-  perYear: 2.4,
-  /** Tiles looked at for a strong river, and the least flow, in rivers. */
-  samples: 60,
-  flow: 2.2,
-  /** How far along the river it reaches, how far from its bed, and how high above it (height units). */
-  along: 24,
-  wide: 5,
-  crest: [0.006, 0.014],
-  /** Ticks in which the water comes, stays, and runs off. */
+  /** Ticks between two looks at where the water stands, and side of the cells that are looked at together (tiles). */
+  every: 10,
+  cell: 8,
+  /** Fewer tiles under water are not worth a flood, and with less than this share of that it is over. */
+  least: 24,
+  over: 0.3,
+  /** It is told of when it has hardly grown (by less than this share) for so many looks, or after so many ticks. */
+  grows: 0.08,
+  calm: 2,
+  told: 90,
+  /** A wave that is sent down a river comes for so many ticks, and one that leaves its bed is gone about so many ticks later. */
   rise: 45,
   stay: 55,
   fall: 90,
-  /** Fewer tiles are not worth a flood. */
-  least: 24,
-  /** Damage to a house, share of the food that rots in a flooded store, and what the mud gives back to the soil. */
-  damage: 0.22,
+  /** Tiles of the river above the place that swell with it. */
+  along: 4,
+  /** Share of the food that rots in a flooded store, and what the mud gives back to the soil. */
   spoils: 0.3,
   silt: 0.12,
-  /** Depth (0..255) from which a tile counts as under water, and how fast people wade there. */
+  /** Depth (0..255) from which a tile counts as under water. */
   wet: 70,
-  wade: 0.55,
 } as const;
 
 /** When a whole city gives up its land. */

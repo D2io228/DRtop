@@ -23,6 +23,8 @@ export class Hydrology {
   private readonly water: Uint8Array;
   private readonly level: Float32Array;
   private readonly flowDir: Uint8Array;
+  /** The land as rivers see it. */
+  private ground: Float32Array;
 
   constructor(private readonly world: World) {
     const n = world.size;
@@ -35,6 +37,7 @@ export class Hydrology {
     this.pit = new Int32Array(n);
     this.closed = new Uint8Array(n);
     this.flow = new Float32Array(n);
+    this.ground = world.height;
   }
 
   /**
@@ -44,8 +47,10 @@ export class Hydrology {
   *run(mode: 'shape' | 'check' | 'live'): Generator<number> {
     const reshape = mode === 'shape';
     const { world, fill, heap, order, pit, closed, flow, water, level, flowDir } = this;
-    const { w, h, height } = world;
+    const { w, h } = world;
     const n = world.size;
+    this.ground = this.bare();
+    const height = this.ground;
 
     this.floodSea();
     yield 0.1;
@@ -142,7 +147,7 @@ export class Hydrology {
         const cut = HYDRO.riverCarve * Math.min(2, Math.sqrt(flow[i] / riverFlow));
         height[i] = Math.max(SEA + 0.0005, height[i] - cut);
       }
-      level[i] = height[i];
+      level[i] = world.height[i];
       const d = flowDir[i];
       if (d === NO_FLOW) continue;
       const next = i + DY[d] * w + DX[d];
@@ -151,6 +156,15 @@ export class Hydrology {
     }
     this.commit(mode === 'live');
     world.riverTiles = rivers;
+  }
+
+  /** Heaps of loose earth in a river are gone sooner or later: until then the water behind them is no lake (`physics/Dams`). */
+  private bare(): Float32Array {
+    const { height, heaps } = this.world;
+    if (heaps.size === 0) return height;
+    const ground = height.slice();
+    for (const [i, bed] of heaps) ground[i] = Math.min(ground[i], bed);
+    return ground;
   }
 
   /** Hands the result over and marks the tiles that look different now. */
@@ -185,8 +199,8 @@ export class Hydrology {
 
   /** Sea = below sea level and connected to the edge of the map, or else the largest basin. */
   private floodSea(): void {
-    const { world, pit: queue, water, level } = this;
-    const { w, h, height } = world;
+    const { world, pit: queue, water, level, ground: height } = this;
+    const { w, h } = world;
     water.fill(WATER.none);
     let tail = 0;
     const add = (i: number): void => {
@@ -243,8 +257,8 @@ export class Hydrology {
 
   /** Filled depressions that are large and deep enough stay as lakes. */
   private *findLakes(reshape: boolean, riverFlow: number): Generator<number> {
-    const { world, fill, pit: queue, closed: seen, water, level } = this;
-    const { w, h, height } = world;
+    const { world, fill, pit: queue, closed: seen, water, level, ground: height } = this;
+    const { w, h } = world;
     seen.fill(0);
     for (let start = 0; start < world.size; start++) {
       if ((start & SLICE) === SLICE) yield 0.85;

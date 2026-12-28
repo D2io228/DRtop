@@ -1,4 +1,4 @@
-import { BODY, CROSSING, KIND_COUNT, TICKS_PER_SECOND, isPerson } from '../engine/config';
+import { BODY, CROSSING, FLOOD, KIND_COUNT, SPATE, TICKS_PER_SECOND, isPerson } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { FLAG, STATE } from './Creatures';
@@ -193,7 +193,7 @@ export class Bodies implements System {
     const { pool } = animals;
     const tile = world.at(pool.x[i], pool.y[i]);
     const kind = pool.species[i];
-    const deep = world.landmass[tile] <= 0;
+    const deep = world.landmass[tile] <= 0 || (world.flood[tile] >= SPATE.soaks && pool.state[i] !== STATE.indoors && s.waters.spate.takes(s, i, tile));
     if (pool.state[i] === STATE.indoors) {
       if (!deep || pool.boat[i] !== 0) return;
       leave(s, i);
@@ -254,7 +254,7 @@ export class Bodies implements System {
           const d = dx * dx + dy * dy;
           if (d >= bestD || !world.inside(cx + dx, cy + dy)) continue;
           const tile = (cy + dy) * world.w + cx + dx;
-          if (world.landmass[tile] <= 0) continue;
+          if (world.landmass[tile] <= 0 || world.flood[tile] >= FLOOD.wet) continue;
           bestD = d;
           best = tile;
         }
