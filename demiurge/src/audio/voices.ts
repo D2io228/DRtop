@@ -9,6 +9,7 @@ import { PLAGUE_VOICES } from './plagueVoices';
 import { SEA_VOICES } from './seaVoices';
 import { WAR_VOICES } from './warVoices';
 import { SKY_VOICES } from './skyVoices';
+import { SLOPE_VOICES } from './slopeVoices';
 import type { Synth } from './Synth';
 import { FOLK_VOICES } from './folkVoices';
 import { THING_VOICES } from './thingVoices';
@@ -32,6 +33,7 @@ export const VOICES: Record<SoundId, Voice> = {
   ...EARTH_VOICES,
   ...PLAGUE_VOICES,
   ...SKY_VOICES,
+  ...SLOPE_VOICES,
   ...WAR_VOICES,
   ...SEA_VOICES,
   ...THING_VOICES,

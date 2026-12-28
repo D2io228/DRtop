@@ -8,7 +8,7 @@ import { t } from './strings';
 import { WorldTest } from './WorldTest';
 
 /** What nature does to people, in the order in which it is told. */
-const BLOWS = ['drought.began', 'river.flood', 'quake.struck', 'tornado.began', 'volcano.woke', 'city.famine'] as const satisfies readonly EventType[];
+const BLOWS = ['drought.began', 'river.flood', 'quake.struck', 'tornado.began', 'volcano.woke', 'city.famine', 'slide.fell'] as const satisfies readonly EventType[];
 type Blow = (typeof BLOWS)[number];
 
 export interface YearResult {

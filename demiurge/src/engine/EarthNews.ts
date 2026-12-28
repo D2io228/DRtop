@@ -4,7 +4,7 @@ import type { Sim } from './Sim';
 import { t } from './strings';
 
 /** What it has cost, as a sentence of its own. */
-function victims(d: EventData | undefined): string {
+export function victims(d: EventData | undefined): string {
   const [dead, ruined] = [Number(d?.dead ?? 0), Number(d?.ruined ?? 0)];
   return t(dead + ruined === 0 ? 'toast.upheaval.nobody' : ruined === 0 ? 'toast.upheaval.dead' : dead === 0 ? 'toast.upheaval.ruined' : 'toast.upheaval.both', { dead, ruined });
 }

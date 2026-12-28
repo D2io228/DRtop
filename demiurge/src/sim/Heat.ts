@@ -15,13 +15,14 @@ export interface Heat {
 }
 
 /** What people and animals run from as if it were fire. */
-export const DREAD = { lava: -1, quake: -2, tornado: -3 } as const;
+export const DREAD = { lava: -1, quake: -2, tornado: -3, slide: -5 } as const;
 
 /** Lava close by, ground that shakes, and a funnel that comes near. */
 export function dread(s: Sim, px: number, py: number, out: Heat): void {
   if (s.lava.tiles.length > 0) s.lava.scare(s.world, px, py, out);
   if (s.quakes.list.length > 0) s.quakes.scare(px, py, out);
   if (s.tornadoes.list.length > 0) s.tornadoes.scare(px, py, out);
+  if (s.slopes.slides.busy) s.slopes.scare(px, py, out);
 }
 
 /** Finds the nearest flames within a few tiles. `out.fireAt` must be reset by the caller. */

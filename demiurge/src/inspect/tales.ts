@@ -13,6 +13,7 @@ import { boatName } from './boat';
 import { dateOf } from './course';
 import { groundsOf, type Grounds } from './grounds';
 import { epithetOf, nameById, realmName } from './names';
+import { whatFell, whySlide } from './slopes';
 import { years } from './tile';
 import type { EndKey } from '../trade/Route';
 
@@ -268,6 +269,12 @@ const TELLERS: Record<FactType, Teller> = {
   'volcano.ended': teller('volcano', 'info', 'doom', (d) => [Number(d.dead) + Number(d.ruined) > 0 ? 'tale.volcano.ended.toll' : 'tale.volcano.ended', { toll: toll(d) }]),
   'city.scorched': teller('volcano', 'danger', 'doom', (d) => ['tale.city.scorched', { toll: toll(d) }]),
   'island.formed': teller('island', 'success', 'doom', () => ['tale.island']),
+  'slide.fell': teller('slide', 'danger', 'doom', (d) => {
+    const cost = Number(d.dead) + Number(d.ruined);
+    const wild = isWild(d) ? '.wild' : '';
+    const key = cost > 0 ? (d.city === '' ? `tale.slide.killed${wild}` : 'tale.slide.city') : d.dam === 1 ? `tale.slide.dam${wild}` : d.roads === 1 && wild === '' ? 'tale.slide.road' : d.fields === 1 && wild === '' ? 'tale.slide.fields' : `tale.slide${wild}`;
+    return [key as 'tale.slide', { what: whatFell(String(d.kind)), why: whySlide(d as { spark: string; wood: string; year: number }), toll: toll(d) }];
+  }),
   'sea.taken': teller('boat', 'success', 'folk', (d) => [d.first === 1 ? 'tale.sea.first' : 'tale.sea.taken', { people: t(`species.${RACES[Number(d.race)].key}.many`).toLowerCase() }]),
   'boat.lost': teller('boat', 'warning', 'folk', (d) => [
     FATES.has(String(d.cause)) ? `tale.boat.lost.${d.cause as 'fire'}` : 'tale.boat.lost', { boat: boatName(Number(d.race), Number(d.boat)), crew: people(Number(d.people)) },

@@ -35,7 +35,7 @@ export class Bodies implements System {
       if (doing === STATE.airborne) this.fly(s, i);
       else if (doing === STATE.dizzy) this.slide(s, i);
       else if (doing === STATE.dead) this.settle(s, i);
-      else if (doing !== STATE.held && ((s.tick + i) & 3) === 0) this.checkGround(s, i);
+      else if (doing !== STATE.held && doing !== STATE.buried && ((s.tick + i) & 3) === 0) this.checkGround(s, i);
       if ((flags[i] & FLAG.burning) !== 0 && doing !== STATE.dead) this.blaze(s, i);
     }
   }

@@ -72,6 +72,11 @@ export class Weather implements System {
     this.steer(s, 1);
   }
 
+  /** Snow lies on a tile that no front has brought there: from now on the air takes it. */
+  lie(x: number, y: number): void {
+    this.drifts.lie(((y / CELL) | 0) * this.cols + ((x / CELL) | 0));
+  }
+
   tick(s: Sim): void {
     // The land changes slowly, and so does the climate.
     if (s.tick % TICKS_PER_SEASON < RUN) this.survey(s.world);

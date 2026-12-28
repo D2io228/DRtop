@@ -21,7 +21,7 @@ export const SOUNDS = [
   'quake', 'crack', 'eruption', 'magma',
   'twister', 'blizzard',
   'creak', 'gull',
-  'roll', 'knock',
+  'roll', 'knock', 'landslide', 'avalanche', 'rocks',
 ] as const;
 export type SoundId = (typeof SOUNDS)[number];
 const SOUND_INDEX = Object.fromEntries(SOUNDS.map((id, i) => [id, i])) as Record<SoundId, number>;

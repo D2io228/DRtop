@@ -1,4 +1,4 @@
-import { DRAGON, LIGHTNING } from '../engine/config';
+import { DRAGON, LIGHTNING, SNOWPACK, SPARK } from '../engine/config';
 import { wound } from '../dragon/Wounds';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -25,6 +25,7 @@ export function strike(s: Sim, x: number, y: number, force = 1): void {
   } else {
     effects.burst('splash', x, y);
   }
+  s.slopes.shock(s, x, y, SNOWPACK.heard, SNOWPACK.clap * force, SPARK.thunder);
   s.boats.bolt(s, x, y);
   shock(s, x, y);
   const d = s.dragons.near(x, y, DRAGON.near, true);

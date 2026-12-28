@@ -1,5 +1,6 @@
 import { isPerson } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import type { Ruin } from '../civ/Buildings';
 import type { Building } from '../world/Building';
 import { STAND } from '../world/Building';
 import { STATE, type Cause } from './Creatures';
@@ -47,7 +48,7 @@ export class Toll {
   }
 
   /** Damages a building and remembers it if it fell. */
-  damage(s: Sim, b: Building, amount: number, cause: 'quake' | 'lava'): void {
+  damage(s: Sim, b: Building, amount: number, cause: Ruin): void {
     const [stood, city] = [b.stand !== STAND.ruin, b.city];
     s.buildings.damage(s, b, amount, cause);
     if (!stood || b.stand !== STAND.ruin) return;

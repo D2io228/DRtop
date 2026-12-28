@@ -1,4 +1,4 @@
-import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
+import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, BURIAL, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, type City } from '../civ/City';
@@ -82,7 +82,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { pool } = s.animals;
   const state = STATE_KEYS[pool.state[i]];
   const label = t('inspect.doing');
-  if (state === 'swim' || state === 'airborne' || state === 'dizzy' || state === 'held') {
+  if (state === 'swim' || state === 'airborne' || state === 'dizzy' || state === 'held' || state === 'buried') {
     return [{ label, value: t(`state.${state}`), why: t(`mind.${state}`) }];
   }
   const { mind } = s.people;
@@ -90,7 +90,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { scores } = mind;
   const order = ACTION_KEYS.map((_, a) => a).sort((a, b) => scores[b] - scores[a]);
   const { [i]: action } = pool.action;
-  const busy = action === ACTION.slay ? 'doing.slay' : action === ACTION.quench ? 'action.quench' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : raves(pool, i, s.tick) ? 'doing.mad' : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
+  const busy = action === ACTION.slay ? 'doing.slay' : action === ACTION.quench ? 'action.quench' : action === ACTION.dig ? 'action.dig' : action === ACTION.protest && (state === 'wander' || state === 'work') ? 'doing.protest' : state !== 'wander' ? null : raves(pool, i, s.tick) ? 'doing.mad' : action === ACTION.errand ? 'doing.errand' : action === ACTION.raid ? 'doing.raid' : action === ACTION.march ? 'doing.march' : null;
   const doing = t(busy ?? `state.${state}`);
   const rows: InspectorRow[] = [{ label, value: doing, why: thought(s, i, pool.action[i]) }];
   for (const a of order.slice(0, OPTIONS)) {
@@ -135,6 +135,7 @@ function thought(s: Sim, i: number, action: number): string {
       if (lookout.dragon === DREAD.quake) return t('mind.flee.quake');
       if (lookout.dragon === DREAD.lava) return t('mind.flee.lava', { n: near(lookout.fireAt) });
       if (lookout.dragon === DREAD.tornado) return t('mind.flee.tornado');
+      if (lookout.dragon === DREAD.slide) return t('mind.flee.slide');
       if (lookout.dragon !== 0) return t('mind.flee.dragon');
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });
@@ -172,6 +173,12 @@ function thought(s: Sim, i: number, action: number): string {
         return to ? t('mind.flight.to', { city: to.name, n: near(left) }) : t('mind.flight');
       }
       return left < EXPAND.join ? t('mind.trek.there') : t('mind.trek', { n: near(left) });
+    }
+    case ACTION.dig: {
+      const buried = s.slopes.burials.nearest(s, pool.x[i], pool.y[i]);
+      if (!buried) return t('mind.dig.done');
+      const far = Math.hypot(buried.x - pool.x[i], buried.y - pool.y[i]);
+      return far < BURIAL.near ? t('mind.dig.now') : t('mind.dig', { n: near(far) });
     }
     case ACTION.quench: {
       const flame = city ? nearestFlame(s, i, city) : -1;

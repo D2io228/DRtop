@@ -1,6 +1,7 @@
 import { COURAGE, FIRE, FIRST_RACE, isPerson, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
+import { digOut } from '../physics/Burials';
 import { slay } from '../dragon/Slayers';
 import { MATURITY, RUN, WALK } from '../sim/Kinds';
 import { crewman } from '../sea/Crews';
@@ -66,6 +67,8 @@ export class People {
         return city ? chat(s, i, city) : this.stroll(s, i);
       case ACTION.quench:
         return city ? quench(s, i, city) : this.flee(s, i);
+      case ACTION.dig:
+        return digOut(s, i);
       case ACTION.settle:
         return pool.trek[i] !== 0 && s.treks.walk(s, i) ? undefined : settle(s, i);
       case ACTION.raid:

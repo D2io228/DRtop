@@ -1,4 +1,4 @@
-import { BIOME, DRAGON, METEOR, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { BIOME, DRAGON, METEOR, SLOPES, STAGE, TICKS_PER_SECOND } from '../engine/config';
 import { wound } from '../dragon/Wounds';
 import { wipeTraces } from '../civ/Traffic';
 import type { System } from '../engine/Scheduler';
@@ -103,6 +103,7 @@ export class Meteors implements System {
     const d = s.dragons.near(x, y, radius * METEOR.blast, true);
     if (d) wound(s, d, DRAGON.star, -1);
     this.craters.push(this.dig(s, meteor, meteor.warning + meteor.flight));
+    s.slopes.shock(s, x, y, radius * METEOR.blast * SLOPES.meteor.reach, SLOPES.meteor.push);
     s.events.emit('meteor.impact', 3, { killed, radius: Math.round(radius) }, x, y);
   }
 

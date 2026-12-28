@@ -1,4 +1,4 @@
-import { ARMY, BLIZZARD, BRIGADE, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BLIZZARD, BRIGADE, BURIAL, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -49,6 +49,8 @@ export class Mind {
     if (lookout.fireAt <= FIRE.fearRadius) scores[ACTION.flee] = Math.max(scores[ACTION.flee], 1.5 + 0.1 * (4 - lookout.fireAt));
     // Who has a home to lose runs toward the fire, once the dragon is farther away.
     if (city && lookout.dragon === 0 && city.flames.length > 0 && !child && health[i] > (city.adults < BRIGADE.few ? BRIGADE.careful : COURAGE.least) && nearestFlame(s, i, city) >= 0) scores[ACTION.quench] = 1.95;
+    // Somebody went under the earth or the snow, and there is still air.
+    if (!child && s.slopes.burials.list.length > 0 && lookout.fireAt > FIRE.fearRadius && pool.army[i] === 0 && health[i] > COURAGE.least && s.slopes.burials.nearest(s, pool.x[i], pool.y[i])) scores[ACTION.dig] = BURIAL.wish;
     if ((pool.flags[i] & FLAG.burning) !== 0) {
       scores[ACTION.flee] = 1.9;
       scores[ACTION.quench] = 0;

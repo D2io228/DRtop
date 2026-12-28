@@ -91,7 +91,7 @@ function mindRows(s: Sim, i: number): InspectorRow[] {
   const { pool, brain } = s.animals;
   const state = STATE_KEYS[pool.state[i]];
   const label = t('inspect.doing');
-  if (state === 'swim' || state === 'airborne' || state === 'dizzy' || state === 'held') {
+  if (state === 'swim' || state === 'airborne' || state === 'dizzy' || state === 'held' || state === 'buried') {
     return [{ label, value: t(`state.${state}`), why: t(`thought.${state}`) }];
   }
   brain.consider(s, i);
@@ -124,6 +124,7 @@ function thought(s: Sim, i: number, action: number): string {
       if (senses.dragon === DREAD.quake) return t('thought.flee.quake');
       if (senses.dragon === DREAD.lava) return t('thought.flee.lava', { n: near(senses.fireAt) });
       if (senses.dragon === DREAD.tornado) return t('thought.flee.tornado');
+      if (senses.dragon === DREAD.slide) return t('thought.flee.slide');
       if (senses.dragon !== 0) return t('thought.flee.dragon');
       if (senses.fireAt <= FIRE.fearRadius) return t('thought.flee.fire', { n: near(senses.fireAt) });
       if (senses.threat !== NONE) return t('thought.flee.threat', { hunter: kind(senses.threat), n: near(senses.threatAt) });

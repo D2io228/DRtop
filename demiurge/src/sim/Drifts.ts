@@ -29,6 +29,11 @@ export class Drifts {
     this.told = -1;
   }
 
+  /** Snow has come to lie in a cell that did not fall there. */
+  lie(cell: number): void {
+    this.lying[cell] = 1;
+  }
+
   tick(s: Sim, weather: Weather): void {
     const { lying } = this;
     const { cols, rows, rain, chill } = weather;

@@ -125,6 +125,8 @@ export const FACTS = {
   'volcano.ended': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.dead) + Number(d.ruined) > 0 ? 2 : 1) },
   'city.scorched': { refs: { name: CITY }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : 2) },
   'island.formed': { refs: { place: ['city', 'placeId'] }, weight: 2 },
+  // Most slides hurt nobody, and nobody speaks of them.
+  'slide.fell': { refs: { city: CITY, place: ['city', 'placeId'] }, weight: (d) => (Number(d.dead) >= CHRONICLE.impact ? 3 : Number(d.dead) + Number(d.ruined) > 0 ? 2 : Number(d.dam) + Number(d.roads) + Number(d.fields) > 0 ? 1 : 0) },
   'sea.taken': { refs: { name: CITY, realm: ['realm', 'realm'] }, weight: 2 },
   // Whose boat it was nobody can say when the city is gone.
   'boat.lost': { refs: { name: CITY }, weight: (d) => (d.name === '' ? 0 : 1) },

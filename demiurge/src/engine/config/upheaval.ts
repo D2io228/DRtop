@@ -26,9 +26,6 @@ export const QUAKE = {
   /** Tiles from the epicenter, as a share of the reach, in which everybody runs; seconds it lasts. */
   fright: 0.8,
   frightSeconds: 7,
-  /** Rockfalls in the mountains, at most, and how much breaks off. */
-  rocks: 14,
-  rockHeight: 0.022,
   /** Damage to a building at the epicenter at force 1, as a share of its health: [least, most] of the roll. */
   damage: [0.3, 1.25],
   /** What a building suffers from a quake, by look: huts give way, great houses are well built but stiff. */

@@ -21,7 +21,7 @@ export const snowOn = (world: World, i: number, line: number): number => Math.mi
 /** The same without an upper limit: the deeper, the longer it takes to be gone. */
 export function depthOn(world: World, i: number, line: number): number {
   const season = (line - world.temperature[i]) / snow.soft;
-  return (season > 0 ? season : 0) + world.drift[i] / 255;
+  return (season > 0 ? season * (1 - world.swept[i] / 255) : 0) + world.drift[i] / 255;
 }
 
 /** How well crops, or grass, grow in air of this temperature, 0..1. */

@@ -162,6 +162,9 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   gull: rule(0.2, 2, 1400, 6, 16, 0.3),
   roll: rule(0.5, 4, 110, 2, 14, 0.1),
   knock: rule(0.34, 4, 50, 3, 15, 0.12),
+  landslide: rule(0.95, 3, 420, 0, 5, 0.35, { carry: 4 }),
+  avalanche: rule(0.95, 3, 420, 0, 5, 0.6, { carry: 5 }),
+  rocks: rule(0.8, 3, 260, 0, 7, 0.4, { carry: 3 }),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

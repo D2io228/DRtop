@@ -1,4 +1,4 @@
-import { BIOME, SEA, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, VOLCANO, yearsToTicks } from '../engine/config';
+import { BIOME, SEA, SLOPES, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, VOLCANO, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { STAND } from '../world/Building';
@@ -226,6 +226,7 @@ export class Volcanoes implements System {
     volcano.eruptions++;
     this.become(s, volcano, MOOD_OF_FIRE.erupting);
     this.eruptions.push(new Eruption(volcano, s, share, toll));
+    s.slopes.shock(s, x, y, volcano.radius * SLOPES.eruption.reach, SLOPES.eruption.push * share);
     // Ash in the high air dims the sun of the whole world, but never for good.
     let cold = 0;
     for (const { cause, degrees } of s.climes.list) if (cause === 'ash') cold -= degrees;

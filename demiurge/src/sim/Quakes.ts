@@ -1,16 +1,15 @@
 import {
-  BANDS, BUILDING, BUILDINGS, FISSURE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
+  BUILDING, BUILDINGS, FISSURE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { hash01 } from '../engine/Rng';
 import { rockslide } from '../physics/Remains';
 import { STAND, type Building } from '../world/Building';
-import { DX, DY, landHeight } from '../world/World';
+import { landHeight } from '../world/World';
 import { STATE } from './Creatures';
 import { Fissures } from './Fissures';
 import { DREAD, type Heat } from './Heat';
-import { EARTH } from './Landslide';
 import { Toll } from './Toll';
 import { isTall, setTree, uproot } from './Trees';
 
@@ -85,8 +84,9 @@ export class Quakes implements System {
     };
     this.list.push(quake);
     const deep = s.world.isDeep(Math.max(0, s.world.at(x, y)));
+    // What lies loose on the mountains comes down at once; slopes that give way follow with the wave (physics/Slopes).
+    rockslide(s, x, y, reach * 0.8, Math.round(LOOSE.rocks.quake * force), 'quake');
     if (!deep) this.fissures.crack(s, x, y, reach, force, (FISSURE.speed / QUAKE.speed) * tilesPerTick);
-    this.rockfall(s, quake);
     s.effects.sway(x, y, reach);
     s.effects.scatterBirds(x, y, reach * 1.2);
     return quake;
@@ -277,33 +277,6 @@ export class Quakes implements System {
       out.fireX = px + (quake.x - px) * k;
       out.fireY = py + (quake.y - py) * k;
       out.dragon = DREAD.quake;
-    }
-  }
-
-  /** Pieces break off the mountains and slide down. */
-  private rockfall(s: Sim, quake: Quake): void {
-    const { world, rng, land, effects } = s;
-    rockslide(s, quake.x, quake.y, quake.reach * 0.8, Math.round(LOOSE.rocks.quake * quake.force), 'quake');
-    const { w, height } = world;
-    const n = Math.round(QUAKE.rocks * Math.min(1, quake.force));
-    for (let k = 0; k < n * 8; k++) {
-      const a = rng.range(0, Math.PI * 2);
-      const r = Math.sqrt(rng.float()) * quake.reach * 0.8;
-      const i = world.at(quake.x + Math.cos(a) * r, quake.y + Math.sin(a) * r);
-      const x = i % w;
-      const y = (i / w) | 0;
-      if (i < 0 || x < 2 || y < 2 || x > w - 3 || y > world.h - 3 || landHeight(height[i]) < BANDS.mountains || world.building[i] !== 0) continue;
-      // From here onto the lowest tile beside it.
-      let low = i;
-      for (let d = 0; d < 8; d++) {
-        const j = i + DY[d] * w + DX[d];
-        if (height[j] < height[low]) low = j;
-      }
-      if (low === i || world.building[low] !== 0 || world.isDeep(low)) continue;
-      land.shape(i, height[i] - QUAKE.rockHeight * 0.6, EARTH.same);
-      land.shape(low, height[low] + QUAKE.rockHeight, EARTH.same);
-      effects.burst('debris', (low % w) + 0.5, ((low / w) | 0) + 0.5, 1.6, 0.8);
-      effects.burst('dust', x + 0.5, y + 0.5, 1.5);
     }
   }
 

@@ -19,7 +19,8 @@ export type EventType =
   | 'route.opened' | 'route.closed' | 'caravan.robbed'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard'
   | 'storm.hit' | 'snow.first' | 'tornado.began' | 'tornado.over' | 'gale.over' | 'blizzard.began' | 'blizzard.over'
-  | 'quake.struck' | 'city.quaked' | 'volcano.born' | 'volcano.stirs' | 'volcano.woke' | 'volcano.ended' | 'city.scorched' | 'island.formed';
+  | 'quake.struck' | 'city.quaked' | 'volcano.born' | 'volcano.stirs' | 'volcano.woke' | 'volcano.ended' | 'city.scorched' | 'island.formed'
+  | 'slide.fell';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */
 export type Importance = 0 | 1 | 2 | 3;
