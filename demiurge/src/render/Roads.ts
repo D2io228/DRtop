@@ -6,15 +6,19 @@ import { BAYER_4 } from './dither';
 import { codesOf, type Code } from './Codes';
 
 const EARTH = codesOf('soil');
+const TURF = codesOf('grassland');
 const DUST = codesOf('linen');
 const COBBLE = codesOf('peaks');
 const JOINT = codesOf('rock');
 const PLANK = codesOf('plank');
 const BEAM = codesOf('timber');
 
+/** The level of a dike: it runs from tile to tile as a road does. Below this height nobody sees it. */
+const BANK = 4;
+const LOW = 20;
 /** Half the width by level, in tiles; paths wander a little from the middle of their tiles. */
-const HALF = [0, 0.3, 0.44, 0.5];
-const SWAY = [0, 0.34, 0.16, 0.06];
+const HALF = [0, 0.3, 0.44, 0.5, 0.56];
+const SWAY = [0, 0.34, 0.16, 0.06, 0.12];
 /** Bricks of the pavement in native pixels. */
 const BRICK = { w: 4, h: 3 };
 
@@ -26,13 +30,29 @@ interface Reach {
 }
 const reaches: Reach[] = Array.from({ length: 12 }, () => ({ ax: 0, ay: 0, ra: 0, bx: 0, by: 0, rb: 0, level: 0, other: 0 }));
 let count = 0;
-/** What the last pixel hit: share from edge (0) to middle (1), level, and the way along the road. */
-const hit = { depth: 0, level: 0, along: 0, across: 0 };
+/** What the last pixel hit: share from edge (0) to middle (1), level, the way along the road, and how far it lies on the side of the light, -1..1. */
+const hit = { depth: 0, level: 0, along: 0, across: 0, lit: 0 };
 
-const levelAt = (world: World, x: number, y: number): number => (world.inside(x, y) && !world.isDeep(y * world.w + x) ? world.road[y * world.w + x] : 0);
+type LevelAt = (world: World, x: number, y: number) => number;
+const bankAt: LevelAt = (world, x, y) => (world.inside(x, y) && world.bank[y * world.w + x] > LOW ? BANK : 0);
+const roadAt: LevelAt = (world: World, x, y) => (world.inside(x, y) && !world.isDeep(y * world.w + x) ? world.road[y * world.w + x] : 0);
+
+/** What is painted right now: roads or dikes. */
+let levelAt = roadAt;
 
 /** Paints everything people have trodden over a finished chunk; every tile looks at its eight neighbors. */
 export function paintRoads(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
+  levelAt = roadAt;
+  paint(world, codes, side, np, cx, cy);
+}
+
+/** Dikes lie on top of it: banks of earth with a side in the light and one in the shade. */
+export function paintDikes(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
+  levelAt = bankAt;
+  paint(world, codes, side, np, cx, cy);
+}
+
+function paint(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
   const { w } = world;
   const x1 = Math.min(w, (cx + 1) * CHUNK);
   const y1 = Math.min(world.h, (cy + 1) * CHUNK);
@@ -112,7 +132,7 @@ function paintTile(world: World, codes: Uint16Array, side: number, np: number, x
       // Rough edges: the grass bites into the way here and there.
       const depth = hit.depth - ((roll & 7) / 7) * (hit.level === ROAD.stone ? 0.06 : 0.2);
       if (depth <= 0) continue;
-      const code = river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
+      const code = hit.level === BANK ? bank(depth, wx, wy, light, roll) : river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
       if (code !== 0) codes[at + py * side + px] = code;
     }
   }
@@ -133,6 +153,7 @@ function probe(u: number, v: number): void {
     hit.depth = depth;
     hit.level = t < 0.5 ? r.level : r.other;
     hit.along = t * Math.sqrt(long);
+    hit.lit = -(u - r.ax - dx * t + v - r.ay - dy * t) * Math.SQRT1_2;
     hit.across = long === 0 ? 0 : ((v - r.ay) * dx - (u - r.ax) * dy) / Math.sqrt(long);
   }
 }
@@ -164,6 +185,14 @@ function ground(level: number, depth: number, np: number, wx: number, wy: number
   return COBBLE[clamp(1 + (stone % 3 === 0 ? 1 : 0) + lit + light)];
 }
 
+/** Grass holds the top of a dike together; its foot throws a shadow away from the light. */
+function bank(depth: number, wx: number, wy: number, light: number, roll: number): Code {
+  const slope = hit.lit > 0.1 ? 1 : hit.lit < -0.1 ? -1 : 0;
+  if (slope === 0 && depth > 0.6) return (hash2(wx >> 1, wy >> 1, 347) & 7) < 5 ? TURF[clamp(3 + light)] : EARTH[clamp(3 + light)];
+  if (depth < 0.16) return EARTH[slope > 0 ? 2 : 0];
+  return EARTH[clamp(2 + slope + (depth > 0.5 && slope > 0 ? 1 : 0) - (roll % 9 === 0 ? 1 : 0) + light)];
+}
+
 /** Over a river: stepping stones, then a bridge of planks, then one of stone. */
 function crossing(depth: number, level: number, np: number, light: number, roll: number): Code {
   const along = Math.floor(hit.along * np + 64);
@@ -182,6 +211,7 @@ function crossing(depth: number, level: number, np: number, light: number, roll:
 
 /** One color for a whole tile, seen from high above; 0 where the way is too narrow to be seen. */
 export function roadCode(world: World, i: number, light: number): Code {
+  if (world.bank[i] > LOW * 4) return EARTH[clamp(3 + light)];
   const level = world.road[i];
   if (level === ROAD.none || (level === ROAD.path && world.water[i] === WATER.river)) return 0;
   if (level === ROAD.path) return EARTH[clamp(3 + light)];

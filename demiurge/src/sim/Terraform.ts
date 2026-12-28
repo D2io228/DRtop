@@ -1,4 +1,4 @@
-import { BIOMES, HYDRO, SEA, TERRAFORM, WATER } from '../engine/config';
+import { DIKES, BIOMES, HYDRO, SEA, TERRAFORM, WATER } from '../engine/config';
 import { wipeTraces } from '../civ/Traffic';
 import type { Sim } from '../engine/Sim';
 import { climateFertility, deriveBiome, fishDensity } from '../world/Biomes';
@@ -53,6 +53,7 @@ export class Terraform {
 
   /** Sets the height of a tile. Loose earth starts to slide; `earth` says how steep it may stand. */
   shape(i: number, height: number, earth: number = EARTH.same): void {
+    this.wear(i, height);
     this.kit.world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
     this.marks[i] = 0;
     this.landslide.loosen(i, earth);
@@ -65,9 +66,16 @@ export class Terraform {
     const { world } = this.kit;
     // Earth that comes down into a river dams it up (`physics/Dams`). Lava does not let itself be washed away.
     if (world.water[i] === WATER.river && height > world.height[i] && world.lava[i] === 0 && !world.heaps.has(i)) world.heaps.set(i, world.height[i]);
+    this.wear(i, height);
     world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
     this.marks[i] = 0;
     this.mark(i);
+  }
+
+  /** What takes earth away takes it from the dike first. */
+  private wear(i: number, height: number): void {
+    const { bank, height: before } = this.kit.world;
+    if (bank[i] > 0 && height < before[i]) bank[i] = Math.max(0, bank[i] - Math.ceil(((before[i] - height) / DIKES.most) * 255));
   }
 
   /** Rivers, lakes, climate and coasts follow what was laid. */

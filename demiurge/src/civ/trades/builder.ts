@@ -89,8 +89,8 @@ function pickWall(s: Sim, i: number, city: City): Building | null {
 export const builder: Trade = {
   begin(s, i, city) {
     const { buildings } = city;
-    // One in a few cares for the dike first.
-    if (i % MASONS === 1 && beginDike(s, i, city)) return true;
+    // Whoever has seen the water come cares for the dike first, but for one in a few.
+    if (i % MASONS !== 0 && beginDike(s, i, city)) return true;
     // One in a few is a mason, for whom new houses come last.
     const b = i % MASONS === 0
       ? (pickWall(s, i, city) ?? pick(s, city, buildings, false) ?? pick(s, city, buildings, true))

@@ -1,5 +1,5 @@
 import { dikeWork } from './Dikes';
-import { ARM, BUILDING, BUILDING_DEFS, CITY, FISHING, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
+import { DIKES, ARM, BUILDING, BUILDING_DEFS, CITY, FISHING, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { benchesOf } from '../sea/Shipyard';
 import { MATURITY } from '../sim/Kinds';
@@ -49,7 +49,7 @@ function want(s: Sim, c: City): void {
     } else if (b.health < TRADE.mend.below) sites++;
     if (b.stand === STAND.whole && b.land.length > 0) fields += def.staff;
   }
-  if (dikeWork(s, c)) sites++;
+  if (dikeWork(s, c)) sites += DIKES.hands;
   let ramparts = 0;
   for (const b of c.walls) {
     if (inWork(b)) {

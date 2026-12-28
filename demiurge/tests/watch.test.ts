@@ -95,6 +95,11 @@ describe('dikes', () => {
         run(s, 300);
         // People have begun to carry earth. The rest of the years is left out.
         expect(dike!.tiles.some((i, k) => s.world.height[i] > dike!.ground[k] + 0.0005)).toBe(true);
+        // What has been heaped up can be seen, and what takes earth away takes it from there.
+        const at = dike!.tiles.find((i) => s.world.bank[i] > 60)!;
+        const before = s.world.bank[at];
+        s.land.lay(at, s.world.height[at] - 0.001);
+        expect(s.world.bank[at]).toBeLessThan(before);
         for (const i of dike!.tiles) s.land.lay(i, Math.max(s.world.height[i], dike!.crown));
         s.land.finish(s);
       }

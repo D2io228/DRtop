@@ -10,7 +10,7 @@ import {
   buildMasks, MASK_VARIANTS, PATCH_MASK, PATCH_SHIFT, PATCHES, TEX_MASK, textureIndex, TEXTURES,
 } from './GroundTextures';
 import { paintRivers, RIVER } from './RiverPainter';
-import { paintRoads } from './Roads';
+import { paintDikes, paintRoads } from './Roads';
 
 const SOIL = ink('soil');
 const ROCK = ink('rock');
@@ -101,6 +101,7 @@ export class ChunkBaker {
       yield;
     }
     paintRoads(world, this.codes, this.side, this.np, cx, cy);
+    paintDikes(world, this.codes, this.side, this.np, cx, cy);
     paintDecals(world, this.codes, this.side, this.np, cx, cy);
     paintCrops(world, this.codes, this.side, this.np, cx, cy);
   }

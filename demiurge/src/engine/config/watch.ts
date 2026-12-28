@@ -45,12 +45,15 @@ export const DIKES = {
   /** Height above the mark, and above the ground at most, in height units (220 m each). */
   crown: 0.0011,
   most: 0.0078,
-  /** One load of earth, and the houses from which a town is large enough for it. */
-  spade: 0.0007,
+  /** What one turn of work adds to a tile, tiles beside each other that it reaches, and the houses from which a town is large enough for it. */
+  spade: 0.003,
+  reach: 3,
   houses: 4,
   /** Lowest places among which a digger chooses, and ticks between two plans. */
   choice: 5,
   plans: 1800,
+  /** So many hands more are wanted while it is not closed. */
+  hands: 2,
   /** Tiles a dike may have at most. */
   longest: 260,
 } as const;

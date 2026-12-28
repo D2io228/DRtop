@@ -81,6 +81,8 @@ export class World {
   /** Share of the snow of the season that an avalanche has taken along, and what a slide has left of the ground (see `physics/Scars`). */
   readonly swept: Uint8Array;
   readonly slid: Uint8Array;
+  /** Height of the earth that people have heaped up here for a dike; 255 = `DIKES.most`. */
+  readonly bank: Uint8Array;
   /** How thick the ice on a tile of water is (see ICE). */
   readonly ice: Uint8Array;
   /** Heat of the lava on a tile, 0 = none; how much there is, `sim/Lava` knows. */
@@ -169,6 +171,7 @@ export class World {
     this.drift = new Uint8Array(n);
     this.swept = new Uint8Array(n);
     this.slid = new Uint8Array(n);
+    this.bank = new Uint8Array(n);
     this.ice = new Uint8Array(n);
     this.lava = new Uint8Array(n);
     this.rift = new Uint8Array(n);

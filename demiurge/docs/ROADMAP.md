@@ -524,6 +524,8 @@ everything acts on everything, creatures and buildings included. Models, units a
 | F.10 | A river takes twice the everyday rain before it rises, puddles dry faster | In a wet year up to a tenth of the land stood under water for months: that made floods common, cities poor and the calculation dear. There are still one to four floods a year, most of them small |
 | F.10 | At most 150 ice floes on the largest world | The thaw filled all 800 places with ice, and a storm had none left for logs, planks and roofs |
 | F.10 | Castaways look at the five nearest cities on the same land; swimmers and those who stand on ice look for the shore every six checks | Searches for a way that does not exist cost up to 180 ms in one tick |
+| F.10 | Most builders work on an open dike before houses, one turn of work reaches three tiles, and a dike closes without the places nobody can get to | In ordinary worlds dikes grew by 10 cm a year and never closed; now they take three to eight years |
+| F.10 | `World.bank` keeps what was heaped up, and the picture draws it as a bank with a lit side, a shaded side and turf on top | A dike is one or two meters high: real for the water, but nobody could see it in the shading of the land |
 
 ## Known limitations
 
