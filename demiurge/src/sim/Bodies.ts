@@ -210,6 +210,7 @@ export class Bodies implements System {
       return;
     }
     const onIce = deep && bears(world, tile);
+    const asks = ((s.tick >> 2) + i) % ICE.asks === 0;
     if (!deep || onIce) {
       if (pool.state[i] === STATE.swim) {
         pool.state[i] = STATE.wander;
@@ -218,10 +219,11 @@ export class Bodies implements System {
         effects.burst('droplets', pool.x[i], pool.y[i]);
       }
       // Nobody has any business out there: back to the shore, unless they are on their way over it.
-      if (onIce && ((s.tick >> 2) + i) % ICE.asks === 0 && (pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && pool.state[i] === STATE.wander) this.swimHome(s, i);
+      if (onIce && asks && (pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && pool.state[i] === STATE.wander) this.swimHome(s, i);
       return;
     }
-    if (pool.state[i] !== STATE.swim) {
+    const fresh = pool.state[i] !== STATE.swim;
+    if (fresh) {
       pool.state[i] = STATE.swim;
       pool.food[i] = 0;
       stay(s, i);
@@ -231,7 +233,7 @@ export class Bodies implements System {
     const strength = (pool.flags[i] & FLAG.bound) !== 0 ? CROSSING.seconds : BODY.swimSeconds;
     if (pool.food[i] > strength) animals.hurt(s, i, BODY.drown * 4 * DT, 'drowned');
     if (rng.chance(0.1)) effects.burst('droplets', pool.x[i], pool.y[i], 0.5);
-    if ((pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && !swimOn(s, i)) this.swimHome(s, i);
+    if ((pool.flags[i] & (FLAG.still | FLAG.arrived)) !== 0 && !swimOn(s, i) && (fresh || asks)) this.swimHome(s, i);
   }
 
   /** Fell on a roof, or a house was finished around them: down to the nearest free ground. */

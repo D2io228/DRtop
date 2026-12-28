@@ -36,7 +36,7 @@ export const THING_DEFS: Record<ThingId, ThingDef> = {
   barrel: { mass: 1.6, radius: 0.32, density: 0.7, roll: 1.8, slide: 8, wind: 2.4, bounce: 0.35, breaks: 13, years: 6, burns: 8, wood: 1 },
   crate: { mass: 2.4, radius: 0.38, density: 0.75, roll: 9, slide: 9, wind: 2, bounce: 0.2, breaks: 12, years: 6, burns: 8, wood: 1.5 },
   thatch: { mass: 0.12, radius: 0.3, density: 0.3, roll: 7, slide: 7, wind: 30, bounce: 0.1, breaks: 0, years: 1.2, burns: 3, wood: 0 },
-  floe: { mass: 9, radius: 0.7, density: 0.9, roll: 2.4, slide: 2.4, wind: 0.8, bounce: 0.15, breaks: 9, years: 2.4, burns: 0, wood: 0 },
+  floe: { mass: 9, radius: 0.7, density: 0.9, roll: 2.4, slide: 2.4, wind: 0.8, bounce: 0.15, breaks: 9, years: 1.2, burns: 0, wood: 0 },
   wheel: { mass: 0.7, radius: 0.28, density: 0.65, roll: 1.1, slide: 7, wind: 2, bounce: 0.4, breaks: 0, years: 6, burns: 6, wood: 0.8 },
   hay: { mass: 0.8, radius: 0.42, density: 0.4, roll: 3, slide: 6, wind: 9, bounce: 0.1, breaks: 0, years: 1.6, burns: 5, wood: 0 },
 };

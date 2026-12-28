@@ -84,7 +84,7 @@ export class Terrain implements RenderLayer {
     if (nearAlpha > 0) this.near.draw(ctx, world, view, nearAlpha, this.nowMs);
   }
 
-  /** What is on screen follows the season first; the far map shows in the minimap and can take its time. */
+  /** What is on screen follows the season first; the far map, when only the minimap shows it, takes its time and holds up nothing. */
   private recolor(world: World, view: FrameView): void {
     const { nearAlpha, midAlpha } = this;
     const start = performance.now();
@@ -93,7 +93,7 @@ export class Terrain implements RenderLayer {
     const near = nearAlpha === 0 || this.near.recolor(world, view, calm, urgent);
     const mid = nearAlpha === 1 || midAlpha === 0 || this.mid.recolor(world, view, calm, urgent);
     const far = this.far.recolor(world, midAlpha < 1 ? calm : performance.now() + SEASON_LOOK.mapMs);
-    if (this.sim) this.look.update(this.sim.tick, this.sim.seasons.line, view.dtMs, near && mid && far);
+    if (this.sim) this.look.update(this.sim.tick, this.sim.seasons.line, view.dtMs, near && mid && (midAlpha === 1 || far));
   }
 
   /** How far the near tier has faded in; trees and creatures fade with it. */

@@ -37,8 +37,9 @@ export class FarTerrain {
   private ground = new Uint32Array(0);
   private trees = new Uint32Array(0);
   private grass = new Uint32Array(0);
-  /** Look of each row of chunks. */
+  /** Look of each chunk, and whose turn it is to get the latest one. */
   private looks = new Uint32Array(0);
+  private turn = 0;
   private seen = 0;
   private next = 0;
 
@@ -53,7 +54,8 @@ export class FarTerrain {
     this.ground = new Uint32Array(world.groundVersion.length);
     this.trees = new Uint32Array(world.groundVersion.length);
     this.grass = new Uint32Array(world.groundVersion.length);
-    this.looks = new Uint32Array(world.chunksY);
+    this.looks = new Uint32Array(world.groundVersion.length);
+    this.turn = 0;
     this.seen = 0;
     this.next = 0;
   }
@@ -78,30 +80,33 @@ export class FarTerrain {
     return true;
   }
 
-  /** Colors rows of chunks anew when the season has moved on. True when all of them show its latest look. */
+  /** Colors chunks anew when the season has moved on, one after the other. True when all of them show its latest look. */
   recolor(world: World, deadline: number): boolean {
     const { looks, look } = this;
-    for (let cy = 0; cy < looks.length; cy++) {
-      if (looks[cy] === look.version) continue;
-      if (performance.now() >= deadline) return false;
-      looks[cy] = look.version;
-      this.color(world, 0, cy * CHUNK, world.w);
+    for (let n = 0; n < looks.length; n++) {
+      const c = this.turn;
+      if (looks[c] !== look.version) {
+        if (performance.now() >= deadline) return false;
+        looks[c] = look.version;
+        this.color(world, (c % world.chunksX) * CHUNK, ((c / world.chunksX) | 0) * CHUNK);
+      }
+      this.turn = (c + 1) % looks.length;
     }
     return true;
   }
 
   private paint(world: World, x0: number, y0: number): void {
     for (let y = y0; y < y0 + CHUNK; y++) for (let x = x0; x < x0 + CHUNK; x++) this.codes[y * world.w + x] = farCode(world, x, y);
-    this.color(world, x0, y0, CHUNK);
+    this.color(world, x0, y0);
   }
 
-  /** Turns the codes of a band, one chunk high, into colors. */
-  private color(world: World, x0: number, y0: number, wide: number): void {
+  /** Turns the codes of a chunk into colors. */
+  private color(world: World, x0: number, y0: number): void {
     const { codes, pixels } = this;
     const { line } = this.look;
     for (let y = y0; y < y0 + CHUNK; y++) {
       const patches = ((y * PATCH) & PATCH_MASK) << PATCH_SHIFT;
-      for (let x = x0, i = y * world.w + x0; x < x0 + wide; x++, i++) {
+      for (let x = x0, i = y * world.w + x0; x < x0 + CHUNK; x++, i++) {
         const code = codes[i];
         const k = code & CODE_MASK;
         const kind = code >>> 14;
@@ -111,7 +116,7 @@ export class FarTerrain {
         pixels[i] = cover > 0 && lies(code, cover, PATCHES[place], PLATES[place]) ? FROST[k] : PAINT[k];
       }
     }
-    this.ctx.putImageData(this.image, 0, 0, x0, y0, wide, CHUNK);
+    this.ctx.putImageData(this.image, 0, 0, x0, y0, CHUNK, CHUNK);
     this.version++;
   }
 }

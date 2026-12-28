@@ -3,6 +3,7 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
 import type { Push } from './Push';
+import { floesIn } from './Keeping';
 
 /** The weather and the waves are asked for once per so many tiles of a row, and in between the way from one to the next is straight. */
 const STEP = 4;
@@ -121,7 +122,7 @@ export class Ice implements System {
   /** It does not carry anybody any more. Here and there a floe drifts away from it. */
   private crack(s: Sim, i: number): void {
     const { world, rng, things, waters } = s;
-    if (++this.broken % ICE.breaks.floes !== 0) return;
+    if (++this.broken % ICE.breaks.floes !== 0 || floesIn(s) >= ICE.breaks.most) return;
     const x = (i % world.w) + 0.5;
     const y = Math.floor(i / world.w) + 0.5;
     waters.currentAt(i, this.push);

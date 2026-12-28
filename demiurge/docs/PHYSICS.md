@@ -60,7 +60,8 @@ path costs, crops, ground pictures. Nobody but `Waters` writes it.
   from the north (mass-consistent: the smallest change that lets no air pile up in front of a mountain, a Poisson equation on
   cells of 4×4 tiles), and every other wind is their sum. Ridges speed it up (Jackson and Hunt), the lee of high ground is
   sheltered by the steepest slope upwind, woods and towns slow it down, the open sea lets it run.
-* **Weather.** Below fronts it blows harder, before a thunderstorm runs a gust front. Fires draw air in.
+* **Weather.** Below fronts it blows harder, before a thunderstorm runs a gust front, and thunderclouds over open water raise a wind of
+  their own. Fires draw air in. There is one wind: what bends trees, raises waves, drives ships and carries ash is the same number.
 * **Great storms.** Holland's profile `V(r) = Vmax · sqrt((R/r)^B · exp(1 − (R/r)^B))`, turned inward by about 20°, the
   storm's own way added on one side. They live on warm sea and die over land and cold water (Kaplan and DeMaria: exponential decay).
 * **Loads.** A trunk breaks or tips where `force²` × size × exposure exceeds its hold; soaked ground holds less, the edge of a wood
@@ -73,7 +74,12 @@ path costs, crops, ground pictures. Nobody but `Waters` writes it.
 * **Flow.** Shallow water without the advection term (Bates, Horritt and Fewtrell 2010; the smoothing of de Almeida et al. 2012),
   over a list of wet tiles, on the staggered grid: for the edge between two tiles with surfaces `η` and beds `z`,
   `h = max(η) − max(z)`, `q ← (q − g·h·dt·∂η/∂x) / (1 + g·dt·n²·|q| / h^(7/3))`. No tile gives more than it has.
-  Stable while `sqrt(g·h)·dt < 0.7` tiles. Beds also hand water on along `flowDir`, diagonals included (a channel below the grid).
+  Beds also hand water on along `flowDir`, diagonals included (a channel below the grid).
+* **Two lengths of a step.** Everyday water takes one step of 0.2 s every four ticks, a great wave steps of 0.05 s. What is too deep for a
+  step (`sqrt(g·h)·dt > 0.55` tiles) keeps its place: at sea such a wave runs more slowly, on land the water gets going more slowly and
+  ends up as fast as it should. When the length changes, the currents of the open sea are scaled so that the energy of its waves stays what it was
+  (`regear`); without that every change pumps energy in, and the sea rises by itself. A film below 15 cm dries four times as fast.
+* **A river has room.** Rain of a usual kind (`RUNOFF.usual` per tile of the valley) passes without anybody seeing it; only what comes on top raises the river.
 * **The everyday state is the zero.** Only what exceeds the normal rivers, lakes and sea is simulated, so a calm world costs nothing.
 * **Sea.** At the coast the surface is that of the sea: surge from `Seas`, or a wave that was heaved up. Water that runs into the sea is gone.
 * **What it does.** Drag ~ depth × speed²: from knee-deep and fast on, creatures lose their footing and are carried along; houses
@@ -103,7 +109,7 @@ path costs, crops, ground pictures. Nobody but `Waters` writes it.
 
 Rigid bodies of a few kinds, each with mass, size, density, roundness. In the air: gravity and drag. On the ground: slope, rolling or
 sliding friction, bounce (restitution 0.3). In water: buoyancy by density, drag toward the current, wind and waves. They push each other,
-hurt whom they hit by momentum, break what is weak, and sleep when nothing moves them (a sleeping body costs nothing).
+hurt whom they hit by momentum, break what is weak, and sleep when nothing moves them (a sleeping body costs nothing). Ice floes are limited in number, so that there is always room for what a storm tears off.
 
 ## 9. The living
 
@@ -126,8 +132,7 @@ gone or still be there (≤ 1 % missing), and the height of the waves must follo
 
 ## 11. Budget
 
-All of it together: ≤ 0.6 ms per tick on average in ordinary years on a 512² world, ≤ 2 ms while a great storm or a great wave is on
-the map; no single tick above 8 ms. Work is bounded by lists of what is active, coarse cells and slices, never by the whole map every tick.
+(numbers follow) Work is bounded by lists of what is active, coarse cells and slices, never by the whole map every tick.
 
 ## Sources
 

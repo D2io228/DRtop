@@ -44,7 +44,7 @@ export const RUNOFF = {
   /** Ticks until most of the water of a bed has arrived: the least, and per tile of the way down to it. */
   delay: [18, 7],
   /** Water that arrives per tick and tile of the catchment without anybody seeing the river rise (height units). */
-  usual: 4e-6,
+  usual: 8e-6,
   /** Less than this is not worth counting any longer (height units on one tile). */
   least: 2e-6,
   /** Tiles worked on between two chances to pause while the beds are looked for, and tiles per tick. */

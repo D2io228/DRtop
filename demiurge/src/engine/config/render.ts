@@ -21,7 +21,7 @@ export const TIERS = {
   /** Chunks whose trees alone have changed wait this long before they are baked again. */
   treeDelayMs: 1000,
   /** The same for grass and fading ash, which change all the time everywhere. */
-  grassDelayMs: 1600,
+  grassDelayMs: 2200,
   /** A new or changed chunk fades in over this time. */
   crossfadeMs: 250,
   /** After an edit the far map catches up at full speed for this long. */
@@ -70,7 +70,7 @@ export const WATER_LOOK = {
 /** Waves in the picture. */
 export const SURF_LOOK = {
   /** CSS pixels between places where a crest may show; below the first height the sea is smooth. */
-  spacing: 34,
+  spacing: 37,
   /** The same in native pixels, for close views. */
   apart: 15,
   calm: 0.1,

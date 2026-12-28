@@ -2,7 +2,7 @@ import { GREAT_WAVE, SEAS, SURF_LOOK, TIERS, WATER } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Push } from '../physics/Push';
-import { bedPatch, CREST_DIRS, CREST_FRAMES, CREST_SIDE, CREST_SIZES, crestDir, crestSheet } from './Crests';
+import { bedPatch, CREST_BOX, CREST_DIRS, CREST_FRAMES, CREST_SIDE, CREST_SIZES, crestBox, crestDir, crestSheet } from './Crests';
 import type { Fx } from './Fx';
 import { ramp } from './Palette';
 import type { FrameView, RenderLayer } from './Renderer';
@@ -12,6 +12,8 @@ import { nativePixel, snap } from './Water';
 const { cell: CELL } = SEAS;
 /** The sea darkens toward the edge of the map: no crests there. */
 const EDGE = 5;
+/** Whoever is fainter than this is not drawn. */
+const FAINT = 0.2;
 const FULL = Math.PI * 2;
 const FOAM = ramp('foam').hex[4];
 const COS = Array.from({ length: CREST_DIRS }, (_, d) => Math.cos((d / CREST_DIRS) * FULL));
@@ -125,8 +127,8 @@ export class Surf implements RenderLayer {
               ctx.fillRect(Math.round(view.ox + x * view.ppt), Math.round(view.oy + y * view.ppt), Math.ceil(pixel), Math.ceil(pixel));
               continue;
             }
-            // Every second tile is enough: a crest is wider than a tile.
-            if (((x + y) & 1) !== 0) continue;
+            // Some of the tiles are enough: a crest is wider than a tile.
+            if ((x + y) % (near ? 2 : 3) !== 0) continue;
             const size = Math.min(CREST_SIZES - 1, (near ? 1 : 0) + Math.round(wild * (near ? 3 : 2)));
             const frame = t < 0.25 ? 1 : t < 0.6 ? 2 : 3;
             const reach = -1 + t * (1.4 + wild * 0.9);
@@ -183,12 +185,17 @@ export class Surf implements RenderLayer {
   }
 
   private stamp(ctx: CanvasRenderingContext2D, view: FrameView, pixel: number, x: number, y: number, dir: number, size: number, frame: number, alpha: number): void {
-    if (alpha <= 0) return;
-    const side = CREST_SIDE * pixel;
+    if (alpha <= FAINT) return;
+    const sheet = crestSheet();
+    const box = crestBox(dir, size, frame);
+    const wide = CREST_BOX[box + 2];
+    if (wide === 0) return;
+    const [left, top, high] = [CREST_BOX[box], CREST_BOX[box + 1], CREST_BOX[box + 3]];
+    const half = Math.round((CREST_SIDE * pixel) / 2);
     ctx.globalAlpha = alpha;
     ctx.drawImage(
-      crestSheet(), (size * CREST_FRAMES + frame) * CREST_SIDE, dir * CREST_SIDE, CREST_SIDE, CREST_SIDE,
-      snap(view.ox + x * view.ppt, pixel, view.ox) - Math.round(side / 2), snap(view.oy + y * view.ppt, pixel, view.oy) - Math.round(side / 2), side, side,
+      sheet, (size * CREST_FRAMES + frame) * CREST_SIDE + left, dir * CREST_SIDE + top, wide, high,
+      snap(view.ox + x * view.ppt, pixel, view.ox) - half + left * pixel, snap(view.oy + y * view.ppt, pixel, view.oy) - half + top * pixel, wide * pixel, high * pixel,
     );
   }
 }

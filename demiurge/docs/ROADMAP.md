@@ -74,7 +74,7 @@ Source of truth: [DESIGN.md](DESIGN.md). Structure: [ARCHITECTURE.md](ARCHITECTU
 - [x] **5.10 Sound and polish** — wind, rain, thunder, surf, crickets, snow; season and sky in the music; news of weather and disasters that does not flood; controls and help. *Done when* season, hour and weather can be told with closed eyes
 - [x] **5.11 Performance and verification** — `yeartest`, a full year with moving weather and 3,000 agents at ≥ 55 FPS, earlier checks repeated. *Done when* the Definition of Done holds, and the final report is written
 
-## World of forces — physics that hangs together (in progress)
+## World of forces — physics that hangs together (done)
 
 Asked for by the player after Phase 5: water, waves, weather, earth, mountains, wind and rivers as one physical system in which
 everything acts on everything, creatures and buildings included. Models, units and who asks whom: [PHYSICS.md](PHYSICS.md).
@@ -518,6 +518,12 @@ everything acts on everything, creatures and buildings included. Models, units a
 | F.8 | Farms and docks count neither for the mark nor for the dike | Fields belong into the floodplain; a ring around them would be endless |
 | F.9 | A flood tells what its valley looks like only when that is remarkable (burned, felled, died back, full) | A cause that is always there explains nothing |
 | F.10 | `forcetest` compares the waves of the whole sea with what the wind of the last seconds should have made of them | Waves need ten seconds to grow and thirty to fade, and fronts carry winds of their own: a single place at a single moment says little |
+| F.10 | Short steps of the water belong to great waves (`WATERS.hurries`), everything else keeps to long ones, and `regear` keeps the energy of the waves when the length changes | The step used to follow the deepest water on the list and changed all the time; each change pumped energy into the sea, which rose from 0.4 to 2.5 m with nobody touching it |
+| F.10 | The sea has no thunder wind of its own; squalls over water are a part of `Air` | Two winds for one storm: trees and ships felt another one than the waves, and `forcetest` saw a sea that did not follow the wind |
+| F.10 | High water repaints the ground like growing grass does, a little later; only a great wave repaints at once. Crests are drawn by the box they fill, and the map behind the minimap is colored chunk by chunk | Rain on a whole valley asked for up to 27 chunks per quarter of a second, and the crests alone cost 3–6 ms per frame without a graphics card |
+| F.10 | A river takes twice the everyday rain before it rises, puddles dry faster | In a wet year up to a tenth of the land stood under water for months: that made floods common, cities poor and the calculation dear. There are still one to four floods a year, most of them small |
+| F.10 | At most 150 ice floes on the largest world | The thaw filled all 800 places with ice, and a storm had none left for logs, planks and roofs |
+| F.10 | Castaways look at the five nearest cities on the same land; swimmers and those who stand on ice look for the shore every six checks | Searches for a way that does not exist cost up to 180 ms in one tick |
 
 ## Known limitations
 

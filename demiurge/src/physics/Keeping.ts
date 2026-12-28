@@ -73,15 +73,20 @@ function aside(s: Sim, p: Loose, i: number): void {
   p.wake(i);
 }
 
+/** Ice that drifts about, per area of the largest world. */
+export function floesIn({ world, things }: Sim): number {
+  const { pool } = things;
+  let n = 0;
+  for (let i = 0; i < pool.top; i++) if (pool.alive[i] === 1 && pool.kind[i] === THING.floe) n++;
+  return n / (world.size / REFERENCE_AREA);
+}
+
 /** In the warm half of the year ice breaks off the coldest coasts, once per second a little. */
 export function calve(s: Sim): void {
   const { world, rng, things } = s;
   const { chance, most, cold, tries } = LOOSE.floes;
   if (s.seasons.swing < 0 || !rng.chance(chance * (world.size / REFERENCE_AREA))) return;
-  let swimming = 0;
-  const p = things.pool;
-  for (let i = 0; i < p.top; i++) if (p.alive[i] === 1 && p.kind[i] === THING.floe) swimming++;
-  if (swimming >= most * (world.size / REFERENCE_AREA)) return;
+  if (floesIn(s) >= most) return;
   for (let k = 0; k < tries; k++) {
     const x = rng.range(3, world.w - 3);
     const y = rng.range(3, world.h - 3);

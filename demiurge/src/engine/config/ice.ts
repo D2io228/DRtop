@@ -1,11 +1,11 @@
 /** Ice on lakes, rivers and the sea (docs/PHYSICS.md). Thickness 0..255; times in ticks. */
 export const ICE = {
-  /** Whoever stands around on it looks for the shore every so many checks (four ticks each). */
+  /** Whoever stands around on it, or swims and has no way, looks for the shore every so many checks (four ticks each). */
   asks: 6,
   /** Centimeters of ice in one step of the thickness. */
   cm: 0.4,
   /** Every tile is looked at once in so many runs. */
-  slices: 8,
+  slices: 12,
   every: 6,
   /**
    * Water freezes when the air is colder than this (°C): lakes, rivers, shallows, the sea and the deep sea. The larger
@@ -27,8 +27,8 @@ export const ICE = {
   whole: 110,
   /** What is left of the pace of a boat in ice that bears. */
   boats: 0.22,
-  /** Ice that was at least this thick breaks up with a crack when it gets thinner than `bears`, and sends out a floe per so many tiles. */
-  breaks: { from: 96, floes: 14, every: 40 },
+  /** Ice that was at least this thick breaks up with a crack when it gets thinner than `bears`, and sends out a floe per so many tiles, as long as no more than `most` drift about (in the largest world). */
+  breaks: { from: 96, floes: 20, most: 150, every: 40 },
   /** Whoever breaks in loses strength so many times faster than in other water. */
   bitter: 1.7,
 } as const;

@@ -34,7 +34,7 @@ export const HARVEST = { mild: 14, least: 0.12 } as const;
 export const SEASON_LOOK = {
   /** Different palettes per year, and the least time between two repaints. */
   steps: 96,
-  everyMs: 220,
+  everyMs: 400,
   /** Time per frame for it: on screen, for what is far behind, and for the map behind the minimap. */
   budgetMs: 0.7,
   urgentMs: 2.5,

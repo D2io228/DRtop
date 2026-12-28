@@ -25,6 +25,12 @@ export const crestDir = (dx: number, dy: number): number => (Math.round((Math.at
 
 let sheet: HTMLCanvasElement | null = null;
 
+/** Left, top, width and height of what is painted in each picture, with a rim of one pixel: the rest need not be drawn. */
+export const CREST_BOX = new Uint8Array(CREST_DIRS * CREST_SIZES * CREST_FRAMES * 4);
+
+/** Where the box of a picture starts in `CREST_BOX`. */
+export const crestBox = (dir: number, size: number, frame: number): number => ((dir * CREST_SIZES + size) * CREST_FRAMES + frame) * 4;
+
 /** All crests on one sheet: frames of all sizes side by side, one row per direction. */
 export function crestSheet(): HTMLCanvasElement {
   if (sheet) return sheet;
@@ -51,6 +57,7 @@ function paint(ctx: CanvasRenderingContext2D, left: number, top: number, dir: nu
   const deep = ramp('ocean').hex[0];
   // The light comes from the north-west: a face that looks there shines, the other one lies in the shade.
   const lit = dx + dy < 0.2;
+  let [x0, y0, x1, y1] = [CREST_SIDE, CREST_SIDE, 0, 0];
   for (let y = 0; y < CREST_SIDE; y++) {
     for (let x = 0; x < CREST_SIDE; x++) {
       const px = x + 0.5 - CREST_SIDE / 2;
@@ -72,12 +79,19 @@ function paint(ctx: CanvasRenderingContext2D, left: number, top: number, dir: nu
         alpha = 0.42 * dark;
       }
       if (color === '') continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = color;
       ctx.fillRect(left + x, top + y, 1, 1);
     }
   }
   ctx.globalAlpha = 1;
+  if (x1 < x0) return;
+  [x0, y0] = [Math.max(0, x0 - 1), Math.max(0, y0 - 1)];
+  CREST_BOX.set([x0, y0, Math.min(CREST_SIDE, x1 + 2) - x0, Math.min(CREST_SIDE, y1 + 2) - y0], crestBox(dir, size, frame));
 }
 
 let bed: HTMLCanvasElement | null = null;
