@@ -55,6 +55,31 @@ export function arrow(ctx: CanvasRenderingContext2D, view: FrameView, x0: number
   ctx.globalAlpha = 1;
 }
 
+/** Where something will fly and roll: a dot for every few places of its way, ending in a cross. */
+export function track(ctx: CanvasRenderingContext2D, view: FrameView, path: Float32Array, count: number, color: RampId): void {
+  const dot = Math.round(dotOf(view) * 1.5);
+  const { ox, oy, ppt } = view;
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.fillStyle = pass === 0 ? INK : ramp(color).hex[3];
+    ctx.globalAlpha = pass === 0 ? 0.6 : 1;
+    const s = Math.round(pass === 0 ? dot * 1.8 : dot);
+    let from = 0;
+    for (let k = 0; k < count; k++) {
+      const [x, y] = [ox + path[k * 2] * ppt, oy + path[k * 2 + 1] * ppt];
+      // Slow stretches would be a solid line.
+      if (k > 0 && k < count - 1 && Math.hypot(x - (ox + path[from * 2] * ppt), y - (oy + path[from * 2 + 1] * ppt)) < dot * 4) continue;
+      from = k;
+      ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+      if (k < count - 1) continue;
+      for (let d = -2; d <= 2; d++) {
+        ctx.fillRect(Math.round(x + d * dot - s / 2), Math.round(y + d * dot - s / 2), s, s);
+        ctx.fillRect(Math.round(x + d * dot - s / 2), Math.round(y - d * dot - s / 2), s, s);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Four corners around a square of `side` tiles, with a dark edge. */
 export function brackets(ctx: CanvasRenderingContext2D, view: FrameView, x: number, y: number, side: number, color: string, grow: number): void {
   const px = Math.max(1, Math.round(view.scale)) * 2;

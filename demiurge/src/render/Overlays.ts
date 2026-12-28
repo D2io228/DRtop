@@ -11,7 +11,7 @@ import type { Herds } from './Herds';
 import { ramp } from './Palette';
 import { drawRealm } from './RealmPreview';
 import type { FrameView, RenderLayer } from './Renderer';
-import { arrow, brackets, ring } from './Rings';
+import { arrow, brackets, ring, track } from './Rings';
 import { sprites } from './Sprites';
 import { spotX, spotY, variantAt } from './TreeSpot';
 
@@ -66,6 +66,7 @@ export class Overlays implements RenderLayer {
         break;
       default:
     }
+    if (preview.way > 0) track(ctx, view, preview.path, preview.way, color);
     ctx.globalAlpha = 1;
   }
 
@@ -157,6 +158,8 @@ export class Overlays implements RenderLayer {
     if (selection.dragon) return brackets(ctx, view, at.x, at.y, DRAGON.body * 3, GOLD, breath);
     const boat = selection.boat(sim);
     if (boat >= 0) return brackets(ctx, view, at.x, at.y, BOAT_DEFS[sim.boats.fleet.kind[boat]].long + 0.5, GOLD, breath);
+    const thing = selection.thing(sim);
+    if (thing >= 0) return brackets(ctx, view, at.x, at.y, sim.things.pool.radius[thing] * 2 + 0.5, GOLD, breath);
     if (slot < 0) return brackets(ctx, view, at.x, at.y, 1, GOLD, breath);
     const { atlas } = sprites();
     const id = this.herds.look(sim, view, slot);

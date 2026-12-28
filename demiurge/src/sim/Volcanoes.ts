@@ -201,7 +201,7 @@ export class Volcanoes implements System {
       const y = (i / world.w) | 0;
       if (bare[k] === 0 && to[k] - from[k] < 0.05) continue;
       if (world.treeStage[i] !== STAGE.none) {
-        if (isTall(world, i)) uproot(s, i, x, y, x + 0.5 < volcano.x ? -1 : 1);
+        if (isTall(world, i)) uproot(s, i, x, y, x + 0.5 < volcano.x ? -1 : 1, 'eruption');
         else clearTree(world, i);
       }
       const b = world.buildings[world.building[i]];

@@ -160,6 +160,7 @@ export class Movement implements System {
         }
       }
     }
+    s.things.sidestep(px, py, vx[i], vy[i], push);
     if (mates > 0) {
       push.vx /= mates;
       push.vy /= mates;

@@ -76,6 +76,8 @@ export const WATERS = {
   wide: { grows: 0.27, most: 2.6 },
   /** Everyday slope of a river that counts for its speed, at least and at most. */
   slope: [6e-5, 0.02],
+  /** Steep brooks fall from step to step, and each step takes speed away: no everyday river runs faster than this (tiles per second). */
+  steady: 4.2,
   /** Puddles: what the ground still takes per second (height units), more in dry and sandy ground, and what the air takes. */
   soaks: 0.00016,
   dries: 0.00002,

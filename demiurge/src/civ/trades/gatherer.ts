@@ -2,6 +2,7 @@ import { GOOD, NOMADS, TRADE } from '../../engine/config';
 import { foodOf, radiusOf, wayOf } from '../City';
 import { findWildFood, pickWildFood } from '../Nomads';
 import { WAY, walkTo } from '../Walk';
+import { salvage } from './salvage';
 import { bag, finish, middleX, middleY, type Trade } from './trade';
 
 /** Berries and roots, wherever the land offers them. */
@@ -19,6 +20,8 @@ export const gatherer: Trade = {
   labor(s, i, city) {
     const { pool } = s.animals;
     const tile = pool.spot[i];
+    // Not a bush: something that lies about.
+    if (tile < 0) return salvage(s, i);
     const way = walkTo(s, i, middleX(s, tile), middleY(s, tile), 0.6);
     if (way === WAY.blocked) return finish(s, i);
     if (way === WAY.going || ++pool.strokes[i] < TRADE.gather.strokes) return;

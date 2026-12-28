@@ -35,7 +35,7 @@ export const FLAG = {
   bound: 64,
 } as const;
 
-export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon', 'plague', 'undead', 'quake', 'lava', 'cold'] as const;
+export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon', 'plague', 'undead', 'quake', 'lava', 'cold', 'crushed'] as const;
 export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [

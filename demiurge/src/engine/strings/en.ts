@@ -1,4 +1,3 @@
-import { air } from './air';
 import { auras } from './auras';
 import { buildings } from './buildings';
 import { civ } from './civ';
@@ -8,6 +7,7 @@ import { nature } from './nature';
 import { powers } from './powers';
 import { eras } from './eras';
 import { diplomacy } from './diplomacy';
+import { forces } from './forces';
 import { kingdoms } from './kingdoms';
 import { rulers } from './rulers';
 import { persons } from './persons';
@@ -38,7 +38,6 @@ import { sky } from './sky';
 import { ways } from './ways';
 import { weather } from './weather';
 import { realms } from './realms';
-import { seas } from './seas';
 
 export const en = {
   ...nature,
@@ -47,7 +46,7 @@ export const en = {
   ...controls,
   ...buildings,
   ...civ,
-  ...realms, ...seas,
+  ...realms,
   ...eras,
   ...ways,
   ...tests,
@@ -67,7 +66,7 @@ export const en = {
   ...unrest,
   ...fates,
   ...dragon, ...boats, ...trade, ...navy,
-  ...auras, ...air,
+  ...auras, ...forces,
   ...sky,
   ...daylight,
   ...weather,

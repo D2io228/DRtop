@@ -1,4 +1,4 @@
-import { BODY, CROP, LAVA, SEA, secondsToTicks, TICKS_PER_SECOND, VOLCANO } from '../engine/config';
+import { BODY, CROP, LAVA, LOOSE, SEA, secondsToTicks, TICKS_PER_SECOND, VOLCANO } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Push } from '../physics/Push';
 import { STATE } from './Creatures';
@@ -160,7 +160,7 @@ export class Eruption {
     return true;
   }
 
-  private land(s: Sim, { x, y, size }: Bomb): void {
+  private land(s: Sim, { x, y, size, vx, vy }: Bomb): void {
     const { world, effects, fire, rng } = s;
     const i = world.at(x, y);
     if (i < 0) return;
@@ -187,8 +187,9 @@ export class Eruption {
         world.touchGrass(j);
       }
     }
-    // It breaks open: a little lava runs out and sets.
-    if (world.building[i] === 0) s.lava.pour(s, i, 0.0016 + size * 0.004, 0.8, this.volcano.id);
+    // Some stay whole and roll on; the others break open, and a little lava runs out and sets.
+    if (world.building[i] === 0 && rng.chance(LOOSE.rocks.volcano)) s.things.drop(s, 'boulder', x, y, 0.2, vx * 0.5, vy * 0.5, 3, { size: LOOSE.boulder[size > 0.33 ? 1 : 0], look: 1, source: 'eruption' });
+    else if (world.building[i] === 0) s.lava.pour(s, i, 0.0016 + size * 0.004, 0.8, this.volcano.id);
     const { pool } = s.animals;
     for (let k = 0; k < pool.count; k++) {
       if (pool.alive[k] === 0 || pool.state[k] === STATE.dead || pool.state[k] === STATE.held) continue;

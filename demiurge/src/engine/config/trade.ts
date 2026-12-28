@@ -61,6 +61,8 @@ export const TRADE_BRINGS = {
 
 /** People and animals who travel together. */
 export const CARAVAN = {
+  /** Share of the load that robbers leave lying on the road. */
+  spilled: 0.2,
   /** Travellers and pack animals together, at least and at most; at most so many travellers. */
   size: [2, 5],
   hands: 3,

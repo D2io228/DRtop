@@ -72,6 +72,30 @@ export const rainCloud: AsciiFrame = {
   ],
 };
 
+export const boulder: AsciiFrame = {
+  primary: 'rock',
+  secondary: 'soil',
+  swap: 'hills',
+  rows: [
+    '................',
+    '......5554......',
+    '....55544443....',
+    '...5554444333...',
+    '..555444433332..',
+    '..5544m44333322.',
+    '.4544mmm3333222.',
+    '.444mmlm3332222.',
+    '.444lllk3322221.',
+    '.3433lk33322211.',
+    '..33333332222111',
+    '..C22222222111..',
+    '.DCC1221111CCB..',
+    'DD.C.CC1CCB..CB.',
+    '..D....C...D....',
+    '................',
+  ],
+};
+
 export const fire: AsciiFrame = {
   primary: 'ember',
   secondary: 'lava',

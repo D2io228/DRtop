@@ -14,6 +14,7 @@ import { SpriteAtlas } from './SpriteAtlas';
 import { Stable } from './Stable';
 import { Wardrobe } from './Wardrobe';
 import { Workshop } from './Workshop';
+import { Yard } from './Yard';
 
 export const COATS = 3;
 /** Per frame: facing right, facing left, then both again as a white flash and with a halo. */
@@ -63,6 +64,7 @@ class Sprites {
   readonly workshop = new Workshop(this.atlas);
   readonly boathouse = new Boathouse(this.atlas);
   readonly stable = new Stable(this.atlas);
+  readonly yard = new Yard(this.atlas);
   readonly gear: Gear;
   readonly bakeMs: number;
   private readonly creatures: number;

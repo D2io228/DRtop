@@ -121,7 +121,7 @@ export class Fissures {
     world.rift[i] = 255;
     if (world.road[i] !== ROAD.none) wipeTraces(s, i);
     if (world.treeStage[i] !== STAGE.none) {
-      if (isTall(world, i)) uproot(s, i, tx, ty, rng.chance(0.5) ? 1 : -1);
+      if (isTall(world, i)) uproot(s, i, tx, ty, rng.chance(0.5) ? 1 : -1, 'quake');
       else clearTree(world, i);
     }
     world.grass[i] >>= 1;

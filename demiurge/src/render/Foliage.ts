@@ -89,6 +89,11 @@ export class Foliage {
     return this.snow(depthOn(world, i, this.line), (hash2(b.id, 0, 191) & 63) / 63, BLANKET.none, BLANKET.dust, BLANKET.thick);
   }
 
+  /** Snow on something small that lies on a tile: from 0 to 1, a number like that of a tree. */
+  cover(world: World, i: number, id: number): number {
+    return this.snow(depthOn(world, i, this.line), (hash2(id, 0, 193) & 63) / 63, 0, 1, 1);
+  }
+
   /** From `clear` to a dusting to a thick cover. `late` 0..1 = how long this one waits for it. */
   private snow(cover: number, late: number, clear: number, dusted: number, snowy: number): number {
     const { snowFade: fade } = TURNING;

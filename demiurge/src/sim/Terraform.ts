@@ -172,7 +172,7 @@ export class Terraform {
       for (let x = Math.max(0, x0 - margin); x < bx1; x++) {
         const i = y * w + x;
         deriveBiome(world, i);
-        if (BARREN[world.biome[i]] === 1 && isTall(world, i)) uproot(s, i, x, y, s.rng.chance(0.5) ? 1 : -1);
+        if (BARREN[world.biome[i]] === 1 && isTall(world, i)) uproot(s, i, x, y, s.rng.chance(0.5) ? 1 : -1, 'slide');
       }
     }
     s.buildings.shaken(s, x0, y0, x1, y1);

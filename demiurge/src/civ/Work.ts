@@ -13,6 +13,7 @@ import { hunter } from './trades/hunter';
 import { miner } from './trades/miner';
 import { priest } from './trades/priest';
 import { ruler } from './trades/ruler';
+import { seek } from './trades/salvage';
 import { scholar } from './trades/scholar';
 import { smith } from './trades/smith';
 import { soldier } from './trades/soldier';
@@ -34,6 +35,8 @@ const SWINGS = Uint8Array.from(JOBS, (key) => (key === 'woodcutter' || key === '
 const HANDS = Uint8Array.from(JOBS, (key) => (key === 'none' || key === 'hunter' || key === 'trader' || key === 'scholar' || key === 'soldier' || key === 'ruler' || key === 'priest' ? 0 : 1));
 /** Heavy goods land with a deeper sound. */
 const WEIGHT = Float32Array.from(GOODS, ({ key }) => (key === 'stone' || key === 'ore' || key === 'gold' ? 0.72 : key === 'wood' || key === 'tools' || key === 'weapons' ? 1 : 1.3));
+/** Those who are out and about pick up what lies in their way: driftwood, a trunk after the storm, a lost crate. */
+const FINDS = Uint8Array.from(JOBS, (key) => (key === 'gatherer' || key === 'woodcutter' || key === 'fisher' || key === 'builder' || key === 'farmer' ? 1 : 0));
 const REST = secondsToTicks(TRADE.barren);
 
 /** Half a second of work: look for something to do, do it, carry home what came of it. */
@@ -77,19 +80,25 @@ function labor(s: Sim, i: number, city: City): void {
 function next(s: Sim, i: number, city: City): void {
   const { pool } = s.animals;
   if (pool.load[i] > 0 && pool.load[i] >= BAGS[pool.task[i]] * 0.8) return carryHome(s, i);
+  if (pool.load[i] === 0 && FINDS[pool.job[i]] === 1 && seek(s, i, city)) return start(s, i, city, JOB.gatherer);
   for (let job = pool.job[i]; job !== JOB.none; job = SPARE[job]) {
     // Something else in the basket goes home first.
     if (pool.load[i] > 0 && job !== pool.task[i]) break;
     if (!BY_JOB[job]?.begin(s, i, city)) continue;
-    pool.task[i] = job;
-    pool.step[i] = STEP.labor;
-    pool.strokes[i] = 0;
-    pool.tries[i] = 0;
-    stay(s, i);
-    return BY_JOB[job]?.labor(s, i, city);
+    return start(s, i, city, job);
   }
   if (pool.load[i] > 0) return carryHome(s, i);
   pool.barrenUntil[i] = s.tick + REST;
+}
+
+function start(s: Sim, i: number, city: City, job: number): void {
+  const { pool } = s.animals;
+  pool.task[i] = job;
+  pool.step[i] = STEP.labor;
+  pool.strokes[i] = 0;
+  pool.tries[i] = 0;
+  stay(s, i);
+  BY_JOB[job]?.labor(s, i, city);
 }
 
 function carryHome(s: Sim, i: number): void {

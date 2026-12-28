@@ -9,13 +9,14 @@ import { boatCells } from './GalleryBoats';
 import { MOTIONS, sprite, type Cell, still } from './GalleryCells';
 import { buildingCells, cropCells } from './GalleryBuildings';
 import { peopleCells } from './GalleryPeoples';
+import { thingCells } from './GalleryThings';
 import { treeCells } from './GalleryTrees';
 import { PATCHES } from './GroundTextures';
 import { ICONS } from './icons';
 import { ramp } from './Palette';
 import { COATS, LOOK, sprites } from './Sprites';
 
-export const GALLERY_TABS = ['creatures', 'peoples', 'buildings', 'boats', 'trees', 'small', 'icons', 'ramps'] as const;
+export const GALLERY_TABS = ['creatures', 'peoples', 'buildings', 'boats', 'trees', 'things', 'small', 'icons', 'ramps'] as const;
 export type GalleryTab = (typeof GALLERY_TABS)[number];
 export const GALLERY_GROUNDS = ['grassland', 'beach', 'snow', 'shallow'] as const satisfies readonly RampId[];
 export type GalleryGround = (typeof GALLERY_GROUNDS)[number];
@@ -138,6 +139,7 @@ const BUILD: Record<GalleryTab, () => Cell[]> = {
   boats: boatCells,
   buildings: buildingCells,
   trees: treeCells,
+  things: thingCells,
   small: () => {
     const store = sprites();
     const cells: Cell[] = [sprite(t('gallery.bird'), 12, 12, (time) => store.bird(Math.floor(time * 8) % 4, 0))];

@@ -1,6 +1,7 @@
 import { BUILDING, BUILDINGS, FIRE, isRampart, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import { rubble } from '../physics/Remains';
 import { pierAt, pierDoor, pierLook } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
@@ -21,7 +22,7 @@ export interface Plot {
 }
 
 /** How a building can end. */
-export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood' | 'quake' | 'lava' | 'storm' | 'wave';
+export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood' | 'quake' | 'lava' | 'storm' | 'wave' | 'struck';
 
 const DECAY = (STRUCTURE.decay * STRUCTURE.every) / TICKS_PER_YEAR;
 const FIRE_DAMAGE = (STRUCTURE.fire * FIRE.every) / TICKS_PER_SECOND;
@@ -252,6 +253,7 @@ export class Buildings implements System {
       effects.shake(0.12, x, y);
       s.events.emit('building.lost', 1, { type: b.type, race: b.race, city: b.city, cause }, x, y);
     }
+    rubble(s, b, cause);
     this.onLost(s, b);
   }
 

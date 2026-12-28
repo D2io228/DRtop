@@ -1,5 +1,6 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, GOOD, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
+import { BOAT, BOAT_DEFS, BOAT_HARM, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { flotsam } from '../physics/Remains';
 import { STATE } from '../sim/Creatures';
 import { leave } from '../sim/Shelter';
 import { mate } from './Crews';
@@ -7,7 +8,7 @@ import { AFLOAT } from './Fleet';
 import { fill } from './Swell';
 
 /** What became of a boat. */
-export const WRECKS = ['storm', 'fire', 'lightning', 'meteor', 'dragon', 'land', 'age', 'war', 'wave'] as const;
+export const WRECKS = ['storm', 'fire', 'lightning', 'meteor', 'dragon', 'land', 'age', 'war', 'wave', 'struck'] as const;
 export type Wreck = (typeof WRECKS)[number];
 
 /** A crew in the water: soon it will be known whether anybody has reached the shore. */
@@ -40,27 +41,14 @@ export function wreck(s: Sim, b: number, cause: Wreck): void {
   if (fleet.state[b] === AFLOAT.slip) return fleet.release(b);
   effects.burst('splash', x, y, 1.4);
   effects.sound('splash', x, y, 1, 0.7);
-  mourn(s, b, cause);
   flotsam(s, b);
+  mourn(s, b, cause);
   fleet.health[b] = 0;
   fleet.burning[b] = 0;
   fleet.speed[b] *= 0.3;
   fleet.state[b] = AFLOAT.sink;
   fleet.since[b] = s.tick;
   boats.lost++;
-}
-
-/** Planks, and what was in the hold, swim away and are washed up somewhere. */
-function flotsam(s: Sim, b: number): void {
-  const { x, y, dir, load, good, kind } = s.boats.fleet;
-  const { rng } = s;
-  const { long } = BOAT_DEFS[kind[b]];
-  const cargo = Math.min(4, Math.ceil(load[b] / 30));
-  for (let n = Math.round(long) + cargo; n > 0; n--) {
-    const along = rng.range(-0.5, 0.5) * long;
-    const what = n > cargo ? 'plank' : good[b] === GOOD.fish || good[b] === GOOD.grain ? 'barrel' : 'crate';
-    s.things.drop(s, what, x[b] + Math.cos(dir[b]) * along, y[b] + Math.sin(dir[b]) * along, 0.2, rng.range(-0.8, 0.8), rng.range(-0.8, 0.8), rng.range(1, 3));
-  }
 }
 
 /** Those on board jump. Remembers who they were. */

@@ -216,7 +216,8 @@ export class Beds {
     if (far === 0) return 0;
     const low = water[at] === WATER.river ? height[at] : level[at];
     const slope = Math.max(WATERS.slope[0], Math.min(WATERS.slope[1], (height[i] - low) / far));
-    return speedAt(this.usualDepth(i), slope);
+    const free = speedAt(this.usualDepth(i), slope);
+    return free / (1 + free / WATERS.steady);
   }
 }
 

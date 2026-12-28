@@ -74,6 +74,11 @@ export interface Preview {
   /** Slots of the creature with a bright outline, and of the one in the hand; -1 = none. */
   halo: number;
   held: number;
+  /** A loose body is in the hand. */
+  bears: boolean;
+  /** Places along the way that something will take: x, y, x, y … so many of them; 0 = none. */
+  readonly path: Float32Array;
+  way: number;
 }
 
 export interface PreviewCtx extends PowerCtx {

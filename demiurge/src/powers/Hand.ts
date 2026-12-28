@@ -1,5 +1,6 @@
-import { HAND, STAGE } from '../engine/config';
+import { HAND, LOOSE, STAGE, THING } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { LIE } from '../physics/Loose';
 import { FLAG, NONE, STATE } from '../sim/Creatures';
 import { SWIMS, VOICE } from '../sim/Kinds';
 import { stay } from '../sim/Travel';
@@ -30,12 +31,27 @@ export function creatureAt(s: Sim, x: number, y: number, zoom: number): number {
   return best;
 }
 
+/** The loose body under a point, or -1. */
+export const thingAt = (s: Sim, x: number, y: number, zoom: number): number => s.things.at(x, y, Math.min(HAND.reachMost, Math.max(LOOSE.hand.reach, HAND.reachPx / zoom)) * 0.5);
+
+/** Does the hand mean the thing under a point, or the creature beside it? */
+export function meansThing(s: Sim, x: number, y: number, thing: number, creature: number): boolean {
+  if (thing < 0 || creature < 0) return thing >= 0;
+  const { pool } = s.animals;
+  if (pool.state[creature] === STATE.dead) return true;
+  const p = s.things.pool;
+  return Math.hypot(p.x[thing] - x, p.y[thing] - p.z[thing] - p.radius[thing] * 0.4 - y) - p.radius[thing] * 0.5 < Math.hypot(pool.x[creature] - x, pool.y[creature] - pool.z[creature] - 0.45 - y);
+}
+
 /**
  * The Divine Hand. What it holds hangs on a critically damped spring and follows on real time;
  * let go, it flies with the speed of the last moments.
  */
 export class Hand {
   private handle: number = NONE;
+  /** The same for a loose body, and what it weighs. */
+  private load: number = NONE;
+  private weight = 0;
   /** Point the body hangs from, and its speed. */
   private x = 0;
   private y = 0;
@@ -53,6 +69,41 @@ export class Hand {
     if (i >= 0 && s.animals.pool.state[i] === STATE.held) return i;
     this.handle = NONE;
     return -1;
+  }
+
+  /** Slot of the loose body it holds, or -1. */
+  bears(s: Sim): number {
+    if (this.load === NONE) return -1;
+    const { pool } = s.things;
+    const i = pool.resolve(this.load);
+    if (i >= 0 && pool.state[i] === LIE.held) return i;
+    this.load = NONE;
+    return -1;
+  }
+
+  /** Nothing in it: neither a creature nor a thing. */
+  empty(s: Sim): boolean {
+    return this.held(s) < 0 && this.bears(s) < 0;
+  }
+
+  /** Takes hold of a loose body. */
+  lifts(s: Sim, i: number, x: number, y: number): void {
+    const { pool } = s.things;
+    this.load = pool.handle(i);
+    this.weight = Math.max(0, pool.mass[i] - LOOSE.hand.light);
+    pool.wake(i);
+    if (pool.state[i] === LIE.afloat) s.effects.burst('droplets', pool.x[i], pool.y[i], 1);
+    pool.state[i] = LIE.held;
+    pool.bed[i] = -1;
+    pool.vx[i] = pool.vy[i] = pool.vz[i] = 0;
+    this.lift = pool.z[i];
+    this.x = pool.x[i];
+    this.y = pool.y[i] - pool.z[i];
+    this.vx = this.vy = 0;
+    this.steps = 0;
+    this.remember(x, y, 0);
+    s.effects.burst('dust', pool.x[i], pool.y[i], 0.6);
+    s.effects.sound(pool.kind[i] === THING.boulder ? 'dig' : 'knock', pool.x[i], pool.y[i], 0.8, 0.9);
   }
 
   grab(s: Sim, i: number, x: number, y: number): void {
@@ -74,16 +125,21 @@ export class Hand {
   /** Once per frame while something is held. */
   move(s: Sim, x: number, y: number, dt: number): void {
     const i = this.held(s);
-    if (i < 0) return;
+    const thing = i < 0 ? this.bears(s) : -1;
+    if (i < 0 && thing < 0) return;
     this.remember(x, y, dt * 1000);
+    // What is heavy hangs on the same hand by a softer spring.
+    const stiff = thing < 0 ? HAND.stiffness : HAND.stiffness / (1 + this.weight * 0.07);
+    const damping = thing < 0 ? DAMPING : 2 * Math.sqrt(stiff);
     for (let left = dt; left > 0; left -= STEP) {
       const step = Math.min(left, STEP);
-      this.vx += (HAND.stiffness * (x - this.x) - DAMPING * this.vx) * step;
-      this.vy += (HAND.stiffness * (y - this.y) - DAMPING * this.vy) * step;
+      this.vx += (stiff * (x - this.x) - damping * this.vx) * step;
+      this.vy += (stiff * (y - this.y) - damping * this.vy) * step;
       this.x += this.vx * step;
       this.y += this.vy * step;
       this.lift += (HAND.lift - this.lift) * Math.min(1, step * 14);
     }
+    if (thing >= 0) return this.bring(s, thing);
     const { pool } = s.animals;
     const { w, h } = s.world;
     pool.x[i] = pool.prevX[i] = Math.min(w - 0.5, Math.max(0.5, this.x));
@@ -92,8 +148,37 @@ export class Hand {
     if (Math.abs(this.vx) > 1.5) pool.flags[i] = this.vx < 0 ? pool.flags[i] | FLAG.left : pool.flags[i] & ~FLAG.left;
   }
 
+  /** The loose body follows the spring. */
+  private bring(s: Sim, i: number): void {
+    const { pool } = s.things;
+    const { w, h } = s.world;
+    pool.x[i] = pool.prevX[i] = Math.min(w - 0.5, Math.max(0.5, this.x));
+    pool.y[i] = pool.prevY[i] = Math.min(h - 0.5, Math.max(0.5, this.y + this.lift));
+    pool.z[i] = pool.prevZ[i] = this.lift;
+    pool.tile[i] = s.world.at(pool.x[i], pool.y[i]);
+    pool.place(i);
+  }
+
+  /** Lets a loose body go: the heavier, the slower it leaves the hand. */
+  private fling(s: Sim, i: number): void {
+    const { pool } = s.things;
+    const [vx, vy] = this.speed();
+    const speed = Math.hypot(vx, vy);
+    const { heavy } = LOOSE.hand;
+    const k = (speed > HAND.maxThrow ? HAND.maxThrow / speed : 1) * Math.max(heavy, 1 / (1 + this.weight * 0.045));
+    pool.state[i] = LIE.air;
+    pool.quiet[i] = 0;
+    pool.z[i] = pool.prevZ[i] = Math.max(0.05, Math.min(pool.z[i], HAND.lift));
+    if (speed < 2) return s.things.hurl(i, vx * k, vy * k, 0);
+    s.things.hurl(i, vx * k, vy * k, HAND.toss * k + HAND.tossShare * speed * k);
+    s.effects.sound('whoosh', pool.x[i], pool.y[i], Math.min(1.3, 0.3 + (speed * k) / 24), 0.6 + (speed * k) / 44);
+  }
+
   /** Opens. A quick hand throws, a calm one sets down gently. */
   release(s: Sim): void {
+    const thing = this.bears(s);
+    this.load = NONE;
+    if (thing >= 0) return this.fling(s, thing);
     const i = this.held(s);
     this.handle = NONE;
     if (i < 0) return;

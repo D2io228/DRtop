@@ -6,6 +6,7 @@ import { homeOf } from '../civ/Home';
 import { nearestFlame } from '../civ/Quench';
 import { STUDY } from '../civ/trades/scholar';
 import { MARCH, PART } from '../civ/Raids';
+import { findOf } from '../civ/trades/salvage';
 import { TRAINING } from '../civ/trades/soldier';
 import { likenessOf } from '../folk/Guise';
 import { onRoad } from '../civ/trades/trader';
@@ -33,6 +34,7 @@ import { illnessRows } from './plague';
 import { sailorsThought } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
 import { fullName, nameById } from './names';
+import { thingName } from './thing';
 import { percent, tone, years } from './tile';
 
 /** Body, thoughts and circumstances of one person. */
@@ -235,8 +237,10 @@ function task(s: Sim, i: number, city: City): string {
     case JOB.soldier:
       return s.raids.under(city.id) ? t('mind.work.soldier.alarm', { city: city.name })
         : t(pool.spot[i] === TRAINING ? 'mind.work.soldier.train' : pool.strokes[i] > 0 ? 'mind.work.soldier.watch' : 'mind.work.soldier');
-    default:
-      return t('mind.work.gatherer', { city: city.name });
+    default: {
+      const find = findOf(s, i);
+      return find >= 0 ? t('mind.work.salvage', { thing: thingName(s.things.pool, find) }) : t('mind.work.gatherer', { city: city.name });
+    }
   }
 }
 

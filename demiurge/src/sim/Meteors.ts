@@ -7,6 +7,7 @@ import { hash01 } from '../engine/Rng';
 import { STATE } from './Creatures';
 import type { Blaze } from './Fire';
 import { EARTH } from './Landslide';
+import { ejecta } from '../physics/Remains';
 import { clearTree, isTall, uproot } from './Trees';
 
 export interface Meteor {
@@ -96,6 +97,8 @@ export class Meteors implements System {
     s.buildings.blast(s, x, y, radius, radius * METEOR.blast);
     s.boats.blast(s, x, y, radius, radius * METEOR.blast);
     s.sieges.blast(s, x, y, radius * METEOR.blast * 0.6);
+    s.things.shove(s, x, y, radius * METEOR.blast, 14 + radius * 1.5);
+    ejecta(s, x, y, radius);
     const killed = this.strikeAnimals(s, meteor);
     const d = s.dragons.near(x, y, radius * METEOR.blast, true);
     if (d) wound(s, d, DRAGON.star, -1);
@@ -113,7 +116,7 @@ export class Meteors implements System {
         if (world.treeStage[i] === STAGE.none) continue;
         const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y);
         if (d > reach) continue;
-        if (d > radius * 0.6 && isTall(world, i)) uproot(s, i, tx, ty, tx + 0.5 < x ? -1 : 1);
+        if (d > radius * 0.6 && isTall(world, i)) uproot(s, i, tx, ty, tx + 0.5 < x ? -1 : 1, 'blast');
         else clearTree(world, i);
       }
     }

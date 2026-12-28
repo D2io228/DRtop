@@ -160,6 +160,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   magma: rule(0.5, 2, 1100, 2, 12, 0.2, { carry: 1.5 }),
   creak: rule(0.34, 2, 500, 5, 14, 0.1),
   gull: rule(0.2, 2, 1400, 6, 16, 0.3),
+  roll: rule(0.5, 4, 110, 2, 14, 0.1),
+  knock: rule(0.34, 4, 50, 3, 15, 0.12),
 };
 
 export const UI_RULES: Record<UiSoundId, SoundRule> = {

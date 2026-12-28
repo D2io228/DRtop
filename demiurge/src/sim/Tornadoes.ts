@@ -163,6 +163,7 @@ export class Tornadoes implements System {
     const reach = radius * (0.4 + 0.6 * force);
     const span = PASS * DT * force;
     s.boats.whirl(s, x, y, reach + 0.6, span);
+    s.things.whirl(x, y, radius, tornado.spin, force, PASS * DT);
     let former = 0;
     for (let ty = Math.max(0, Math.floor(y - reach)); ty <= Math.min(world.h - 1, y + reach); ty++) {
       for (let tx = Math.max(0, Math.floor(x - reach)); tx <= Math.min(world.w - 1, x + reach); tx++) {
@@ -178,7 +179,7 @@ export class Tornadoes implements System {
         }
         if (world.treeStage[i] !== STAGE.none && rng.float() < TORNADO.uproot * span) {
           // It turns, so on one side the trunks fall to the east, and on the other to the west.
-          if (isTall(world, i)) uproot(s, i, tx, ty, (ty + 0.5 < y ? 1 : -1) * tornado.spin);
+          if (isTall(world, i)) uproot(s, i, tx, ty, (ty + 0.5 < y ? 1 : -1) * tornado.spin, 'tornado');
           else clearTree(world, i);
         }
         if (world.fire[i] !== 0 && rng.float() < TORNADO.sparks * span) this.spark(s, tx, ty);

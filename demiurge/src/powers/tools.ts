@@ -2,11 +2,21 @@ import { BOAT_DEFS, CREATURE_LOOK, STAGE } from '../engine/config';
 import { STATE } from '../sim/Creatures';
 import { clearTree } from '../sim/Trees';
 import { ANY_BRUSH, area, eachTile } from './common';
-import { creatureAt } from './Hand';
-import type { PowerDef } from './types';
+import { creatureAt, meansThing, thingAt } from './Hand';
+import type { PowerDef, Preview } from './types';
+import type { Sim } from '../engine/Sim';
 
 /** Clouds of one sample; more would only hide each other. */
 const PUFFS = 8;
+
+/** Brackets around a loose body. */
+function frame({ things: { pool } }: Sim, i: number, out: Preview): void {
+  out.shape = 'pick';
+  out.tint = 'foam';
+  out.x = pool.x[i];
+  out.y = pool.y[i] - pool.z[i] - pool.radius[i] * 0.4;
+  out.radius = pool.radius[i] * 2 + 0.4;
+}
 
 export const TOOLS: readonly PowerDef[] = [
   {
@@ -25,6 +35,8 @@ export const TOOLS: readonly PowerDef[] = [
         return;
       }
       const slot = creatureAt(s, x, y, zoom);
+      const thing = thingAt(s, x, y, zoom);
+      if (meansThing(s, x, y, thing, slot)) return frame(s, thing, out);
       // From far above there is no outline to see: brackets around the animal instead.
       if (slot >= 0 && zoom >= CREATURE_LOOK.haloZoom) {
         out.halo = slot;
@@ -42,14 +54,20 @@ export const TOOLS: readonly PowerDef[] = [
     id: 'hand', category: 'tools', icon: 'hand', nameKey: 'power.hand', descKey: 'power.hand.desc',
     input: 'grab', cursor: 'open', steady: true,
     preview({ s, x, y, zoom, hand, out }) {
-      const held = hand.held(s);
-      out.halo = held >= 0 ? -1 : creatureAt(s, x, y, zoom);
-      out.held = held;
+      out.held = hand.held(s);
+      out.bears = hand.bears(s) >= 0;
+      if (out.held >= 0 || out.bears) return;
+      const slot = creatureAt(s, x, y, zoom);
+      const thing = thingAt(s, x, y, zoom);
+      if (meansThing(s, x, y, thing, slot)) frame(s, thing, out);
+      else out.halo = slot;
     },
     apply({ s, zoom, hand }, { x, y, dt, first }) {
       if (first) {
         const i = creatureAt(s, x, y, zoom);
-        if (i >= 0 && s.animals.pool.state[i] !== STATE.dead) hand.grab(s, i, x, y);
+        const thing = thingAt(s, x, y, zoom);
+        if (meansThing(s, x, y, thing, i)) hand.lifts(s, thing, x, y);
+        else if (i >= 0 && s.animals.pool.state[i] !== STATE.dead) hand.grab(s, i, x, y);
       } else hand.move(s, x, y, dt);
     },
     end: ({ s, hand }) => hand.release(s),
@@ -74,7 +92,7 @@ export const TOOLS: readonly PowerDef[] = [
         else animals.kill(s, i, 'erased');
       }
       const inside = (x: number, y: number): boolean => Math.abs(x - brush.x) < half + 1 && Math.abs(y - brush.y) < half + 1;
-      puffs -= s.dragons.erase(s, inside) + s.battles.clear(s, inside) + s.boats.erase(s, inside);
+      puffs -= s.dragons.erase(s, inside) + s.battles.clear(s, inside) + s.boats.erase(s, inside) + s.things.erase(s, inside);
       eachTile(ctx, (i) => {
         if (world.building[i] !== 0) s.buildings.erase(s, world.building[i]);
         if (world.treeStage[i] === STAGE.none) return;

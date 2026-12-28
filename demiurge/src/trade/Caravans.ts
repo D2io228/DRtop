@@ -7,6 +7,7 @@ import { bagOf } from '../civ/Commerce';
 import { finish, provide } from '../civ/trades/trade';
 import type { Sim } from '../engine/Sim';
 import { free } from '../faith/Persuasion';
+import { spill } from '../physics/Remains';
 import { STATE } from '../sim/Creatures';
 import { MATURITY, WALK } from '../sim/Kinds';
 import { go, idle, stay } from '../sim/Travel';
@@ -312,7 +313,10 @@ export class Caravans {
     const goods = good >= 0 ? worthOfLoad(good, amount) : 0;
     const gold = worthOfLoad(GOOD.gold, purse);
     pool.carry[robber] = gold > goods ? GOOD.gold : Math.max(0, good);
-    pool.load[robber] = gold > goods ? purse : amount;
+    // What they cannot carry in their haste stays on the road.
+    const left = gold > goods ? amount : amount * CARAVAN.spilled;
+    pool.load[robber] = gold > goods ? purse : amount - left;
+    spill(s, x, y, s.cities.get(caravan.from)?.name ?? '', good, left);
     pool.load[i] = 0;
     caravan.amount = caravan.purse = caravan.beasts = 0;
     caravan.good = -1;

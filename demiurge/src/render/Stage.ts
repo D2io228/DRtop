@@ -180,6 +180,7 @@ export class Stage {
     this.entities.flotilla.night = this.entities.packs.night = this.day.night;
     this.entities.herds.halo = this.powers.preview.halo;
     this.entities.herds.held = this.powers.preview.held;
+    this.entities.bears = this.powers.preview.bears;
     const race = RACES.findIndex(({ key }) => key === this.powers.power.id);
     if (race >= 0) this.mapModes.race = race;
     renderer.draw(alpha, dtMs, camera, this.fx.shakeX, this.fx.shakeY);

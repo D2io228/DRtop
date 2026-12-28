@@ -1,5 +1,6 @@
-import { STAGE, TREE } from '../engine/config';
+import { STAGE, TREE, type SourceId } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { trunk } from '../physics/Remains';
 import type { World } from '../world/World';
 
 const isAlive = (stage: number): boolean => stage >= STAGE.sapling && stage <= STAGE.old;
@@ -19,11 +20,14 @@ export function clearTree(world: World, i: number): void {
   if (world.treeStage[i] !== STAGE.none) setTree(world, i, TREE.none, STAGE.none);
 }
 
-/** A trunk falls to one side and is gone. */
-export function uproot({ world, effects }: Sim, i: number, x: number, y: number, side: number): void {
+/** A trunk falls to one side and is gone. If a force of nature has done it (`source`), some of them stay as loose bodies. */
+export function uproot(s: Sim, i: number, x: number, y: number, side: number, source?: SourceId): boolean {
+  const { world, effects } = s;
   effects.fell(x, y, world.treeSpecies[i], world.treeStage[i], side);
   effects.sound('treefall', x, y, 0.5 + world.treeStage[i] * 0.1);
+  const stays = source !== undefined && trunk(s, i, side, source);
   clearTree(world, i);
+  return stays;
 }
 
 export const isTreeAlive = (world: World, i: number): boolean => isAlive(world.treeStage[i]);

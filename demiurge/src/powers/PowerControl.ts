@@ -1,4 +1,4 @@
-import { BRUSH, CLIME, POWER_SLOTS, PRESS, type StrokeSoundId } from '../engine/config';
+import { BRUSH, CLIME, LOOSE, POWER_SLOTS, PRESS, type StrokeSoundId } from '../engine/config';
 import type { Game } from '../engine/Game';
 import type { Sim } from '../engine/Sim';
 import { cursorStyle } from '../render/Cursors';
@@ -28,7 +28,7 @@ export class PowerControl {
   category: PowerCategory = 'terrain';
   readonly brush = new Brush();
   readonly preview: Preview = {
-    shape: 'none', x: 0, y: 0, radius: 0, realm: 0, from: 0, toX: NaN, toY: NaN, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1,
+    shape: 'none', x: 0, y: 0, radius: 0, realm: 0, from: 0, toX: NaN, toY: NaN, tint: 'gold', valid: true, affects: null, ghost: null, halo: -1, held: -1, bears: false, path: new Float32Array(LOOSE.power.steps * 2), way: 0,
   };
   /** What can be heard of the stroke: the material, where, and how hard the brush works. */
   readonly noise: { sound: StrokeSoundId | null; x: number; level: number } = { sound: null, x: 0, level: 0 };
@@ -216,7 +216,7 @@ export class PowerControl {
     this.restS = 0;
     this.apply(ctx, x, y, BRUSH.sampleSeconds, true, false);
     // On nothing to grab, the hand takes hold of the map itself.
-    if (power.input !== 'grab' || this.hand.held(ctx.s) >= 0) return;
+    if (power.input !== 'grab' || !this.hand.empty(ctx.s)) return;
     this.active = false;
     this.panning = true;
   }
@@ -277,7 +277,7 @@ export class PowerControl {
     }
     preview.valid = power.canApply?.(ctx, x, y) ?? true;
     power.preview(ctx);
-    if (power.input === 'grab') this.showCursor(preview.held >= 0 ? 'closed' : power.cursor);
+    if (power.input === 'grab') this.showCursor(preview.held >= 0 || preview.bears ? 'closed' : power.cursor);
     else this.showCursor(preview.valid ? power.cursor : 'denied');
   }
 
@@ -287,6 +287,8 @@ export class PowerControl {
     preview.affects = null;
     preview.ghost = null;
     preview.halo = preview.held = -1;
+    preview.bears = false;
+    preview.way = 0;
     preview.realm = preview.from = 0;
     preview.toX = preview.toY = NaN;
     preview.valid = true;

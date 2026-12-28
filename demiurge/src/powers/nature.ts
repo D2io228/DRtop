@@ -1,5 +1,6 @@
 import { CLOUD, NATURE_POWERS as P, TREE } from '../engine/config';
 import { isPlot, plantable } from '../sim/Planting';
+import { BOULDER } from './boulder';
 import { ANY_BRUSH, anyTile, area, eachTile, kick } from './common';
 import type { PowerDef } from './types';
 
@@ -64,4 +65,5 @@ export const NATURE: readonly PowerDef[] = [
     },
     end: ({ s }) => s.rain.release(),
   },
+  BOULDER,
 ];

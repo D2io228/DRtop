@@ -1,9 +1,10 @@
 import {
-  BANDS, BUILDING, BUILDINGS, FISSURE, isRampart, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
+  BANDS, BUILDING, BUILDINGS, FISSURE, isRampart, LOOSE, QUAKE, secondsToTicks, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, yearsToTicks,
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { hash01 } from '../engine/Rng';
+import { rockslide } from '../physics/Remains';
 import { STAND, type Building } from '../world/Building';
 import { DX, DY, landHeight } from '../world/World';
 import { STATE } from './Creatures';
@@ -170,8 +171,7 @@ export class Quakes implements System {
   private topple(s: Sim, i: number, side: number): void {
     const { world, rng } = s;
     const species = world.treeSpecies[i];
-    uproot(s, i, i % world.w, (i / world.w) | 0, side);
-    if (rng.float() < QUAKE.trunks) setTree(world, i, species, STAGE.log);
+    if (!uproot(s, i, i % world.w, (i / world.w) | 0, side, 'quake') && rng.float() < QUAKE.trunks) setTree(world, i, species, STAGE.log);
   }
 
   private houses(s: Sim, quake: Quake, near: number, share: number): void {
@@ -283,6 +283,7 @@ export class Quakes implements System {
   /** Pieces break off the mountains and slide down. */
   private rockfall(s: Sim, quake: Quake): void {
     const { world, rng, land, effects } = s;
+    rockslide(s, quake.x, quake.y, quake.reach * 0.8, Math.round(LOOSE.rocks.quake * quake.force), 'quake');
     const { w, height } = world;
     const n = Math.round(QUAKE.rocks * Math.min(1, quake.force));
     for (let k = 0; k < n * 8; k++) {
