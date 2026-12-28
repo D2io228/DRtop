@@ -40,18 +40,21 @@ export class Breeze implements RenderLayer {
     const { sim, fx } = this;
     const alpha = this.terrain.nearAlpha;
     if (!sim || alpha * fx.decoration < 0.05 || (view.x1 - view.x0) * (view.y1 - view.y0) > SWAY.bladeTiles) return;
-    const { world, wind } = sim;
+    const { world, air } = sim;
     const { gusts } = fx;
     const { line } = this.terrain.look;
     const blades = this.colors();
     const p = Math.max(1, Math.round(view.ppt / 8));
-    const lean = wind.x >= 0 ? p : -p;
     ctx.globalAlpha = alpha * fx.decoration * 0.5;
     for (let y = view.y0; y < view.y1; y++) {
       // One gust sample per two tiles is plenty: the wave is over forty tiles long.
       let gust = 0;
+      let lean = p;
       for (let x = view.x0; x < view.x1; x++) {
-        if ((x & 1) === 0 || x === view.x0) gust = gusts.at(x, y);
+        if ((x & 1) === 0 || x === view.x0) {
+          gust = gusts.at(x, y);
+          if (gust >= SWAY.bladesFrom) lean = air.along(x, y, 1, 0) >= 0 ? p : -p;
+        }
         if (gust < SWAY.bladesFrom) continue;
         const i = y * world.w + x;
         const biome = world.biome[i];

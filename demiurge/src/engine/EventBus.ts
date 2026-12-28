@@ -18,7 +18,7 @@ export type EventType =
   | 'sea.taken' | 'boat.lost' | 'army.landed' | 'sea.battle'
   | 'route.opened' | 'route.closed' | 'caravan.robbed'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard'
-  | 'storm.hit' | 'snow.first' | 'tornado.began' | 'tornado.over' | 'blizzard.began' | 'blizzard.over'
+  | 'storm.hit' | 'snow.first' | 'tornado.began' | 'tornado.over' | 'gale.over' | 'blizzard.began' | 'blizzard.over'
   | 'quake.struck' | 'city.quaked' | 'volcano.born' | 'volcano.stirs' | 'volcano.woke' | 'volcano.ended' | 'city.scorched' | 'island.formed';
 
 /** 0 = internal, 1 = minor, 2 = notable, 3 = historic. The Chronicle filters by it. */

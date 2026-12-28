@@ -8,9 +8,12 @@ export interface TreeImage extends PixelImage {
   readonly ay: number;
 }
 
-/** Rest, blown west, blown east; then two steps of falling west and two of falling east. */
-export const TREE_POSES = 7;
-export const POSE = { rest: 0, west: 1, east: 2, fallWest: 3, fallEast: 5 } as const;
+/** Rest, blown west, blown east; then two steps of falling west and two of falling east; bent by a gale to the west and to the east. */
+export const TREE_POSES = 9;
+export const POSE = { rest: 0, west: 1, east: 2, fallWest: 3, fallEast: 5, galeWest: 7, galeEast: 8 } as const;
+/** Pixels by which a gale pushes the top of a tree aside, and how much more it is the higher up. */
+const BENT = 4.4;
+const CURVE = 1.55;
 /** Light from the north-west, slightly toward the viewer. */
 const LX = -0.55;
 const LY = -0.62;
@@ -214,16 +217,22 @@ export class Easel {
   /** Puts both layers together for one pose, draws the outline and the shadow on the ground. */
   finish(pose: number, rim: Pixel, shadow: number): TreeImage {
     const { w, h, ax, ay, trunk, crown, trunkEdge, crownEdge } = this;
-    const wide = pose >= POSE.fallWest ? w + 12 : w;
+    const gale = pose >= POSE.galeWest;
+    const falls = pose >= POSE.fallWest && !gale;
+    const wide = falls || gale ? w + 12 : w;
     const shift = (wide - w) >> 1;
     const pixels = new Uint32Array(wide * h);
     const edges = new Uint8Array(wide * h);
-    const side = pose === POSE.west ? -1 : pose === POSE.east ? 1 : 0;
+    const side = pose === POSE.west || pose === POSE.galeWest ? -1 : pose === POSE.east || pose === POSE.galeEast ? 1 : 0;
     for (let y = 0; y < h; y++) {
       const up = Math.max(0, ay - y);
       let slide = shift;
       let drop = 0;
-      if (pose >= POSE.fallWest) {
+      if (gale) {
+        // It bends like a rod: the foot stands, and the top goes the farthest.
+        slide += Math.round(side * BENT * this.k * (up / ay) ** CURVE);
+        drop = up > ay * 0.45 ? 1 : 0;
+      } else if (falls) {
         const east = pose >= POSE.fallEast ? 1 : -1;
         const far = (pose - POSE.fallWest) % 2 === 1;
         slide += Math.round(east * up * (far ? 0.75 : 0.3));
@@ -245,9 +254,12 @@ export class Easel {
       }
     }
     outline(pixels, edges, wide, h, rim);
-    if (pose < POSE.fallWest) {
-      for (const [at, color] of this.strewn) if (pixels[at] === 0) pixels[at] = color;
-      castShadow(pixels, wide, h, ax, ay, shadow * this.k, 1.7 * this.k);
+    if (!falls) {
+      for (const [at, color] of this.strewn) {
+        const p = Math.floor(at / w) * wide + (at % w) + shift;
+        if (pixels[p] === 0) pixels[p] = color;
+      }
+      castShadow(pixels, wide, h, ax + shift, ay, shadow * this.k, 1.7 * this.k);
     }
     return { w: wide, h, pixels, ax: ax + shift, ay };
   }

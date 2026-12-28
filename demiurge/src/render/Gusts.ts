@@ -1,7 +1,9 @@
-import { SWAY } from '../engine/config';
+import { SWAY, TICKS_PER_SECOND } from '../engine/config';
 import { hash2 } from '../engine/Rng';
-import type { Wind } from '../sim/Wind';
+import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { POSE } from './art/Easel';
+import type { FrameView } from './Renderer';
 
 interface Shock {
   x: number;
@@ -11,27 +13,37 @@ interface Shock {
 }
 const MAX_SHOCKS = 8;
 
-/** Gusts as waves that travel over the map with the one wind of the simulation. */
+/** The gusts of `physics/Air` as they are seen: what bends here is what they hit. */
 export class Gusts {
-  private wind: Wind | null = null;
-  private travel = 0;
+  private sim: Sim | null = null;
+  /** Ticks since the last run of the air. */
+  private later = 0;
   private clock = 0;
+  /** While years rush by, single gusts blur into a steady wind: 0 = every one is seen, 1 = none. */
+  private blur = 0;
+  private seenAt = 0;
   private readonly shocks: Shock[] = [];
+  private readonly here: Push = { x: 0, y: 0 };
   private calm = false;
 
-  begin(wind: Wind | null): void {
-    this.wind = wind;
+  begin(sim: Sim | null): void {
+    this.sim = sim;
+    this.seenAt = sim?.tick ?? 0;
+    this.blur = 0;
     this.shocks.length = 0;
   }
 
-  update(dt: number, reduceMotion: boolean): void {
-    const { wind } = this;
-    this.calm = reduceMotion;
-    if (!wind) return;
+  update(view: FrameView, dt: number): void {
+    const { sim } = this;
+    this.calm = view.reduceMotion;
+    if (!sim) return;
+    const now = sim.tick + view.alpha;
+    const pace = ((now - this.seenAt) / TICKS_PER_SECOND) * (1000 / Math.max(1, view.dtMs));
+    const wanted = Math.max(0, Math.min(1, (pace - SWAY.rush[0]) / (SWAY.rush[1] - SWAY.rush[0])));
+    this.blur += (wanted - this.blur) * 0.1;
+    this.seenAt = now;
+    this.later = now - sim.air.ranAt;
     this.clock += dt;
-    this.travel += (SWAY.gustSpeed * (0.35 + wind.strength) * dt) / SWAY.gustLength;
-    // Wrapped at a full turn of the wave powers, long before floats lose precision.
-    if (this.travel > 4096) this.travel -= 4096;
     for (let k = this.shocks.length - 1; k >= 0; k--) {
       this.shocks[k].leftMs -= dt * 1000;
       if (this.shocks[k].leftMs <= 0) this.shocks.splice(k, 1);
@@ -44,37 +56,41 @@ export class Gusts {
     this.shocks.push({ x, y, radius, leftMs: SWAY.shockMs });
   }
 
-  /** Strength of the gust at a place, 0..1: a steep front, a long tail, bent and uneven. */
+  /** Strength of the gust that runs over a place, 0..1: in a calm it is hardly more than a breath. */
   at(x: number, y: number): number {
-    const { wind } = this;
-    if (!wind) return 0;
-    const along = (x * wind.x + y * wind.y) / SWAY.gustLength;
-    const across = (y * wind.x - x * wind.y) / SWAY.gustLength;
-    const phase = along - this.travel + 0.35 * Math.sin(across * 3.1) + 0.15 * Math.sin(across * 7.7 + 1.3);
-    const wave = Math.floor(phase);
-    const front = phase - wave;
-    const shape = front > 0.84 ? (1 - front) / 0.16 : front > 0.4 ? (front - 0.4) / 0.44 : 0;
-    if (shape === 0) return 0;
-    const power = 0.62 + 0.38 * Math.sin(wave * 2.39996 + across * 2.3);
-    return shape * power * Math.min(1, 0.3 + wind.strength * 1.1) * (this.calm ? 0.6 : 1);
+    const gust = this.wave(x, y);
+    return gust === 0 || !this.sim ? 0 : gust * Math.min(1, 0.3 + this.sim.air.forceAt(x, y) * 1.1);
   }
 
-  /** Pose of a tree: upright, or its crown one pixel along the wind. */
+  /** The gust alone, whatever wind it is a part of. */
+  wave(x: number, y: number): number {
+    const { sim, blur } = this;
+    if (!sim) return 0;
+    return (sim.air.gust(x, y, this.later) * (1 - blur) + SWAY.mean * blur) * (this.calm ? 0.6 : 1);
+  }
+
+  /** Pose of a tree: upright, its crown leaning with the wind, or in a gale bent as far as it can. */
   pose(x: number, y: number): number {
+    const { sim, here, clock } = this;
     const own = hash2(x, y, 409);
     for (const shock of this.shocks) {
       const dx = x - shock.x;
       const dy = y - shock.y;
       if (dx * dx + dy * dy > shock.radius * shock.radius) continue;
-      const swing = Math.sin(this.clock * SWAY.shockRate * 2 + (own & 7) * 0.2);
+      const swing = Math.sin(clock * SWAY.shockRate * 2 + (own & 7) * 0.2);
       if (swing > 0.35) return POSE.east;
       if (swing < -0.35) return POSE.west;
       return POSE.rest;
     }
-    const gust = this.at(x, y);
-    const beat = Math.sin(this.clock * SWAY.swing * Math.PI * 2 * (0.8 + (own & 15) * 0.025) + (own >>> 4));
-    // In a gust the crown leans and springs back; between gusts it only stirs now and then.
-    if (gust + beat * 0.2 < SWAY.lean + (beat < -0.6 ? 0.3 : 0)) return POSE.rest;
-    return (this.wind?.x ?? 1) >= 0 ? POSE.east : POSE.west;
+    if (!sim) return POSE.rest;
+    const force = sim.air.at(x + 0.5, y + 0.5, here);
+    const gust = this.wave(x, y);
+    const beat = Math.sin(clock * SWAY.swing * Math.PI * 2 * (0.8 + (own & 15) * 0.025 + Math.min(1, force) * 0.8) + (own >>> 4));
+    const east = here.x >= 0;
+    // The load of a gust bends it; between two gusts it springs back, or only trembles.
+    const bend = force * (0.62 + gust * 0.86) + beat * (this.calm ? 0.05 : 0.12);
+    if (bend > SWAY.gale + ((own >> 5) & 7) * 0.03) return east ? POSE.galeEast : POSE.galeWest;
+    if (bend < SWAY.lean + (beat < -0.6 ? 0.14 : 0)) return POSE.rest;
+    return east ? POSE.east : POSE.west;
   }
 }

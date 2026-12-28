@@ -79,6 +79,8 @@ export const FOLIAGE = {
 
 /** What comes loose from trees close to the camera. */
 export const LITTER = {
+  /** Gust from which green trees lose something, or the snow on them. */
+  from: 0.3,
   /** Tiles looked at per second for each tile in the picture, and at most; only grown trees lose something. */
   tries: 0.45,
   most: 800,

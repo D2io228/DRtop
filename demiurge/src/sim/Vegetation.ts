@@ -1,6 +1,7 @@
 import { BIOME, BIOMES, CLIME, ROAD, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, VEGETATION, WATER, WOODS } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import type { World } from '../world/World';
 import { speciesFor, stageVisits } from '../world/Woods';
 import { setTree, treesAround } from './Trees';
@@ -22,6 +23,7 @@ export class Vegetation implements System {
   /** Since the world began: trees sown and dead, for statistics. */
   sown = 0;
   private s: Sim | null = null;
+  private readonly draft: Push = { x: 0, y: 0 };
 
   init(s: Sim): void {
     this.s = s;
@@ -117,14 +119,15 @@ export class Vegetation implements System {
   }
 
   private sow(s: Sim, i: number, species: number): void {
-    const { world, rng, wind } = s;
+    const { world, rng } = s;
     const def = TREES[species];
     const r = def.seedRadius;
     let dx = rng.range(-r, r);
     let dy = rng.range(-r, r);
     if (def.windborne) {
-      dx += wind.x * wind.strength * r;
-      dy += wind.y * wind.strength * r;
+      s.air.at((i % world.w) + 0.5, Math.floor(i / world.w) + 0.5, this.draft);
+      dx += this.draft.x * r;
+      dy += this.draft.y * r;
     }
     const x = (i % world.w) + Math.round(dx);
     const y = ((i / world.w) | 0) + Math.round(dy);

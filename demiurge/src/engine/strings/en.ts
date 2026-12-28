@@ -1,3 +1,4 @@
+import { air } from './air';
 import { auras } from './auras';
 import { buildings } from './buildings';
 import { civ } from './civ';
@@ -65,7 +66,7 @@ export const en = {
   ...unrest,
   ...fates,
   ...dragon, ...boats, ...trade, ...navy,
-  ...auras,
+  ...auras, ...air,
   ...sky,
   ...daylight,
   ...weather,

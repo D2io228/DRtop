@@ -181,6 +181,13 @@ const TELLERS: Record<FactType, Teller> = {
     return [d.name === '' ? 'tale.tornado.wild' : 'tale.tornado', { toll: toll.length === 0 ? t('tale.tornado.nothing') : toll.join(t('tale.tornado.and')) }];
   }),
 
+  'gale.over': teller('wind', 'warning', 'doom', (d) => {
+    const [houses, trees, crops] = [Number(d.houses) || 0, Number(d.trees) || 0, Number(d.crops) || 0];
+    if (d.name === '') return ['tale.gale.wild', { n: trees }];
+    if (houses > 0) return ['tale.gale.houses', { houses: t(houses === 1 ? 'tale.gale.house' : 'tale.gale.many', { n: houses }) }];
+    return crops > trees ? ['tale.gale.crops'] : ['tale.gale.trees', { n: trees }];
+  }),
+
   'city.founded': teller('house', 'success', 'city', (d) => [d.from === '' ? 'tale.city.founded' : 'tale.city.founded.from']),
   'city.grown': teller('house', 'success', 'city', (d) => [`tale.city.grown.${RANKS[Number(d.rank)].key}`]),
   'city.abandoned': teller('house', 'danger', 'city', () => ['tale.city.abandoned']),

@@ -1,5 +1,6 @@
 import { BURST_PARTS, PARTICLE_POOL, PARTICLES, type BurstId, type ParticleDef, type ParticleId } from '../engine/config';
 import type { Rng } from '../engine/Rng';
+import type { Push } from '../physics/Push';
 import { ramp } from './Palette';
 import { nativePixel } from './Water';
 import type { FrameView } from './Renderer';
@@ -49,12 +50,11 @@ function styles(def: ParticleDef): string[] {
   return out;
 }
 
-/** What moves the particles besides their own speed. */
-export interface Air {
-  x: number;
-  y: number;
-  strength: number;
+/** The wind at a place moves the particles besides their own speed. */
+interface Breath {
+  at(x: number, y: number, out: Push): number;
 }
+const breath: Push = { x: 0, y: 0 };
 /** Tiles per second of a full storm. */
 const AIR_SPEED = 5;
 
@@ -124,12 +124,10 @@ export class Particles {
     }
   }
 
-  update(dt: number, air: Air): void {
+  update(dt: number, air: Breath): void {
     if (dt <= 0) return;
     this.clock += dt;
     const { x, y, z, vx, vy, vz, age, span, type, seed } = this;
-    const windX = air.x * air.strength * AIR_SPEED;
-    const windY = air.y * air.strength * AIR_SPEED;
     for (let i = this.count - 1; i >= 0; i--) {
       age[i] += dt;
       if (age[i] >= span[i]) {
@@ -138,8 +136,9 @@ export class Particles {
       }
       const def = DEFS[type[i]];
       const pull = Math.min(1, def.drag * dt);
-      vx[i] += (windX * def.wind - vx[i]) * pull;
-      vy[i] += (windY * def.wind - vy[i]) * pull;
+      if (def.wind !== 0) air.at(x[i], y[i], breath);
+      vx[i] += (breath.x * def.wind * AIR_SPEED - vx[i]) * pull;
+      vy[i] += (breath.y * def.wind * AIR_SPEED - vy[i]) * pull;
       vz[i] += -def.gravity * dt - vz[i] * pull * 0.6;
       let sideways = 0;
       // What has come to rest on the ground stays there.

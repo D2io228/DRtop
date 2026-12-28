@@ -19,16 +19,23 @@ import { FLAG } from '../src/sim/Creatures';
 import { courts, flat, run } from './worlds';
 
 /** Everything a player reads and sees called out while a world goes on. */
-function reader(s: Sim): { read: string[]; called: string[]; go: (ticks: number) => void } {
+function reader(s: Sim): { read: string[]; told: string[]; called: string[]; go: (ticks: number) => void } {
   const read: string[] = [];
+  /** Small news too, even if graver ones leave it no room. */
+  const told: string[] = [];
   const called: string[] = [];
   const toasts = new Toasts((views: readonly ToastView[]) => {
     for (const { text, leaving } of views) if (!leaving && read.at(-1) !== text && !read.includes(text)) read.push(text);
   });
+  const push = toasts.push.bind(toasts);
+  toasts.push = (spec) => {
+    told.push(spec.text(1));
+    push(spec);
+  };
   const g = { forward: { active: false }, sim: s, toasts, stage: { fx: { labels: { add: (text: string) => called.push(text) } } } };
   reportNews(g as unknown as Game, s);
   return {
-    read, called,
+    read, told, called,
     go: (ticks) => {
       for (let k = 0; k < ticks; k++) {
         s.step();
@@ -53,7 +60,7 @@ function campaign() {
 }
 
 describe('the news of a war', () => {
-  const { s, a, b, war, read, called, go } = campaign();
+  const { s, a, b, war, read, told, called, go } = campaign();
   const [field] = s.battles.fields;
   const middle = field ? s.world.at(field.x, field.y) : -1;
   const during = courseOf(war);
@@ -61,7 +68,7 @@ describe('the news of a war', () => {
   it('tells who began it and why, who marched, and who won the battle', () => {
     expect(read[0]).toMatch(new RegExp(`^${a.name} declares war on ${b.name} `));
     expect(read.some((text) => text.includes(`people of ${a.name} march on`))).toBe(true);
-    expect(read.some((text) => /meet in battle near/.test(text))).toBe(true);
+    expect(told.some((text) => /meet in battle near/.test(text))).toBe(true);
     expect(read.some((text) => /^.* (beats?|drives?) .* near /.test(text))).toBe(true);
     expect(called).toEqual(expect.arrayContaining(['War!', 'To the banner!', 'To battle!', 'They run!']));
     for (const text of [...read, ...called]) expect(text).not.toMatch(/[{}]|undefined|NaN/);

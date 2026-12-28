@@ -108,7 +108,7 @@ export class Fx implements RenderLayer {
     this.sim = sim;
     this.particles.clear();
     this.labels.clear();
-    this.gusts.begin(sim?.wind ?? null);
+    this.gusts.begin(sim);
     this.bolts.length = 0;
     this.falling.length = this.blasts.length = this.newborn.length = this.beams.length = 0;
     this.trauma = this.flash = this.darkMs = this.flashHoldMs = this.stopMs = 0;
@@ -124,8 +124,8 @@ export class Fx implements RenderLayer {
     this.dt = this.stopMs > 0 ? 0 : (Math.min(view.dtMs, 100) / 1000) * this.pace;
     const step = view.dtMs / 1000 / QUALITY.fadeS;
     this.decoration += Math.max(-step, Math.min(step, this.decorated - this.decoration));
-    this.gusts.update(this.dt, view.reduceMotion);
-    this.particles.update(this.dt, sim.wind);
+    this.gusts.update(view, this.dt);
+    this.particles.update(this.dt, sim.air);
     this.labels.update(view.dtMs);
     this.age(this.bolts, view.dtMs, BOLT_MS);
     this.age(this.falling, this.dt * 1000, SWAY.fallMs * 2);

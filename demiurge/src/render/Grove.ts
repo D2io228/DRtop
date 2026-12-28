@@ -102,7 +102,7 @@ export class Grove {
 
   /** From now on these plants are drawn. */
   private show(): void {
-    for (const { plant, poses, done } of this.fresh) for (let pose = 0; pose < TREE_POSES; pose++) this.ids[plant * TREE_POSES + pose] = done[pose < poses ? pose : 0];
+    for (const { plant, poses, done } of this.fresh) for (let pose = 0; pose < TREE_POSES; pose++) this.ids[plant * TREE_POSES + pose] = done[pose < poses ? pose : pose < POSE.galeWest || poses === 1 ? 0 : pose - POSE.galeWest + POSE.west];
     this.fresh.length = this.waiting = 0;
   }
 

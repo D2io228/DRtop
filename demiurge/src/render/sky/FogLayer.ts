@@ -58,9 +58,9 @@ export class FogLayer implements RenderLayer {
       return;
     }
     this.shown = Math.min(1, this.shown + view.dtMs / 1000 / FOG.fadeS);
-    const strength = dawn * this.shown * (1 - sim.wind.strength * FOG.wind);
+    const strength = dawn * this.shown;
     const near = smooth((view.zoom - FOG.zooms[0]) / (FOG.zooms[1] - FOG.zooms[0]));
-    if (near < 1) this.wide(ctx, view, sim, strength * (1 - near) * FOG.far);
+    if (near < 1) this.wide(ctx, view, sim, strength * (1 - near) * FOG.far * (1 - sim.wind.strength * FOG.wind));
     if (near > 0) this.close(ctx, view, sim, strength * near * FOG.alpha);
     ctx.globalAlpha = 1;
   }
@@ -71,8 +71,8 @@ export class FogLayer implements RenderLayer {
     ctx.drawImage(this.far.canvas, Math.round(view.ox + aside * view.ppt), Math.round(view.oy), Math.round(world.w * view.ppt), Math.round(world.h * view.ppt));
   }
 
-  /** Every bank creeps to and fro in its own time. */
-  private close(ctx: CanvasRenderingContext2D, view: FrameView, { weather }: Sim, alpha: number): void {
+  /** Every bank creeps to and fro in its own time. Where a valley is sheltered it stays, where the wind gets in it thins out. */
+  private close(ctx: CanvasRenderingContext2D, view: FrameView, { weather, air }: Sim, alpha: number): void {
     if (this.banks.length === 0) this.banks = Array.from({ length: FOG.variants }, (_, variant) => toCanvas(shapeFog(variant, FOG.grain)));
     const { spacing, creep } = FOG;
     const scale = view.ppt / FOG.grain;
@@ -88,7 +88,7 @@ export class FogLayer implements RenderLayer {
         const w = Math.round(bank.width * scale);
         const h = Math.round(bank.height * scale);
         const cx = x + Math.sin(turn * (0.7 + own * 0.6) + own * 19) * creep;
-        ctx.globalAlpha = alpha * share * (0.75 + 0.25 * Math.sin(turn * 1.7 + own * 31)) * (1 - weather.cloudAt(x, y));
+        ctx.globalAlpha = alpha * share * (0.75 + 0.25 * Math.sin(turn * 1.7 + own * 31)) * (1 - weather.cloudAt(x, y)) * Math.max(0, 1 - air.forceAt(x, y) * FOG.wind);
         ctx.drawImage(bank, Math.round(view.ox + cx * view.ppt - w / 2), Math.round(view.oy + y * view.ppt - h / 2), w, h);
       }
     }

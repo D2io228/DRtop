@@ -166,12 +166,13 @@ export const LABELS = { max: 12, rise: 12, lifeMs: 1500, size: 15 } as const;
 
 /** Trees and grass in the wind. */
 export const SWAY = {
-  /** Length of a gust wave in tiles, and its speed in tiles per second in a full storm. */
-  gustLength: 44,
-  gustSpeed: 11,
-  /** Gust strength from which a crown leans, and how often it swings back (per second). */
-  lean: 0.3,
+  /** Force with its gust from which a crown leans, from which it is bent as far as it goes, and how often it swings back (per second). */
+  lean: 0.42,
+  gale: 0.98,
   swing: 0.9,
+  /** Seconds of the world per second from which single gusts begin to blur, and are gone; what is left is their mean. */
+  rush: [4, 14],
+  mean: 0.35,
   /** After a blast nearby. */
   shockMs: 1000,
   shockRate: 9,

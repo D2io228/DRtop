@@ -33,6 +33,8 @@ export const FIRE = {
   /** Spot fires: chance per run of a burning tree, and how far embers fly. */
   ember: 0.0012,
   emberRange: [2, 5],
+  /** Share of that distance in still air, and what a full gale adds. */
+  emberLift: [0.55, 0.95],
   /** Wet ground refuses to burn above this value of the rain layer. */
   soaked: 60,
   wildfire: 60,

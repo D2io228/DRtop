@@ -1,5 +1,6 @@
 import { DOWNPOUR, SHOWER } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
+import type { Push } from '../../physics/Push';
 import { smooth } from '../../sim/Fronts';
 import type { Fx } from '../Fx';
 import type { FrameView, RenderLayer } from '../Renderer';
@@ -19,6 +20,9 @@ export class DownpourLayer implements RenderLayer {
   /** Seconds it has been falling, and how far the wind has carried the snow. */
   private time = 0;
   private carried = 0;
+  /** The wind in the middle of the view, 1 = as strong as an ordinary storm gets. */
+  private aside = 0;
+  private readonly breath: Push = { x: 0, y: 0 };
   /** Cells in view: how much of each layer they show, 0..LEVELS. */
   private wet = new Uint8Array(0);
   private white = new Uint8Array(0);
@@ -38,7 +42,10 @@ export class DownpourLayer implements RenderLayer {
     if (!sim || sim.weather.fronts.length === 0) return;
     const pace = fx.dt * (view.reduceMotion ? 0.6 : 1);
     this.time += pace;
-    this.carried += sim.wind.x * sim.wind.strength * DOWNPOUR.drift * pace;
+    // One slant for the whole picture, and it changes slowly: drops that turn on the spot would look like a mistake.
+    sim.air.at((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2, this.breath);
+    this.aside += (this.breath.x - this.aside) * Math.min(1, pace * DOWNPOUR.follow);
+    this.carried += this.aside * DOWNPOUR.drift * pace;
     if (shown <= 0) return;
     const p = nativePixel(view);
     const tiles = (CELL * p) / view.ppt;
@@ -47,7 +54,7 @@ export class DownpourLayer implements RenderLayer {
     const rain = this.measure(sim, view, tiles, x0, y0);
     if (rain === 0) return;
     const plenty = shown * (view.reduceMotion ? DOWNPOUR.calm : 1);
-    if ((rain & 1) !== 0) this.rain(ctx, view, sim, p, x0, y0, plenty);
+    if ((rain & 1) !== 0) this.rain(ctx, view, p, x0, y0, plenty);
     if ((rain & 2) !== 0) this.snow(ctx, view, p, x0, y0, plenty);
     ctx.globalAlpha = 1;
     if ((rain & 1) !== 0 && view.zoom >= DOWNPOUR.splashFrom) drawSplashes(ctx, view, sim, this.time, fx.decoration * plenty);
@@ -84,8 +91,9 @@ export class DownpourLayer implements RenderLayer {
     return any;
   }
 
-  private rain(ctx: CanvasRenderingContext2D, view: FrameView, { wind }: Sim, p: number, x0: number, y0: number, alpha: number): void {
-    const slant = Math.round(wind.x * wind.strength * DOWNPOUR.slants);
+  private rain(ctx: CanvasRenderingContext2D, view: FrameView, p: number, x0: number, y0: number, alpha: number): void {
+    const most = DOWNPOUR.slants + DOWNPOUR.steeper;
+    const slant = Math.max(-most, Math.min(most, Math.round(this.aside * DOWNPOUR.slants)));
     const lean = (slant / DOWNPOUR.slants) * DOWNPOUR.slant;
     for (let layer = 0; layer < DOWNPOUR.rain.length; layer++) {
       const { speed, from } = DOWNPOUR.rain[layer];

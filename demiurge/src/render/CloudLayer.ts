@@ -1,6 +1,7 @@
 import { CLOUD, NP_NEAR, SKY_LOOK } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { PUFF_SIZES, PUFF_VARIANTS } from './art/clouds';
 import type { Fx } from './Fx';
 import { TYPE } from './Particles';
@@ -22,6 +23,7 @@ export class CloudLayer implements RenderLayer {
   readonly id = 'cloud';
   private sim: Sim | null = null;
   private owed = 0;
+  private readonly breath: Push = { x: 0, y: 0 };
 
   constructor(private readonly fx: Fx) {}
 
@@ -87,14 +89,15 @@ export class CloudLayer implements RenderLayer {
   }
 
   /** Drops start at the belly of the cloud and hit the ground inside its shadow. */
-  private rain({ rain, wind }: Sim, view: FrameView, falling: number): void {
+  private rain({ rain, air }: Sim, view: FrameView, falling: number): void {
     const { particles, dt } = this.fx;
     const { x, y, radius } = rain;
     const area = Math.PI * radius * radius;
     this.owed = Math.min(60, this.owed + Math.min(DROP_LIMIT, area * DROPS) * falling * particles.density * dt);
     const fallTime = CLOUD.height / FALL;
-    const slantX = wind.x * (2 + wind.strength * 7);
-    const slantY = wind.y * (2 + wind.strength * 7);
+    const force = Math.max(0.01, air.at(x, y, this.breath));
+    const slantX = (this.breath.x / force) * (2 + force * 7);
+    const slantY = (this.breath.y / force) * (2 + force * 7);
     for (; this.owed >= 1; this.owed--) {
       const a = this.fx.random() * Math.PI * 2;
       const r = Math.sqrt(this.fx.random()) * radius;

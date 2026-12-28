@@ -48,6 +48,13 @@ export function reportClimate(g: Game, sim: Sim): void {
     const key = people === 0 ? 'toast.blizzard.crops' : name === '' ? 'toast.blizzard.wild' : 'toast.blizzard';
     g.toasts.push({ key: 'blizzard', icon: 'blizzard', tone: people > 0 ? 'danger' : 'warning', text: () => t(key, { name, n: people }), action: { x, y } });
   });
+  sim.events.on('gale.over', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    const [name, houses, trees, crops] = [String(data?.name), Number(data?.houses), Number(data?.trees), Number(data?.crops)];
+    labels.add(t('label.gale'), x, y - 2, 'wool');
+    const what = houses > 0 ? t('toast.gale.houses', { n: houses }) : crops > trees ? t('toast.gale.crops') : t('toast.gale.trees', { n: trees });
+    g.toasts.push({ key: 'gale', icon: 'wind', tone: 'warning', light: houses === 0, text: () => t(name === '' ? 'toast.gale.wild' : 'toast.gale', { name, what }), action: { x, y } });
+  });
   sim.events.on('city.left', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const [name, to] = [String(data?.name), String(data?.to)];

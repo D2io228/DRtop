@@ -1,5 +1,6 @@
 import { BODY, CROP, LAVA, SEA, secondsToTicks, TICKS_PER_SECOND, VOLCANO } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { STATE } from './Creatures';
 import type { Toll } from './Toll';
 import type { Volcano } from './Volcanoes';
@@ -39,6 +40,8 @@ export interface Puff {
 const DT = 1 / TICKS_PER_SECOND;
 /** Ticks for which lava goes on running after the last pulse. */
 const AFTER = secondsToTicks(VOLCANO.cooldown);
+/** The wind around the puff that is moved. */
+const draft: Push = { x: 0, y: 0 };
 const mix = ([low, high]: readonly [number, number], t: number): number => low + (high - low) * t;
 
 /** One eruption: pulses of lava, bombs, and the ash that drifts away with the wind. */
@@ -210,7 +213,7 @@ export class Eruption {
   }
 
   private drift(s: Sim): void {
-    const { wind } = s;
+    const { wind, air } = s;
     const { rise, drift } = VOLCANO.puff;
     for (let k = this.puffs.length - 1; k >= 0; k--) {
       const puff = this.puffs[k];
@@ -223,11 +226,17 @@ export class Eruption {
       puff.prevZ = puff.z;
       const high = puff.z / puff.top;
       puff.z += rise * (1.15 - high) * DT;
-      // The higher, the stronger the wind; every puff goes its own way a little.
-      const speed = mix(drift, wind.strength) * (0.15 + high) * DT;
+      // High up it is the wind of the world that takes it, near the ground the one of the valley.
+      const aloft = Math.min(1, high) * 0.6;
+      air.at(puff.x, puff.y, draft);
+      const vx = draft.x * (1 - aloft) + wind.x * wind.strength * aloft;
+      const vy = draft.y * (1 - aloft) + wind.y * wind.strength * aloft;
+      const force = Math.hypot(vx, vy);
+      // The higher, the stronger it is; every puff goes its own way a little.
+      const speed = force > 0 ? (mix(drift, force) * (0.15 + high) * DT) / force : 0;
       const stray = ((puff.seed & 255) / 255 - 0.5) * 0.7;
-      puff.x += (wind.x - wind.y * stray) * speed;
-      puff.y += (wind.y + wind.x * stray) * speed;
+      puff.x += (vx - vy * stray) * speed;
+      puff.y += (vy + vx * stray) * speed;
       if (high > 0.55 && (puff.age + k) % VOLCANO.fall.every === 0) this.snow(s, puff);
     }
   }

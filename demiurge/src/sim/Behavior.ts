@@ -1,4 +1,4 @@
-import { BREEDING, FEEDING, HERD, HUNT, MIND, secondsToTicks, THINK_EVERY } from '../engine/config';
+import { BREEDING, FEEDING, GALE, HERD, HUNT, MIND, secondsToTicks, THINK_EVERY } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from './Creatures';
 import { court } from './Courtship';
@@ -55,7 +55,9 @@ function wander(s: Sim, i: number): void {
   if (standing && s.tick < pool.until[i]) return;
   if (!standing && SWIMS[kind] === 0) {
     stay(s, i);
-    pool.until[i] = s.tick + secondsToTicks(rng.range(MIND.linger[0], MIND.linger[1]));
+    // In a gale they stay low.
+    const low = s.gales.howls(s, pool.x[i], pool.y[i]) ? 2 : 1;
+    pool.until[i] = s.tick + secondsToTicks(rng.range(MIND.linger[0], MIND.linger[1]) * low);
     return;
   }
   if (animals.brain.isReady(s, i)) {
@@ -81,6 +83,12 @@ function wander(s: Sim, i: number): void {
     dx += pool.x[animals.brain.senses.match] - pool.x[i];
     dy += pool.y[animals.brain.senses.match] - pool.y[i];
     reach = Math.max(0, Math.hypot(dx, dy) - 2);
+  } else if (s.gales.howls(s, pool.x[i], pool.y[i], GALE.lee)) {
+    // Of two ways they take the one with less wind at its end.
+    if (s.air.forceAt(pool.x[i] - dx * 2, pool.y[i] - dy * 2) < s.air.forceAt(pool.x[i] + dx * 2, pool.y[i] + dy * 2)) {
+      dx = -dx;
+      dy = -dy;
+    }
   } else if (rng.chance(MIND.migrate)) {
     const dir = s.ecology.richer(s, pool.x[i], pool.y[i], kind);
     dx = dir.x;

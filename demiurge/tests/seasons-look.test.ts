@@ -333,7 +333,7 @@ describe('Grove', () => {
 describe('falling leaves', () => {
   it('drift down and stay where they land', () => {
     const particles = new Particles(new Rng(7));
-    const calm = { x: 1, y: 0, strength: 0 };
+    const calm = { at: () => 0 };
     for (const type of [TYPE.litter, TYPE.blossom]) {
       particles.clear();
       particles.spawn(type, 5, 5, 1.2, 0, 0, 0, 0);

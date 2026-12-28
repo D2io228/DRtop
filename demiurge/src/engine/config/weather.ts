@@ -182,6 +182,9 @@ export const DOWNPOUR = {
   /** Sideways pixels per pixel of fall in the strongest wind, and steps between upright and that. */
   slant: 0.7,
   slants: 5,
+  /** So many more steps in a great storm, and how soon the slant follows the wind (per second). */
+  steeper: 2,
+  follow: 1.2,
   /** Snow is carried along by a full storm this fast. */
   drift: 34,
   /** Share of it that is left for calm eyes. */

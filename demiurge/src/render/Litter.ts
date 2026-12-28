@@ -1,4 +1,4 @@
-import { LITTER, STAGE, SWAY, TREES } from '../engine/config';
+import { LITTER, STAGE, TREES } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { World } from '../world/World';
 import { CROWN, TREE_VARIANTS } from './art/trees';
@@ -64,7 +64,7 @@ export class Litter {
       if (this.happens(look === CROWN.autumn ? LITTER.autumn : LITTER.turning, gust, changing && look === CROWN.autumn)) {
         fx.particles.spawn(TYPE.litter, left, y + 0.6, height, 0, 0, 0, RED[species][variant]);
       }
-    } else if (gust < SWAY.lean) {
+    } else if (gust < LITTER.from) {
       return;
     } else if (look >= CROWN.dusted) {
       if (this.happens(LITTER.snow, gust, false)) fx.burst('powder', left, y + 0.6, height);

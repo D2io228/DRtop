@@ -150,7 +150,10 @@ function thought(s: Sim, i: number, action: number): string {
     case ACTION.slay:
       return t('mind.slay');
     case ACTION.hide:
-      if (city && !s.sieges.of(city.id)) return t(inside ? 'mind.hide.snow.now' : 'mind.hide.snow');
+      if (city && !s.sieges.of(city.id)) {
+        if (s.blizzards.at(s, pool.x[i], pool.y[i]) > 0) return t(inside ? 'mind.hide.snow.now' : 'mind.hide.snow');
+        return t(inside ? 'mind.hide.gale.now' : 'mind.hide.gale');
+      }
       return inside ? t('mind.hide.now') : t('mind.hide', { city: city?.name ?? '' });
     case ACTION.ail:
       return t(inside ? 'mind.ail.now' : 'mind.ail');

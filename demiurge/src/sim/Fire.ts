@@ -3,6 +3,7 @@ import {
 } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { DX, DY, type World } from '../world/World';
 import { setTree } from './Trees';
 
@@ -48,6 +49,8 @@ export class Fire implements System {
   /** Place of each tile of the world in `tiles`, plus 1. */
   private places = new Int32Array(0);
   private nextId = 1;
+  /** The wind over the tile that is looked at. */
+  private readonly draft: Push = { x: 0, y: 0 };
 
   init(): void {
     this.tiles.length = 0;
@@ -131,11 +134,13 @@ export class Fire implements System {
   }
 
   private spread(s: Sim, i: number, blaze: Blaze, season: number): void {
-    const { world, rng, wind } = s;
+    const { world, rng } = s;
     const { w, height } = world;
     const x = i % w;
     const y = (i / w) | 0;
     const heat = FIRE.spread * season * (world.fire[i] / 255);
+    const { draft } = this;
+    const force = s.air.at(x + 0.5, y + 0.5, draft);
     for (let d = 0; d < 8; d++) {
       const nx = x + DX[d];
       const ny = y + DY[d];
@@ -147,18 +152,19 @@ export class Fire implements System {
       }
       const burns = this.flammability(world, j);
       if (burns === 0) continue;
-      const along = (DX[d] * wind.x + DY[d] * wind.y) / STEP[d];
+      const along = (DX[d] * draft.x + DY[d] * draft.y) / STEP[d];
       const rise = height[j] - height[i];
       const slope = rise > FIRE.slope ? FIRE.uphill : rise < -FIRE.slope ? FIRE.downhill : 1;
-      const p = ((heat * burns) / STEP[d]) * Math.max(0.05, 1 + FIRE.wind * wind.strength * along) * slope;
+      const p = ((heat * burns) / STEP[d]) * Math.max(0.05, 1 + FIRE.wind * along) * slope;
       if (rng.float() < p) this.ignite(s, j, blaze);
     }
-    if (world.treeStage[i] !== STAGE.none && rng.float() < FIRE.ember * wind.strength) {
-      const far = rng.range(FIRE.emberRange[0], FIRE.emberRange[1]);
-      const tx = x + 0.5 + wind.x * far + rng.range(-0.8, 0.8);
-      const ty = y + 0.5 + wind.y * far + rng.range(-0.8, 0.8);
+    if (world.treeStage[i] !== STAGE.none && rng.float() < FIRE.ember * force) {
+      // The harder it blows, the farther they fly.
+      const far = (rng.range(FIRE.emberRange[0], FIRE.emberRange[1]) * (FIRE.emberLift[0] + force * FIRE.emberLift[1])) / force;
+      const tx = x + 0.5 + draft.x * far + rng.range(-0.8, 0.8);
+      const ty = y + 0.5 + draft.y * far + rng.range(-0.8, 0.8);
       const j = world.at(tx, ty);
-      s.effects.burst('embers', x + 0.5, y + 0.5, 1, 1, wind.x * far, wind.y * far);
+      s.effects.burst('embers', x + 0.5, y + 0.5, 1, 1, draft.x * far, draft.y * far);
       if (j >= 0) this.ignite(s, j, blaze);
     }
   }

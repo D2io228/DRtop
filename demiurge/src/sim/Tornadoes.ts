@@ -1,6 +1,7 @@
 import { CROP, isRampart, REFERENCE_AREA, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, TORNADO, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
+import type { Push } from '../physics/Push';
 import { STAND } from '../world/Building';
 import { STATE } from './Creatures';
 import { passable } from './Ground';
@@ -59,6 +60,7 @@ export class Tornadoes implements System {
   readonly list: Tornado[] = [];
   private readonly riders: Rider[] = [];
   private count = 0;
+  private readonly draft: Push = { x: 0, y: 0 };
 
   init(): void {
     this.list.length = this.riders.length = 0;
@@ -67,10 +69,11 @@ export class Tornadoes implements System {
 
   /** `size` 0..1, from a dust devil to one that eats towns. */
   call(s: Sim, x: number, y: number, size: number): Tornado {
-    const { rng, wind } = s;
+    const { rng } = s;
     const [low, high] = TORNADO.radius;
+    s.air.at(x, y, this.draft);
     const tornado: Tornado = {
-      id: ++this.count, x, y, prevX: x, prevY: y, dir: Math.atan2(wind.y, wind.x) + rng.range(-1, 1), bend: 0,
+      id: ++this.count, x, y, prevX: x, prevY: y, dir: Math.atan2(this.draft.y, this.draft.x) + rng.range(-1, 1), bend: 0,
       radius: low + (high - low) * size, spin: rng.chance(0.8) ? -1 : 1, age: 0, life: Math.round(rng.range(TORNADO.life[0], TORNADO.life[1]) * TICKS_PER_SECOND),
       lifted: 0, killed: 0, houses: 0, city: 0,
     };
@@ -136,9 +139,11 @@ export class Tornadoes implements System {
   }
 
   private wander(s: Sim, tornado: Tornado): void {
-    const { world, rng, wind } = s;
+    const { world, rng } = s;
+    const { draft } = this;
+    const force = s.air.at(tornado.x, tornado.y, draft);
     tornado.bend = Math.max(-TORNADO.bend, Math.min(TORNADO.bend, tornado.bend * (1 - TORNADO.steady * DT) + rng.range(-1, 1) * TORNADO.whim * DT));
-    tornado.dir += tornado.bend * DT + Math.sin(Math.atan2(wind.y, wind.x) - tornado.dir) * TORNADO.drift * wind.strength * DT;
+    tornado.dir += tornado.bend * DT + Math.sin(Math.atan2(draft.y, draft.x) - tornado.dir) * TORNADO.drift * force * DT;
     const { margin } = TORNADO;
     if (tornado.x < margin || tornado.y < margin || tornado.x > world.w - margin || tornado.y > world.h - margin) {
       tornado.dir += Math.sin(Math.atan2(world.h / 2 - tornado.y, world.w / 2 - tornado.x) - tornado.dir) * 3 * DT;
