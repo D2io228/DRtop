@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, CROP, ERAS, isRampart, RACES, RESOURCES, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING, BUILDINGS, BUILDING_DEFS, CROP, ERAS, RACES, RESOURCES, STRUCTURE, TICKS_PER_YEAR, TRADE, isRampart } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { billOf } from '../civ/Bill';
@@ -33,7 +33,8 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   const city = s.cities.get(b.city);
   if (b.stand === STAND.ruin) {
     const left = (b.until - s.tick) / TICKS_PER_YEAR;
-    return [{ label: t('inspect.building.condition'), value: percent(0), bar: 0, tone: 'bad', why: t('inspect.building.ruin.why', { years: years(left) }) }];
+    const fell = Math.floor(b.until / TICKS_PER_YEAR - STRUCTURE.ruinYears) + 1;
+    return [{ label: t('inspect.building.condition'), value: percent(0), bar: 0, tone: 'bad', why: `${b.harm === '' ? '' : `${t(`harm.${b.harm}`, { year: fell })} `}${t('inspect.building.ruin.why', { years: years(left) })}` }];
   }
   if (b.stand === STAND.site) {
     list.push({ label: t('inspect.building.progress'), value: percent(b.progress), bar: b.progress, tone: 'plain', why: (city && shortage(city, b)) || t('inspect.building.progress.why') }, materials(b));
@@ -43,7 +44,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   s.buildings.eachTile(s.world, b, (i) => (burning ||= s.world.fire[i] !== 0));
   list.push({
     label: t('inspect.building.condition'), value: percent(b.health), bar: b.health, tone: tone(b.health),
-    why: burning ? t('inspect.building.burning') : undefined,
+    why: burning ? t('inspect.building.burning') : b.health < TRADE.mend.below && b.harm !== '' ? t(`harmed.${b.harm}`) : undefined,
   });
   if (b.next >= 0) {
     const era = eraName(city ? city.era : ERAS.findIndex(({ look }) => look >= b.next));

@@ -11,7 +11,7 @@ import { deedsRow, navyRow, shipDoing, warCrewsThought } from './ships';
 import { percent, tone, years } from './tile';
 import { seaward } from './voyage';
 import { AFLOAT, ORDER } from '../sea/Fleet';
-import { threatAt } from '../sea/Harm';
+import { hauledUp, threatAt } from '../sea/Harm';
 import { mate } from '../sea/Crews';
 import { windOn } from '../sea/Swell';
 import { STAND, type Building } from '../world/Building';
@@ -59,7 +59,7 @@ function doing(s: Sim, b: number): Doing {
     case AFLOAT.launch:
       return { value: t('boat.doing.launch') };
     case AFLOAT.moored:
-      return { value: t('boat.doing.moored'), why: idle(s, b, city) };
+      return hauledUp(s, b) ? { value: t('boat.doing.hauled'), why: t('boat.doing.hauled.why') } : { value: t('boat.doing.moored'), why: idle(s, b, city) };
     case AFLOAT.boarding:
       return { value: t('boat.doing.boarding'), why: t('boat.doing.boarding.why') };
     case AFLOAT.adrift:

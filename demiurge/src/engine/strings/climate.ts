@@ -100,6 +100,4 @@ export const climate = {
   'inspect.drought': 'Drought',
   'inspect.drought.why': 'Grass and crops wither, and everything burns easily. Rain helps.',
   'inspect.flood': 'Flood',
-  'inspect.flood.value': 'Under water',
-  'inspect.flood.why': 'The river has left its bed. The mud it leaves is good for the soil.',
 } as const;

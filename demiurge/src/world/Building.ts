@@ -4,6 +4,9 @@ import { STRUCTURE } from '../engine/config';
 export const STAND = { site: 0, whole: 1, ruin: 2 } as const;
 
 /** One thing people have built. Its tiles carry its number in `World.building`. */
+/** What can harm a building. */
+export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood' | 'quake' | 'lava' | 'storm' | 'wave' | 'struck' | 'slide';
+
 export interface Building {
   /** Place in `World.buildings`; 0 is never used, so that a tile without a building can say 0. */
   readonly id: number;
@@ -41,6 +44,8 @@ export interface Building {
   people: number;
   /** Tiles of its fields. */
   readonly land: number[];
+  /** What has harmed it last, or brought it down; '' = nothing yet. */
+  harm: Ruin | '';
   /** Tick when work was last done here, and when a ruin disappears. */
   busyAt: number;
   until: number;

@@ -1,4 +1,4 @@
-import { ORIGIN, SEA, WATER } from '../engine/config';
+import { LOST_WOODS, ORIGIN, SEA, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 
 /** What can bring high water. */
@@ -26,6 +26,48 @@ export function sourceOf(s: Sim, i: number): WaterSource {
     at = beds.above(at);
   }
   return melted > fell ? 'thaw' : 'rain';
+}
+
+/** Why so much of the water has come down at once: the state of the valley above. */
+export interface Valley {
+  /** How full of water its ground is, 0..1. */
+  readonly full: number;
+  /** Share of it that has lost its wood within living memory, how (`LOST_WOODS`), and in which year most of it. */
+  readonly bare: number;
+  readonly lost: number;
+  readonly year: number;
+}
+
+/** Looks at the slopes along the river above a tile. */
+export function valleyOf(s: Sim, i: number): Valley {
+  const { world, slopes, waters: { beds } } = s;
+  const ways = new Map<number, number>();
+  let [looks, wet, gone, year] = [0, 0, 0, 0];
+  let at = beds.isBed(i) ? i : beds.outlet[i];
+  for (let k = 0; k < ORIGIN.far && at >= 0; k++, at = beds.above(at)) {
+    if (k % ORIGIN.stride !== 0) continue;
+    for (const [dx, dy] of ORIGIN.sides) {
+      const j = world.at((at % world.w) + dx, Math.floor(at / world.w) + dy);
+      if (j < 0 || world.water[j] !== WATER.none) continue;
+      looks++;
+      wet += world.soak[j];
+      const lost = slopes.hold.lost(world, j, s.tick);
+      if (!lost) continue;
+      gone++;
+      year = Math.max(year, lost[0]);
+      ways.set(lost[1], (ways.get(lost[1]) ?? 0) + 1);
+    }
+  }
+  const lost = [...ways].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+  return looks === 0 ? { full: 0, bare: 0, lost: 0, year: 0 } : { full: wet / looks / 255, bare: gone / looks, lost, year };
+}
+
+/** The part of the valley's story that belongs to a flood: 'burned', 'felled' or 'died' woods, ground that was 'full', or nothing. */
+export function storyOf({ full, bare, lost }: Valley, source: WaterSource): 'burned' | 'felled' | 'died' | 'full' | '' {
+  if (source !== 'rain' && source !== 'thaw' && source !== 'cloud') return '';
+  const wood = LOST_WOODS[lost];
+  if (bare >= ORIGIN.bare && wood !== 'none') return wood;
+  return full >= ORIGIN.full ? 'full' : '';
 }
 
 /** Low ground beside a sea that stands higher than usual. */

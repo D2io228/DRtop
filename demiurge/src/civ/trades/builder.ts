@@ -6,6 +6,7 @@ import { STAND, type Building } from '../../world/Building';
 import { treeInTheWay } from '../Buildings';
 import { billOf, dueOf, inWork, supplied } from '../Bill';
 import { doorX, doorY, storageFor, take, type City } from '../City';
+import { beginDike, dikePlaceOf, heapUp } from '../Dikes';
 import { spares } from '../Walls';
 import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
@@ -88,16 +89,20 @@ function pickWall(s: Sim, i: number, city: City): Building | null {
 export const builder: Trade = {
   begin(s, i, city) {
     const { buildings } = city;
+    // One in a few cares for the dike first.
+    if (i % MASONS === 1 && beginDike(s, i, city)) return true;
     // One in a few is a mason, for whom new houses come last.
     const b = i % MASONS === 0
       ? (pickWall(s, i, city) ?? pick(s, city, buildings, false) ?? pick(s, city, buildings, true))
       : (pick(s, city, buildings, true) ?? pick(s, city, buildings, false) ?? pickWall(s, i, city));
-    if (!b) return false;
+    if (!b) return beginDike(s, i, city);
     s.animals.pool.spot[i] = b.id;
     return true;
   },
   labor(s, i, city) {
     const { pool } = s.animals;
+    const dike = dikePlaceOf(s, i);
+    if (dike >= 0) return pool.load[i] > 0 ? void (pool.step[i] = STEP.haul) : heapUp(s, i, city, dike);
     const b = s.world.buildings[pool.spot[i]];
     if (!b || b.city !== city.id || b.stand === STAND.ruin) return finish(s, i);
     if (pool.load[i] > 0) return bring(s, i, city, b);

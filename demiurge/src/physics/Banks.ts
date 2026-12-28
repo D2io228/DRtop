@@ -76,7 +76,7 @@ export class Banks {
 }
 
 /** Height of the land around above a bed. */
-function bankOf(world: World, i: number): number {
+export function bankOf(world: World, i: number): number {
   let low = Infinity;
   for (let d = 0; d < 8; d++) {
     const n = i + DY[d] * world.w + DX[d];

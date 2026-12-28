@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER, WATCH } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { pierPlot } from '../sea/Piers';
@@ -110,7 +110,8 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
     if (vein >= 0 && Math.hypot(x + w / 2 - city.x, y + h / 2 - city.y) < grown * 0.6) continue;
     if (!s.buildings.fits(world, type, x, y) || world.landmass[y * world.w + x] !== land || !hasGap(world, x, y, w, h)) continue;
     if (city.ring && inTheWay(city.ring, x, y, w, h)) continue;
-    const worth = appeal(s, city, type, x, y);
+    const low = city.high && type !== BUILDING.farm && world.height[y * world.w + x] < city.high.mark;
+    const worth = appeal(s, city, type, x, y) - (low ? WATCH.low : 0);
     if (worth <= most) continue;
     most = worth;
     best = { x, y };

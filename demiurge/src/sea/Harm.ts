@@ -112,6 +112,13 @@ export function dares(s: Sim, kind: number, x0: number, y0: number, x1: number, 
   return true;
 }
 
+/** Is a small boat pulled up on the beach, because the bells of its town ring for the water? */
+export function hauledUp(s: Sim, b: number): boolean {
+  const { fleet } = s.boats;
+  const state = fleet.state[b];
+  return fleet.kind[b] === BOAT.fisher && (state === AFLOAT.moored || state === AFLOAT.boarding) && s.tick < (s.cities.get(fleet.city[b])?.high?.until ?? 0);
+}
+
 /** Half a second in the waves. Returns true when a small boat had better go home. */
 export function weather(s: Sim, b: number): boolean {
   const { fleet } = s.boats;

@@ -43,6 +43,10 @@ export class Spate {
       this.carried.push(pool.handle(c));
       s.effects.burst('splash', pool.x[c], pool.y[c], 0.7);
       s.effects.sound('splash', pool.x[c], pool.y[c], 0.6);
+      // A wall of water full of planks and stones hits as hard as it runs.
+      const speed = s.waters.currentAt(tile, this.push);
+      const blow = SPATE.blow * s.waters.depthAt(tile) * FORCES.meters * speed * speed;
+      if (blow > SPATE.felt) s.animals.hurt(s, c, blow, 'drowned');
     }
     return lost;
   }
@@ -72,7 +76,7 @@ export class Spate {
       if (free(world, world.at(nx, pool.y[c]))) pool.x[c] = nx;
       if (free(world, world.at(pool.x[c], ny))) pool.y[c] = ny;
       if (pool.state[c] === STATE.dead) continue;
-      if (pool.food[c] > SPATE.breath) s.animals.hurt(s, c, SPATE.batters * speed * dt, 'drowned');
+      if (pool.food[c] > SPATE.breath) s.animals.hurt(s, c, SPATE.batters * speed * (0.5 + s.waters.depthAt(tile) * FORCES.meters * 0.5) * dt, 'drowned');
       if (pool.alive[c] === 1 && (s.tick + c) % 6 === 0) this.struggle(s, c, tile);
     }
   }

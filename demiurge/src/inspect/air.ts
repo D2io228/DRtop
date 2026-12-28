@@ -1,3 +1,4 @@
+import { floodRow } from './water';
 import { CROP, CROP_AIR, FLOOD, GRASS_AIR, TICKS_PER_YEAR, YEAR } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
@@ -39,8 +40,9 @@ function climeRows({ climes, tick }: Sim): InspectorRow[] {
 }
 
 /** Too little water, or too much. */
-function plightRows({ world }: Sim, i: number): InspectorRow[] {
-  if (world.flood[i] >= FLOOD.wet) return [{ label: t('inspect.flood'), value: t('inspect.flood.value'), tone: 'fair', why: t('inspect.flood.why') }];
+function plightRows(s: Sim, i: number): InspectorRow[] {
+  const { world } = s;
+  if (world.flood[i] >= FLOOD.wet) return [floodRow(s, i)];
   const dry = world.dry[i] / 255;
   return dry < 0.12 ? [] : [{ label: t('inspect.drought'), value: percent(dry), bar: dry, tone: dry > 0.5 ? 'bad' : 'fair', why: t('inspect.drought.why') }];
 }

@@ -116,6 +116,7 @@ interface Teller {
   readonly topic: TopicId;
   readonly say: (d: EventData, s: Sim, e: Entry) => Said;
 }
+const STORIES = ['burned', 'felled', 'died', 'full'] as const;
 const teller = (icon: Teller['icon'], tone: ToastTone, topic: TopicId, say: Teller['say']): Teller => ({ icon, tone, topic, say });
 
 /** "nobody", "1 person", "12 people". */
@@ -123,6 +124,11 @@ export const people = (n: number): string => (n === 0 ? t('tale.nobody') : n ===
 export const lasted = (n: number): string => (n < 1 ? t('tale.months') : years(n));
 const isWild = (d: EventData): boolean => d.place === '' || d.place === undefined;
 const beast = (d: EventData): string => t(`species.${DEFS[Number(d.species)].key}.many`).toLowerCase();
+/** What the valley above a flood has to do with it. */
+const storyIn = (d: EventData): string => {
+  const story = STORIES.find((id) => id === d.story);
+  return story ? t(`tale.flood.story.${story}`, { year: Number(d.year) }) : '';
+};
 const undeath = (d: EventData): boolean => d.kind === 1;
 const sick = (d: EventData): IconId => (undeath(d) ? 'undead' : 'plague');
 
@@ -176,13 +182,15 @@ const TELLERS: Record<FactType, Teller> = {
   'climate.turned': teller('climate', 'danger', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge' : 'tale.climate.heatwave']),
   'climate.over': teller('climate', 'success', 'doom', (d) => [d.cause === 'iceAge' ? 'tale.climate.iceAge.over' : 'tale.climate.heatwave.over']),
   'drought.began': teller('heatwave', 'warning', 'doom', () => ['tale.drought']),
-  'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? `tale.flood.${floodSource(d.source)}` : `tale.flood.${floodSource(d.source)}.houses`]),
+  'river.flood': teller('river', 'warning', 'doom', (d) => [d.houses === 0 ? `tale.flood.${floodSource(d.source)}` : `tale.flood.${floodSource(d.source)}.houses`, { story: storyIn(d) }]),
 
   'blizzard.began': teller('blizzard', 'danger', 'doom', () => ['tale.blizzard.began']),
   'blizzard.over': teller('blizzard', 'danger', 'doom', (d) => {
     const n = Number(d.people) || 0;
     return [d.name === '' ? 'tale.blizzard.wild' : n === 0 ? 'tale.blizzard.fields' : n === 1 ? 'tale.blizzard.one' : 'tale.blizzard', { n }];
   }),
+  'water.watch': teller('river', 'info', 'doom', () => ['tale.watch']),
+  'dike.closed': teller('river', 'success', 'city', () => ['tale.dike']),
   'wave.rose': teller('greatWave', 'danger', 'doom', () => ['tale.wave.rose']),
   'wave.over': teller('greatWave', 'danger', 'doom', (d) => {
     const cause = WAVE_CAUSES.find((id) => id === d.cause) ?? 'god';

@@ -27,6 +27,17 @@ export function reportStorms(g: Game, sim: Sim): void {
     if (cause !== 'quake' && cause !== 'star' && cause !== 'slide') return;
     g.toasts.push({ key: `wave ${sim.tick}`, icon: 'greatWave', tone: 'warning', text: () => t(`toast.wave.${cause}`), action: { x, y } });
   });
+  sim.events.on('water.watch', ({ data, x = 0, y = 0 }) => {
+    if (quiet() || !data) return;
+    const { name, year } = data;
+    labels.add(t('label.watch', { name }), x, y - 3, 'bone');
+    g.toasts.push({ key: `watch ${name}`, icon: 'river', tone: 'warning', light: true, text: () => t('toast.watch', { name, year }), action: { x, y } });
+  });
+  sim.events.on('dike.closed', ({ data, x = 0, y = 0 }) => {
+    if (quiet() || !data) return;
+    const { name } = data;
+    g.toasts.push({ key: `dike ${name}`, icon: 'river', tone: 'success', light: true, text: () => t('toast.dike', { name }), action: { x, y } });
+  });
   sim.events.on('wave.over', ({ data, x = 0, y = 0 }) => {
     if (quiet() || !data || Number(data.houses) + Number(data.people) + Number(data.boats) === 0) return;
     const { name } = data;

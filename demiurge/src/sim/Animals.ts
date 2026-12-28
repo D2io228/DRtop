@@ -311,6 +311,7 @@ export class Animals implements System {
     if (home) home.deaths++;
     if (s.cyclones.list.length > 0) s.cyclones.mourn(pool.x[i], pool.y[i], cause, isPerson(species), pool.city[i]);
     if (s.greatWaves.list.length > 0) s.greatWaves.mourn(s, pool.x[i], pool.y[i], cause, isPerson(species), pool.city[i]);
+    if (home) s.waterWatch.mourn(s, home.id, pool.x[i], pool.y[i], cause);
     if (isPerson(species)) s.folk.close(s, i, cause);
     if (species === UNDEAD) s.plagues.laid(s, i, cause);
     else if (pool.ill[i] !== 0) s.plagues.fell(s, i, cause);

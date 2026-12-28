@@ -7,7 +7,7 @@ import { board, carry, landAtDock, landOnBeach, muster } from './Crews';
 import { DUTIES } from './Duties';
 import { AFLOAT, Fleet, ORDER } from './Fleet';
 import { Harbors } from './Harbors';
-import { blastBoats, boltBoats, burn, catchFire, chafe, countTheDead, eraseBoats, hurtBoat, scorchBoats, weather, whirlBoats, wreck, type Toll } from './Harm';
+import { blastBoats, boltBoats, burn, catchFire, chafe, countTheDead, eraseBoats, hurtBoat, scorchBoats, weather, whirlBoats, wreck, type Toll, hauledUp } from './Harm';
 import { abandon, goHome, lookAgain, rehome, seekBeach, strand, turnTo } from './Orders';
 import { plan, rest, sail, WAY_ON } from './Sailing';
 import { SeaWays } from './SeaWays';
@@ -130,6 +130,8 @@ export class Boats implements System {
         return;
       case AFLOAT.moored:
       case AFLOAT.boarding:
+        // The boats of a warned town lie on the beach until the water is gone.
+        if (hauledUp(s, b)) return;
         chafe(s, b, SWELL.chafe);
         if (fleet.alive[b] === 0 || fleet.state[b] === AFLOAT.sink) return;
         // Whoever comes into port bails first.

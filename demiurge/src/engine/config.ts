@@ -18,6 +18,7 @@ export * from './config/gales';
 export * from './config/waters';
 export * from './config/seas';
 export * from './config/greatWaves';
+export * from './config/watch';
 export * from './config/things';
 export * from './config/slopes';
 export * from './config/cyclone';

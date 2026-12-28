@@ -1,3 +1,4 @@
+import { fearWater } from '../physics/HighGround';
 import type { Sim } from '../engine/Sim';
 
 /** Up to this many burning tiles are faster to walk through than the ground around. */
@@ -15,7 +16,7 @@ export interface Heat {
 }
 
 /** What people and animals run from as if it were fire. */
-export const DREAD = { lava: -1, quake: -2, tornado: -3, slide: -5 } as const;
+export const DREAD = { lava: -1, quake: -2, tornado: -3, slide: -5, water: -6 } as const;
 
 /** Lava close by, ground that shakes, and a funnel that comes near. */
 export function dread(s: Sim, px: number, py: number, out: Heat): void {
@@ -23,6 +24,7 @@ export function dread(s: Sim, px: number, py: number, out: Heat): void {
   if (s.quakes.list.length > 0) s.quakes.scare(px, py, out);
   if (s.tornadoes.list.length > 0) s.tornadoes.scare(px, py, out);
   if (s.slopes.slides.busy) s.slopes.scare(px, py, out);
+  if (s.floods.list.length > 0 || s.greatWaves.list.length > 0) fearWater(s, px, py, out);
 }
 
 /** Finds the nearest flames within a few tiles. `out.fireAt` must be reset by the caller. */

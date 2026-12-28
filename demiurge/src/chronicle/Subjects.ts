@@ -48,6 +48,8 @@ export const FACTS = {
   'drought.began': { refs: { name: CITY }, weight: (d) => (d.city === 0 ? 0 : 1) },
   'blizzard.began': { refs: {}, weight: 0 },
   'blizzard.over': { refs: { name: CITY }, weight: (d) => (Number(d.people) >= 8 ? 3 : Number(d.people) > 0 || (d.name !== '' && Number(d.crops) >= 12) ? 2 : 0) },
+  'water.watch': { refs: { name: CITY }, weight: 1 },
+  'dike.closed': { refs: { name: CITY }, weight: 1 },
   'wave.rose': { refs: {}, weight: 0 },
   'wave.over': { refs: { name: CITY }, weight: (d) => (Number(d.houses) >= 6 || Number(d.people) >= 10 ? 3 : Number(d.houses) + Number(d.people) + Number(d.boats) > 0 ? 2 : 1) },
   'tempest.began': { refs: {}, weight: 1 },

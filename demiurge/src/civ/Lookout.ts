@@ -106,6 +106,7 @@ export class Lookout implements Heat {
     if (s.fire.tiles.length > 0) feelHeat(s, px, py, this);
     if (s.dragons.list.length > 0 && !dares(s, i)) s.dragons.scare(px, py, this);
     dread(s, px, py, this);
+    s.waterWatch.warn(s, i, this);
   }
 }
 

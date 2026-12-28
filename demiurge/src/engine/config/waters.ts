@@ -103,7 +103,14 @@ export const WATERS = {
 } as const;
 
 /** Whoever asks where high water comes from looks this far: up the river, around the cloud of the player and to the coast (tiles), and back in time (ticks). */
-export const ORIGIN = { far: 90, cloud: 3, coast: 9, surge: 0.0006, memory: 500 } as const;
+export const ORIGIN = {
+  far: 90, cloud: 3, coast: 9, surge: 0.0006, memory: 500,
+  /** The slopes beside the river that are looked at, every so many tiles up the river; the share of lost woods, and the fullness of the ground, from which a flood is put down to them. */
+  stride: 6,
+  sides: [[-9, 0], [9, 0], [0, -9], [0, 9], [-6, -6], [6, 6]],
+  bare: 0.2,
+  full: 0.72,
+} as const;
 
 /** What moving water does to bodies, houses, ways and fire. */
 export const SPATE = {
@@ -121,10 +128,13 @@ export const SPATE = {
   /** Heavier bodies hold longer, by this power of their mass; and on this share of it they find their feet again. */
   heavy: 0.45,
   regains: 0.6,
-  /** Share of the current that a body goes along with, and strength lost per second in rough water, per tile per second, after so many seconds. */
+  /** Share of the current that a body goes along with, and strength lost per second in rough water a metre deep (more in deeper water), per tile per second, after so many seconds. */
   drags: 0.9,
-  batters: 0.022,
+  batters: 0.045,
   breath: 1.2,
+  /** Strength lost at the first blow for each metre × (tiles per second)², and the least that is felt. */
+  blow: 0.011,
+  felt: 0.05,
   /** Tiles around in which somebody in the water sees dry land. */
   bank: 9,
   /** Harm to a house per second: for each metre of depth in still water, and for each metre × (tiles per second)²; and what stone takes of it. */

@@ -1,3 +1,4 @@
+import { AFLOAT, type Fleet } from './Fleet';
 import { BOAT, BOAT_DEFS, BUILDING, FIRST_RACE, NAVY, SAILING, secondsToTicks, TICKS_PER_YEAR } from '../engine/config';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -120,8 +121,8 @@ export class Lanes implements System {
       this.next = s.tick;
     }
     if (this.queue.length === 0) {
-      // Without a single boat nobody knows what lies beyond the water.
-      if (s.tick < this.next || fleet.living === 0) return;
+      // Without a single boat on the water nobody knows what lies beyond it.
+      if (s.tick < this.next || !putToSea(fleet)) return;
       this.next = s.tick + LASTS;
       this.call(s);
       this.gossip(s);
@@ -259,4 +260,10 @@ function opennessAt(world: World, tile: number, land: number): number {
   }
   // A spit of land has no room for an army.
   return dry < 14 ? 0 : free / dry;
+}
+
+/** Is there a boat that is more than timber on a slip? */
+function putToSea({ alive, state, count }: Fleet): boolean {
+  for (let b = 0; b < count; b++) if (alive[b] === 1 && state[b] >= AFLOAT.moored) return true;
+  return false;
 }

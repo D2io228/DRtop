@@ -1,3 +1,4 @@
+import { waterSection } from './water';
 import { BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -40,6 +41,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
     sections: [
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
       ...healthSection(s, c),
+      ...waterSection(s, c),
       ...cityFate(s, c),
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },

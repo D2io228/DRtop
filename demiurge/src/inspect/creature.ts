@@ -125,6 +125,7 @@ function thought(s: Sim, i: number, action: number): string {
       if (senses.dragon === DREAD.lava) return t('thought.flee.lava', { n: near(senses.fireAt) });
       if (senses.dragon === DREAD.tornado) return t('thought.flee.tornado');
       if (senses.dragon === DREAD.slide) return t('thought.flee.slide');
+      if (senses.dragon === DREAD.water) return t('thought.flee.water');
       if (senses.dragon !== 0) return t('thought.flee.dragon');
       if (senses.fireAt <= FIRE.fearRadius) return t('thought.flee.fire', { n: near(senses.fireAt) });
       if (senses.threat !== NONE) return t('thought.flee.threat', { hunter: kind(senses.threat), n: near(senses.threatAt) });

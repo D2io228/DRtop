@@ -1,3 +1,5 @@
+import { dikePlaceOf } from '../civ/Dikes';
+import { waterThought } from './water';
 import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, BURIAL, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -136,6 +138,7 @@ function thought(s: Sim, i: number, action: number): string {
       if (lookout.dragon === DREAD.lava) return t('mind.flee.lava', { n: near(lookout.fireAt) });
       if (lookout.dragon === DREAD.tornado) return t('mind.flee.tornado');
       if (lookout.dragon === DREAD.slide) return t('mind.flee.slide');
+      if (lookout.dragon === DREAD.water) return waterThought(s, i);
       if (lookout.dragon !== 0) return t('mind.flee.dragon');
       if (lookout.fireAt <= FIRE.fearRadius) return t('mind.flee.fire', { n: near(lookout.fireAt) });
       if (lookout.threat !== NONE) return t('mind.flee.threat', { foe: foe(), n: near(lookout.threatAt) });
@@ -212,6 +215,7 @@ function task(s: Sim, i: number, city: City): string {
     case JOB.woodcutter:
       return t('mind.work.woodcutter');
     case JOB.builder: {
+      if (dikePlaceOf(s, i) >= 0) return t('mind.work.builder.dike');
       const b = s.world.buildings[pool.spot[i]];
       if (!b) return t('mind.work.none');
       if (pool.load[i] > 0) return t('mind.work.builder.fetch', { good: good() });

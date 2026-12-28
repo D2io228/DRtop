@@ -34,6 +34,8 @@ export class Burials {
 
   bury(s: Sim, i: number, slide: Slide, deep: number): void {
     const { pool } = s.animals;
+    // Water takes the weight off: whoever is swept into the sea swims.
+    if (s.world.isDeep(s.world.at(pool.x[i], pool.y[i]))) return;
     leave(s, i);
     stay(s, i);
     pool.vx[i] = pool.vy[i] = pool.vz[i] = pool.z[i] = 0;

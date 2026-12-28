@@ -1,7 +1,7 @@
 import { CROP, FLOOD, FOODS, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
-import type { WaterSource } from '../physics/Origin';
+import { storyOf, valleyOf, type Valley, type WaterSource } from '../physics/Origin';
 import { STAND } from '../world/Building';
 import { DX, DY, type World } from '../world/World';
 
@@ -16,6 +16,8 @@ export interface Flood {
   readonly tiles: number[];
   /** What has brought it. */
   readonly source: WaterSource;
+  /** The valley above on the day it came. */
+  readonly valley: Valley;
   /** Tiles under water now, and when most of them were. */
   covers: number;
   most: number;
@@ -115,7 +117,7 @@ export class Floods implements System {
 
   private begin(s: Sim, i: number, source: WaterSource): Flood {
     const flood: Flood = {
-      id: ++this.count, x: i % s.world.w, y: (i / s.world.w) | 0, from: s.tick, source,
+      id: ++this.count, x: i % s.world.w, y: (i / s.world.w) | 0, from: s.tick, source, valley: valleyOf(s, i),
       tiles: [], covers: 0, most: 0, calm: 0, crested: false, fields: 0, houses: new Set(), towns: new Set(),
     };
     this.list.push(flood);
@@ -231,7 +233,7 @@ export class Floods implements System {
     const { x, y, fields } = flood;
     const houses = flood.houses.size;
     s.effects.sound('surge', x + 0.5, y + 0.5);
-    s.events.emit('river.flood', city && fields + houses > 0 ? 2 : 1, { name: city?.name ?? '', city: city?.id ?? 0, fields, houses, source: flood.source }, city?.x ?? x + 0.5, city?.y ?? y + 0.5);
+    s.events.emit('river.flood', city && fields + houses > 0 ? 2 : 1, { name: city?.name ?? '', city: city?.id ?? 0, fields, houses, source: flood.source, story: storyOf(flood.valley, flood.source), year: flood.valley.year + 1 }, city?.x ?? x + 0.5, city?.y ?? y + 0.5);
   }
 
   /** The water is gone. What it carried stays: good mud. */

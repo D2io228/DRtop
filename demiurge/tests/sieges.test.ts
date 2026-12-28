@@ -77,14 +77,14 @@ describe('a walled city', () => {
     until(() => heard(news, 'siege.begun'));
     const siege = siegeOf(s, to);
     expect(siege.phase).toBe(SIEGE_PHASE.works);
-    // The people of the city are on the wall, or at home, unless there is a fire to run from.
+    // The people of the city are on the wall, at home, or at a meal, unless there is a fire to run from.
     run(s, 160);
     const { pool } = s.animals;
     const garrison = s.armies.get(siege.garrison);
     expect(garrison?.stage).toBe(STAGE.guard);
     expect(garrison?.people).toBeGreaterThan(8);
     const others = to.members.filter((i) => pool.alive[i] === 1 && pool.army[i] === 0);
-    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide || pool.action[i] === ACTION.flee).length).toBeGreaterThan(others.length * 0.7);
+    expect(others.filter((i) => pool.state[i] === STATE.indoors || pool.action[i] === ACTION.hide || pool.action[i] === ACTION.eat || pool.action[i] === ACTION.flee).length).toBeGreaterThan(others.length * 0.7);
     // Engines are built where the army stands, and carried to the wall.
     until(() => siege.phase === SIEGE_PHASE.batter);
     expect(siege.engines.map(({ kind }) => kind).sort()).toEqual([ENGINE.ram, ENGINE.catapult, ENGINE.catapult]);

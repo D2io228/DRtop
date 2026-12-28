@@ -5,7 +5,7 @@ import { rubble } from '../physics/Remains';
 import { pierAt, pierDoor, pierLook } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
 import { clearTree } from '../sim/Trees';
-import { phaseOf, STAND, type Building } from '../world/Building';
+import { phaseOf, STAND, type Building, type Ruin } from '../world/Building';
 import type { World } from '../world/World';
 import { inWork } from './Bill';
 import { wipeTraces } from './Traffic';
@@ -22,7 +22,7 @@ export interface Plot {
 }
 
 /** How a building can end. */
-export type Ruin = 'fire' | 'blast' | 'land' | 'erased' | 'time' | 'flood' | 'quake' | 'lava' | 'storm' | 'wave' | 'struck' | 'slide';
+export type { Ruin } from '../world/Building';
 
 const DECAY = (STRUCTURE.decay * STRUCTURE.every) / TICKS_PER_YEAR;
 const FIRE_DAMAGE = (STRUCTURE.fire * FIRE.every) / TICKS_PER_SECOND;
@@ -99,7 +99,7 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7) + (plot.type === BUILDING.dock ? pierLook(world, plot.x, plot.y) : 0), door: plot.type === BUILDING.dock ? pierDoor(world, plot.x, plot.y) : (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0,
+      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0, harm: '',
     };
     world.buildings[id] = b;
     this.list.push(b);
@@ -176,6 +176,7 @@ export class Buildings implements System {
   damage(s: Sim, b: Building, amount: number, cause: Ruin): void {
     if (b.stand === STAND.ruin) return;
     const before = phaseOf(b);
+    b.harm = cause;
     b.health -= amount / BUILDINGS[b.type].health;
     if (b.health <= 0) this.collapse(s, b, cause);
     else if (phaseOf(b) !== before) this.redraw(s.world, b);

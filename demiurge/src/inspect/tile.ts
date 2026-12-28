@@ -14,6 +14,7 @@ import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
 import { slopeSections } from './slopes';
 import { iceRows } from './ice';
+import { dikeRows } from './water';
 import { tempestSections } from './tempest';
 import { basaltReason, upheavalSections } from './upheaval';
 import type { InspectorModel, InspectorRow, Tone } from './model';
@@ -134,6 +135,7 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
   return [
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     ...iceRows(s, i),
+    ...dikeRows(s, i),
     temperatureRow(world, i),
     ...airRows(s, i),
     ...weatherRows(s, i),

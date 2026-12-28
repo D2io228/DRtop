@@ -1,6 +1,7 @@
 import { COURAGE, FIRE, FIRST_RACE, isPerson, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
+import { DREAD } from '../sim/Heat';
 import { digOut } from '../physics/Burials';
 import { slay } from '../dragon/Slayers';
 import { MATURITY, RUN, WALK } from '../sim/Kinds';
@@ -121,6 +122,8 @@ export class People {
     const { rng } = s;
     const { pool } = s.animals;
     const { lookout } = this.mind;
+    pool.state[i] = STATE.flee;
+    if (lookout.dragon === DREAD.water && (pool.flags[i] & FLAG.burning) === 0 && s.waterWatch.climb(s, i)) return;
     let dx = 0;
     let dy = 0;
     if (lookout.fireAt <= FIRE.fearRadius + 1) {
@@ -143,7 +146,6 @@ export class People {
       }
     }
     pool.target[i] = lookout.threat < 0 ? NONE : pool.handle(lookout.threat);
-    pool.state[i] = STATE.flee;
     if (dx === 0 && dy === 0) {
       if ((pool.flags[i] & FLAG.burning) === 0 && !idle(s, i)) return;
       dx = pool.vx[i] || 1;

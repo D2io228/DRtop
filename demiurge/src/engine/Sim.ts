@@ -35,6 +35,7 @@ import { Seas } from '../physics/Seas';
 import { GreatWaves } from '../physics/GreatWaves';
 import { Slopes } from '../physics/Slopes';
 import { Soil } from '../physics/Soil';
+import { WaterWatch } from '../civ/WaterWatch';
 import { Strand } from '../physics/Strand';
 import { Things } from '../physics/Things';
 import { Waters } from '../physics/Waters';
@@ -108,6 +109,8 @@ export class Sim {
   readonly seas = new Seas();
   /** Jolts at sea, and what their waves take. */
   readonly greatWaves = new GreatWaves();
+  /** What towns have learned from floods. */
+  readonly waterWatch = new WaterWatch();
   /** Coasts that move. */
   readonly strand = new Strand();
   readonly slopes = new Slopes();
@@ -190,7 +193,7 @@ export class Sim {
     this.land = new Terraform(kit);
     this.lava = new Lava(kit.world);
     for (const system of [
-      this.climes, this.seasons, this.droughts, this.floods, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
+      this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales,
     ]) {
       this.scheduler.add(system);
