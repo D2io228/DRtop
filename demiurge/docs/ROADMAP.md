@@ -96,14 +96,14 @@ Asked for by the player after "World of forces": the slow half of physics. Every
 cells), uses the systems that exist, and changes the same layers (`height`, `water`, `temperature`), so the fast forces feel it by themselves.
 
 - [x] **G.1 The crust** — plates that move, press, part and slip; rock with strength, density and pores; tension that builds up at their seams and breaks loose as a quake where it is highest, below the sea too; volcanoes where plates part or dive. *Done when* natural quakes follow the seams, and a test shows that tension comes before them
-- [ ] **G.2 Land that lives** — mountains that rise and wear down, valleys and gorges by the hardness of the rock, rivers that wander, cut off their bends (oxbow lakes), take streams from each other, split near the sea, fall over ledges and dry up. *Done when* the rivers of a world look different after 500 years, and nothing breaks on the way
-- [ ] **G.3 All the water there is** — one amount of water in sea, ice, lakes, ground and air; a sea level that follows; tides; ground water that feeds rivers and bogs; land that rises in the sea pushes water away. *Done when* the books balance and an ice age bares the shelves
-- [ ] **G.4 Currents** — the sea turns in great circles, carries warmth, things and ships, and makes whirlpools in the straits. *Done when* the same latitude is warmer where a warm current passes
-- [ ] **G.5 The great air** — highs and lows with calm and rough weather, warm and cold fronts, dust storms, hail by size, fog in valleys, charge that builds up in clouds. *Done when* pressure explains the weather one sees
-- [ ] **G.6 Warmth** — every material warms and cools at its own pace; glaciers that grow, creep, scour valleys and melt. *Done when* an ice age sends ice down the valleys and it leaves them wider
-- [ ] **G.7 Great fires** — fuel, damp wood, columns of hot air, fire whirls, smoke on the wind. *Done when* a wet wood hardly burns and a dry one can breed a whirl
-- [ ] **G.8 Bodies and bridges** — strength, friction and bounce for everything loose; bridges that bear only so much; trees that fall with wind and slope. *Done when* an overloaded bridge comes down with all who stand on it
-- [ ] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
+- [x] **G.2 Land that lives** — mountains that rise and wear down, valleys and gorges by the hardness of the rock, rivers that wander, cut off their bends (oxbow lakes), take streams from each other, split near the sea, fall over ledges and dry up. *Done when* the rivers of a world look different after 500 years, and nothing breaks on the way
+- [x] **G.3 All the water there is** — one amount of water in sea, ice, lakes, ground and air; a sea level that follows; tides; ground water that feeds rivers and bogs; land that rises in the sea pushes water away. *Done when* the books balance and an ice age bares the shelves
+- [x] **G.4 Currents** — the sea turns in great circles, carries warmth, things and ships, and makes whirlpools in the straits. *Done when* the same latitude is warmer where a warm current passes
+- [x] **G.5 The great air** — highs and lows with calm and rough weather, warm and cold fronts, dust storms, hail by size, fog in valleys, charge that builds up in clouds. *Done when* pressure explains the weather one sees
+- [x] **G.6 Warmth** — every material warms and cools at its own pace; glaciers that grow, creep, scour valleys and melt. *Done when* an ice age sends ice down the valleys and it leaves them wider
+- [x] **G.7 Great fires** — fuel, damp wood, columns of hot air, fire whirls, smoke on the wind. *Done when* a wet wood hardly burns and a dry one can breed a whirl
+- [x] **G.8 Bodies and bridges** — strength, friction and bounce for everything loose; bridges that bear only so much; trees that fall with wind and slope. *Done when* an overloaded bridge comes down with all who stand on it
+- [x] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
 - [ ] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
 - [ ] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
 - [ ] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
@@ -546,6 +546,25 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | F.10 | `World.bank` keeps what was heaped up, and the picture draws it as a bank with a lit side, a shaded side and turf on top | A dike is one or two meters high: real for the water, but nobody could see it in the shading of the land |
 | F.10 | A step of everyday water is done in two halves in two runs, and the swell of a flood lasts 48 ticks instead of 45 | The work no longer falls on one tick in four. 48 ticks are twelve whole steps: with 45 the last one came too late to be filled up |
 | F.10 | Where a wave runs into a sea that a storm holds up, the water of the surge is booked as risen from the sea | It used to turn into real water that nobody had counted, up to one percent of all; now the books of eight years differ by less than 0.01 % |
+| G.2 | Rivers move by tiles, not by pixels, and only on ground no god has shaped | The whole game reads rivers from tiles; what the player has drawn must stay as drawn |
+| G.2 | Nature's count of the waters is worked per tick in slices, and wishes that can wait are met together (`land.owe`) | It must not depend on the frame rate, and one count costs 90 ms at size L |
+| G.3 | The sea level is a uniform shift of all heights | Everything in the game measures from the water line, so `SEA` can stay a constant |
+| G.3 | Land raised in the sea lifts the level, but 60% of it is taken up by the sinking floor | Isostasy; otherwise one new island would drown every coast |
+| G.3 | High water that runs over a beach is no flood | Otherwise every tide would be news, and cost as much as one |
+| G.4 | Currents are part of the climate from the first day of a world | The same latitude is warmer on one side of an ocean: biomes should show it. Generated worlds look a little different from before |
+| G.5 | Lows are read from the fronts of the weather, only highs live on their own | One weather, not two: what the barometer shows is what falls from the sky |
+| G.5 | Dust and smoke are fields that drift, not objects | They go where the local wind goes, around mountains too |
+| G.5 | Lightning needs charge that warm ground builds up; the mean number of bolts stays | The balance of forest fires of phase 1 has to hold |
+| G.6 | Day and night are worked out per material for the Inspector only | A day passes in the picture, not in the sim: its warmth would be noise there |
+| G.6 | Water freezes by its own warmth and by that of the air | A lake freezes weeks later than a puddle, and thaws later |
+| G.7 | A fire whirl is a tornado made of flames | It has the same physics; a second engine would only be a copy |
+| G.7 | Creatures and people flee from thick smoke, not only from flames | They leave before the fire is there, which is what the wind tells them |
+| G.7 | A settlement may be founded by a party whose home has since fallen: the proof of the Chronicle allows it | It happened in a test world, and it is a good story |
+| G.8 | Bridges and ice carry a load in the same unit as bodies; ice by the square of its thickness | A herd that breaks in and an army that breaks a bridge follow from the numbers, not from a dice |
+| G.8 | A trunk falls between the wind and the fall of the ground | Both push it; the picture knows only left and right, the loose log goes the real way |
+| G.9 | Dunes after Werner (1995): slabs of sand on a layer of its own, not in the heights | Real dune shapes from three rules, without a recount of the waters for every slab |
+| G.9 | Ground water measures against what a place gets every year, and gets used to a new climate in nine years | Before, the wells only ever filled, deserts shrank and swamps grew in every world |
+| G.9 | Mud needs feet and rain, and shows in the picture | A wet meadow is no mud; one sees where many walk |
 
 ## Known limitations
 

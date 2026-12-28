@@ -19,6 +19,10 @@ export const PRESS = { slop: 6, touchHoldMs: 120, longMs: 500 } as const;
 export const PAUSED_FX_MS = 1500;
 
 export const TERRAFORM = {
+  /** Slices of a count of the waters that nature asks for, per tick. */
+  slices: 2,
+  /** Ticks for which a count that is not urgent waits for others. */
+  waits: 260,
   /** Moving earth: passes per second, share of the excess that moves at once, seconds until it rests. */
   passesPerSecond: 110,
   flow: 0.22,

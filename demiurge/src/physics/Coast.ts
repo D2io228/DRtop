@@ -1,5 +1,6 @@
-import { SEA, WATER, WATERS } from '../engine/config';
+import { SEA, TIDE, WATER, WATERS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { tideAt } from '../planet/Hydrosphere';
 import type { World } from '../world/World';
 import type { Shallow } from './Shallow';
 
@@ -27,12 +28,17 @@ export class Coast {
   }
 
   /** A part of the coast per run. */
-  tick({ world, seas }: Sim, flow: Shallow): void {
+  tick({ world, seas, tick }: Sim, flow: Shallow): void {
     const { tiles, shore } = this;
     this.turn = (this.turn + 1) % WATERS.coast;
+    const tide = tideAt(tick);
     for (let k = this.turn; k < tiles.length; k += WATERS.coast) {
       const i = tiles[k];
-      const surge = seas.surgeAt((i % world.w) + 0.5, Math.floor(i / world.w) + 0.5);
+      const x = (i % world.w) + 0.5;
+      const y = Math.floor(i / world.w) + 0.5;
+      const storm = seas.surgeAt(x, y);
+      const low = tide <= 0 || shore[k] > storm + tide * (1 + TIDE.bay);
+      const surge = low ? storm : storm + tide * (1 + TIDE.bay * seas.bayAt(x, y));
       if (surge > shore[k] + WATERS.film) flow.hold(i, surge);
       else if (flow.isHeld(i)) flow.hold(i, 0);
     }

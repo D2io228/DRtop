@@ -42,9 +42,20 @@ export class Seasons implements System {
   /** See `swingAt` and `snowlineAt`. */
   swing = 0;
   line = 0;
+  /** Degrees by which the air over a place differs from the season: fronts, woods, towns, dust (see `planet/Pressure`). */
+  local = new Float32Array(1);
+  private cols = 1;
+  private side = 1 << 20;
 
   init(s: Sim): void {
     this.tick(s);
+  }
+
+  /** Cells of `side` tiles, `cols` in a row, `n` in all. */
+  places(cols: number, side: number, n: number): void {
+    this.cols = cols;
+    this.side = side;
+    this.local = new Float32Array(n);
   }
 
   tick(s: Sim): void {
@@ -55,7 +66,9 @@ export class Seasons implements System {
 
   /** Temperature of the air at a tile in this moment, in °C. */
   airAt(world: World, i: number): number {
-    return world.temperature[i] + this.swing;
+    const { side } = this;
+    const { w } = world;
+    return world.temperature[i] + this.swing + this.local[Math.floor(i / w / side) * this.cols + Math.floor((i % w) / side)];
   }
 
   /** How much of the ground lies under snow now, 0..1. */

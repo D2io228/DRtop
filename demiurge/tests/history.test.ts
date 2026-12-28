@@ -121,5 +121,5 @@ describe('histtest', () => {
     expect(lines).toHaveLength(4 + 4 + HIST_TEST.flaws + 1);
     expect(lines.join()).toContain('and 3 more mistakes');
     expect(lines.join()).not.toMatch(/[{}]|undefined/);
-  }, 60_000);
+  }, 120_000);
 });

@@ -1,6 +1,7 @@
 import {
   BIOME,
   BIOMES,
+  DUNE,
   CHUNK,
   MATERIALS,
   SHADING,
@@ -94,6 +95,11 @@ export class ChunkWindow {
   /** Cover thresholds 0..255: bare soil showing through grass, and ash. */
   readonly bare = new Uint8Array(SPAN * SPAN);
   readonly ash = new Uint8Array(SPAN * SPAN);
+  /** How much of a tile lies below the ice of a glacier, 0..255. */
+  readonly glacier = new Uint8Array(SPAN * SPAN);
+  /** Mud, and sand that has wandered onto other ground, 0..255. */
+  readonly mud = new Uint8Array(SPAN * SPAN);
+  readonly sand = new Uint8Array(SPAN * SPAN);
   /** How deep a river stands on it that has left its bed. */
   readonly flood = new Uint8Array(SPAN * SPAN);
   /** World index of the tile, or -1 outside. */
@@ -123,6 +129,7 @@ export class ChunkWindow {
     this.texture[k] = BIOME_TEX[biome];
     this.bare[k] = 0;
     this.ash[k] = 0;
+    this.glacier[k] = this.mud[k] = this.sand[k] = 0;
     this.flood[k] = world.flood[i];
     if (water === WATER.ocean || water === WATER.lake) {
       this.material[k] = MAT.water;
@@ -138,12 +145,21 @@ export class ChunkWindow {
       this.ink[k] = BIOME_INK[BIOME.mountains];
       this.texture[k] = BIOME_TEX[BIOME.mountains];
     }
-    this.light[k] = lightAt(world, x, y) * (alpine ? SHADING.alpine : 1) - hollowAt(world, x, y) * 0.8 + mottle(x, y);
+    if (world.mud[i] !== 0) this.mud[k] = 255;
+    if (world.dune[i] !== 0 && biome !== BIOME.desert) this.sand[k] = Math.min(255, world.dune[i] * 5);
+    this.light[k] = duneLight(world, i) + lightAt(world, x, y) * (alpine ? SHADING.alpine : 1) - hollowAt(world, x, y) * 0.8 + mottle(x, y);
     const ash = world.ash[i];
+    this.glacier[k] = Math.min(255, world.glacier[i] * 2);
     this.ash[k] = ash > 0 ? 60 + ash * 0.76 : world.scorch[i];
     if (BIOMES[biome].grass > 0.25 && biome !== BIOME.soil) this.bare[k] = BARE[world.grassLevel(i)];
     else if (biome === BIOME.soil) this.bare[k] = 255 - BARE[Math.min(3, world.grass[i] >> 6)] * 0.9;
   }
+}
+
+/** Dunes have a lit side and a side in the shadow, as all hills. */
+function duneLight({ dune, w, size }: World, i: number): number {
+  const rise = (i + 1 < size ? dune[i + 1] : 0) - (i > 0 ? dune[i - 1] : 0) + (i + w < size ? dune[i + w] : 0) - (i >= w ? dune[i - w] : 0);
+  return rise === 0 ? 0 : Math.max(-1.6, Math.min(1.6, (rise / 2 / DUNE.slab) * DUNE.light));
 }
 
 /** Share of soil that shows at each of the four grass levels. */

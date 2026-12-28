@@ -87,6 +87,7 @@ export class Movement implements System {
     dy /= d;
     if (!wet) {
       if (s.blizzards.list.length > 0) speed *= s.blizzards.pace(s, x[i], y[i]);
+      else if (s.planet.dust.covers > 0) speed *= s.planet.dust.pace(x[i], y[i]);
       else if (s.air.peak > GALE.calmly) speed *= s.gales.pace(s, x[i], y[i], dx, dy);
     }
     if (kind >= FIRST_RACE && d > ROADS.free && !wet && pool.state[i] !== STATE.flee) {

@@ -1,4 +1,4 @@
-import { FOG } from '../../engine/config';
+import { MIST, FOG } from '../../engine/config';
 import { hash01 } from '../../engine/Rng';
 import type { Sim } from '../../engine/Sim';
 import { smooth } from '../../sim/Fronts';
@@ -26,6 +26,10 @@ export class FogLayer implements RenderLayer {
   private image = new ImageData(1, 1);
   private pixels = new Uint32Array(0);
   private row = -1;
+  /** The fog that lies for days: one pixel per cell of it. */
+  private readonly lasting = newCanvas(1, 1);
+  private lastingImage = new ImageData(1, 1);
+  private lastingRun = -1;
   private shown = 0;
   private time = 0;
 
@@ -41,18 +45,24 @@ export class FogLayer implements RenderLayer {
     this.far.canvas.height = h;
     this.image = new ImageData(w, h);
     this.pixels = new Uint32Array(this.image.data.buffer);
+    const { cols, rows } = sim.planet.pressure;
+    this.lasting.canvas.width = cols;
+    this.lasting.canvas.height = rows;
+    this.lastingImage = new ImageData(cols, rows);
+    this.lastingRun = -1;
   }
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, dawn, fx } = this;
     if (!sim) return;
+    this.time += fx.dt * (view.reduceMotion ? 0.4 : 1);
+    if (sim.planet.mist.any) this.lies(ctx, view, sim);
     if (dawn <= 0) {
       // The next dawn looks at the land anew.
       this.row = -1;
       this.shown = 0;
       return;
     }
-    this.time += fx.dt * (view.reduceMotion ? 0.4 : 1);
     if (this.row < sim.world.h) {
       this.paint(sim, performance.now() + FOG.sliceMs);
       return;
@@ -65,6 +75,32 @@ export class FogLayer implements RenderLayer {
     ctx.globalAlpha = 1;
   }
 
+  /** The fog that the sim knows of, by day and by night: a soft veil from afar, banks near by. */
+  private lies(ctx: CanvasRenderingContext2D, view: FrameView, sim: Sim): void {
+    const { mist } = sim.planet;
+    if (mist.runs !== this.lastingRun) {
+      this.lastingRun = mist.runs;
+      const { data } = this.lastingImage;
+      const [r, g, b] = [SNOW.pixels[3] & 255, (SNOW.pixels[3] >> 8) & 255, (SNOW.pixels[3] >> 16) & 255];
+      for (let c = 0, p = 0; c < mist.share.length; c++, p += 4) {
+        data[p] = r;
+        data[p + 1] = g;
+        data[p + 2] = b;
+        data[p + 3] = Math.round(smooth(mist.share[c] * 1.3) * 255);
+      }
+      this.lasting.putImageData(this.lastingImage, 0, 0);
+    }
+    const near = smooth((view.zoom - FOG.zooms[0]) / (FOG.zooms[1] - FOG.zooms[0]));
+    const { w, h } = sim.world;
+    const { imageSmoothingEnabled } = ctx;
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = MIST.look[1] * (1 - near * 0.55);
+    ctx.drawImage(this.lasting.canvas, Math.round(view.ox), Math.round(view.oy), Math.round(w * view.ppt), Math.round(h * view.ppt));
+    ctx.imageSmoothingEnabled = imageSmoothingEnabled;
+    if (near > 0) this.close(ctx, view, sim, near * MIST.look[0], true);
+    ctx.globalAlpha = 1;
+  }
+
   private wide(ctx: CanvasRenderingContext2D, view: FrameView, { world }: Sim, alpha: number): void {
     const aside = Math.sin((this.time / FOG.creepS) * Math.PI * 2) * FOG.creep * 0.4;
     ctx.globalAlpha = alpha;
@@ -72,7 +108,7 @@ export class FogLayer implements RenderLayer {
   }
 
   /** Every bank creeps to and fro in its own time. Where a valley is sheltered it stays, where the wind gets in it thins out. */
-  private close(ctx: CanvasRenderingContext2D, view: FrameView, { weather, air }: Sim, alpha: number): void {
+  private close(ctx: CanvasRenderingContext2D, view: FrameView, { weather, air, planet }: Sim, alpha: number, lasting = false): void {
     if (this.banks.length === 0) this.banks = Array.from({ length: FOG.variants }, (_, variant) => toCanvas(shapeFog(variant, FOG.grain)));
     const { spacing, creep } = FOG;
     const scale = view.ppt / FOG.grain;
@@ -81,7 +117,7 @@ export class FogLayer implements RenderLayer {
       for (let gx = Math.floor(view.x0 / spacing) - 2; gx * spacing < view.x1 + 12; gx++) {
         const x = (gx + hash01(gx, gy, 8831)) * spacing;
         const y = (gy + hash01(gx, gy, 8837)) * spacing;
-        const share = this.map.at(x, y);
+        const share = lasting ? planet.mist.at(x, y) : this.map.at(x, y);
         if (share < THIN) continue;
         const own = hash01(gx, gy, 8839);
         const bank = this.banks[Math.floor(own * FOG.variants)];

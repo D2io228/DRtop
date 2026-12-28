@@ -24,12 +24,17 @@ export const FIRE = {
   season: [0.75, 1.25, 0.95, 0.35],
   moisture: 0.8,
   wind: 1.2,
-  uphill: 1.4,
-  downhill: 0.7,
-  /** Slope from which a neighbor counts as higher or lower. */
-  slope: 0.004,
+  /** Flames lean against a slope that rises: how much faster per unit of height and tile, and the least and the most that makes. */
+  climbs: 55,
+  slopes: [0.4, 3.2],
   /** Each run a burning tile dies out by itself with this chance, more in wet ground. */
   dieOut: 0.004,
+  /** A tile burns as bright as what there is to burn: least (0..255) and per unit of fuel. */
+  glow: [95, 2.6],
+  /** Embers of a fire of this many tiles fly twice as far: the heat carries them up. */
+  lifts: 260,
+  /** From so many burning tiles on the heat can begin to turn: chance per run, size (0..1) and share of the usual life of such a whirl. */
+  whirl: { from: 150, chance: 0.004, size: [0, 0.3], life: 0.4, lights: 0.3 },
   /** Spot fires: chance per run of a burning tree, and how far embers fly. */
   ember: 0.0012,
   emberRange: [2, 5],

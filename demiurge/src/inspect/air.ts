@@ -1,11 +1,12 @@
-import { floodRow } from './water';
 import { CROP, CROP_AIR, FLOOD, GRASS_AIR, TICKS_PER_YEAR, YEAR } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { cropPace, grassPace, swingAt } from '../sim/Seasons';
+import { greatAirRows, groundAir, surfaceRow } from './greatAir';
 import type { InspectorRow } from './model';
 import { percent, tone, years } from './tile';
+import { floodRow } from './water';
 
 const degrees = (n: number): string => String(Math.round(n)).replace('-', '−');
 
@@ -16,7 +17,7 @@ export function airRows(s: Sim, i: number): InspectorRow[] {
   const season = t(`season.${seasonOf(tick)}`);
   const key = off > 0 ? 'inspect.air.warmer' : off < 0 ? 'inspect.air.colder' : 'inspect.air.even';
   const rows: InspectorRow[] = [
-    { label: t('inspect.air'), value: t('inspect.celsius', { n: degrees(seasons.airAt(world, i)) }), why: t(key, { season, n: Math.abs(off) }) },
+    { label: t('inspect.air'), value: t('inspect.celsius', { n: degrees(seasons.airAt(world, i)) }), why: [t(key, { season, n: Math.abs(off) }), groundAir(s, i)].filter((line) => line !== null).join(' ') },
   ];
   const snow = world.isDeep(i) ? 0 : seasons.snowAt(world, i);
   if (snow > 0.01) {
@@ -25,7 +26,7 @@ export function airRows(s: Sim, i: number): InspectorRow[] {
       why: world.drift[i] / 255 > snow / 2 ? t('inspect.snow.fresh') : snow < YEAR.deep ? t('inspect.snow.thin', { line: degrees(seasons.line) }) : t('inspect.snow.deep'),
     });
   }
-  return [...rows, ...climeRows(s), ...plightRows(s, i)];
+  return [...rows, surfaceRow(s, i), ...greatAirRows(s, i), ...climeRows(s), ...plightRows(s, i)];
 }
 
 /** What warms or cools the whole world at the moment, the strongest first. */

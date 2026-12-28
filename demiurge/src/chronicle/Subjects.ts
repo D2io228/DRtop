@@ -1,4 +1,4 @@
-import { CHRONICLE, TITLES, TRADE_ROUTE } from '../engine/config';
+import { CHRONICLE, LOADS, TITLES, TRADE_ROUTE } from '../engine/config';
 import type { EventData, EventType, Importance } from '../engine/EventBus';
 
 /** Whatever has a story of its own. */
@@ -39,6 +39,15 @@ export const FACTS = {
   'species.extinct': { refs: {}, weight: 2 },
   'species.returned': { refs: {}, weight: 1 },
   'species.arrived': { refs: {}, weight: 1 },
+  firewhirl: { refs: {}, weight: 2 },
+  'bridge.fell': { refs: { name: CITY }, weight: (d) => (Number(d.n) >= LOADS.told ? 2 : 0) },
+  'ice.broke': { refs: { name: CITY }, weight: 2 },
+  'hail.fell': { refs: { name: CITY }, weight: (d) => (Number(d.roofs) >= 3 || Number(d.crops) >= 20 ? 2 : 1) },
+  'dust.over': { refs: { name: CITY }, weight: (d) => (Number(d.crops) >= 12 ? 1 : 0) },
+  'sea.risen': { refs: {}, weight: 2 },
+  'sea.fallen': { refs: {}, weight: 2 },
+  'river.cutoff': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.tiles) >= 14 ? 1 : 0) },
+  'river.captured': { refs: { place: ['city', 'placeId'] }, weight: 2 },
   'lake.formed': { refs: { place: ['city', 'placeId'] }, weight: 1 },
   'meteor.impact': { refs: { place: ['city', 'placeId'] }, weight: (d) => (Number(d.killed) >= CHRONICLE.impact ? 3 : 2) },
   'storm.hit': { refs: { name: CITY }, weight: (d) => (d.burns === 1 ? 2 : 1) },

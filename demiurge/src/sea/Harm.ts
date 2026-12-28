@@ -8,7 +8,7 @@ import { AFLOAT } from './Fleet';
 import { fill } from './Swell';
 
 /** What became of a boat. */
-export const WRECKS = ['storm', 'fire', 'lightning', 'meteor', 'dragon', 'land', 'age', 'war', 'wave', 'struck'] as const;
+export const WRECKS = ['storm', 'fire', 'lightning', 'meteor', 'dragon', 'land', 'age', 'war', 'wave', 'struck', 'whirlpool'] as const;
 export type Wreck = (typeof WRECKS)[number];
 
 /** A crew in the water: soon it will be known whether anybody has reached the shore. */

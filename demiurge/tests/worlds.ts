@@ -31,14 +31,14 @@ export const run = (sim: Sim, ticks: number): void => {
 };
 
 /** A meadow with room around it, as x and y; no colder than `mean` °C over the year. */
-export function meadow(s: Sim, mean = -Infinity): { x: number; y: number } {
+export function meadow(s: Sim, mean = -Infinity, wanted: (x: number, y: number) => boolean = () => true): { x: number; y: number } {
   const { world } = s;
   const { w } = world;
   for (let i = w * 20; i < world.size - w * 20; i++) {
     if (i % w < 20 || i % w > w - 20 || world.temperature[i] < mean) continue;
     let open = true;
     for (let d = -6; d <= 6 && open; d += 3) open = passable(world, i + d, false) && passable(world, i + d * w, false) && world.grass[i + d] > 90;
-    if (open) return { x: (i % w) + 0.5, y: Math.floor(i / w) + 0.5 };
+    if (open && wanted(i % w, Math.floor(i / w))) return { x: (i % w) + 0.5, y: Math.floor(i / w) + 0.5 };
   }
   throw new Error('no meadow');
 }
@@ -60,8 +60,19 @@ export function calm(s: Sim): Sim {
   return s;
 }
 
+/** The slow forces rest too: a land that a test has shaped by hand stays as it is. */
+export function still(s: Sim): Sim {
+  for (const system of [...s.planet.systems, s.planet.pressure]) Object.assign(system, { tick: () => undefined });
+  return s;
+}
+
+/** One of the slow forces works again in a world where they rest. */
+export function wake(system: object): void {
+  Reflect.deleteProperty(system, 'tick');
+}
+
 /** Flat grassland without trees and animals: the same conditions everywhere. */
-export const flat = (): Sim => calm(hush(live('meadow', { kind: 'grassland' })));
+export const flat = (seed = 'meadow'): Sim => still(calm(hush(live(seed, { kind: 'grassland' }))));
 
 /** A city with `people` grown inhabitants and full stores. */
 export function city(s: Sim, x: number, y: number, people: number, race = 0): City {

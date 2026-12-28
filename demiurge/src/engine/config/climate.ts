@@ -37,6 +37,8 @@ export const DROUGHT = {
 } as const;
 
 export const FLOOD = {
+  /** Surge of a storm from which on water from the sea is a flood and not the tide. */
+  surge: 0.0012,
   /** Ticks between two looks at where the water stands, and side of the cells that are looked at together (tiles). */
   every: 10,
   cell: 8,

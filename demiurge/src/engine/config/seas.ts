@@ -125,6 +125,8 @@ export const STRAND = {
   grain: 0.0011,
   /** Mud that a river of the largest flow brings to its mouth per visit (height units), how much more in a flood, and the flow (tiles of its valley) from which it is a large one. */
   mud: 0.0021,
+  /** What a river has taken from its bed upstream comes on top, up to this share of it. */
+  worn: 0.6,
   spate: 5,
   great: 1400,
   /** Tiles to which it spreads out, depth it can fill, and height of the new land above the sea. */

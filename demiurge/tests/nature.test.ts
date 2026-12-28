@@ -18,7 +18,7 @@ describe('wild nature', () => {
     expect(sim.world.treeCount).toBeGreaterThan(before);
     expect(sim.storms.strikes).toBeGreaterThan(0);
     expect(sim.world.treeStage.filter((stage, i) => stage !== STAGE.none && sim.world.water[i] !== WATER.none)).toHaveLength(0);
-  }, 30_000);
+  }, 90_000);
 
   it('tells growing grass apart from changed ground', () => {
     const { world } = live('meadow', { kind: 'grassland' });

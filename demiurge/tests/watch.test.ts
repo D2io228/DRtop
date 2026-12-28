@@ -144,6 +144,8 @@ describe('a flood', () => {
     const row = floodRow(s, flood.tiles.find((i) => world.water[i] === WATER.none && world.flood[i] >= FLOOD.wet)!);
     expect(row.value).toMatch(/m deep/);
     expect(row.why).toContain('The ground above was full of water already');
+    // The news waits for the crest.
+    run(s, 40);
     expect(told[0]).toMatchObject({ source: 'rain', story: 'full' });
   });
 

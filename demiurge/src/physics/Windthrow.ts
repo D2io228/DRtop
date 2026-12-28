@@ -4,10 +4,13 @@ import type { Sim } from '../engine/Sim';
 import { setTree } from '../sim/Trees';
 import type { World } from '../world/World';
 import type { Push } from './Push';
+import { gradeAt } from './Rolling';
 
 const HOLD = Float32Array.from(TREES, (def) => TIMBER[def.key].hold);
 const SAIL = Float32Array.from(TREES, (def) => TIMBER[def.key].sail);
 const SHEDS = Uint8Array.from(TREES, (def) => (TIMBER[def.key].sheds ? 1 : 0));
+
+const slope: Push = { x: 0, y: 0 };
 
 const isGrown = (stage: number): boolean => stage === STAGE.mature || stage === STAGE.old;
 
@@ -17,7 +20,10 @@ export function holdOf(world: World, i: number): number {
   const own = GALE.own[0] + GALE.own[1] * hash01(i % world.w, Math.floor(i / world.w), 7121);
   const health = isGrown(stage) ? (stage === STAGE.old ? GALE.old : 1) : GALE.dead;
   const wet = Math.max(0, world.soak[i] - GALE.wetFrom) / (255 - GALE.wetFrom);
-  return HOLD[world.treeSpecies[i]] * own * health * (1 - GALE.soaked * wet);
+  if (wet > 0) gradeAt(world, i, slope);
+  // On a slope soft ground lets go sooner.
+  const steep = wet > 0 ? Math.min(GALE.steep[1], Math.hypot(slope.x, slope.y) * GALE.steep[0]) : 0;
+  return HOLD[world.treeSpecies[i]] * own * health * (1 - GALE.soaked * wet) * (1 - steep * wet);
 }
 
 /** Share of the wind that gets to a trunk past the trees that stand upwind of it: all of it at the edge of a wood. */
@@ -45,7 +51,7 @@ export const stands = (world: World, i: number): boolean => {
   return isGrown(stage) || stage === STAGE.snag || stage === STAGE.charred;
 };
 
-/** It comes down with the wind: roots and all where the ground is soft, or it breaks and leaves a stump that stands. */
+/** It comes down with the wind, and the way the ground falls: roots and all where the ground is soft, or it breaks and leaves a stump that stands. */
 export function bringDown(s: Sim, i: number, wind: Push, force: number): void {
   const { world, effects, rng, things } = s;
   const { w } = world;
@@ -53,7 +59,11 @@ export function bringDown(s: Sim, i: number, wind: Push, force: number): void {
   const y = Math.floor(i / w);
   const stage = world.treeStage[i];
   const species = world.treeSpecies[i];
-  const side = wind.x === 0 ? 1 : Math.sign(wind.x);
+  gradeAt(world, i, slope);
+  const wayX = wind.x / Math.max(0.1, force) - slope.x * GALE.downhill;
+  const wayY = wind.y / Math.max(0.1, force) - slope.y * GALE.downhill;
+  const way = Math.max(0.1, Math.hypot(wayX, wayY));
+  const side = wayX === 0 ? 1 : Math.sign(wayX);
   effects.fell(x, y, species, stage, side);
   effects.sound('treefall', x, y, 0.5 + stage * 0.1);
   effects.burst('leaves', x + 0.5, y + 0.4, 1, 1.4, wind.x * 3, wind.y * 3);
@@ -63,7 +73,7 @@ export function bringDown(s: Sim, i: number, wind: Push, force: number): void {
     setTree(world, i, species, STAGE.snag);
     return;
   }
-  const loose = isGrown(stage) && rng.float() < GALE.loose && things.drop(s, 'log', x + 0.5 + side * 0.6, y + 0.5, 0.3, (wind.x / force) * 1.5, (wind.y / force) * 1.5) >= 0;
+  const loose = isGrown(stage) && rng.float() < GALE.loose && things.drop(s, 'log', x + 0.5 + side * 0.6, y + 0.5, 0.3, (wayX / way) * 1.5, (wayY / way) * 1.5) >= 0;
   if (loose || world.water[i] !== WATER.none) setTree(world, i, species, STAGE.none);
   else setTree(world, i, species, STAGE.log);
 }

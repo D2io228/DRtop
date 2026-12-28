@@ -164,7 +164,7 @@ function warOver(d: EventData): StrKey {
 }
 
 /** Ends of a boat that have words of their own. */
-const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon', 'war', 'wave']);
+const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteor', 'dragon', 'war', 'wave', 'whirlpool']);
 
 /** What is said about each kind of event, and how it is shown. */
 const TELLERS: Record<FactType, Teller> = {
@@ -173,6 +173,15 @@ const TELLERS: Record<FactType, Teller> = {
   'species.extinct': teller('paw', 'danger', 'doom', (d) => ['tale.species.extinct', { species: beast(d) }]),
   'species.returned': teller('paw', 'success', 'doom', (d) => ['tale.species.returned', { species: beast(d) }]),
   'species.arrived': teller('paw', 'info', 'doom', (d) => ['tale.species.arrived', { species: beast(d) }]),
+  'bridge.fell': teller('collapse', 'warning', 'doom', (d) => [d.name ? 'tale.bridge.city' : 'tale.bridge', { n: d.n }]),
+  'ice.broke': teller('blizzard', 'warning', 'doom', (d) => ['tale.ice', { n: d.n }]),
+  firewhirl: teller('fire', 'danger', 'doom', () => ['tale.firewhirl']),
+  'hail.fell': teller('blizzard', 'warning', 'doom', (d) => [Number(d.roofs) >= 3 ? 'tale.hail.roofs' : 'tale.hail', { size: d.size }]),
+  'dust.over': teller('tornado', 'warning', 'doom', () => ['tale.dust']),
+  'sea.risen': teller('shallowWater', 'warning', 'doom', () => ['tale.sea.risen']),
+  'sea.fallen': teller('shallowWater', 'info', 'doom', () => ['tale.sea.fallen']),
+  'river.cutoff': teller('river', 'info', 'doom', (d) => [isWild(d) ? 'tale.river.cutoff.wild' : 'tale.river.cutoff']),
+  'river.captured': teller('river', 'info', 'doom', (d) => [isWild(d) ? 'tale.river.captured.wild' : 'tale.river.captured']),
   'lake.formed': teller('shallowWater', 'info', 'doom', (d) => [isWild(d) ? 'tale.lake.wild' : 'tale.lake']),
   'storm.hit': teller('lightning', 'warning', 'doom', (d) => [d.burns === 1 ? 'tale.storm.burns' : 'tale.storm']),
   'meteor.impact': teller('meteor', 'danger', 'doom', (d, _, e) => {

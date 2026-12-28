@@ -1,4 +1,4 @@
-import { CLIME, DROUGHT, REFERENCE_AREA, STAGE, TICKS_PER_YEAR, TREES, WATER, yearsToTicks } from '../engine/config';
+import { AQUIFER, CLIME, DROUGHT, REFERENCE_AREA, STAGE, TICKS_PER_YEAR, TREES, WATER, yearsToTicks } from '../engine/config';
 import type { City } from '../civ/City';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -106,8 +106,9 @@ export class Droughts implements System {
       if (water[i] !== WATER.none) continue;
       const goal = Math.max(this.gripAt(s.tick, x, y), heat > 0 && moisture[i] < CLIME.heat.damp ? heat * (1.25 - moisture[i]) : 0);
       const now = dry[i];
+      // Where there is water below, wells and roots reach it.
       if (now === 0 && goal === 0) continue;
-      const next = wet[i] > 0 ? now * DROUGHT.rained : now + (Math.min(1, goal) * 255 - now) * DROUGHT.follows;
+      const next = wet[i] > 0 ? now * DROUGHT.rained : now + (Math.min(1, goal * (1 + AQUIFER.wells * (1 - 2 * world.groundAt(i)))) * 255 - now) * DROUGHT.follows;
       dry[i] = next < 3 && goal === 0 ? 0 : next;
       this.thirst = true;
       // Old trees do not live through it.

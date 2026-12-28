@@ -50,6 +50,11 @@ export interface Front {
   readonly swirl?: Swirl;
   /** It dissolves. */
   leaving: boolean;
+  /** Degrees that the air behind it differs from the air before it: a warm front or a cold one. */
+  readonly mass: number;
+  /** 0..1: electric charge that has gathered in it, and whether it has been settled if it carries hail. */
+  charge: number;
+  hailed: boolean;
   /** Something about it has been told already. */
   told: boolean;
 }

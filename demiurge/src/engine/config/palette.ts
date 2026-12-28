@@ -14,6 +14,7 @@ export const BASE_COLORS = {
   taiga: '#3d6b52',
   tundra: '#9aa98a',
   snow: '#eef3f7',
+  glacier: '#a9d0e2',
   hills: '#8a9a5b',
   rock: '#7a7470',
   peaks: '#a8a29c',

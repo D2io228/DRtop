@@ -41,6 +41,28 @@ export const THING_DEFS: Record<ThingId, ThingDef> = {
   hay: { mass: 0.8, radius: 0.42, density: 0.4, roll: 3, slide: 6, wind: 9, bounce: 0.1, breaks: 0, years: 1.6, burns: 5, wood: 0 },
 };
 
+/** What stands on bridges and on ice, in masses: a human weighs 1.1. */
+export const LOADS = {
+  every: 16,
+  /** What one tile of a bridge carries, by the level of its way: a ford and a path need nothing, then planks, then stone. */
+  bridge: [Infinity, Infinity, 9, 30],
+  /** Share of it that is lost when a flood runs over it. */
+  flooded: 0.6,
+  /** The same for ice as thick as it gets. The square of the thickness counts. */
+  ice: 38,
+  /** Shares of the load from which on it creaks, ticks between two creaks, and how much heavier a rolling body is per tile and second. */
+  creaks: 0.75,
+  silent: 60,
+  jolt: 0.12,
+  /** Ice around a hole that is not much stronger breaks too: down to `left`. */
+  cracks: 1.1,
+  left: 40,
+  /** Planks that drift away, what is left of the traces of the walkers, and heads from which on it is told. */
+  planks: 3,
+  shunned: 0.35,
+  told: 3,
+} as const;
+
 /** Where a body came from. Part of the save format: only append. */
 export const SOURCES = ['god', 'storm', 'tornado', 'quake', 'blast', 'slide', 'eruption', 'flood', 'boulder', 'ruin', 'wreck', 'caravan', 'ice', 'broken', 'wind', 'dragon'] as const;
 export type SourceId = (typeof SOURCES)[number];

@@ -1,6 +1,7 @@
-import { CLIMATE, METERS_TOP, SEA, WATER } from '../engine/config';
+import { AQUIFER, CLIMATE, CURRENTS, METERS_TOP, SEA, WATER } from '../engine/config';
 import { Noise } from '../engine/Noise';
 import type { Rng } from '../engine/Rng';
+import { Currents } from './Currents';
 import { landHeight, type World } from './World';
 
 const DIAGONAL = Math.SQRT2;
@@ -44,6 +45,8 @@ export class Climate {
   readonly humidity: Float32Array;
   /** Degrees by which the whole world is warmer now than it was made. */
   shift = 0;
+  /** What the sea does to the land behind its coasts. */
+  readonly currents = new Currents();
   private readonly fromSea: Float32Array;
   /** Rain of every row by itself, and blended with its neighbors. */
   private readonly rows: Float32Array;
@@ -76,11 +79,13 @@ export class Climate {
     const { world, fromSea } = this;
     const { w, h, height, temperature, moisture, water, params, riverDistance: fromRiver } = world;
     const flat = params.kind === 'grassland';
+    const { currents } = this;
+    yield* currents.solve(world);
     for (let y = 0; y < h; y++) {
       const base = this.base(Math.abs((y + 0.5) / h - 0.5) * 2);
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
-        temperature[i] = base - this.lapse(height[i]) + this.warmth[i];
+        temperature[i] = base - this.lapse(height[i]) + this.warmth[i] + currents.heatAt(x + 0.5, y + 0.5);
       }
       if ((y & 63) === 63) yield (0.3 * y) / h;
     }
@@ -106,7 +111,10 @@ export class Climate {
         CLIMATE.moistureWater * Math.exp(-fromSea[i] / reach) +
         CLIMATE.moistureRain * rain[i] +
         CLIMATE.riverMoisture * Math.exp(-fromRiver[i] / CLIMATE.riverReach) +
-        params.moisture * 0.4;
+        params.moisture * 0.4 +
+        CURRENTS.damp * currents.heatAt((i % w) + 0.5, ((i / w) | 0) + 0.5) +
+        AQUIFER.damp * (world.groundAt(i) - AQUIFER.usual) +
+        world.bog[i] / 255;
       moisture[i] = Math.min(1, Math.max(0, value));
       if ((i & 32767) === 32767) yield 0.8 + (0.2 * i) / world.size;
     }
@@ -156,7 +164,7 @@ export class Climate {
   temperatureAt(i: number): number {
     const { world } = this;
     const latitude = Math.abs((((i / world.w) | 0) + 0.5) / world.h - 0.5) * 2;
-    return this.base(latitude) - this.lapse(world.height[i]) + this.warmth[i];
+    return this.base(latitude) - this.lapse(world.height[i]) + this.warmth[i] + this.currents.heatAt((i % world.w) + 0.5, ((i / world.w) | 0) + 0.5);
   }
 
   private base(latitude: number): number {

@@ -130,6 +130,8 @@ export class Strand implements System {
     const wild = seas.exposureAt(x, y);
     const mud = STRAND.mud * Math.min(1, Math.sqrt(world.flow[at] / STRAND.great)) * (waters.depthAt(at) > 0.002 ? STRAND.spate : 1) * Math.max(0, 1 - wild * 2.5);
     if (mud <= 0) return;
+    // Part of it is what the river has taken from its bed upstream.
+    const extra = s.planet.relief.takeSilt(mud * STRAND.worn);
     const angle = Math.atan2(DY[d], DX[d]) + rng.range(-1.15, 1.15);
     // The nearest place in this direction that is still under water.
     for (let far = 1; far <= STRAND.fan; far += 0.7) {
@@ -137,10 +139,9 @@ export class Strand implements System {
       if (i < 0) return;
       if (world.water[i] !== WATER.ocean) continue;
       if (SEA - world.height[i] > STRAND.deep || this.reserved(world, i)) return;
-      if (this.raise(s, i, mud)) {
+      if (this.raise(s, i, mud + extra)) {
         // The river has to find its way through its own land.
-        land.recount();
-        this.runs = 0;
+        land.owe();
       }
       land.refresh(s);
       return;

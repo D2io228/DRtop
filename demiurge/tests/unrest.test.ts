@@ -46,7 +46,8 @@ describe('loyalty', () => {
     const bad = realm('cruel', 'greedy', 'lazy');
     pass(bad.s, 12, () => bad.heard.includes('city.revolted'));
     expect(bad.heard).toContain('city.revolted');
-    expect(bad.k.cities.length).toBeLessThan(3);
+    // Settlers may have founded another one meanwhile: what counts is that one of the three has left.
+    expect([bad.east, bad.south].some((c) => c.realm !== bad.k.id)).toBe(true);
     const broke = [bad.east, bad.south].find((c) => c.realm !== bad.k.id) as City;
     const o = realmOf(bad.s, broke);
     expect(rulerOf(bad.s, o)).toBeGreaterThanOrEqual(0);

@@ -1,3 +1,4 @@
+import { fallAt } from '../planet/Falls';
 import type { City } from '../civ/City';
 import { AMBIENCE, BIOME, FIRST_RACE, isPerson, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
@@ -87,6 +88,8 @@ function look(s: Sim, ear: Ear, out: Scene): void {
       else waves += s.seas.heightAt(x, y);
       continue;
     }
+    // Falls are heard from afar.
+    if (kind === WATER.river && fallAt(world, i) > 0) streams += 4;
     if (woods(s, i)) trees++;
     if (world.riverDistance[i] <= AMBIENCE.bank) streams++;
     if (world.riverDistance[i] <= AMBIENCE.bank || world.biome[i] === BIOME.swamp) wet++;

@@ -148,9 +148,16 @@ export class Floods implements System {
       queue.push(start);
       owner[start] = -1;
       const n = this.spread(cols, rows, 0) + wet[start];
-      const id = n < FLOOD.least ? 0 : this.begin(s, this.deepestIn(s, start), s.waters.sourceOf(s, this.deepestIn(s, start))).id;
+      const deepest = this.deepestIn(s, start);
+      const source = n < FLOOD.least ? 'rain' : s.waters.sourceOf(s, deepest);
+      const id = n < FLOOD.least || (source === 'sea' && this.isTide(s, deepest)) ? 0 : this.begin(s, deepest, source).id;
       for (const c of queue) owner[c] = id;
     }
+  }
+
+  /** High water that runs over a beach twice a day is no flood. */
+  private isTide({ world, seas }: Sim, i: number): boolean {
+    return seas.surgeAt((i % world.w) + 0.5, Math.floor(i / world.w) + 0.5) < FLOOD.surge;
   }
 
   /** From the cells in the queue to their wet neighbors. Returns the tiles found there. */

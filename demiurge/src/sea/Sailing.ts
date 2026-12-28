@@ -1,9 +1,9 @@
-import { BOAT_DEFS, SAILING, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
+import { BOAT_DEFS, CURRENTS, SAILING, secondsToTicks, TICKS_PER_SECOND, MIST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { AFLOAT, type Fleet } from './Fleet';
 import { openWater, type Harbor } from './Harbors';
 import { floats } from './SeaChart';
-import { paceOf } from './Swell';
+import { helpOf, paceOf } from './Swell';
 
 const DT = 1 / TICKS_PER_SECOND;
 const STUCK = secondsToTicks(SAILING.stuck);
@@ -122,13 +122,16 @@ export function sail(s: Sim, b: number): number {
   dir[b] = turnBetween(0, dir[b] + Math.max(-most, Math.min(most, turn)));
   const off = Math.cos(turn);
   let wanted = def.speed * paceOf(fleet, b) * (off > 0 ? 0.3 + 0.7 * off : 0.16);
+  if (s.planet.mist.any) wanted *= 1 - (1 - MIST.boats) * s.planet.mist.at(x[b], y[b]);
   if (last && far < SAILING.brake) wanted *= 0.3 + 0.7 * (far / SAILING.brake);
   // A tight turn close to a mark is rowed.
   if (off < 0.5 && far < 1.6) wanted *= 0.4;
+  wanted = Math.max(wanted * 0.35, wanted + helpOf(fleet, b) * 0.6);
   wanted *= s.ice.drag(s.world, s.world.at(x[b], y[b]));
   speed[b] += Math.max(-def.pull * 2 * DT, Math.min(def.pull * DT, wanted - speed[b]));
   const step = speed[b] * DT;
-  move(s, b, Math.cos(dir[b]) * step, Math.sin(dir[b]) * step, dx / far, dy / far, step);
+  const held = s.planet.whirlpools.at(x[b], y[b]) ? DT * CURRENTS.carries : 0;
+  move(s, b, Math.cos(dir[b]) * step + fleet.streamX[b] * held, Math.sin(dir[b]) * step + fleet.streamY[b] * held, dx / far, dy / far, step);
   // At their own quay they know their way past each other.
   if (((s.tick + b) & (LOOKS - 1)) === 0 && !(last && far < SAILING.brake)) keepApart(s, b);
   return WAY_ON.sailing;

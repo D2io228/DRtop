@@ -108,6 +108,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   swelter: rule(0.5, 1, 900, 0, 5, 0.5, { carry: 3 }),
   surge: rule(0.46, 2, 700, 1, 14, 0.4, { carry: 1.5 }),
   twister: rule(0.5, 3, 300, 1, 12, 0.3, { carry: 2 }),
+  sandstorm: rule(0.5, 2, 900, 0, 20, 0.5, { carry: 3 }),
+  hail: rule(0.42, 2, 420, 1, 10, 0.5, { carry: 1.8 }),
   blizzard: rule(0.55, 2, 900, 1, 20, 0.5, { carry: 3 }),
   greatWave: rule(0.6, 1, 1200, 2, 10, 0.6, { carry: 4 }),
   breaker: rule(0.42, 3, 260, 1, 12, 0.35, { carry: 1.6 }),

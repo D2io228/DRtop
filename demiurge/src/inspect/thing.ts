@@ -1,7 +1,8 @@
-import { GOODS, SOURCE, SOURCES, THING, THINGS, TICKS_PER_YEAR, TREES, WATER } from '../engine/config';
+import { GLACIER, GOODS, SOURCE, SOURCES, THING, THINGS, TICKS_PER_YEAR, TREES, WATER } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
+import { bodyRows } from './loads';
 import { KIND, LIE, type Loose } from '../physics/Loose';
 import { DX, DY, NO_FLOW, type World } from '../world/World';
 import { followActions } from './creature';
@@ -20,6 +21,7 @@ export function thingName(p: Loose, i: number): string {
   const kind = p.kind[i];
   if (kind === THING.log) return t('thing.name.log', { tree: t(`tree.${TREES[p.look[i]].key}`) });
   if (kind === THING.boulder) return t(`thing.name.boulder.${(['grey', 'basalt', 'sand'] as const)[p.look[i]] ?? 'grey'}`);
+  if (kind === THING.floe && p.size[i] > GLACIER.bergs[0]) return t('thing.name.berg');
   return t(`thing.name.${THINGS[kind]}` as StrKey);
 }
 
@@ -114,7 +116,7 @@ export function describeThing(s: Sim, i: number, following: boolean): InspectorM
     const city = s.cities.get(s.world.owner[p.tile[i]]);
     if (city) rows.push({ label: t('thing.use'), value: t('thing.use.wood', { n: KIND.wood[kind] * p.size[i] < 1.5 ? 1 : Math.round(KIND.wood[kind] * p.size[i]) }), why: t('thing.use.why', { city: city.name }) });
   }
-  return { key: `thing ${p.handle(i)}`, title: thingName(p, i), icon: iconOf(kind), sections: [{ label: t('thing.section'), rows }], actions: followActions(following) };
+  return { key: `thing ${p.handle(i)}`, title: thingName(p, i), icon: iconOf(kind), sections: [{ label: t('thing.section'), rows }, { label: t('thing.body'), rows: bodyRows(p, i) }], actions: followActions(following) };
 }
 
 const iconOf = (kind: number): 'log' | 'crate' | 'boulder' | 'snow' => (kind === THING.boulder ? 'boulder' : kind === THING.floe ? 'snow' : kind === THING.crate || kind === THING.barrel ? 'crate' : 'log');

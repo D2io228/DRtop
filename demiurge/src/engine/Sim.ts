@@ -30,6 +30,7 @@ import { Auras } from '../sim/Auras';
 import { Air } from '../physics/Air';
 import { Cyclones } from '../physics/Cyclones';
 import { Gales } from '../physics/Gales';
+import { Loads } from '../physics/Loads';
 import { Ice } from '../physics/Ice';
 import { Seas } from '../physics/Seas';
 import { GreatWaves } from '../physics/GreatWaves';
@@ -105,6 +106,7 @@ export class Sim {
   readonly cyclones = new Cyclones();
   /** What strong wind breaks. */
   readonly gales = new Gales();
+  readonly loads = new Loads();
   readonly waters = new Waters();
   readonly soil = new Soil();
   readonly seas = new Seas();
@@ -194,10 +196,11 @@ export class Sim {
     this.scheduler = new Scheduler(hooks.onFault);
     this.animals = new Animals(kit.world);
     this.land = new Terraform(kit);
+    this.land.pushed = (i, by) => this.planet.sea.displace(kit.world, i, by);
     this.lava = new Lava(kit.world);
     for (const system of [
-      this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
-      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, ...this.planet.systems,
+      this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.planet.pressure, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
+      this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, this.loads, ...this.planet.systems,
     ]) {
       this.scheduler.add(system);
     }
@@ -217,6 +220,7 @@ export class Sim {
   step(): void {
     this.tick++;
     this.scheduler.tick(this);
+    this.land.work(this);
     this.events.flush();
   }
 }

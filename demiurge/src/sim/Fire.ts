@@ -1,6 +1,4 @@
-import {
-  BIOMES, CROP, CROP_STAGES, FIRE, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, WATER,
-} from '../engine/config';
+import { BIOMES, CROP, CROP_STAGES, FIRE, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TREE, TREES, WARMTH, WATER, MIST } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { Push } from '../physics/Push';
@@ -127,20 +125,35 @@ export class Fire implements System {
       }
       world.fuel[i] = fuel - 1;
       // Flames rise quickly and sink with the last of the fuel.
-      world.fire[i] = fuel < 12 ? 40 + fuel * 14 : Math.min(255, world.fire[i] + 20);
+      world.fire[i] = fuel < 12 ? 40 + fuel * 14 : Math.min(255, FIRE.glow[0] + fuel * FIRE.glow[1], world.fire[i] + 20);
       if (world.building[i] !== 0) s.buildings.scorch(s, world.building[i]);
       this.spread(s, i, this.owners[k], season);
+    }
+    for (const blaze of this.blazes.values()) if (blaze.burning >= FIRE.whirl.from && rng.float() < FIRE.whirl.chance) this.turn(s, blaze);
+  }
+
+  /** So much hot air rises that what streams in from all sides begins to turn: a whirl of flames that wanders off. */
+  private turn(s: Sim, blaze: Blaze): void {
+    const { rng, world, tornadoes } = s;
+    if (tornadoes.list.some(({ hot }) => hot)) return;
+    for (let n = 0; n < 24; n++) {
+      const k = rng.int(0, this.tiles.length - 1);
+      if (root(this.owners[k]) !== blaze) continue;
+      const { [k]: i } = this.tiles;
+      tornadoes.call(s, (i % world.w) + 0.5, Math.floor(i / world.w) + 0.5, rng.range(FIRE.whirl.size[0], FIRE.whirl.size[1]), true);
+      return;
     }
   }
 
   private spread(s: Sim, i: number, blaze: Blaze, season: number): void {
-    const { world, rng } = s;
+    const { world, rng, planet: { warmth } } = s;
     const { w, height } = world;
     const x = i % w;
     const y = (i / w) | 0;
-    const heat = FIRE.spread * season * (world.fire[i] / 255);
+    const glow = FIRE.spread * season * (world.fire[i] / 255);
     const { draft } = this;
     const force = s.air.at(x + 0.5, y + 0.5, draft);
+    const heat = glow * (1 - MIST.damps * s.planet.mist.at(x, y));
     for (let d = 0; d < 8; d++) {
       const nx = x + DX[d];
       const ny = y + DY[d];
@@ -153,14 +166,15 @@ export class Fire implements System {
       const burns = this.flammability(world, j);
       if (burns === 0) continue;
       const along = (DX[d] * draft.x + DY[d] * draft.y) / STEP[d];
-      const rise = height[j] - height[i];
-      const slope = rise > FIRE.slope ? FIRE.uphill : rise < -FIRE.slope ? FIRE.downhill : 1;
-      const p = ((heat * burns) / STEP[d]) * Math.max(0.05, 1 + FIRE.wind * along) * slope;
+      const slope = Math.max(FIRE.slopes[0], Math.min(FIRE.slopes[1], Math.exp(((height[j] - height[i]) / STEP[d]) * FIRE.climbs)));
+      // Ground that is warmer than the air has dried what stands on it.
+      const parched = Math.max(0.6, Math.min(1.6, 1 + warmth.lag(s, j) * WARMTH.dries));
+      const p = ((heat * burns * parched) / STEP[d]) * Math.max(0.05, 1 + FIRE.wind * along) * slope;
       if (rng.float() < p) this.ignite(s, j, blaze);
     }
     if (world.treeStage[i] !== STAGE.none && rng.float() < FIRE.ember * force) {
       // The harder it blows, the farther they fly.
-      const far = (rng.range(FIRE.emberRange[0], FIRE.emberRange[1]) * (FIRE.emberLift[0] + force * FIRE.emberLift[1])) / force;
+      const far = (rng.range(FIRE.emberRange[0], FIRE.emberRange[1]) * (FIRE.emberLift[0] + force * FIRE.emberLift[1]) * (1 + Math.min(1.4, root(blaze).burning / FIRE.lifts))) / force;
       const tx = x + 0.5 + draft.x * far + rng.range(-0.8, 0.8);
       const ty = y + 0.5 + draft.y * far + rng.range(-0.8, 0.8);
       const j = world.at(tx, ty);

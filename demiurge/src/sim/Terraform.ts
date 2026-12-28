@@ -1,11 +1,11 @@
 import { DIKES, BIOMES, HYDRO, SEA, TERRAFORM, WATER } from '../engine/config';
-import { wipeTraces } from '../civ/Traffic';
 import type { Sim } from '../engine/Sim';
-import { climateFertility, deriveBiome, fishDensity } from '../world/Biomes';
+import { climateFertility, deriveBiome } from '../world/Biomes';
 import { lakeName } from '../world/Names';
-import { DX, DY, type World } from '../world/World';
+import { DX, DY } from '../world/World';
 import type { WorldKit } from '../world/WorldGen';
 import { EARTH, Landslide } from './Landslide';
+import { besideSea, drown } from './Shores';
 import { clearTree, isTall, uproot } from './Trees';
 
 /** Ground on which no forest stays standing when it rises. */
@@ -35,8 +35,17 @@ export class Terraform {
   /** Milliseconds until the waters are worked out again; negative = nothing to do. */
   private waitMs = -1;
   private job: Generator<number> | null = null;
+  /** Somebody has shaped the land on purpose since the rivers were last compared (`planet/Meanders`). */
+  shaped = false;
+  /** Earth that goes into the sea pushes its water away: tile, and height units (`planet/Hydrosphere`). */
+  pushed: (i: number, by: number) => void = () => undefined;
   /** The new rivers are not in the world yet: the job can still be thrown away. */
   private draining = false;
+  /** The job is one of nature's, and another one is due after it. */
+  private natural = false;
+  private again = false;
+  /** Ticks since somebody has asked for one that can wait; 0 = nobody has. */
+  private owed = 0;
 
   constructor(private readonly kit: WorldKit) {
     const { size } = kit.world;
@@ -48,12 +57,14 @@ export class Terraform {
 
   /** Something is still moving or being worked out. */
   get busy(): boolean {
-    return this.landslide.active || this.waitMs >= 0 || this.job !== null || this.x1 > 0;
+    return this.landslide.active || this.waitMs >= 0 || this.natural || this.job !== null || this.x1 > 0;
   }
 
   /** Sets the height of a tile. Loose earth starts to slide; `earth` says how steep it may stand. */
   shape(i: number, height: number, earth: number = EARTH.same): void {
+    this.shaped = true;
     this.wear(i, height);
+    if (this.kit.world.water[i] === WATER.ocean) this.pushed(i, Math.min(SEA, height) - this.kit.world.height[i]);
     this.kit.world.height[i] = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
     this.marks[i] = 0;
     this.landslide.loosen(i, earth);
@@ -72,15 +83,58 @@ export class Terraform {
     this.mark(i);
   }
 
+  /** The same for what takes centuries: only what comes out of the water or goes under is looked at before the next recount. */
+  settle(i: number, height: number): void {
+    const { world } = this.kit;
+    const to = Math.min(TERRAFORM.highest, Math.max(TERRAFORM.lowest, height));
+    const kind = world.water[i];
+    world.height[i] = to;
+    if (kind === WATER.ocean ? to >= SEA : kind === WATER.lake ? to >= world.level[i] - 1e-4 : to < SEA && besideSea(world, i)) {
+      this.marks[i] = 0;
+      this.mark(i);
+    } else if (kind === WATER.none || kind === WATER.river) world.level[i] = to;
+  }
+
   /** What takes earth away takes it from the dike first. */
   private wear(i: number, height: number): void {
     const { bank, height: before } = this.kit.world;
     if (bank[i] > 0 && height < before[i]) bank[i] = Math.max(0, bank[i] - Math.ceil(((before[i] - height) / DIKES.most) * 255));
   }
 
-  /** Rivers, lakes, climate and coasts follow what was laid. */
+  /**
+   * Rivers, lakes, climate and coasts follow what nature has done. She takes her time: a slice of it per tick, so that
+   * the same world always comes out. What a player has begun meanwhile goes first.
+   */
   recount(): void {
-    this.schedule(HYDRO.debounceMs);
+    if (this.waitMs >= 0 || (this.job && !this.natural)) return;
+    this.natural = this.again = true;
+    this.owed = 0;
+  }
+
+  /** The same for what does not have to be right at once: a few such wishes are met together. */
+  owe(): void {
+    if (this.owed === 0) this.owed = 1;
+  }
+
+  /** Once per tick: a slice of what nature has asked for. */
+  work(s: Sim): void {
+    if (this.owed > 0 && ++this.owed > TERRAFORM.waits && !this.busy) this.recount();
+    if (!this.natural) return;
+    if (!this.job) {
+      if (this.landslide.active || !this.again) {
+        this.natural = this.again;
+        return;
+      }
+      this.again = false;
+      this.refresh(s);
+      this.job = this.recompute(s);
+    }
+    for (let k = 0; k < TERRAFORM.slices; k++) {
+      if (!this.job.next().done) continue;
+      this.job = null;
+      this.natural = this.again;
+      return;
+    }
   }
 
   /** Below sea level this tile holds water, connected to the sea or not. */
@@ -114,7 +168,7 @@ export class Terraform {
       this.waitMs -= dtMs;
       if (this.waitMs < 0) this.job = this.recompute(s);
     }
-    if (!this.job) return;
+    if (!this.job || this.natural) return;
     const end = performance.now() + HYDRO.sliceMs;
     do {
       if (!this.job.next().done) continue;
@@ -125,14 +179,18 @@ export class Terraform {
 
   /** Works everything off at once: before time leaps ahead, and in tests. */
   finish(s: Sim): void {
-    while (this.busy) this.update(s, 50);
+    if (this.owed > 0) this.recount();
+    while (this.busy) {
+      this.update(s, 50);
+      this.work(s);
+    }
   }
 
   private schedule(ms: number): void {
     // While springs and shores are drawn, the last one decides when the water starts to run.
     this.waitMs = ms;
     if (this.draining) this.job = null;
-    this.draining = false;
+    this.draining = this.natural = this.again = false;
   }
 
   private mark(i: number): void {
@@ -281,7 +339,8 @@ export class Terraform {
       if (world.isDeep(i) !== was) {
         if (was) this.settleLand(i);
         else drown(s, i);
-      }
+      } else if (world.water[i] === WATER.river && isTall(world, i)) uproot(s, i, i % world.w, (i / world.w) | 0, i % 2 === 0 ? 1 : -1, 'flood');
+      else if (world.water[i] === WATER.river && world.treeStage[i] !== 0) clearTree(world, i);
       if ((i & SLICE) === SLICE) yield 0;
     }
     yield* landmass.run();
@@ -304,34 +363,4 @@ export class Terraform {
       s.events.emit('lake.formed', 2, { name: lake.name, tiles: lake.tiles }, lake.x + 0.5, lake.y + 0.5);
     }
   }
-}
-
-/** Deep water covers a tile: nothing of the land is left. */
-function drown(s: Sim, i: number): void {
-  const { world } = s;
-  if (world.fire[i] !== 0) s.fire.extinguish(s, i);
-  clearTree(world, i);
-  world.biomeOverride[i] = 0;
-  wipeTraces(s, i);
-  world.grass[i] = 0;
-  world.ash[i] = 0;
-  world.scorch[i] = 0;
-  world.wet[i] = 0;
-  world.drift[i] = 0;
-  world.resource[i] = 0;
-  world.resourceAmount[i] = 0;
-  world.fertility[i] = 0;
-  world.fish[i] = fishDensity(world, i);
-}
-
-/** Is there standing water within a few tiles? Decides between beach and desert. */
-export function nearWater(world: World, i: number, reach: number): boolean {
-  const x = i % world.w;
-  const y = (i / world.w) | 0;
-  for (let ny = Math.max(0, y - reach); ny <= Math.min(world.h - 1, y + reach); ny++) {
-    for (let nx = Math.max(0, x - reach); nx <= Math.min(world.w - 1, x + reach); nx++) {
-      if (world.isDeep(ny * world.w + nx)) return true;
-    }
-  }
-  return false;
 }

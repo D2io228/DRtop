@@ -1,5 +1,6 @@
-import { LOOSE, ROAD, THING, TICKS_PER_SECOND, WATER } from '../engine/config';
+import { CURRENTS, LOOSE, ROAD, THING, TICKS_PER_SECOND, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { streamAt } from '../planet/Whirlpools';
 import { hurtBoat } from '../sea/Harm';
 import { DX, DY, NO_FLOW, type World } from '../world/World';
 import { douse } from './Breaking';
@@ -151,6 +152,9 @@ function steer(s: Sim, p: Loose, i: number, dt: number): void {
     const tile = p.tile[i];
     if (currentAt(s, tile, push) > 0) [tx, ty] = [push.x, push.y];
     if (world.isDeep(tile)) {
+      streamAt(s, x[i], y[i], push);
+      tx += push.x * CURRENTS.carries;
+      ty += push.y * CURRENTS.carries;
       const catches = LOOSE.windage * Math.min(1.5, 0.5 + KIND.wind[kind] * 0.1);
       if (s.air.at(x[i], y[i], push) > 0) {
         tx += push.x * catches;

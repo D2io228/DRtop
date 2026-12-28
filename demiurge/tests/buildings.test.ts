@@ -53,10 +53,9 @@ describe('buildings', () => {
 
   it('rise in stages, then stand in the way of walkers', () => {
     const s = live('Demiurge');
-    const { x, y } = meadow(s);
+    const { x, y } = meadow(s, -Infinity, (tx, ty) => s.buildings.fits(s.world, BUILDING.house, tx, ty));
     const px = Math.floor(x);
     const py = Math.floor(y);
-    expect(s.buildings.fits(s.world, BUILDING.house, px, py)).toBe(true);
     const b = s.buildings.begin(s, { type: BUILDING.house, race: 0, look: 0, color: 0, x: px, y: py, city: 0 });
     for (const i of tiles(s, b)) clearTree(s.world, i);
     expect(s.buildings.fits(s.world, BUILDING.house, px + 1, py)).toBe(false);

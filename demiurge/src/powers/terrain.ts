@@ -2,7 +2,7 @@ import { BIOME, BRUSH, LAND_POWERS as P, SEA, STAGE, TREE, WATER } from '../engi
 import { Noise } from '../engine/Noise';
 import { hash01, Rng } from '../engine/Rng';
 import { EARTH } from '../sim/Landslide';
-import { nearWater } from '../sim/Terraform';
+import { nearWater } from '../sim/Shores';
 import { clearTree, isTreeAlive, setTree } from '../sim/Trees';
 import { climateFertility } from '../world/Biomes';
 import { ANY_BRUSH, anyTile, area, ease, eachTile, kick, STRONG_BRUSH } from './common';

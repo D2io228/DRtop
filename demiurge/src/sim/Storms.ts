@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, CYCLONE, LIGHTNING, REFERENCE_AREA, SHOWER, STAGE, THUNDER } from '../engine/config';
+import { BIOMES, BUILDING, CHARGE, CYCLONE, LIGHTNING, REFERENCE_AREA, SHOWER, STAGE, THUNDER, TICKS_PER_SECOND } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { landHeight } from '../world/World';
@@ -26,14 +26,26 @@ export class Storms implements System {
     const size = Math.sqrt(world.size / REFERENCE_AREA);
     for (const f of weather.fronts) {
       if (f.kind !== 'storm' && !f.swirl) continue;
+      this.gather(s, f);
       const [wet, dry] = [rng.float(), rng.float()];
-      if (wet < THUNDER.wet * size * f.grown * f.yields * (f.swirl ? CYCLONE.bolts : 1)) this.hit(s, f, this.highest(s, f));
-      if (!f.swirl && dry < THUNDER.dry * size * f.grown) this.hit(s, f, this.driest(s, f));
+      // The more charge there is in the cloud, the easier it finds a way to the ground.
+      const eager = size * f.grown * f.charge * CHARGE.eager;
+      if (wet < THUNDER.wet * eager * f.yields * (f.swirl ? CYCLONE.bolts : 1)) this.hit(s, f, this.highest(s, f));
+      if (!f.swirl && dry < THUNDER.dry * eager) this.hit(s, f, this.driest(s, f));
     }
+  }
+
+  /** Ice and drops that rub against each other in the updraft part the charges: warm ground drives it. */
+  private gather({ world, seasons }: Sim, f: Front): void {
+    const i = world.at(f.x, f.y);
+    const [cool, hot] = CHARGE.warm;
+    const warm = i < 0 ? 0 : Math.max(CHARGE.cold, Math.min(1, (seasons.airAt(world, i) - cool) / (hot - cool)));
+    f.charge = Math.min(1, f.charge + (CHARGE.gains * warm * f.grown * THUNDER.every) / TICKS_PER_SECOND);
   }
 
   private hit(s: Sim, f: Front, i: number): void {
     if (i < 0) return;
+    f.charge *= 1 - CHARGE.bolt;
     const { world } = s;
     const [x, y] = spotOf(world, i);
     const city = s.cities.get(s.buildings.at(world, i)?.city ?? 0);

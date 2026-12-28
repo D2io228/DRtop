@@ -226,7 +226,7 @@ export class Air implements System {
   }
 
   /** The wind of some rows of cells: the one of the world, storms in its place, then what the land and the weather make of it. */
-  private compose({ wind, weather }: Sim, from: number, to: number): void {
+  private compose({ wind, weather, planet: { pressure } }: Sim, from: number, to: number): void {
     const { cols, rows, terrain, stir, ways, one, x: fx, y: fy } = this;
     const { ex, ey, sx, sy, rough, shade } = terrain;
     const { cloud, thunder } = weather;
@@ -243,14 +243,17 @@ export class Air implements System {
     const { fetch, most } = AIR;
     for (let cy = from; cy < to; cy++) {
       const above = Math.min(rows - 1, Math.max(0, cy - stepY)) * cols;
+      const p = Math.min(pressure.rows - 1, cy >> 1) * pressure.cols;
       for (let cx = 0; cx < cols; cx++) {
         const c = cy * cols + cx;
-        let ux = gx;
-        let uy = gy;
+        // Between highs and lows the air has a way of its own.
+        const near = p + Math.min(pressure.cols - 1, cx >> 1);
+        let ux = gx + pressure.x[near];
+        let uy = gy + pressure.y[near];
         let land = (shade[c * DIRS + d0] * (1 - t) + shade[c * DIRS + d1] * t) / ONE;
         if (ways.length > 0) {
-          one.x = gx;
-          one.y = gy;
+          one.x = ux;
+          one.y = uy;
           let left = 1;
           for (const { storm, vx, vy } of ways) left *= stormWind((cx + 0.5) * CELL - storm.x, (cy + 0.5) * CELL - storm.y, storm.radius, storm.force, storm.spin, vx, vy, one);
           ux = one.x;

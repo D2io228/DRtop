@@ -167,7 +167,7 @@ describe('raids', () => {
   it('fail against a city with many trained guards', { timeout: 60000 }, () => {
     // A single thief may still slip through before the guards are there: one raid of six has to be beaten.
     const fallen: Array<readonly [raiders: number, others: number]> = [];
-    expect([0, 1, 2, 3, 4, 5].some((luck) => driven(luck, fallen))).toBe(true);
+    expect([0, 1, 2, 3, 4, 5].map((luck) => driven(luck, fallen))).toContain(true);
     // Beaten or not: it costs the raiders more than those they came for.
     expect(fallen.reduce((sum, [raiders, others]) => sum + raiders - others, 0)).toBeGreaterThan(0);
   });

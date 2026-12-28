@@ -1,21 +1,52 @@
-import { DOWNPOUR, WEATHER, WHITEOUT } from '../../engine/config';
+import { DOWNPOUR, PRESSURE, WEATHER, WHITEOUT } from '../../engine/config';
 import { hash01, Rng } from '../../engine/Rng';
 import type { Sim } from '../../engine/Sim';
 import { smooth } from '../../sim/Fronts';
 import type { Fx } from '../Fx';
-import { SNOW } from '../Palette';
+import type { Ramp } from '../Palette';
+import { ramp, SNOW } from '../Palette';
 import type { FrameView, RenderLayer } from '../Renderer';
 import { nativePixel } from '../Water';
 import { newCanvas } from './pictures';
 import { bake, type Plate, scroll } from './RainTiles';
 
-const { cell: WIDE } = WEATHER;
 const { tile: SIDE, turns: TURNS } = WHITEOUT;
 const { tile: TILE, cell: CELL, levels: LEVELS } = DOWNPOUR;
-const WHITE = SNOW.pixels[3] & 0xffffff;
+
+/** What the wind drives past: where, how thick, and in which colors. */
+interface Drift {
+  readonly id: string;
+  /** Side of its cells in tiles. */
+  readonly cell: number;
+  /** Colors of the veil and of the streaks; -1 = nothing in it flies past. */
+  readonly veil: number;
+  readonly streak: number;
+  /** How much of the veil is left when there is less of it than of snow. */
+  readonly depth: number;
+  /** 0..1 below which there is nothing to see. */
+  readonly from: number;
+  /** Changes whenever there is something new to see; -1 = nothing at all. */
+  stamp(s: Sim): number;
+  size(s: Sim): [number, number];
+  at(s: Sim, x: number, y: number): number;
+}
+
+const SNOWDRIFT: Drift = {
+  id: 'blizzard', cell: WEATHER.cell, veil: SNOW.pixels[3], streak: SNOW.pixels[4], depth: 1, from: WHITEOUT.from,
+  stamp: (s) => (s.blizzards.list.length === 0 ? -1 : s.weather.at),
+  size: ({ weather }) => [weather.cols, weather.rows],
+  at: (s, x, y) => s.blizzards.at(s, x, y),
+};
+const SAND: Ramp = ramp('desert');
+const SANDDRIFT: Drift = {
+  id: 'dust', cell: PRESSURE.cell, veil: SAND.pixels[2], streak: SAND.pixels[4], depth: 0.92, from: 0.05,
+  stamp: ({ planet: { dust } }) => (dust.any ? dust.runs : -1),
+  size: ({ planet: { pressure } }) => [pressure.cols, pressure.rows],
+  at: ({ planet }, x, y) => planet.dust.at(x, y),
+};
 
 /** Soft blots that repeat on all sides: where a gust carries more snow, and where it lets one see a little. */
-function gusts(): HTMLCanvasElement {
+function gusts(color: number): HTMLCanvasElement {
   const ctx = newCanvas(SIDE, SIDE);
   const image = new ImageData(SIDE, SIDE);
   const out = new Uint32Array(image.data.buffer);
@@ -31,18 +62,18 @@ function gusts(): HTMLCanvasElement {
   for (let y = 0; y < SIDE; y++) {
     for (let x = 0; x < SIDE; x++) {
       const thick = smooth((noise(x, y, coarse) * 0.65 + noise(x, y, fine) * 0.35 - 0.2) / 0.6);
-      out[y * SIDE + x] = ((Math.round(WHITEOUT.veil * (WHITEOUT.lull + (1 - WHITEOUT.lull) * thick) * 255) << 24) | WHITE) >>> 0;
+      out[y * SIDE + x] = ((Math.round(WHITEOUT.veil * (WHITEOUT.lull + (1 - WHITEOUT.lull) * thick) * 255) << 24) | (color & 0xffffff)) >>> 0;
     }
   }
   ctx.putImageData(image, 0, 0);
   return ctx.canvas;
 }
 
-const plates = new Map<number, Plate>();
+const plates = new Map<string, Plate>();
 
 /** Streaks of snow that the wind carries past, for one of the directions. */
-function streaks(layer: number, turn: number): Plate {
-  const key = layer * TURNS + turn;
+function streaks(color: number, layer: number, turn: number): Plate {
+  const key = `${color}:${layer}:${turn}`;
   const ready = plates.get(key);
   if (ready) return ready;
   const { count, long, alpha } = WHITEOUT.streaks[layer];
@@ -54,16 +85,24 @@ function streaks(layer: number, turn: number): Plate {
     const length = rng.int(long[0], long[1]);
     for (let k = 0; k < length; k++) {
       const strength = alpha * (0.3 + (0.7 * (k + 1)) / length);
-      put(Math.round(x + k * cos), Math.round(y + k * sin), (((SNOW.pixels[4] & 0xffffff) | (Math.round(strength * 255) << 24)) >>> 0));
+      put(Math.round(x + k * cos), Math.round(y + k * sin), (((color & 0xffffff) | (Math.round(strength * 255) << 24)) >>> 0));
     }
   });
   plates.set(key, plate);
   return plate;
 }
 
-/** A blizzard seen from inside: white gusts that swallow the land, and snow that flies past sideways. */
-export class BlizzardLayer implements RenderLayer {
-  readonly id = 'blizzard';
+const SMOG: Ramp = ramp('ash');
+const SMOKEDRIFT: Drift = {
+  id: 'smoke', cell: PRESSURE.cell, veil: SMOG.pixels[3], streak: -1, depth: 0.95, from: 0.04,
+  stamp: ({ planet: { smoke } }) => (smoke.any ? smoke.runs : -1),
+  size: ({ planet: { pressure } }) => [pressure.cols, pressure.rows],
+  at: ({ planet }, x, y) => planet.smoke.at(x, y),
+};
+
+/** A storm seen from inside: gusts that swallow the land, and snow or sand that flies past sideways. */
+class DriftLayer implements RenderLayer {
+  readonly id: string;
   private sim: Sim | null = null;
   private pattern: CanvasPattern | null = null;
   /** How hard it snows below blizzards, one pixel per cell of the weather. */
@@ -79,14 +118,16 @@ export class BlizzardLayer implements RenderLayer {
   private y = 0;
   private time = 0;
 
-  constructor(private readonly fx: Fx) {}
+  constructor(private readonly fx: Fx, private readonly of: Drift) {
+    this.id = of.id;
+  }
 
   begin(sim: Sim | null): void {
     this.sim = sim;
     this.painted = -1;
     this.any = false;
     if (!sim) return;
-    const { cols, rows } = sim.weather;
+    const [cols, rows] = this.of.size(sim);
     this.mask.canvas.width = cols;
     this.mask.canvas.height = rows;
     this.image = new ImageData(cols, rows);
@@ -95,8 +136,10 @@ export class BlizzardLayer implements RenderLayer {
 
   draw(ctx: CanvasRenderingContext2D, view: FrameView): void {
     const { sim, fx } = this;
-    if (!sim || (sim.blizzards.list.length === 0 && !this.any)) return;
-    if (sim.weather.at !== this.painted) this.measure(sim);
+    if (!sim) return;
+    const stamp = this.of.stamp(sim);
+    if (stamp < 0 && !this.any) return;
+    if (stamp !== this.painted) this.measure(sim, stamp);
     const shown = smooth((view.zoom - DOWNPOUR.from) / (DOWNPOUR.full - DOWNPOUR.from));
     if (!this.any || shown <= 0) return;
     const pace = fx.dt * (view.reduceMotion ? WHITEOUT.calm : 1);
@@ -107,20 +150,20 @@ export class BlizzardLayer implements RenderLayer {
     this.x += cos * WHITEOUT.drift * pace;
     this.y += sin * WHITEOUT.drift * pace;
     this.veil(ctx, view, shown);
-    this.drive(ctx, view, sim, cos, sin + WHITEOUT.falls, shown * (view.reduceMotion ? DOWNPOUR.calm : 1));
+    if (this.of.streak !== -1) this.drive(ctx, view, sim, cos, sin + WHITEOUT.falls, shown * (view.reduceMotion ? DOWNPOUR.calm : 1));
     ctx.globalAlpha = 1;
   }
 
-  private measure(sim: Sim): void {
-    const { blizzards, weather } = sim;
-    const { pixels } = this;
-    this.painted = weather.at;
+  private measure(sim: Sim, stamp: number): void {
+    const { pixels, of } = this;
+    const { width, height } = this.mask.canvas;
+    this.painted = stamp;
     this.any = false;
-    for (let cy = 0, c = 0; cy < weather.rows; cy++) {
-      for (let cx = 0; cx < weather.cols; cx++, c++) {
-        const force = weather.rain[c] <= WHITEOUT.from ? 0 : blizzards.at(sim, (cx + 0.5) * WIDE, (cy + 0.5) * WIDE);
-        if (force > 0) this.any = true;
-        pixels[c] = (Math.round(smooth(force * 1.5) * 255) << 24) >>> 0;
+    for (let cy = 0, c = 0; cy < height; cy++) {
+      for (let cx = 0; cx < width; cx++, c++) {
+        const force = stamp < 0 ? 0 : of.at(sim, (cx + 0.5) * of.cell, (cy + 0.5) * of.cell);
+        if (force > of.from) this.any = true;
+        pixels[c] = force <= of.from ? 0 : (Math.round(smooth(force * 1.5) * of.depth * 255) << 24) >>> 0;
       }
     }
     this.mask.putImageData(this.image, 0, 0);
@@ -128,7 +171,7 @@ export class BlizzardLayer implements RenderLayer {
 
   /** Put together with one pixel per tile, then laid over the view once. */
   private veil(ctx: CanvasRenderingContext2D, view: FrameView, shown: number): void {
-    const { mist, mask } = this;
+    const { mist, mask, of } = this;
     const left = view.x0 - 1;
     const top = view.y0 - 1;
     const w = view.x1 - view.x0 + 2;
@@ -140,12 +183,12 @@ export class BlizzardLayer implements RenderLayer {
     mist.globalCompositeOperation = 'copy';
     mist.imageSmoothingEnabled = true;
     // The mask first; then only where it is do the gusts show.
-    mist.drawImage(mask.canvas, -left, -top, mask.canvas.width * WIDE, mask.canvas.height * WIDE);
+    mist.drawImage(mask.canvas, -left, -top, mask.canvas.width * of.cell, mask.canvas.height * of.cell);
     mist.globalCompositeOperation = 'source-in';
     const x0 = ((((this.x - left) % SIDE) + SIDE) % SIDE) - SIDE;
     const y0 = ((((this.y - top) % SIDE) + SIDE) % SIDE) - SIDE;
     mist.setTransform(1, 0, 0, 1, x0, y0);
-    this.pattern ??= mist.createPattern(gusts(), 'repeat');
+    this.pattern ??= mist.createPattern(gusts(of.veil), 'repeat');
     mist.fillStyle = this.pattern ?? '#ffffff';
     mist.fillRect(-x0, -y0, w, h);
     mist.setTransform(1, 0, 0, 1, 0, 0);
@@ -170,8 +213,8 @@ export class BlizzardLayer implements RenderLayer {
     let any = false;
     for (let cy = 0, c = 0; cy < rows; cy++) {
       for (let cx = 0; cx < cols; cx++, c++) {
-        const force = sim.blizzards.at(sim, (x0 + cx + 0.5) * tiles, (y0 + cy + 0.5) * tiles);
-        this.levels[c] = force <= WHITEOUT.from ? 0 : Math.ceil(force * (LEVELS - 0.01));
+        const force = this.of.at(sim, (x0 + cx + 0.5) * tiles, (y0 + cy + 0.5) * tiles);
+        this.levels[c] = force <= this.of.from ? 0 : Math.ceil(force * (LEVELS - 0.01));
         if (this.levels[c] > 0) any = true;
       }
     }
@@ -181,7 +224,11 @@ export class BlizzardLayer implements RenderLayer {
     for (let layer = 0; layer < WHITEOUT.streaks.length; layer++) {
       const far = this.time * WHITEOUT.streaks[layer].speed;
       ctx.globalAlpha = alpha;
-      scroll(ctx, view, streaks(layer, turn), this.levels, p, x0, y0, cols, rows, Math.cos(angle) * far, Math.sin(angle) * far);
+      scroll(ctx, view, streaks(this.of.streak, layer, turn), this.levels, p, x0, y0, cols, rows, Math.cos(angle) * far, Math.sin(angle) * far);
     }
   }
 }
+
+export const blizzardLayer = (fx: Fx): RenderLayer => new DriftLayer(fx, SNOWDRIFT);
+export const smokeLayer = (fx: Fx): RenderLayer => new DriftLayer(fx, SMOKEDRIFT);
+export const dustLayer = (fx: Fx): RenderLayer => new DriftLayer(fx, SANDDRIFT);

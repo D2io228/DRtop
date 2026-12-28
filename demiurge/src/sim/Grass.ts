@@ -1,4 +1,4 @@
-import { DROUGHT, FIRE, GRASS, GRASS_AIR, RAIN, ROAD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
+import { DROUGHT, EARTH, FIRE, GRASS, GRASS_AIR, RAIN, ROAD, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -54,7 +54,7 @@ export class Grass implements System {
       const moisture = world.moistureAt(i);
       const pace = grassPace(air);
       if (moisture < GRASS.dryBelow || pace === 0) return;
-      rate = GRASS.growth * light * pace * (0.35 + world.fertilityAt(i)) * (0.4 + 0.6 * moisture);
+      rate = GRASS.growth * light * pace * (1 - (EARTH.stunts * world.packed[i]) / 255) * (0.35 + world.fertilityAt(i)) * (0.4 + 0.6 * moisture);
       const stage = world.treeStage[i];
       if (stage === STAGE.mature || stage === STAGE.old) rate /= GRASS.shade;
     }

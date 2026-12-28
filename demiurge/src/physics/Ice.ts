@@ -1,4 +1,4 @@
-import { BIOME, ICE, WATER } from '../engine/config';
+import { BIOME, ICE, WARMTH, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -68,6 +68,7 @@ export class Ice implements System {
     const { world, seasons, weather, seas, waters } = s;
     const { water, ice, temperature } = world;
     const { swing } = seasons;
+    const { ground, awake: slow } = s.planet.warmth;
     const { gloom } = this;
     const start = y * world.w;
     // No water freezes above 0 °C.
@@ -96,6 +97,8 @@ export class Ice implements System {
         }
         air -= chill + chillBy * (x - from);
       }
+      // Water is slow: it freezes later than the air would have it, and stays frozen longer.
+      if (slow) air += (ground[i] - air) * WARMTH.freezes;
       let frost = line - air;
       if (had === 0 && frost <= 0) continue;
       if (water[i] === WATER.river) {

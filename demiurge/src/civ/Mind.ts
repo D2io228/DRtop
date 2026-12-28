@@ -1,4 +1,4 @@
-import { ARMY, BLIZZARD, BRIGADE, BURIAL, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { ARMY, BLIZZARD, BRIGADE, BURIAL, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, DUST, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -118,6 +118,10 @@ export class Mind {
     }
     if (!away && s.blizzards.list.length > 0 && s.blizzards.at(s, pool.x[i], pool.y[i]) > BLIZZARD.dread) {
       scores[ACTION.hide] = BLIZZARD.hide * patience;
+      return;
+    }
+    if (!away && s.planet.dust.covers > 0 && s.planet.dust.at(pool.x[i], pool.y[i]) > DUST.dread) {
+      scores[ACTION.hide] = DUST.hide * patience;
       return;
     }
     if (!away && s.gales.howls(s, pool.x[i], pool.y[i])) {

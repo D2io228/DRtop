@@ -12,9 +12,12 @@ import { fateSection } from './fate';
 import { dateOf } from './course';
 import { fieldAt } from '../war/Battlefield';
 import { inLair } from '../dragon/Dragon';
-import { crustRows } from './planet';
+import { groundRows, seaRows } from './hydrosphere';
+import { crustRows, riverRows } from './planet';
 import { slopeSections } from './slopes';
+import { earthRows } from './earth';
 import { iceRows } from './ice';
+import { loadRows } from './loads';
 import { dikeRows } from './water';
 import { tempestSections } from './tempest';
 import { basaltReason, upheavalSections } from './upheaval';
@@ -41,12 +44,12 @@ export function describeTile(s: Sim, i: number): InspectorModel {
   const { world } = s;
   const deep = world.isDeep(i);
   const sections = deep
-    ? [{ label: t('inspect.water'), rows: waterRows(s, i) }]
+    ? [{ label: t('inspect.water'), rows: [...waterRows(s, i), ...seaRows(s, i)] }]
     : [
         { label: t('inspect.land'), rows: landRows(s, i) },
         { label: t('inspect.nature'), rows: natureRows(s, i) },
       ];
-  sections.push({ label: t('inspect.deep'), rows: crustRows(s, i) });
+  sections.push({ label: t('inspect.deep'), rows: [...riverRows(s, i), ...groundRows(s, i), ...crustRows(s, i)] });
   sections.push(...slopeSections(s, i));
   sections.push(...tempestSections(s, i));
   sections.push(...upheavalSections(s, i));
@@ -137,6 +140,8 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
   return [
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     ...iceRows(s, i),
+    ...loadRows(s, i),
+    ...earthRows(s, i),
     ...dikeRows(s, i),
     temperatureRow(world, i),
     ...airRows(s, i),

@@ -1,4 +1,4 @@
-import { BIOMES, CYCLONE, DRIFTS, RAIN, REFERENCE_AREA, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER, WORLD_SIZES } from '../engine/config';
+import { BIOMES, CYCLONE, DRIFTS, MICROCLIMATE, RAIN, REFERENCE_AREA, SHOWER, TICKS_PER_SEASON, TICKS_PER_YEAR, WATER, WEATHER, WORLD_SIZES } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { landHeight, type World } from '../world/World';
@@ -156,7 +156,8 @@ export class Weather implements System {
     const pace = Math.max(0.01, Math.hypot(this.vx, this.vy));
     const front: Front = {
       ...born, id: this.nextId++, cos: this.vx / pace, sin: this.vy / pace, bow: born.length * rng.range(WEATHER.bow[0], WEATHER.bow[1]), seed: rng.range(0, 64),
-      age: 0, grown: 0, water: 1, vx: this.vx * born.pace, vy: this.vy * born.pace, leaving: false, told: false,
+      age: 0, grown: 0, water: 1, vx: this.vx * born.pace, vy: this.vy * born.pace, leaving: false, told: false, charge: 0, hailed: false,
+      mass: s.planet.pressure.massOf(this.vx / pace, this.vy / pace, born.kind === 'storm'),
     };
     this.fronts.push(front);
     return front;
@@ -268,7 +269,7 @@ export class Weather implements System {
   }
 
   /** Draws all fronts into the maps of clouds and rain, and settles how much water that has cost them. */
-  private paint({ world, droughts, tick }: Sim): void {
+  private paint({ world, droughts, tick, planet: { pressure } }: Sim): void {
     const { cols, rows, cloud, rain, thunder, chill, damp, lofty, fronts, vx, vy } = this;
     cloud.fill(0);
     rain.fill(0);
@@ -295,7 +296,10 @@ export class Weather implements System {
           if (density <= 0) continue;
           const c = cy * cols + cx;
           cells++;
-          const cover = coverOfSky(density);
+          // Below a high the clouds dissolve.
+          const p = Math.min(pressure.rows - 1, cy >> 1) * pressure.cols + Math.min(pressure.cols - 1, cx >> 1);
+          const clear = f.dense > 1 ? 0 : pressure.dry[p];
+          const cover = coverOfSky(density) * (1 - clear * 0.8);
           if (cover > cloud[c]) cloud[c] = cover;
           if ((f.kind === 'storm' || f.kind === 'tempest') && cover > thunder[c]) thunder[c] = cover;
           if (cover * f.chill > chill[c]) chill[c] = cover * f.chill;
@@ -311,7 +315,7 @@ export class Weather implements System {
           const to = lofty[Math.max(0, Math.min(rows - 1, cy + stepY)) * cols + Math.max(0, Math.min(cols - 1, cx + stepX))];
           const lift = Math.max(WEATHER.slope[0], Math.min(WEATHER.slope[1], 1 + (to - from) * WEATHER.lift));
           const held = droughts.list.length === 0 ? 0 : droughts.gripAt(tick, (cx + 0.5) * CELL, (cy + 0.5) * CELL);
-          const here = Math.min(1, down * Math.max(damp[c], f.dense - 1) * lift) * (1 - held);
+          const here = Math.min(1, down * Math.max(damp[c], f.dense - 1) * lift * (1 + pressure.woods[p] * MICROCLIMATE.rain)) * (1 - held) * (1 - clear);
           if (here > rain[c]) rain[c] = here;
           if (lofty[c] > 0) spent += here * lift;
           else taken++;

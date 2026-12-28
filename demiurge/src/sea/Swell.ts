@@ -1,5 +1,6 @@
-import { BOAT_DEFS, FORCES, SAILING, SEAS, SWELL, THINK_EVERY, TICKS_PER_SECOND, WATER } from '../engine/config';
+import { BOAT_DEFS, CURRENTS, FORCES, SAILING, SEAS, SWELL, THINK_EVERY, TICKS_PER_SECOND, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { streamAt } from '../planet/Whirlpools';
 import type { Push } from '../physics/Push';
 import type { Fleet } from './Fleet';
 
@@ -40,6 +41,9 @@ export function feel(s: Sim, b: number): void {
   if (s.greatWaves.list.length > 0) wall(s, x[b], y[b], swell);
   fleet.airX[b] = air.x;
   fleet.airY[b] = air.y;
+  streamAt(s, x[b], y[b], stream);
+  fleet.streamX[b] = stream.x;
+  fleet.streamY[b] = stream.y;
   fleet.swellX[b] = swell.x;
   fleet.swellY[b] = swell.y;
   roll[b] += (strainOf(kind[b], dir[b], swell) - roll[b]) * 0.4;
@@ -78,10 +82,13 @@ export function helmFor(fleet: Fleet, b: number, course: number): number {
   return left - now < right + now ? -SWELL.helm : SWELL.helm;
 }
 
+/** How far the current helps on this heading, in tiles per second; the crew steers against what comes from the side. */
+export const helpOf = (fleet: Fleet, b: number): number => (Math.cos(fleet.dir[b]) * fleet.streamX[b] + Math.sin(fleet.dir[b]) * fleet.streamY[b]) * CURRENTS.carries;
+
 /** Without a crew it goes where wind and waves carry it: tiles per tick. */
 export function drifting(fleet: Fleet, b: number, out: Push): void {
-  out.x = (fleet.airX[b] * SWELL.blows + fleet.swellX[b] * SWELL.carries) / TICKS_PER_SECOND;
-  out.y = (fleet.airY[b] * SWELL.blows + fleet.swellY[b] * SWELL.carries) / TICKS_PER_SECOND;
+  out.x = (fleet.airX[b] * SWELL.blows + fleet.swellX[b] * SWELL.carries + fleet.streamX[b] * CURRENTS.carries) / TICKS_PER_SECOND;
+  out.y = (fleet.airY[b] * SWELL.blows + fleet.swellY[b] * SWELL.carries + fleet.streamY[b] * CURRENTS.carries) / TICKS_PER_SECOND;
 }
 
 /** Pace of a boat on its present heading: wind, waves, and the water in its hold. */

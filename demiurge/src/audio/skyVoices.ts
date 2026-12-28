@@ -33,6 +33,21 @@ export const SKY_VOICES = {
     s.hiss(out, at + 1.1, { color: 'pink', filter: { type: 'bandpass', f: 900 * p, to: 520 * p, q: 9 }, gain: 1.2, rise: 0.8, hold: 0.4, fall: 1.7, tremolo: [1.4, 0.4] });
     return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 420 * p, to: 640 * p, q: 0.7 }, gain: 1, rise: 0.8, hold: 1.3, fall: 1.9, tremolo: [1.1, 0.35] });
   },
+  /** Sand that hisses over stones, with a low wind below it. */
+  sandstorm(s, out, at, p) {
+    s.hiss(out, at + 0.2, { filter: { type: 'bandpass', f: 4200 * p, to: 2900 * p, q: 0.9 }, gain: 0.26, rise: 0.9, hold: 1.3, fall: 1.7, tremolo: [13, 0.5] });
+    s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 260 * p, to: 470 * p, q: 4 }, gain: 1.1, rise: 1, hold: 0.7, fall: 1.6, tremolo: [0.7, 0.4] });
+    return s.hiss(out, at, { color: 'brown', filter: { type: 'lowpass', f: 340 * p, to: 520 * p, q: 0.7 }, gain: 0.9, rise: 0.9, hold: 1.2, fall: 1.9, tremolo: [0.9, 0.3] });
+  },
+  /** Stones of ice on roofs and hard ground: many short knocks, thick at first, then fewer. */
+  hail(s, out, at, p) {
+    let when = at;
+    for (let k = 0; k < 22; k++) {
+      when += s.rng.range(0.012, 0.05) * (1 + k * 0.05);
+      s.tone(out, when, { wave: 'triangle', from: s.rng.range(900, 2300) * p, to: s.rng.range(300, 700) * p, gain: s.rng.range(0.06, 0.2), rise: 0.001, fall: s.rng.range(0.02, 0.06) });
+    }
+    return s.hiss(out, at, { filter: { type: 'bandpass', f: 3100 * p, to: 2100 * p, q: 0.8 }, gain: 0.3, rise: 0.05, hold: 0.7, fall: 0.6, tremolo: [23, 0.7] });
+  },
   /** Ice gives way: a deep crack that runs across the lake, splinters, and water that slaps against floes. */
   icebreak(s, out, at, p) {
     s.tone(out, at, { from: 190 * p, to: 46 * p, gain: 0.7, rise: 0.002, fall: 0.5 });

@@ -14,6 +14,8 @@ const EARTH = ramp('soil').hex;
 const SAND = ramp('beach').hex;
 const SNOW = ramp('snow').hex;
 const FOAM = ramp('foam').hex;
+const FLAMES = ramp('ember').hex;
+const GLOW = ramp('lava').hex;
 /** What circles in it: planks, leaves, stones. */
 const PIECES = [ramp('bark').hex[2], ramp('bark').hex[3], ramp('oakLeaf').hex[2], ramp('oakLeaf').hex[3], ramp('rock').hex[2], ramp('gold').hex[3]];
 /** Native pixels of these pieces. */
@@ -50,7 +52,7 @@ export class TornadoLayer implements RenderLayer {
       const y = tornado.prevY + (tornado.y - tornado.prevY) * view.alpha;
       const wide = tornado.radius * FUNNEL.mouth * 1.8;
       if (x + wide < view.x0 || x - wide > view.x1 || y < view.y0 || y - FUNNEL.height * LID > view.y1) continue;
-      const ground = groundOf(sim, x, y);
+      const ground = tornado.hot ? FLAMES : groundOf(sim, x, y);
       this.shadow(ctx, view, x, y, tornado.radius * force);
       this.pieces(ctx, view, tornado, x, y, force, false);
       this.funnel(ctx, view, tornado, x, y, force, ground);
@@ -103,7 +105,7 @@ export class TornadoLayer implements RenderLayer {
     const around = u * (1 + 0.45 * u * u);
     const bands = Math.sin(around * 2.6 - phase + t * 11 * spin) * 0.85 + Math.sin(around * 6.5 - phase * 1.6 + t * 27 * spin) * 0.5;
     const shade = Math.max(0, Math.min(4, Math.floor(1.75 - u * 0.75 + bands + (grain - 0.5) * 0.9 - (t > 1 ? (t - 1) * 5 : 0))));
-    return (t < DUSTY && grain > t / DUSTY ? ground : CLOUD)[shade];
+    return (t < DUSTY && grain > t / DUSTY ? ground : ground === FLAMES ? GLOW : CLOUD)[shade];
   }
 
   private width({ radius }: Tornado, t: number): number {
@@ -157,7 +159,7 @@ export class TornadoLayer implements RenderLayer {
       const angle = roll * 997 % TAU;
       const far = tornado.radius * (0.8 + 0.9 * ((roll * 61) % 1));
       const speed = TORNADO.spin * 0.4 * tornado.spin;
-      const type = ground === FOAM ? TYPE.droplet : roll > 0.8 ? TYPE.leaf : TYPE.dust;
+      const type = ground === FLAMES ? TYPE.flame : ground === FOAM ? TYPE.droplet : roll > 0.8 ? TYPE.leaf : TYPE.dust;
       particles.spawn(type, x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.6, 0.1, -Math.sin(angle) * speed, Math.cos(angle) * speed * 0.6, 1.2 + 4 * ((roll * 17) % 1));
     }
   }

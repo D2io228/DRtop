@@ -1,4 +1,4 @@
-import { CROP, isRampart, REFERENCE_AREA, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, TORNADO, WATER } from '../engine/config';
+import { FIRE, CROP, isRampart, REFERENCE_AREA, STAGE, TICKS_PER_SECOND, TICKS_PER_YEAR, TORNADO, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { Push } from '../physics/Push';
@@ -23,6 +23,8 @@ export interface Tornado {
   readonly radius: number;
   /** 1 = turns with the clock, -1 = against it. */
   readonly spin: 1 | -1;
+  /** Made of flames: it sets on fire what it touches. */
+  readonly hot: boolean;
   age: number;
   /** Ticks. */
   readonly life: number;
@@ -68,18 +70,18 @@ export class Tornadoes implements System {
   }
 
   /** `size` 0..1, from a dust devil to one that eats towns. */
-  call(s: Sim, x: number, y: number, size: number): Tornado {
+  call(s: Sim, x: number, y: number, size: number, hot = false): Tornado {
     const { rng } = s;
     const [low, high] = TORNADO.radius;
     s.air.at(x, y, this.draft);
     const tornado: Tornado = {
       id: ++this.count, x, y, prevX: x, prevY: y, dir: Math.atan2(this.draft.y, this.draft.x) + rng.range(-1, 1), bend: 0,
-      radius: low + (high - low) * size, spin: rng.chance(0.8) ? -1 : 1, age: 0, life: Math.round(rng.range(TORNADO.life[0], TORNADO.life[1]) * TICKS_PER_SECOND),
+      radius: low + (high - low) * size, spin: rng.chance(0.8) ? -1 : 1, hot, age: 0, life: Math.round((hot ? FIRE.whirl.life : 1) * rng.range(TORNADO.life[0], TORNADO.life[1]) * TICKS_PER_SECOND),
       lifted: 0, killed: 0, houses: 0, city: 0,
     };
     this.list.push(tornado);
     s.effects.scatterBirds(x, y, 14);
-    s.events.emit('tornado.began', 2, { size: Math.round(tornado.radius * 2) }, x, y);
+    s.events.emit(hot ? 'firewhirl' : 'tornado.began', 2, { size: Math.round(tornado.radius * 2) }, x, y);
     return tornado;
   }
 
@@ -182,11 +184,12 @@ export class Tornadoes implements System {
           if (isTall(world, i)) uproot(s, i, tx, ty, (ty + 0.5 < y ? 1 : -1) * tornado.spin, 'tornado');
           else clearTree(world, i);
         }
+        if (tornado.hot && rng.float() < FIRE.whirl.lights * span * 8) fire.ignite(s, i);
         if (world.fire[i] !== 0 && rng.float() < TORNADO.sparks * span) this.spark(s, tx, ty);
       }
     }
     // The last flames go out where nothing is left to burn.
-    if (fire.tiles.length > 0 && world.fire[world.at(x, y)] !== 0) fire.extinguish(s, world.at(x, y));
+    if (!tornado.hot && fire.tiles.length > 0 && world.fire[world.at(x, y)] !== 0) fire.extinguish(s, world.at(x, y));
   }
 
   private wreck(s: Sim, tornado: Tornado, id: number, span: number): void {
@@ -283,7 +286,8 @@ export class Tornadoes implements System {
     return true;
   }
 
-  private end(s: Sim, { x, y, lifted, killed, houses, city }: Tornado): void {
+  private end(s: Sim, { x, y, lifted, killed, houses, city, hot }: Tornado): void {
+    if (hot && houses + killed === 0) return;
     const town = s.cities.get(city);
     s.events.emit('tornado.over', houses + killed > 0 ? 2 : 1, { name: town?.name ?? '', city: town?.id ?? 0, houses, lifted, killed }, x, y);
   }

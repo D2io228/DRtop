@@ -319,6 +319,11 @@ export class Seas implements System {
     return this.mean(this.surge, x, y);
   }
 
+  /** How deep in a bay a place lies, 0..1. */
+  bayAt(x: number, y: number): number {
+    return this.mean(this.cells.bay, x, y);
+  }
+
   /** How hard the sea breaks on the coast at this tile, on either side of the water line; 0 = no coast, or a calm one. */
   surfAt(x: number, y: number): number {
     return this.mean(this.surf, x, y);

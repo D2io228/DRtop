@@ -1,5 +1,5 @@
 import type { Building } from './Building';
-import { BIOMES, BORDER, CHUNK, DROUGHT, FATE, METERS_BOTTOM, METERS_TOP, SEA, WATER, type PresetId } from '../engine/config';
+import { BIOMES, BORDER, CHUNK, DROUGHT, FATE, METERS_BOTTOM, METERS_TOP, PLOT, SEA, WATER, type PresetId } from '../engine/config';
 import type { Seed } from '../engine/Seed';
 
 export interface WorldParams {
@@ -47,6 +47,8 @@ export class World {
   readonly temperature: Float32Array;
   /** What lies below the ground (ROCK). */
   readonly rock: Uint8Array;
+  /** Fill of the ground water in cells of PLOT tiles, 0..1; 0.5 = what is usual at the place (`planet/Aquifers`). */
+  readonly ground: Float32Array;
   /** Climate moisture; `wet` is the short-lived part added by rain. */
   readonly moisture: Float32Array;
   readonly wet: Uint8Array;
@@ -77,6 +79,14 @@ export class World {
   readonly fire: Uint8Array;
   readonly fuel: Uint8Array;
   readonly ash: Uint8Array;
+  /** How hard feet have pressed the ground, 0..255; whether it is mud now; how wet its bog has made it (steps of moisture). */
+  readonly packed: Uint8Array;
+  readonly mud: Uint8Array;
+  readonly bog: Uint8Array;
+  /** Loose sand on a tile, 0..255. */
+  readonly dune: Uint8Array;
+  /** Thickness of the ice of glaciers on a tile, 0..255. */
+  readonly glacier: Uint8Array;
   readonly scorch: Uint8Array;
   /** Snow left by a front, on top of what the season brings (see `snowOn`). */
   readonly drift: Uint8Array;
@@ -170,6 +180,11 @@ export class World {
     this.fire = new Uint8Array(n);
     this.fuel = new Uint8Array(n);
     this.ash = new Uint8Array(n);
+    this.glacier = new Uint8Array(n);
+    this.packed = new Uint8Array(n);
+    this.mud = new Uint8Array(n);
+    this.bog = new Uint8Array(n);
+    this.dune = new Uint8Array(n);
     this.scorch = new Uint8Array(n);
     this.drift = new Uint8Array(n);
     this.swept = new Uint8Array(n);
@@ -178,6 +193,7 @@ export class World {
     this.ice = new Uint8Array(n);
     this.lava = new Uint8Array(n);
     this.rift = new Uint8Array(n);
+    this.ground = new Float32Array(Math.ceil(side / PLOT) ** 2).fill(0.5);
     this.landmass = new Int32Array(n);
     this.riverDistance = new Float32Array(n);
     this.spring = new Uint8Array(n);
@@ -220,6 +236,10 @@ export class World {
   /** Shallow enough to stand in. */
   isWadeable(i: number): boolean {
     return this.level[i] - this.height[i] < 0.012;
+  }
+
+  groundAt(i: number): number {
+    return this.ground[(((i / this.w) | 0) >> 3) * Math.ceil(this.w / PLOT) + ((i % this.w) >> 3)];
   }
 
   moistureAt(i: number): number {

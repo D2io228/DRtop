@@ -14,7 +14,7 @@ export type EventType =
   | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
   | 'plague.begun' | 'plague.reached' | 'plague.over' | 'city.locked' | 'city.unlocked' | 'trader.refused'
   | 'age.begun'
-  | 'climate.turned' | 'climate.over' | 'drought.began' | 'river.flood' | 'city.left'
+  | 'bridge.fell' | 'ice.broke' | 'dust.began' | 'smoke.over' | 'firewhirl' | 'dust.over' | 'hail.fell' | 'climate.turned' | 'climate.over' | 'drought.began' | 'river.flood' | 'river.cutoff' | 'river.captured' | 'sea.risen' | 'sea.fallen' | 'city.left'
   | 'sea.taken' | 'boat.lost' | 'dock.lost' | 'army.landed' | 'sea.battle'
   | 'route.opened' | 'route.closed' | 'caravan.robbed'
   | 'dragon.came' | 'dragon.raid' | 'dragon.left' | 'dragon.beaten' | 'dragon.slain' | 'dragon.hoard'

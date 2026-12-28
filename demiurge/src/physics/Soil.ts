@@ -1,4 +1,5 @@
-import { RUNOFF, SOIL, STAGE, WATER, YEAR } from '../engine/config';
+import { ROAD, RUNOFF, SOIL, STAGE, WATER, YEAR } from '../engine/config';
+import { soften } from '../planet/Earth';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { World } from '../world/World';
@@ -46,7 +47,7 @@ export class Soil implements System {
 
   tick(s: Sim): void {
     const { world, seasons } = s;
-    const { size, w, water, temperature, soak, height, treeStage } = world;
+    const { size, w, water, temperature, soak, height, treeStage, packed, mud, road } = world;
     this.turn = (this.turn + 1) % VISITS;
     const { swing, line } = seasons;
     const before = this.lines[this.turn];
@@ -72,6 +73,7 @@ export class Soil implements System {
         const share = DRAIN[0] + fall * DRAIN[1] + (treeStage[i] >= STAGE.mature ? DRAIN[2] : 0) + (air > 0 ? air * DRAIN[3] : -DRAIN[0]);
         soak[i] = Math.max(rest, now - Math.max(1, (now - rest) * Math.min(SOIL.most, share)));
       } else if (now < rest) soak[i] = Math.min(rest, now + 1 + (rest - now) * SOIL.gain);
+      if (packed[i] !== 0 || mud[i] !== 0 || road[i] === ROAD.path) soften(world, i);
     }
   }
 }

@@ -23,6 +23,7 @@ export function dread(s: Sim, px: number, py: number, out: Heat): void {
   if (s.lava.tiles.length > 0) s.lava.scare(s.world, px, py, out);
   if (s.quakes.list.length > 0) s.quakes.scare(px, py, out);
   if (s.tornadoes.list.length > 0) s.tornadoes.scare(px, py, out);
+  if (s.planet.smoke.any) s.planet.smoke.scare(px, py, out);
   if (s.slopes.slides.busy) s.slopes.scare(px, py, out);
   if (s.floods.list.length > 0 || s.greatWaves.list.length > 0) fearWater(s, px, py, out);
 }

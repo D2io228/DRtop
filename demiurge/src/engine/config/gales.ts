@@ -22,6 +22,9 @@ export const GALE = {
   screened: 0.6,
   /** Share of the hold that is lost when the ground is full of water, and the soak at which that begins (0..255). */
   soaked: 0.42,
+  /** The same for a slope of 1 in soaked ground, and the most of that; and how much the fall of the ground counts for the way a trunk falls (a wind is 1). */
+  steep: [0.8, 0.4],
+  downhill: 1.6,
   wetFrom: 120,
   /** A bare crown catches this much of the wind. */
   bare: 0.55,

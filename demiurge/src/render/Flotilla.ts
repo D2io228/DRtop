@@ -15,6 +15,7 @@ import { HEADINGS, SLANT } from './art/shipwright';
 import { drawFlameAt } from './FireLayer';
 import type { Fx } from './Fx';
 import { ramp } from './Palette';
+import { drawWhirls } from './Whirls';
 import type { FrameView } from './Renderer';
 import { LOOK, sprites } from './Sprites';
 import { Wakes } from './Wakes';
@@ -142,6 +143,7 @@ export class Flotilla {
 
   /** Below everything: foam, reflections, shadows and nets. */
   drawWater(ctx: CanvasRenderingContext2D, sim: Sim, view: FrameView): void {
+    drawWhirls(ctx, sim, view, ctx.globalAlpha);
     this.wakes.draw(ctx, view);
     const { fleet } = sim.boats;
     const { boathouse } = sprites();
@@ -263,6 +265,7 @@ export class Flotilla {
     const { fleet } = sim.boats;
     const { atlas, boathouse } = sprites();
     const solid = ctx.globalAlpha;
+    if (near < 1) drawWhirls(ctx, sim, view, solid * (1 - near));
     if (near > 0) {
       ctx.globalAlpha = solid * near;
       this.wakes.draw(ctx, view);

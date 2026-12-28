@@ -1,4 +1,4 @@
-import { BIOMES, DRIFTS, FIRST_RACE, ICE, KIND_COUNT, ROAD, ROADS, SPATE, WATER } from '../engine/config';
+import { BIOMES, DRIFTS, EARTH, FIRST_RACE, ICE, KIND_COUNT, ROAD, ROADS, SPATE, WATER } from '../engine/config';
 import { onBridge, WADE } from '../physics/Wading';
 import type { World } from '../world/World';
 import { DEFS, SWIMS } from './Kinds';
@@ -39,9 +39,9 @@ export function paceAt(world: World, i: number, kind: number): number {
     // A river in spate is no ford, but a bridge stands above it.
     if (deep >= SPATE.ford.from && !onBridge(world, i)) return SPATE.ford.pace;
   }
-  if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1];
+  if (kind >= FIRST_RACE && world.road[i] !== ROAD.none) return (world.mud[i] !== 0 && world.road[i] === ROAD.path ? EARTH.mud.pace : 1) * (world.road[i] === ROAD.path && world.water[i] === WATER.river ? ROADS.ford : ROADS.pace[world.road[i]] * WADING[world.drift[i] >> 1]);
   if (world.water[i] === WATER.river && world.ice[i] < ICE.bears) return 0.55;
-  return PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]];
+  return PACE[kind * BIOMES.length + world.biome[i]] * WADING[world.drift[i]] * (world.mud[i] !== 0 ? EARTH.mud.pace : 1);
 }
 
 /** Can one walk the straight line? Checks every tile it crosses, corners included. */

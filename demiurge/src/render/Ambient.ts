@@ -1,4 +1,5 @@
-import { BUTTERFLIES, LEAPS } from '../engine/config';
+import { spray } from './Spray';
+import { BUTTERFLIES, LEAPS, SPRAY } from '../engine/config';
 import type { Rng } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { Birds } from './Birds';
@@ -56,6 +57,7 @@ export class Ambient implements RenderLayer {
       this.leaps.draw(ctx, sim, view);
     } else this.leaps.begin();
     this.birds.draw(ctx, view);
+    if (view.zoom >= SPRAY.zoom) spray(sim.world, view, fx);
     ctx.globalAlpha = 1;
   }
 }

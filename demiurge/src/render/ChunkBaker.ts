@@ -2,13 +2,14 @@ import { CHUNK, SHADING, WATER } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { World } from '../world/World';
 import { ChunkWindow, MAT, REACH, SPAN } from './ChunkWindow';
-import { FOAM_BRIGHT, FOAM_CODE, ink, LAKE_LIGHT_CODE, poolCode, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
+import { FOAM_BRIGHT, FOAM_CODE, frostCode, ink, LAKE_LIGHT_CODE, poolCode, riverCode, stepCode, WATER_LAST, waterCode } from './Codes';
 import { paintCrops } from './Crops';
 import { paintDecals } from './Decals';
 import { BAYER_4 } from './dither';
 import {
   buildMasks, MASK_VARIANTS, PATCH_MASK, PATCH_SHIFT, PATCHES, TEX_MASK, textureIndex, TEXTURES,
 } from './GroundTextures';
+import { ramp } from './Palette';
 import { paintRivers, RIVER } from './RiverPainter';
 import { paintDikes, paintRoads } from './Roads';
 
@@ -21,8 +22,16 @@ const FRESH = 180;
 /** Marks such a spot among the inks. */
 const HOT = 254;
 const ASH = ink('ash');
+/** Marks the ice of a glacier: blue in every season, whatever snow lies around it. */
+const ICY = 253;
+const ICE_TEX = textureIndex('glacier');
+const ICE_CODES = Uint16Array.from(ramp('glacier').pixels, (pixel) => frostCode(pixel, pixel));
 const EMBER = stepCode(ink('ember'), 1);
 const SOIL_TEX = textureIndex('soil');
+const SAND = ink('desert');
+const SAND_TEX = textureIndex('dunes');
+/** From this patch on mud stands under water. */
+const PUDDLE = 214;
 const MARSH_TEX = textureIndex('marsh');
 /** Swamp ground above this patch value lies under water. */
 const POOL = 176;
@@ -128,6 +137,9 @@ export class ChunkBaker {
     const worldY = tileY * np + this.pad;
     const bareAny = win.bare[a] | win.bare[a + 1] | win.bare[a + SPAN] | win.bare[a + SPAN + 1];
     const floodAny = win.flood[a] | win.flood[a + 1] | win.flood[a + SPAN] | win.flood[a + SPAN + 1];
+    const iceAny = win.glacier[a] | win.glacier[a + 1] | win.glacier[a + SPAN] | win.glacier[a + SPAN + 1];
+    const mudAny = win.mud[a] | win.mud[a + 1] | win.mud[a + SPAN] | win.mud[a + SPAN + 1];
+    const sandAny = win.sand[a] | win.sand[a + 1] | win.sand[a + SPAN] | win.sand[a + SPAN + 1];
     const ashAny = win.ash[a] | win.ash[a + 1] | win.ash[a + SPAN] | win.ash[a + SPAN + 1];
 
     for (let y = 0; y < np; y++) {
@@ -183,11 +195,29 @@ export class ChunkBaker {
           color = SOIL;
           tex = SOIL_TEX;
         }
+        if (mudAny !== 0 && mat !== MAT.rock && this.blend(win.mud, a, u, v) > 90 + (patch >> 1)) {
+          // Puddles stand in the ruts.
+          if (patch > PUDDLE) {
+            inks[p] = WET;
+            shades[p] = patch > PUDDLE + 16 ? 1 : 0;
+            continue;
+          }
+          color = SOIL;
+          tex = SOIL_TEX;
+        }
+        if (sandAny !== 0 && this.blend(win.sand, a, u, v) > 60 + (patch >> 1)) {
+          color = SAND;
+          tex = SAND_TEX;
+        }
         let shift = TEXTURES[(tex << 12) | at];
         const ash = ashAny === 0 ? 0 : this.blend(win.ash, a, u, v);
         if (ash > 255 - patch) {
           color = ash > FRESH && patch > GLOWING ? HOT : ASH;
           shift = shift > 0 ? 1 : shift < 0 ? -1 : 0;
+        }
+        if (iceAny !== 0 && this.blend(win.glacier, a, u, v) > 70 + (patch >> 2)) {
+          color = ICY;
+          shift = TEXTURES[(ICE_TEX << 12) | at];
         }
         const shade = 2 + Math.floor(lightLeft + lightStep * u + bayer[q]) + shift;
         inks[p] = color;
@@ -272,7 +302,7 @@ export class ChunkBaker {
           continue;
         }
         if (flow > RIVER.bank && inks[p] !== WET) {
-          codes[out] = riverCode(flow === RIVER.plume ? 1 : flow - 2);
+          codes[out] = flow === RIVER.fall ? FOAM_CODE : riverCode(flow === RIVER.plume ? 1 : flow - 2);
           continue;
         }
         if (inks[p] === WET) {
@@ -286,7 +316,7 @@ export class ChunkBaker {
         else if (mat >= MAT.rock && material[p - wide] < mat) step = Math.min(4, step + 1);
         if (mat === MAT.sand && step > 0 && this.byWater(p)) step--;
         // Fresh ash still glows in small spots, whatever way the ground slopes.
-        codes[out] = inks[p] === HOT ? EMBER : stepCode(inks[p], step);
+        codes[out] = inks[p] === HOT ? EMBER : inks[p] === ICY ? ICE_CODES[step] : stepCode(inks[p], step);
       }
     }
   }

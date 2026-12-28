@@ -1,14 +1,33 @@
-import { FORCES, ROCKS } from '../engine/config';
+import { FORCES, MEANDER, ROCKS, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
+import { fallAt } from '../planet/Falls';
 import { SEAM } from '../planet/Plates';
+import { Relief } from '../planet/Relief';
+import { downstream } from '../world/WorldGen';
 import type { InspectorRow } from './model';
 
 const SEAM_KEYS = ['whole', 'fold', 'rift', 'slip'] as const;
 /** Centimeters a year that a tile per year stands for: a plate drifts as fast as fingernails grow. */
 const CM_PER_TILE = 300;
 
-const compass = (x: number, y: number): string => t(`compass.${(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8}` as StrKey);
+export const compass = (x: number, y: number): string => t(`compass.${(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8}` as StrKey);
+
+/** How a river deals with the ground it runs over. */
+export function riverRows(s: Sim, i: number): InspectorRow[] {
+  const { world, planet: { crust } } = s;
+  if (world.water[i] !== WATER.river) return [];
+  const rock = crust.rockAt(world, i);
+  const name = t(`rock.${ROCKS[rock].key}`);
+  const falls = fallAt(world, i);
+  if (falls > 0) return [{ label: t('inspect.fall'), value: t('inspect.fall.value', { n: Math.max(1, Math.round(falls * FORCES.meters)) }), why: t('inspect.fall.why', { rock: name.toLowerCase() }) }];
+  const next = downstream(world, i);
+  const flat = next >= 0 && Math.abs(world.height[i] - world.height[next]) <= MEANDER.slope;
+  const size = world.flow[i] / s.kit.hydrology.riverThreshold();
+  return [flat && size >= MEANDER.flow
+    ? { label: t('inspect.bed'), value: t('inspect.bed.wander', { n: Relief.yearsToMove(rock, size) }), why: t('inspect.bed.wander.why') }
+    : { label: t('inspect.bed'), value: t('inspect.bed.cut'), why: t('inspect.bed.cut.why', { rock: name }) }];
+}
 
 /** What a place is made of, and what the crust below it is about to do. */
 export function crustRows(s: Sim, i: number): InspectorRow[] {

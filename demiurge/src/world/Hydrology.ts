@@ -1,4 +1,5 @@
-import { HYDRO, REFERENCE_AREA, SEA, WATER } from '../engine/config';
+import { splitMouths } from './Arms';
+import { AQUIFER, HYDRO, REFERENCE_AREA, SEA, WATER } from '../engine/config';
 import { Heap } from './Heap';
 import { DX, DY, NO_FLOW, type World } from './World';
 
@@ -23,6 +24,8 @@ export class Hydrology {
   private readonly water: Uint8Array;
   private readonly level: Float32Array;
   private readonly flowDir: Uint8Array;
+  /** Tiles that have just become rivers. */
+  private readonly fresh = new Set<number>();
   /** The land as rivers see it. */
   private ground: Float32Array;
 
@@ -118,7 +121,7 @@ export class Hydrology {
     // Without natural rivers rain seeps away, and only springs feed streams.
     const rain = this.hasRivers() ? 1 : 0;
     for (let i = 0; i < n; i++) {
-      flow[i] = rain * (0.35 + moisture[i] * 1.3) * (height[i] < SEA ? 0.4 : 1) + (spring[i] ? riverFlow * HYDRO.springFlow : 0);
+      flow[i] = rain * (0.35 + moisture[i] * 1.3) * (height[i] < SEA ? 0.4 : 1) * (AQUIFER.feeds[0] + AQUIFER.feeds[1] * world.groundAt(i)) + (spring[i] ? riverFlow * HYDRO.springFlow : 0);
       if ((i & SLICE) === SLICE) yield 0.7;
     }
     for (let k = n - 1; k >= 0; k--) {
@@ -154,7 +157,9 @@ export class Hydrology {
       if (water[next] === WATER.none) water[next] = WATER.river;
       if ((k & SLICE) === 0) yield 0.95;
     }
+    if (rivers > 0) rivers += splitMouths(world, { water, level, flowDir, flow }, riverFlow);
     this.commit(mode === 'live');
+    if (mode === 'live') this.grade();
     world.riverTiles = rivers;
   }
 
@@ -174,8 +179,9 @@ export class Hydrology {
       if (world.water[i] !== water[i]) {
         // A new stream digs its bed into the land it now crosses.
         if (live && water[i] === WATER.river) {
-          world.height[i] = level[i] = Math.max(SEA + 0.0005, world.height[i] - HYDRO.riverCarve);
+          world.height[i] = level[i] = Math.max(SEA + 0.0005, world.height[i] - Math.max(0, HYDRO.riverCarve - this.dug(i)));
         }
+        if (live && water[i] === WATER.river) this.fresh.add(i);
         world.water[i] = water[i];
         world.touch(i);
       } else if (water[i] === WATER.river && world.flowDir[i] !== flowDir[i]) world.touch(i);
@@ -183,6 +189,32 @@ export class Hydrology {
     world.level.set(level);
     world.flowDir.set(flowDir);
     world.flow.set(flow);
+  }
+
+  /** A new bed that lies lower than what it runs into fills up again: no string of ponds. */
+  private grade(): void {
+    const { world, order, fresh } = this;
+    const { w, height, level, water, flowDir } = world;
+    if (fresh.size === 0) return;
+    for (let k = 0; k < order.length; k++) {
+      const i = order[k];
+      if (!fresh.has(i) || flowDir[i] === NO_FLOW) continue;
+      const next = i + DY[flowDir[i]] * w + DX[flowDir[i]];
+      if (water[next] === WATER.river && height[i] <= height[next]) height[i] = level[i] = height[next] + HYDRO.epsilon;
+    }
+    fresh.clear();
+  }
+
+  /** How far a tile lies below the land around it already: a bed that is there needs no digging. */
+  private dug(i: number): number {
+    const { world, water } = this;
+    const { w, height } = world;
+    let low = Infinity;
+    for (let d = 0; d < 8; d++) {
+      const j = i + DY[d] * w + DX[d];
+      if (j >= 0 && j < world.size && water[j] === WATER.none) low = Math.min(low, height[j]);
+    }
+    return low === Infinity ? 0 : Math.max(0, low - height[i]);
   }
 
   /** Worlds made without rivers have only those the player lets spring up. */

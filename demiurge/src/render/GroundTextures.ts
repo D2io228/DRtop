@@ -142,6 +142,18 @@ const snow: Painter = (tex, rng) => {
   scatter(rng, 26, 8, (x, y) => (tex[at(x, y)] = 2));
 };
 
+/** Old ice: it bends where its middle runs ahead of its edges, and splits there. */
+const glacier: Painter = (tex) => {
+  fill(tex, (x, y) => {
+    const bend = y + Math.round(7 * Math.sin((x / TEX_SIZE) * Math.PI * 2) + 2 * Math.sin((x / TEX_SIZE) * Math.PI * 6));
+    const line = ((bend % 16) + 16) % 16;
+    const open = tiledNoise(x, y, 16, 61) > 0.54;
+    if (open && line === 0) return -2;
+    if (open && line === 1) return 1;
+    return tiledNoise(x, y, 8, 62) > 0.66 ? 1 : 0;
+  });
+};
+
 /** Reeds and moss; the pools between them come from the patch pattern. */
 const marsh: Painter = (tex, rng) => {
   litter(tex, rng);
@@ -169,7 +181,7 @@ const slag: Painter = (tex, rng) => {
   });
 };
 
-const PAINTERS = { grass, dryGrass, sand, dunes, soil, litter, rock, snow, marsh, slag } as const;
+const PAINTERS = { grass, dryGrass, sand, dunes, soil, litter, rock, snow, marsh, slag, glacier } as const;
 export type TextureId = keyof typeof PAINTERS;
 const ORDER = Object.keys(PAINTERS) as TextureId[];
 

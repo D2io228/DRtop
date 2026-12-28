@@ -7,6 +7,7 @@ import { reportFaiths } from './FaithNews';
 import { reportFolk } from './FolkNews';
 import { reportDragons } from './DragonNews';
 import { reportEarth } from './EarthNews';
+import { reportPlanet } from './PlanetNews';
 import { reportSlides } from './SlideNews';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
@@ -33,6 +34,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportDragons(g, sim);
   reportWeather(g, sim);
   reportEarth(g, sim);
+  reportPlanet(g, sim);
   reportSlides(g, sim);
   reportSeas(g, sim);
   reportTrade(g, sim);
