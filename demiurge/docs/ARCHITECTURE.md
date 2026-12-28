@@ -236,3 +236,11 @@ Models, units and who asks whom stand in [PHYSICS.md](PHYSICS.md); this is where
 `Seas` works on `SeaCells`; `Shore` and `Breaking` turn it into surf, `GreatWaves` heaves it, `Strand` moves the coast. `Slopes` = `Steadiness` + `Slides` (`Clods` in motion, `SlideHarm`, `Scars`, `SlideReport`), `Burials` for whom it covers.
 `Things` keeps `Loose` bodies (`Rolling`, `Push`, `Hits`), `Remains` makes them out of what breaks, `Gather` and `Keeping` bring them into stores. Changes of the ground go through `land.lay(i, height)` + `land.refresh(s)`.
 `civ/WaterWatch` keeps `City.high` (mark, losses, bells, safe ground); `civ/Dikes` plans the ring and gives builders `pool.spot` ≥ 2²⁴ as tiles of it; `World.bank` is the height heaped up (drawn by `Roads.paintDikes`; `Terraform` takes it down again). `HighGround.fearWater` feeds the same `Heat` as fire and dragons. Pictures: `render/Surf`, `StormNames`, the maps of water and danger in `MapModes`.
+
+## 15. The deep world [built]
+
+Slow forces, chapter 12 of [PHYSICS.md](PHYSICS.md). `src/planet/` holds them, `s.planet` (`Planet`) orders them; coarse fields count in cells of `PLOT` = 8 tiles and are read smoothly through `between`.
+`Crust` owns plates (`Plates.platesOf`, `seamsOf`), rock (`world.rock`) and tension; `Relief`, `Meanders` and `Glaciers` change the ground, always through `land.settle` (`Dunes` keep their sand on a layer of its own), and tell the waters by `land.owe` what can wait. `Hydrosphere` alone moves the level of the sea, as a shift of all heights: `SEA` stays a constant. `Aquifers.fill` is `world.ground`.
+`Pressure` reads the fronts of `Weather` and gives wind to `Air`; `Dust`, `Smoke`, `Mist` share its cells; `Warmth` works through the map in rows. `Veil.dim` is the one place that says how dark the sky is. `Hazards`, `Firmness` and `Falls` keep nothing and only answer.
+Ages: `Commands.ages` → `AgesControl` → command `passAges` → `pastOf(sim)` → `WorldFlow.begin(params, name, DeepTime)`; `WorldGen` lets its stage `height` run through `Drift` and `Wear`, `Game.enter` sets the calendar (`beginCalendar`) and tells `age.passed`. `yearOf`/`tickOf` are the only ways between ticks and years.
+Pictures: `render/PlanetMaps` colors nine modes of `MapModes`, `CrossSection` the cut, `AgesView` the land while ages go by.

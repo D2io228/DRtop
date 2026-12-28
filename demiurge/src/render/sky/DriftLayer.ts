@@ -7,6 +7,7 @@ import type { Ramp } from '../Palette';
 import { ramp, SNOW } from '../Palette';
 import type { FrameView, RenderLayer } from '../Renderer';
 import { nativePixel } from '../Water';
+import { type Extent, extentIn } from './extent';
 import { newCanvas } from './pictures';
 import { bake, type Plate, scroll } from './RainTiles';
 
@@ -110,6 +111,7 @@ class DriftLayer implements RenderLayer {
   private readonly mist = newCanvas(1, 1);
   private image = new ImageData(1, 1);
   private pixels = new Uint32Array(0);
+  private readonly extent: Extent = { x0: 0, y0: 0, x1: 0, y1: 0 };
   private painted = -1;
   private any = false;
   private levels = new Uint8Array(0);
@@ -141,7 +143,7 @@ class DriftLayer implements RenderLayer {
     if (stamp < 0 && !this.any) return;
     if (stamp !== this.painted) this.measure(sim, stamp);
     const shown = smooth((view.zoom - DOWNPOUR.from) / (DOWNPOUR.full - DOWNPOUR.from));
-    if (!this.any || shown <= 0) return;
+    if (!this.any || shown <= 0 || !extentIn(this.pixels, this.mask.canvas.width, this.mask.canvas.height, this.of.cell, view, this.extent)) return;
     const pace = fx.dt * (view.reduceMotion ? WHITEOUT.calm : 1);
     const { weather } = sim;
     const speed = Math.max(0.01, Math.hypot(weather.vx, weather.vy));
@@ -171,11 +173,14 @@ class DriftLayer implements RenderLayer {
 
   /** Put together with one pixel per tile, then laid over the view once. */
   private veil(ctx: CanvasRenderingContext2D, view: FrameView, shown: number): void {
-    const { mist, mask, of } = this;
-    const left = view.x0 - 1;
-    const top = view.y0 - 1;
-    const w = view.x1 - view.x0 + 2;
-    const h = view.y1 - view.y0 + 2;
+    const { mist, mask, of, extent } = this;
+    const [x0, y0] = [Math.max(view.x0, extent.x0 * of.cell), Math.max(view.y0, extent.y0 * of.cell)];
+    const [x1, y1] = [Math.min(view.x1, extent.x1 * of.cell), Math.min(view.y1, extent.y1 * of.cell)];
+    if (x1 <= x0 || y1 <= y0) return;
+    const left = x0 - 1;
+    const top = y0 - 1;
+    const w = x1 - x0 + 2;
+    const h = y1 - y0 + 2;
     if (mist.canvas.width < w || mist.canvas.height < h) {
       mist.canvas.width = Math.max(mist.canvas.width, w);
       mist.canvas.height = Math.max(mist.canvas.height, h);
@@ -185,20 +190,20 @@ class DriftLayer implements RenderLayer {
     // The mask first; then only where it is do the gusts show.
     mist.drawImage(mask.canvas, -left, -top, mask.canvas.width * of.cell, mask.canvas.height * of.cell);
     mist.globalCompositeOperation = 'source-in';
-    const x0 = ((((this.x - left) % SIDE) + SIDE) % SIDE) - SIDE;
-    const y0 = ((((this.y - top) % SIDE) + SIDE) % SIDE) - SIDE;
-    mist.setTransform(1, 0, 0, 1, x0, y0);
+    const ax = ((((this.x - left) % SIDE) + SIDE) % SIDE) - SIDE;
+    const ay = ((((this.y - top) % SIDE) + SIDE) % SIDE) - SIDE;
+    mist.setTransform(1, 0, 0, 1, ax, ay);
     this.pattern ??= mist.createPattern(gusts(of.veil), 'repeat');
     mist.fillStyle = this.pattern ?? '#ffffff';
-    mist.fillRect(-x0, -y0, w, h);
+    mist.fillRect(-ax, -ay, w, h);
     mist.setTransform(1, 0, 0, 1, 0, 0);
     mist.globalCompositeOperation = 'source-over';
-    const sx = Math.round(view.ox + view.x0 * view.ppt);
-    const sy = Math.round(view.oy + view.y0 * view.ppt);
+    const sx = Math.round(view.ox + x0 * view.ppt);
+    const sy = Math.round(view.oy + y0 * view.ppt);
     const { imageSmoothingEnabled } = ctx;
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = shown;
-    ctx.drawImage(mist.canvas, 1, 1, w - 2, h - 2, sx, sy, Math.round(view.ox + view.x1 * view.ppt) - sx, Math.round(view.oy + view.y1 * view.ppt) - sy);
+    ctx.drawImage(mist.canvas, 1, 1, w - 2, h - 2, sx, sy, Math.round(view.ox + x1 * view.ppt) - sx, Math.round(view.oy + y1 * view.ppt) - sy);
     ctx.imageSmoothingEnabled = imageSmoothingEnabled;
   }
 

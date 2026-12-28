@@ -15,7 +15,7 @@ import type { HighWater } from './WaterWatch';
 export interface Dike {
   /** Tick of the plan. */
   readonly planned: number;
-  readonly crown: number;
+  crown: number;
   /** Its tiles, and how high the ground was there before. */
   readonly tiles: number[];
   readonly ground: number[];
@@ -50,10 +50,10 @@ export function dikeShare(s: Sim, dike: Dike): number {
 /** Once a year a town that knows the water looks whether its houses are safe behind a dike. */
 export function planDike(s: Sim, c: City, high: HighWater): void {
   const old = high.dike;
-  if (old && (old.closed < 0 || s.tick - old.planned < DIKES.plans)) return;
+  const crown = high.mark + DIKES.crown;
+  if (old && (old.closed < 0 || s.tick - old.planned < (crown > old.crown + SMOOTH ? DIKES.plans : DIKES.grows))) return;
   const { world } = s;
   const { w, h } = world;
-  const crown = high.mark + DIKES.crown;
   const houses = c.buildings.filter((b) => b.stand !== STAND.ruin && b.type !== BUILDING.dock && b.type !== BUILDING.farm && b.type !== BUILDING.mine);
   if (houses.length < DIKES.houses) return;
   // Everything close to a house shall stay dry; the dike runs along the rim of that.

@@ -39,7 +39,7 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
         ],
       },
       ...deedSection(p),
-      { label: t('inspect.nature'), rows: natureRows(p, false) },
+      { label: t('inspect.character'), rows: natureRows(p, false) },
       skillSection(p, -1, ''),
       ...familySections(s, p),
     ],

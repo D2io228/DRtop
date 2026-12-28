@@ -47,7 +47,7 @@ export const watch = {
   'harmed.wave': 'The surf beats against it.',
   'harmed.struck': 'Something heavy has hit it.',
   'harmed.slide': 'Earth has pressed against the walls.',
-  'inspect.water': 'The water',
+  'inspect.waters': 'The water',
   'inspect.water.floods': 'Floods',
   'inspect.water.floods.one': 'One, in year {year}',
   'inspect.water.floods.many': '{n}, the last in year {year}',

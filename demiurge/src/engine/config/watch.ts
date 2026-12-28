@@ -31,6 +31,9 @@ export const WATCH = {
   marks: 4,
   /** How high the river must stand above its banks up there (height units) before a town leaves its work, once it has lost people to it, and otherwise. */
   spill: [0.0014, 0.0036],
+  /** By how much more of it for each alarm in a row that was for nothing, and how many of them count. */
+  tires: 0.5,
+  vain: 4,
   /** Tiles from the plaza to the river, and to a great wave that is seen or felt. */
   river: 16,
   wave: 130,
@@ -52,6 +55,8 @@ export const DIKES = {
   /** Lowest places among which a digger chooses, and ticks between two plans. */
   choice: 5,
   plans: 1800,
+  /** The same, when the water has not come higher and the town has only grown beyond its ring. */
+  grows: 5400,
   /** So many hands more are wanted while it is not closed. */
   hands: 2,
   /** Tiles a dike may have at most. */

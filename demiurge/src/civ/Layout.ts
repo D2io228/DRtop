@@ -1,6 +1,7 @@
 import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER, WATCH } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import { HIGH_TIDE } from '../planet/Hydrosphere';
 import { pierPlot } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
 import type { Building } from '../world/Building';
@@ -39,7 +40,7 @@ function count(world: World, x: number, y: number, reach: number, test: (i: numb
 
 /** Can this tile become a field? */
 const arable = (world: World, i: number): boolean =>
-  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && world.road[i] === ROAD.none && !unsafe(world, i) && passable(world, i, false);
+  SOWABLE[world.biome[i]] === 1 && world.water[i] === WATER.none && world.building[i] === 0 && world.field[i] === 0 && world.road[i] === ROAD.none && !unsafe(world, i) && world.height[i] >= HIGH_TIDE && passable(world, i, false);
 
 /** How worn `n` tiles from (x, y) to the east are, all together. */
 function worn(world: World, x: number, y: number, n: number): number {
@@ -110,7 +111,8 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
     if (vein >= 0 && Math.hypot(x + w / 2 - city.x, y + h / 2 - city.y) < grown * 0.6) continue;
     if (!s.buildings.fits(world, type, x, y) || world.landmass[y * world.w + x] !== land || !hasGap(world, x, y, w, h)) continue;
     if (city.ring && inTheWay(city.ring, x, y, w, h)) continue;
-    const low = city.high && type !== BUILDING.farm && world.height[y * world.w + x] < city.high.mark;
+    const height = world.height[y * world.w + x];
+    const low = height < HIGH_TIDE || (city.high && type !== BUILDING.farm && height < city.high.mark);
     const worth = appeal(s, city, type, x, y) - (low ? WATCH.low : 0);
     if (worth <= most) continue;
     most = worth;

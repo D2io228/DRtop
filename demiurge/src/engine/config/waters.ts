@@ -96,7 +96,9 @@ export const WATERS = {
   dust: 0.00002,
   still: 0.00012,
   /** Steps of `world.flood` between two repaints of the ground below. */
-  step: 32,
+  step: 40,
+  /** From here on deeper water looks the same. */
+  dark: 170,
   /** Runs between two arrivals of what comes down the slopes. */
   arrives: 4,
   /** Height by which a lake has to sink at once for its water to come down the valley. */

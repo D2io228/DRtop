@@ -26,7 +26,7 @@ export const HYDROSPHERE = {
 /** High water comes twice between two midnights of the sky; the highest ones come around the equinoxes. */
 export const TIDE = {
   ticks: 220,
-  height: 0.0027,
+  height: 0.002,
   /** Share of it that is left in the middle of summer and of winter. */
   neap: 0.35,
   /** Bays funnel it: up to this much more in the innermost corner. */

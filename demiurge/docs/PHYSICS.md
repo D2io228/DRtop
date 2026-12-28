@@ -136,6 +136,54 @@ Measured with about 2,100 beings on a 512² world: 2.2–3.4 ms per tick for the
 so 0.7–1.9 ms for all of it, depending on how wet the years are. The water takes about 0.1 µs per tile on its list and step, which makes
 0.1–0.5 ms per tick, and 1–2 ms while a flood fills whole valleys or a great wave is under way. Work is bounded by lists of what is active, coarse cells and slices, never by the whole map every tick.
 
+## 12. The deep world (`src/planet/`, the field `planet` of `Sim`)
+
+The slow forces below everything above. They have no layers of their own where one exists already: rivers, soil, heights, weather and
+climate stay the ones of the chapters before, and `Planet` only decides in which order the slow ones work.
+
+```
+ plates ─► tension ─► quake ─► slides, broken houses, great waves          star, volcano ─► dust above ─► cold, dark years ─► hunger
+   └─► the land rises, sinks, burns ─► ROCK (strength, density, pores)                                        │
+                                            │                                                                 ▼
+ rain ─► GROUND WATER ◄── lets through ─────┤                                    ICE grows, creeps, scours ─► SEA LEVEL falls, coasts move
+   │        └─► streams run or fail         └─► how fast RIVERS cut, wander, build deltas                     ▲
+   ▼                                                                                                          │
+ highs, lows, fronts ─► wind ─► CURRENTS ─► warmth and rain of the coasts ─► biomes, fog, storms ─────────────┘
+```
+
+* **Crust and plates** (`Crust`, `Plates`). Six to nine plates, chosen so that they explain the mountains that are there. Along each seam
+  tension grows with the speed at which the plates pass; the rock of the place says how much it bears. Beyond that it breaks: the longer
+  it has held, the worse. Below the sea the same break lifts the water, and the wave follows from the depth (section 6).
+* **Relief** (`Relief`, `Meanders`, `Falls`). Rivers cut by stream power (`E = K A^½ S`, `K` by the rock), slopes creep, seams lift. The outer
+  bank of a bend loses ground by the turn of the river (Howard, Knutson), so bends grow, are cut off and stay behind as lakes. A river that
+  cuts back far enough takes the water of its neighbor. Land a god has shaped is left alone.
+* **One amount of water** (`Hydrosphere`, `Aquifers`, `Glaciers`). What is not in ice, lakes, snow, soil and ground lies in the sea; its level is the
+  answer, not a setting. Tides run twice a day, most of all around the equinoxes. Ground water creeps after Darcy along its slope
+  through the pores of the rock, feeds the streams, and fails after years of drought. Ice flows by the cube of its thickness and by its slope (thin ice, simplified from Glen's law),
+  scours rock and leaves moraines.
+* **Currents** (`world/Currents`, `Whirlpools`). The wind over the year drives gyres (Stommel: friction, and a world that turns), solved once per climate and
+  shape of the coasts. They carry warmth to the shores, ships and driftwood along, and turn where two of them pass in a strait at running tide.
+* **Great air** (`Pressure`, `Dust`, `Mist`, `Hail`, `Haze`, `Smoke`). Pressure in hPa from warm and cold ground, highs, and a low behind every front; the wind blows
+  around them. Thunder needs charge, hail a strong updraft over warm land, fog a clear night below a high or a cold sea.
+* **Warmth** (`Warmth`). Every stuff follows the air at its own pace: sand within days, a lake within a season. The land around towns, woods
+  and bogs has its own air. Hot ground dries wood, melts snow and sets fire to what touches it.
+* **Ground** (`Earth`, `Dunes`, `Firmness`). Feet press it, rain turns it to mud and washes its minerals out, roots hold and loosen it. Sand walks in slabs
+  (Werner). How firm it is decides how hard a quake shakes the houses on it.
+* **The long winter** (`Veil`). Dust of a great star or volcano takes light and warmth for years; harvests, hunger and exodus follow from that alone.
+* **Perils** (`Hazards`). Chances within a hundred years, read from the state of the world. The map, the Inspector and the tests ask the same function.
+
+What it costs: about 1 ms per tick more than without it, most of it for water that the tide moves (0.3–0.8 ms for all waters), the count of rivers and
+climate after the land has changed (0.2–0.4 ms, in slices), and warmth, air and ground (together 0.3 ms). All fields work in turns.
+
+### Ages (`src/world/DeepTime.ts`, `Drift.ts`, `Wear.ts`)
+
+A thousand to a million years go by between two worlds, in beats. In each beat the plates carry their land (backwards tracing, so nothing is
+lost between two tiles), it parts into seas and piles up into ranges, heavy ground dives and lights volcanoes above it, and the rivers of the
+whole land cut it down again: every tile drains over the lowest way to the sea (priority flood), then the bed is solved from the mouth to the
+springs with an implicit step, which stays stable however long the beat is. What is carried fills lakes and builds deltas; waves
+take the coast. At last the level of the sea is set so that it holds as much water as before. Climate, rivers, woods and herds then come from
+the same pipeline that makes every world, so nothing in an old world is a special case. Peoples do not outlive an age.
+
 ## Sources
 
 Bates, Horritt, Fewtrell 2010, *J. Hydrology* 387 (inertial shallow water) · de Almeida et al. 2012, *Water Resources Research* 48 ·
@@ -143,4 +191,9 @@ Neal, Schumann, Bates 2012, *Water Resources Research* 48 (channels below the gr
 (hydraulic erosion: capacity ~ speed × slope) · Hasselmann et al. 1973 (JONSWAP) · CERC *Shore Protection Manual* (SMB curves) ·
 McCowan 1894 (breaking) · Holland 1980, *Monthly Weather Review* 108 · Kaplan, DeMaria 1995, *J. Applied Meteorology* 34 ·
 Sherman 1978, *J. Applied Meteorology* 17 (mass-consistent wind, MATHEW) · Jackson, Hunt 1975, *Q. J. R. Met. Soc.* 101 ·
-Montgomery, Dietrich 1994, *Water Resources Research* 30 (infinite slope and soil water) · Voellmy 1955 (avalanches)
+Montgomery, Dietrich 1994, *Water Resources Research* 30 (infinite slope and soil water) · Voellmy 1955 (avalanches) ·
+
+The deep world: Whipple, Tucker 1999, *J. Geophysical Research* 104 (stream power) · Braun, Willett 2013, *Geomorphology* 180 (implicit step from the
+mouth to the springs) · Barnes, Lehman, Mulla 2014, *Computers & Geosciences* 62 (priority flood) · Howard, Knutson 1984, *Water Resources
+Research* 20 (meanders) · Stommel 1948, *Trans. American Geophysical Union* 29 (gyres) · Darcy 1856 · Glen 1955, *Proc. Royal Society A* 228
+(flow of ice) · Werner 1995, *Geology* 23 (dunes) · Reid 1910 (elastic rebound) · Cortial et al. 2019, *Computer Graphics Forum* 38 (plates for worlds).

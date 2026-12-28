@@ -18,7 +18,9 @@ export function t(key: StrKey, params?: StrParams): string {
   return text.replace(PARTS, (match, name: string | undefined, one: string, many: string) => {
     if (name === undefined) return MANY_REALMS.test(last) ? many : one;
     if (!(name in params)) return match;
-    last = String(params[name]);
+    const value = params[name];
+    // Long numbers are read in groups; the console prints them bare.
+    last = typeof value === 'number' && value >= 10_000 && Number.isInteger(value) && !key.startsWith('cmd.') ? value.toLocaleString('en') : String(value);
     return last;
   });
 }

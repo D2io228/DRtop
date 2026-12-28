@@ -31,7 +31,7 @@ export function waterSection(s: Sim, c: City): InspectorModel['sections'] {
     watchRow(s, c),
     dikeRow(s, c),
   ];
-  return [{ label: t('inspect.water'), rows }];
+  return [{ label: t('inspect.waters'), rows }];
 }
 
 function watchRow(s: Sim, c: City): InspectorRow {

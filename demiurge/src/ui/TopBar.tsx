@@ -93,7 +93,7 @@ function DateBlock() {
       <Icon id={season} />
       <div className="date-text">
         <span className="date-label">
-          <Digits>{t('time.year', { year: year < 10_000 ? year : year.toLocaleString('en') })}</Digits>
+          <Digits>{t('time.year', { year })}</Digits>
           <span className="date-season">{t('time.season', { season: t(`season.${season}`) })}</span>
         </span>
         {/* A new key per season: the bar starts over instead of running backwards. */}

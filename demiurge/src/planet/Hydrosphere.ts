@@ -8,6 +8,9 @@ export interface Books { sea: number; lakes: number; ice: number; ground: number
 
 export const totalOf = (b: Books): number => b.sea + b.lakes + b.ice + b.ground + b.soil + b.snow;
 
+/** Where the highest water of an ordinary year ends: nobody who lives by the sea builds or sows below it. */
+export const HIGH_TIDE = SEA + TIDE.height * (1 + TIDE.bay / 2);
+
 /** The tide at a tick on an open coast: high water twice a day, most of all around the equinoxes. */
 export function tideAt(tick: number): number {
   const year = Math.cos((tick / TICKS_PER_YEAR) * Math.PI * 4 - Math.PI / 2 - 0.3);
@@ -159,6 +162,7 @@ export class Hydrosphere implements System {
     }
     for (const [i, bed] of heaps) heaps.set(i, bed - by);
     planet.relief.shifted(by);
+    s.waterWatch.shifted(s, by);
     this.expected += by * this.wide + this.sink * this.low;
     this.level += by;
     this.shore = 0;

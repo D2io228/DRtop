@@ -106,7 +106,7 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 - [x] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
 - [x] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
 - [x] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
-- [ ] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
+- [x] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -578,6 +578,10 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | G.12 | The longer the leap, the fewer tiles per year the plates move (5, 14, 34, 72 beats) | In a year of play plates already move faster than real ones; at that pace nothing would be left to recognize after ten thousand years |
 | G.12 | The water of the sea is kept: when its floor changes its shape, the coast moves | The same law as in play (G.2) |
 | G.12 | The calendar has an offset instead of huge ticks | Every table that keeps ticks stays as exact as before |
+| G.12 | Nobody builds, sows or settles below the line of the spring tide; the tide itself is 2.0 instead of 2.7 thousandths high | Before, tides put houses at the shore under water twice a day, and doubled what the water costs |
+| G.12 | Towns watch other places of their river when it has moved, and wait longer after alarms that were for nothing | A post that had become a pond rang the bells for ever |
+| G.12 | The mark of the highest water and the dikes go along when the level of the sea shifts all heights; a ring that is only too small for the town is renewed every nine years, not every three | Dikes were heaped up again and again without a new flood |
+| G.12 | Dust, smoke, snow and lasting fog are drawn only in the part of the view where there are any | Dust anywhere in the world cost a picture as large as the screen, every frame |
 
 ## Known limitations
 
@@ -596,6 +600,12 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 - World of forces, the built game on the same machine without a graphics card, 1280×720, 512²: with 2,500 beings at 5× 36–50 FPS where the game
   without this chapter gave 57–59 in the same hour, so the goal of 55 is missed there, most of all in years of great floods. With 2,500 beings
   at 2× 49–57, with 3,000 at 1× 50–59 (before: 60), so that goal is met only in calm years.
+- The deep world, measured in the same hour as the build before that chapter, same machine without a graphics card, 512², 1280×720: with 2,500 beings
+  at 5× 38.6 FPS near by and 38.0 for the whole world (before: 35.1 and 34.2), with 3,000 beings at 1× 53.8 (before: 52.2). So the chapter costs
+  nothing that can be seen, but the goal of 55 at 5× is still missed on such a machine. A tick costs about 1 ms more than before.
+- The world has become harsher: over 21 years on three worlds with three throws of the dice each, towns have 224 ± 10 people where they had 247 ± 10 before the chapter.
+- Ages: the towns, peoples and stories of the old world end; a leap cannot be undone. Continents break along straight seams now and then,
+  because plates are large and few; a million years on a large world take about ten seconds here.
 - Towns on different islands seldom trade by ship before year 60 on a default world, because most of its peoples share one land;
   worlds of islands (`archipelago`) show it earlier. In `wartest 6 80 sea` a kingdom takes a city beyond the sea in 4 worlds of 6.
 - The first look at a foreign shore can cost a single tick of 5–24 ms, when a city's field of ways is built for it.

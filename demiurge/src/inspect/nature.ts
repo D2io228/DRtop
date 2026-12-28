@@ -37,7 +37,7 @@ export function natureRows({ traits, roots, mother, father }: Pick<Person, 'trai
 /** The character of somebody who is alive, or whose body still lies there. */
 export function natureSection(s: Sim, i: number): InspectorModel['sections'][number] {
   const { job, state } = s.animals.pool;
-  return { label: t('inspect.nature'), rows: natureRows({ ...s.folk.of(s, i), traits: traitsOf(s, i) }, job[i] === JOB.ruler && state[i] !== STATE.dead) };
+  return { label: t('inspect.character'), rows: natureRows({ ...s.folk.of(s, i), traits: traitsOf(s, i) }, job[i] === JOB.ruler && state[i] !== STATE.dead) };
 }
 
 /** When and where somebody was born. */

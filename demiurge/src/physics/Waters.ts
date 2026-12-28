@@ -31,6 +31,8 @@ export class Waters implements System {
   private readonly coast = new Coast();
   /** Depth a little while ago: tells whether it rises or falls. */
   private lately = new Float32Array(0);
+  /** `world.flood` when a tile was painted last. */
+  private painted = new Uint8Array(0);
   /** Surface of the lakes before the last change of the land, 0 = none. */
   private former = new Float32Array(0);
   private world!: World;
@@ -50,6 +52,7 @@ export class Waters implements System {
     this.runoff = new Runoff(world, this.beds);
     this.flow = new Shallow(world, this.beds);
     this.lately = new Float32Array(world.size);
+    this.painted = new Uint8Array(world.size);
     this.former = new Float32Array(world.size);
     for (let i = 0; i < world.size; i++) this.former[i] = world.isDeep(i) ? world.level[i] : 0;
     this.runs = this.given = this.lost = this.due = this.seen = 0;
@@ -112,10 +115,10 @@ export class Waters implements System {
 
   /** A part of the list per run: water seeps away, the picture of the flood follows, and what lies still falls asleep. */
   private look(s: Sim, passed: number, hurries: boolean): void {
-    const { flow, world, lately } = this;
+    const { flow, world, lately, painted } = this;
     const { depth } = flow;
     const { flood, wet } = world;
-    const { looks, dust, still, soaks, dries, calms, ebbs, step, film } = WATERS;
+    const { looks, dust, still, soaks, dries, calms, ebbs, step, dark, film } = WATERS;
     const seconds = passed * looks;
     // From behind: a tile that leaves is replaced by one that has been looked at already.
     const turn = this.seen++ % looks;
@@ -156,7 +159,11 @@ export class Waters implements System {
       }
       if (steps !== was) {
         flood[i] = steps;
-        if (Math.floor(steps / step) !== Math.floor(was / step)) {
+        // Water that goes up and down around one height is not painted again and again.
+        const shown = painted[i];
+        const sight = Math.min(dark, steps);
+        if (Math.abs(sight - shown) >= step || (steps === 0 && shown !== 0)) {
+          painted[i] = sight;
           if (hurries) world.touch(i);
           else world.touchGrass(i);
         }

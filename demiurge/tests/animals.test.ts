@@ -194,8 +194,9 @@ describe('ecology', () => {
       if (pool.alive[i] === 0 || pool.state[i] === STATE.dead) continue;
       counted[pool.species[i]]++;
       const deep = sim.world.landmass[sim.world.at(pool.x[i], pool.y[i])] <= 0;
-      // Firm ice is as good as land.
-      if (deep !== (SWIMS[pool.species[i]] === 1) && !bears(sim.world, sim.world.at(pool.x[i], pool.y[i]))) misplaced++;
+      // Firm ice is as good as land, and whom the water has carried off swims back to the shore.
+      const rescued = pool.state[i] === STATE.swim && SWIMS[pool.species[i]] === 0;
+      if (deep !== (SWIMS[pool.species[i]] === 1) && !rescued && !bears(sim.world, sim.world.at(pool.x[i], pool.y[i]))) misplaced++;
     }
     expect(counted).toEqual(sim.ecology.counts);
     expect(sim.ecology.total).toBe(pool.living);

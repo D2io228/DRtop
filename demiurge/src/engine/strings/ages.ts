@@ -16,7 +16,7 @@ export const ages = {
   'ages.passed': '{n} years have gone by',
   'ages.life': 'Life comes back to the land',
   'controls.time.ages': 'Let ages of the earth go by',
-  'toast.age': '{n} years have gone by. The land is another',
+  'toast.ages': '{n} years have gone by. The land is another',
   'tale.ages': '{n} years went by with nobody to count them. Land broke apart and met again, and rivers found new ways to other seas.',
   'tale.ages.peoples': '{n} years went by. {name} and all other towns of the peoples of old have sunk into the ground, and nobody knows their names. Only the stars are the same.',
   'tale.ages.town': '{n} years went by. {name} has sunk into the ground, and nobody knows its name. Only the stars are the same.',

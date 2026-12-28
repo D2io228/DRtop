@@ -1,4 +1,4 @@
-import { MIST, FOG } from '../../engine/config';
+import { FOG, MIST, PRESSURE } from '../../engine/config';
 import { hash01 } from '../../engine/Rng';
 import type { Sim } from '../../engine/Sim';
 import { smooth } from '../../sim/Fronts';
@@ -7,6 +7,7 @@ import { BAYER_4 } from '../dither';
 import type { Fx } from '../Fx';
 import { SNOW } from '../Palette';
 import type { FrameView, RenderLayer } from '../Renderer';
+import { type Extent, extentIn } from './extent';
 import { FogMap } from './FogMap';
 import { newCanvas, toCanvas } from './pictures';
 
@@ -29,6 +30,8 @@ export class FogLayer implements RenderLayer {
   /** The fog that lies for days: one pixel per cell of it. */
   private readonly lasting = newCanvas(1, 1);
   private lastingImage = new ImageData(1, 1);
+  private lastingPixels = new Uint32Array(1);
+  private readonly extent: Extent = { x0: 0, y0: 0, x1: 0, y1: 0 };
   private lastingRun = -1;
   private shown = 0;
   private time = 0;
@@ -49,6 +52,7 @@ export class FogLayer implements RenderLayer {
     this.lasting.canvas.width = cols;
     this.lasting.canvas.height = rows;
     this.lastingImage = new ImageData(cols, rows);
+    this.lastingPixels = new Uint32Array(this.lastingImage.data.buffer);
     this.lastingRun = -1;
   }
 
@@ -90,12 +94,16 @@ export class FogLayer implements RenderLayer {
       }
       this.lasting.putImageData(this.lastingImage, 0, 0);
     }
+    const { cols, rows } = sim.planet.pressure;
+    const { extent } = this;
+    if (!extentIn(this.lastingPixels, cols, rows, PRESSURE.cell, view, extent)) return;
     const near = smooth((view.zoom - FOG.zooms[0]) / (FOG.zooms[1] - FOG.zooms[0]));
-    const { w, h } = sim.world;
+    const side = PRESSURE.cell * view.ppt;
     const { imageSmoothingEnabled } = ctx;
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = MIST.look[1] * (1 - near * 0.55);
-    ctx.drawImage(this.lasting.canvas, Math.round(view.ox), Math.round(view.oy), Math.round(w * view.ppt), Math.round(h * view.ppt));
+    const { x0, y0, x1, y1 } = extent;
+    ctx.drawImage(this.lasting.canvas, x0, y0, x1 - x0, y1 - y0, view.ox + x0 * side, view.oy + y0 * side, (x1 - x0) * side, (y1 - y0) * side);
     ctx.imageSmoothingEnabled = imageSmoothingEnabled;
     if (near > 0) this.close(ctx, view, sim, near * MIST.look[0], true);
     ctx.globalAlpha = 1;

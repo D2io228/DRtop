@@ -242,7 +242,7 @@
 }
 
 /* Below the supported width the bar wraps into two rows instead of clipping. */
-@media (max-width: 640px) {
+@media (max-width: 780px) {
   :root {
     --topbar: 88px;
   }

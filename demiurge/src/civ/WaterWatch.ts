@@ -32,10 +32,12 @@ export interface HighWater {
   since: number;
   until: number;
   fled: number;
+  /** Alarms in a row after which no water came. */
+  vain: number;
   /** Tick from which on it is told again that they knew the signs. */
   told: number;
   /** Tiles of the river above the town at which somebody looks. */
-  readonly posts: number[];
+  posts: number[];
   dike: Dike | null;
 }
 
@@ -85,7 +87,7 @@ export class WaterWatch implements System {
   remember(s: Sim, c: City, source: WaterSource, mark: number): HighWater {
     let { high } = c;
     if (!high) {
-      high = { last: s.tick, source, times: 1, mark, lost: 0, before: -1, safeX: c.x, safeY: c.y, since: -Infinity, until: 0, fled: 0, told: 0, posts: [], dike: null };
+      high = { last: s.tick, source, times: 1, mark, lost: 0, before: -1, safeX: c.x, safeY: c.y, since: -Infinity, until: 0, fled: 0, vain: 0, told: 0, posts: [], dike: null };
       c.high = high;
       this.explore(s, c, high);
       return high;
@@ -113,6 +115,19 @@ export class WaterWatch implements System {
     if (!flood && s.greatWaves.list.length === 0) return;
     const ground = s.world.isDeep(i) ? SEA : s.world.height[i] + s.waters.depthAt(i);
     this.remember(s, c, flood?.source ?? 'wave', Math.max(ground, SEA + 0.002)).lost++;
+  }
+
+  /** The sea has risen, and all land lies lower by so much: the marks on it and the dikes went along. A mark of the sea stays where the sea has been. */
+  shifted(s: Sim, by: number): void {
+    for (const { high } of s.cities.list) {
+      if (!high) continue;
+      const ofSea = high.source === 'sea' || high.source === 'wave';
+      if (!ofSea) high.mark -= by;
+      if (!high.dike) continue;
+      const { dike } = high;
+      if (!ofSea) dike.crown -= by;
+      for (let k = 0; k < dike.ground.length; k++) dike.ground[k] -= by;
+    }
   }
 
   /** Where it is safe, and from where the water comes. */
@@ -155,9 +170,11 @@ export class WaterWatch implements System {
   /** Is there a sign of water that this town knows? */
   private signs(s: Sim, c: City, high: HighWater): boolean {
     const { world, waters } = s;
+    // Rivers wander, and what was one may be a pond now: then others are watched.
+    if (high.posts.some((i) => world.water[i] !== WATER.river)) this.explore(s, c, high);
     if (s.tick - high.last < this.every * 2 && high.lost + Math.max(0, high.before) > 0 && s.floods.list.some(({ crested }) => !crested)) return true;
     // Nobody leaves the harvest for wet feet.
-    const spill = WATCH.spill[high.lost + Math.max(0, high.before) > 0 ? 0 : 1];
+    const spill = WATCH.spill[high.lost + Math.max(0, high.before) > 0 ? 0 : 1] * (1 + WATCH.tires * Math.min(WATCH.vain, high.vain));
     for (const i of high.posts) if (waters.depthAt(i) > bankOf(world, i) + spill && waters.trendAt(i) > 0) return true;
     if (high.source !== 'wave' && high.source !== 'sea') return false;
     return s.greatWaves.list.some((wave) => Math.hypot(wave.x - c.x, wave.y - c.y) < WATCH.wave && s.tick - wave.born < WATCH.longest);
@@ -175,6 +192,8 @@ export class WaterWatch implements System {
       if (s.rng.chance(0.2)) s.effects.sound('bells', c.x, c.y, 0.8, 1.15);
       return;
     }
+    // Who has climbed the hill for nothing waits longer the next time.
+    high.vain = high.fled === 0 || high.last >= high.since ? 0 : high.vain + 1;
     high.since = s.tick;
     s.effects.sound('bells', c.x, c.y, 1, 1.15);
     high.fled++;

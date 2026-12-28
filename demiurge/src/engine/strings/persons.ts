@@ -1,6 +1,6 @@
 /** Who people are: their nature, and what it does to them. */
 export const persons = {
-  'inspect.nature': 'Character',
+  'inspect.character': 'Character',
   'inspect.nature.effects': '{gifts}.',
   'inspect.nature.mother': 'From the mother.',
   'inspect.nature.father': 'From the father.',

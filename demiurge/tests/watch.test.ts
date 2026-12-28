@@ -71,6 +71,30 @@ describe('a town that has seen the water', () => {
     expect(describeCity(s, c).sections.some(({ label }) => label === 'The water')).toBe(true);
   });
 
+  it('takes its marks along when the level of the sea changes', () => {
+    const { mark, source } = c.high!;
+    c.high!.dike = { planned: s.tick, crown: 0.41, tiles: [1], ground: [0.405], closed: s.tick };
+    s.waterWatch.shifted(s, 0.002);
+    // The sea is where heights begin: its own mark stays, the ground has gone down.
+    expect(source).toBe('wave');
+    expect(c.high!.mark).toBe(mark);
+    expect(c.high!.dike.crown).toBe(0.41);
+    expect(c.high!.dike.ground[0]).toBeCloseTo(0.403, 6);
+    c.high!.source = 'rain';
+    s.waterWatch.shifted(s, 0.002);
+    expect(c.high!.mark).toBeCloseTo(mark - 0.002, 6);
+    expect(c.high!.dike.crown).toBeCloseTo(0.408, 6);
+    Object.assign(c.high!, { source, mark, dike: null });
+  });
+
+  it('looks for its river again when that has moved', () => {
+    const dry = s.world.water.findIndex((kind) => kind === WATER.none);
+    c.high!.posts = [dry];
+    c.high!.until = 0;
+    run(s, 10);
+    expect(c.high!.posts).not.toContain(dry);
+  });
+
   it('builds on higher ground from then on', () => {
     c.high!.mark = 0.409;
     let low = 0;

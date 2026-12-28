@@ -1,5 +1,6 @@
 import { BIOMES, BUILDING, FIRST_RACE, RACES, SETTLE, STAGE, secondsToTicks, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { HIGH_TIDE } from '../planet/Hydrosphere';
 import { passable } from '../sim/Ground';
 import { DEFS, MATURITY, WALK } from '../sim/Kinds';
 import { goToward, idle } from '../sim/Travel';
@@ -32,7 +33,7 @@ export function worthOf(world: World, race: number, x: number, y: number): numbe
   let ore = 0;
   for (const [dx, dy] of LOOK) {
     const i = world.at(x + dx, y + dy);
-    if (i < 0 || world.landmass[i] !== land) continue;
+    if (i < 0 || world.landmass[i] !== land || world.height[i] < HIGH_TIDE) continue;
     room++;
     fertile += world.fertility[i];
     home += HOME[race * BIOMES.length + world.biome[i]];
