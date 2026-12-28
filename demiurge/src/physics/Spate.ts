@@ -45,8 +45,8 @@ export class Spate {
       s.effects.sound('splash', pool.x[c], pool.y[c], 0.6);
       // A wall of water full of planks and stones hits as hard as it runs.
       const speed = s.waters.currentAt(tile, this.push);
-      const blow = SPATE.blow * s.waters.depthAt(tile) * FORCES.meters * speed * speed;
-      if (blow > SPATE.felt) s.animals.hurt(s, c, blow, 'drowned');
+      const blow = SPATE.blow * (s.waters.depthAt(tile) * FORCES.meters * speed * speed - SPATE.felt);
+      if (blow > 0) s.animals.hurt(s, c, blow, 'drowned');
     }
     return lost;
   }

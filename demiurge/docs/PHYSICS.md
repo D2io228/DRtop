@@ -45,6 +45,10 @@ something weak gives way. The rest follows from the layers.
 | `s.soil` (`Soil`) | `world.soak` | how full the ground is; rain, thaw and floods fill it, slope, roots, warmth and time drain it |
 | `s.seas` (`Seas`) | `heightAt(x, y)`, `swellAt(x, y, out)`, `surgeAt(x, y)` | waves, where they go, and how far the sea stands above its usual level |
 | `s.slopes` (`Slopes`) | `steadiness(s, i)`, `loosen(s, x, y, radius)` | factor of safety of a slope (below 1 it gives way); brings down what lies there |
+| `s.greatWaves` (`GreatWaves`) | `rise(s, x, y, force, cause, …)`, `list` | heaves up the sea after a quake, a falling star or a slide; every wave keeps its toll |
+| `s.strand` (`Strand`) | `taken`, `built`, `sand` | storms take beaches and cliffs, rivers and calm bays build land; the sand is kept account of |
+| `s.ice` (`Ice`) | `bears(world, i)`, `world.ice` | does the ice of a tile hold whoever steps on it; how thick it is (0..255) |
+| `s.waterWatch` (`WaterWatch`, `src/civ/`) | `City.high` | what a town knows of high water: mark, losses, bells, safe ground, dike |
 | `s.things` (`Things`) | `drop(s, kind, x, y, z, vx, vy, vz)`, `shove(s, x, y, radius, force)` | loose bodies: trunks, boulders, planks, barrels, crates … |
 
 `world.flood` (0..255) stays the coarse picture of `waters` for everything that only wants to know "is this under water":
@@ -83,6 +87,12 @@ path costs, crops, ground pictures. Nobody but `Waters` writes it.
 * Surge = wind setup over the fetch toward the coast + the low pressure of a great storm.
 * A shock (quake below the sea, falling star, land that slides into it) heaves the surface; the wave slows down and rises toward the coast by itself (`c = sqrt(g·h)`).
 
+* **Great waves.** The heave is a lump of water like any other: `Waters` carries it over the sea and the land. The sea draws back first,
+  ripples on the open sea are soon gone and high waves cross it, and each wave remembers its cause, the houses and the lives it took.
+* **Moving shores.** Where the surf is wild, a tile of beach or cliff at the water line loses height, faster in sand than in rock and never
+  below houses; the sand it loses drifts, and settles in calm bays. Rivers bring silt and build land at their mouths.
+* **Ice** thickens with the root of the frost it has had (Stefan) and thaws from above; from a certain thickness on it bears people and herds, and it breaks up in high waves and in the thaw.
+
 ## 7. Earth
 
 * Infinite slope: `FS = (c + c_roots + (1 − m·γw/γ)·z·cosθ·tanφ) / (z·sinθ + k·z·cosθ)` with `m` = soak, `k` = shaking. Below 1 it fails.
@@ -95,7 +105,26 @@ Rigid bodies of a few kinds, each with mass, size, density, roundness. In the ai
 sliding friction, bounce (restitution 0.3). In water: buoyancy by density, drag toward the current, wind and waves. They push each other,
 hurt whom they hit by momentum, break what is weak, and sleep when nothing moves them (a sleeping body costs nothing).
 
-## 9. Budget
+## 9. The living
+
+* **Seeing it come.** Water that rises next to somebody frightens like a fire. People and animals look for the highest dry ground they
+  can see and run there, not simply away.
+* **The blow of water.** Who is carried along is hurt by `depth × speed`; the front of a great wave strikes by `depth × speed²` above a
+  threshold that rivers in spate hardly ever reach. So a flood costs a few lives, and a wave without warning half a village.
+* **Memory.** A town keeps the mark of its highest water, what it has cost, and the time before. It watches its river upstream and the sea.
+  When a sign returns, the bells ring and everybody climbs to the safe ground it has picked. The first time nobody can know. Nobody leaves
+  the harvest for wet feet: how high the river must stand before the bells ring depends on whether it has taken lives there.
+* **Dikes.** A town with houses below the mark plans a ring around them, and builders heap it up out of earth, tile by tile, as real ground.
+  New houses avoid what lies below the mark.
+* **Causes.** Every flood names its source (rain, thaw, a cloud that stands still, a burst dam, the sea, a great wave) and what the
+  valley above it is like: burned, felled, died back, or full of rain. A building in ruins names what has ruined it.
+
+## 10. Checks
+
+`forcetest [seeds] [years]` in the console lets worlds live and keeps the books: every drop that rain, thaw, slides and waves bring must have
+gone or still be there (≤ 1 % missing), and waves must be at least 1.5 times as high under strong wind as under weak wind.
+
+## 11. Budget
 
 All of it together: ≤ 0.6 ms per tick on average in ordinary years on a 512² world, ≤ 2 ms while a great storm or a great wave is on
 the map; no single tick above 8 ms. Work is bounded by lists of what is active, coarse cells and slices, never by the whole map every tick.

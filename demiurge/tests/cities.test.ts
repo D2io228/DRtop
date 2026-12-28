@@ -47,7 +47,8 @@ describe('settlements', () => {
     for (const i of c.members) {
       const tile = s.world.at(pool.x[i], pool.y[i]);
       expect(s.world.solid[tile]).toBe(0);
-      expect(pool.state[i] === STATE.indoors).toBe(pool.inside[i] !== 0);
+      // Whoever is out in a boat is no more on the land than somebody behind a door.
+      expect(pool.state[i] === STATE.indoors).toBe(pool.inside[i] !== 0 || pool.boat[i] !== 0);
       if (pool.inside[i] !== 0) inside.set(pool.inside[i], (inside.get(pool.inside[i]) ?? 0) + 1);
     }
     for (const b of c.buildings) {

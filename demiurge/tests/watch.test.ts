@@ -2,13 +2,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { findPlot } from '../src/civ/Layout';
 import type { City } from '../src/civ/City';
 import { planDike } from '../src/civ/Dikes';
-import { BUILDING, FLOOD, GOOD } from '../src/engine/config';
+import { BUILDING, BUILDINGS, FLOOD, GOOD, WATER } from '../src/engine/config';
+import type { EventData } from '../src/engine/EventBus';
 import type { Sim } from '../src/engine/Sim';
 import { describeCity } from '../src/inspect/city';
-import { waterSection } from '../src/inspect/water';
-import { STAND } from '../src/world/Building';
+import { describeBuilding } from '../src/inspect/building';
+import { floodRow, waterSection } from '../src/inspect/water';
+import { storyOf, valleyOf } from '../src/physics/Origin';
+import { STATE } from '../src/sim/Creatures';
+import { STAND, type Building } from '../src/world/Building';
 import { shore } from './coast';
-import { build, city, run } from './worlds';
+import { build, city, hush, live, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -33,12 +37,17 @@ describe('a town that has seen the water', () => {
   let first = 0;
   beforeAll(() => {
     ({ s, c } = town());
-    wave(s, 0.95);
+    wave(s, 1);
     first = c.high?.lost ?? 0;
   }, 60000);
 
   it('remembers how high it was, and what it has cost', () => {
     expect(first).toBeGreaterThan(5);
+    // Everybody dies only once.
+    const { pool } = s.animals;
+    let living = 0;
+    for (let i = 0; i < pool.count; i++) if (pool.alive[i] === 1 && pool.state[i] !== STATE.dead && pool.species[i] === pool.species[c.members[0]]) living++;
+    expect(s.ecology.counts[pool.species[c.members[0]]]).toBe(living);
     expect(c.high).toMatchObject({ times: 1, source: 'wave', fled: 0, before: -1 });
     expect((c.high!.mark - 0.4) * 220).toBeGreaterThan(3);
     expect(text(s, c)).toContain(`Lives lost: ${first}`);
@@ -52,7 +61,7 @@ describe('a town that has seen the water', () => {
     s.tick += 1800;
     const told: string[] = [];
     s.events.on('water.watch', ({ data }) => void told.push(String(data?.name)));
-    wave(s, 0.95);
+    wave(s, 1);
     expect(people).toBeGreaterThan(25);
     expect(c.high!.times).toBe(2);
     expect(c.high!.before).toBe(first);
@@ -105,5 +114,41 @@ describe('dikes', () => {
     const [open, behind] = [wet(false), wet(true)];
     expect(open).toBeGreaterThan(2);
     expect(behind).toBeLessThan(open * 0.4);
+  });
+});
+
+describe('a flood', () => {
+  it('names everything that has brought it', () => {
+    const s = hush(live('eden 1'));
+    const { world } = s;
+    // The largest river, some way above its mouth.
+    let at = 0;
+    for (let i = 0; i < world.size; i++) if (world.water[i] === WATER.river && world.flow[i] > world.flow[at]) at = i;
+    for (let k = 0; k < 25; k++) at = Math.max(at, 0) && s.waters.beds.above(at);
+    world.soak.fill(255);
+    expect(valleyOf(s, at).full).toBeGreaterThan(0.9);
+    expect(storyOf({ full: 0.9, bare: 0, lost: 0, year: 0 }, 'rain')).toBe('full');
+    expect(storyOf({ full: 0.9, bare: 0.5, lost: 2, year: 7 }, 'thaw')).toBe('felled');
+    expect(storyOf({ full: 0.9, bare: 0.5, lost: 2, year: 7 }, 'dam')).toBe('');
+    const told: EventData[] = [];
+    s.events.on('river.flood', ({ data }) => void (data && told.push(data)));
+    s.floods.rise(s, at, 0.009);
+    run(s, 90);
+    const flood = s.floods.list[0];
+    expect(flood.covers).toBeGreaterThan(FLOOD.least);
+    const row = floodRow(s, flood.tiles.find((i) => world.water[i] === WATER.none && world.flood[i] >= FLOOD.wet)!);
+    expect(row.value).toMatch(/m deep/);
+    expect(row.why).toContain('The ground above was full of water already');
+    expect(told[0]).toMatchObject({ source: 'rain', story: 'full' });
+  });
+
+  it('is written on the houses it has taken', () => {
+    const { s, c } = town();
+    const [ruin, hurt] = c.buildings;
+    s.buildings.damage(s, ruin, 1e4, 'flood');
+    s.buildings.damage(s, hurt, BUILDINGS[hurt.type].health * 0.6, 'storm');
+    const words = (b: Building): string => describeBuilding(s, b).sections.flatMap(({ rows }) => rows.map(({ why }) => why ?? '')).join(' ');
+    expect(words(ruin)).toContain('A flood took it in year 1.');
+    expect(words(hurt)).toContain('A storm has torn at the roof.');
   });
 });

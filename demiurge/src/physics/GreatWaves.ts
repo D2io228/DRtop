@@ -107,7 +107,7 @@ export class GreatWaves implements System {
         const ends = Math.exp(-2.2 * along * along);
         const lift = height * ends * (Math.exp(-1.6 * (across - 0.35) ** 2) - drawn * Math.exp(-1.6 * (across + 1.35) ** 2));
         // No sea is drawn down below its bottom.
-        if (Math.abs(lift) > height * 0.02) waters.flow.lift(i, Math.max(lift, (world.height[i] - world.level[i]) * 0.8 - waters.flow.depth[i]));
+        if (Math.abs(lift) > height * 0.02) waters.lift(i, Math.max(lift, (world.height[i] - world.level[i]) * 0.8 - waters.flow.depth[i]));
       }
     }
   }

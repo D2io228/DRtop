@@ -1,4 +1,4 @@
-import { FLOOD, WATCH, WATER } from '../engine/config';
+import { WATCH, WATER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { DREAD, type Heat } from '../sim/Heat';
 import { DX, DY } from '../world/World';
@@ -12,7 +12,7 @@ export function fearWater(s: Sim, px: number, py: number, out: Heat): void {
   const own = world.at(px, py);
   // Swimmers and sailors have other worries, and so has everything that lives in the water.
   if (own < 0 || world.isDeep(own)) return;
-  const wet = world.water[own] === WATER.none && world.flood[own] >= FLOOD.wet;
+  const wet = world.water[own] === WATER.none && world.flood[own] >= WATCH.deep;
   const wave = s.greatWaves.list.length > 0;
   let near = wet ? 0.4 : Infinity;
   for (const far of WATCH.looks) {
@@ -20,7 +20,7 @@ export function fearWater(s: Sim, px: number, py: number, out: Heat): void {
     for (let d = 0; d < 8; d++) {
       const i = world.at(px + DX[d] * far, py + DY[d] * far);
       if (i < 0) continue;
-      if (world.isDeep(i) ? wave && waters.surfaceAt(i) > WATCH.swell : world.flood[i] >= FLOOD.wet && world.water[i] === WATER.none && waters.trendAt(i) > 0 && !(floods.at(world, i)?.crested ?? false)) near = far;
+      if (world.isDeep(i) ? wave && waters.surfaceAt(i) > WATCH.swell : world.flood[i] >= WATCH.deep && world.water[i] === WATER.none && waters.trendAt(i) > 0 && !(floods.at(world, i)?.crested ?? false)) near = far;
     }
   }
   if (near > WATCH.near + 2 || near >= out.fireAt) return;

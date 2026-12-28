@@ -164,7 +164,7 @@ export const SLIDE = {
   dam: 0.008,
   /** Tiles of a road or of fields that must lie under it before people speak of it, and volume times speed that makes a wave worth a word. */
   blocks: 3,
-  waves: 1.5,
+  waves: 5,
   /** Slides remembered with their causes. */
   records: 160,
   /** Camera shake of a large one, and seconds between two rumbles. */

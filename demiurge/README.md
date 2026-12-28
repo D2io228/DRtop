@@ -22,6 +22,6 @@ npm run build    # static build in dist/, works from any path
 | `,` `.` · `O` · `L` · `P` | fly from settlement to settlement · to the latest news · all kingdoms · the Chronicle |
 | `M` · `F3` · `~` · `?` · `Esc` | map mode · performance · Dev Console · all controls · close or cancel |
 
-Useful in the Dev Console: `help`, `ff 100` (a hundred years in a minute), `ecotest`, `civtest`, `wartest`, `wartest 3 80 sea`, `histtest`, `yeartest`, `spawn wolf 10`, `gallery`.
+Useful in the Dev Console: `help`, `ff 100` (a hundred years in a minute), `ecotest`, `civtest`, `wartest`, `wartest 3 80 sea`, `histtest`, `yeartest`, `forcetest`, `spawn wolf 10`, `gallery`.
 
 [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)

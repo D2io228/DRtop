@@ -130,11 +130,11 @@ export const SPATE = {
   regains: 0.6,
   /** Share of the current that a body goes along with, and strength lost per second in rough water a metre deep (more in deeper water), per tile per second, after so many seconds. */
   drags: 0.9,
-  batters: 0.045,
+  batters: 0.02,
   breath: 1.2,
-  /** Strength lost at the first blow for each metre × (tiles per second)², and the least that is felt. */
-  blow: 0.011,
-  felt: 0.05,
+  /** A wall of water: metres × (tiles per second)² from which the first blow hurts, and strength lost for each one beyond. Rivers in spate hardly get there, great waves do. */
+  felt: 42,
+  blow: 0.015,
   /** Tiles around in which somebody in the water sees dry land. */
   bank: 9,
   /** Harm to a house per second: for each metre of depth in still water, and for each metre × (tiles per second)²; and what stone takes of it. */

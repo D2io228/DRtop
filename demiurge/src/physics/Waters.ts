@@ -210,6 +210,15 @@ export class Waters implements System {
     this.flow.add(i, volume);
   }
 
+  /** All water that has come so far (height units × tiles), and the share of it that has neither gone nor is still there. For `forcetest`. */
+  books(): { water: number; leak: number } {
+    const { flow } = this;
+    let there = 0;
+    for (let k = 0; k < flow.count; k++) if (!flow.isHeld(flow.tiles[k])) there += flow.depth[flow.tiles[k]];
+    const water = this.given + flow.risen;
+    return { water, leak: water === 0 ? 0 : (water - this.lost - flow.gone - there) / water };
+  }
+
   /** Water that runs down the slopes to the next bed and arrives there after a while. */
   send(i: number, volume: number, thaw = 0): void {
     this.runoff.send(i, volume, thaw);
@@ -220,9 +229,15 @@ export class Waters implements System {
     return sourceOf(s, i);
   }
 
+  /** Lifts or lowers the surface of the sea or a lake on one tile. */
+  lift(i: number, height: number): void {
+    this.given += height;
+    this.flow.lift(i, height);
+  }
+
   /** Lifts the surface of the sea or a lake around a place by `height` in the middle: a wave runs out from there. */
   heave(_s: Sim, x: number, y: number, radius: number, height: number): void {
-    const { world, flow } = this;
+    const { world } = this;
     const x1 = Math.min(world.w - 1, Math.ceil(x + radius));
     const y1 = Math.min(world.h - 1, Math.ceil(y + radius));
     for (let ty = Math.max(0, Math.floor(y - radius)); ty <= y1; ty++) {
@@ -231,8 +246,7 @@ export class Waters implements System {
         const i = ty * world.w + tx;
         if (far >= 1 || !world.isDeep(i)) continue;
         const lift = height * (0.5 + 0.5 * Math.cos(far * Math.PI));
-        this.given += lift;
-        flow.lift(i, lift);
+        this.lift(i, lift);
       }
     }
   }

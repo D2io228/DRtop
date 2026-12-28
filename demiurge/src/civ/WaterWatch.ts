@@ -1,4 +1,4 @@
-import { BUILDING, FLOOD, isPerson, SEA, TICKS_PER_YEAR, WATCH, WATER } from '../engine/config';
+import { BUILDING, isPerson, SEA, TICKS_PER_YEAR, WATCH, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { bankOf } from '../physics/Banks';
@@ -30,6 +30,8 @@ export interface HighWater {
   since: number;
   until: number;
   fled: number;
+  /** Tick from which on it is told again that they knew the signs. */
+  told: number;
   /** Tiles of the river above the town at which somebody looks. */
   readonly posts: number[];
   dike: Dike | null;
@@ -56,7 +58,7 @@ export class WaterWatch implements System {
       this.listen(s, c, high);
       if ((s.tick + c.id * this.every) % TICKS_PER_YEAR >= this.every) continue;
       if (s.tick - high.last > WATCH.forgets * TICKS_PER_YEAR) c.high = null;
-      else if (!wild) planDike(s, c, high);
+      else if (s.tick - high.last > WATCH.apart) planDike(s, c, high);
     }
   }
 
@@ -66,9 +68,9 @@ export class WaterWatch implements System {
     let deepest = -1;
     let mark = -Infinity;
     for (const b of c.buildings) {
-      if (b.stand !== STAND.whole || b.type === BUILDING.dock) continue;
+      if (b.stand !== STAND.whole || b.type === BUILDING.dock || b.type === BUILDING.farm) continue;
       const i = b.y * world.w + b.x;
-      if (world.flood[i] < FLOOD.wet || world.isDeep(i)) continue;
+      if (world.flood[i] < WATCH.deep || world.isDeep(i)) continue;
       const surface = world.height[i] + waters.depthAt(i);
       if (surface <= mark) continue;
       mark = surface;
@@ -81,7 +83,7 @@ export class WaterWatch implements System {
   remember(s: Sim, c: City, source: WaterSource, mark: number): HighWater {
     let { high } = c;
     if (!high) {
-      high = { last: s.tick, source, times: 1, mark, lost: 0, before: -1, safeX: c.x, safeY: c.y, since: -Infinity, until: 0, fled: 0, posts: [], dike: null };
+      high = { last: s.tick, source, times: 1, mark, lost: 0, before: -1, safeX: c.x, safeY: c.y, since: -Infinity, until: 0, fled: 0, told: 0, posts: [], dike: null };
       c.high = high;
       this.explore(s, c, high);
       return high;
@@ -151,11 +153,10 @@ export class WaterWatch implements System {
   /** Is there a sign of water that this town knows? */
   private signs(s: Sim, c: City, high: HighWater): boolean {
     const { world, waters } = s;
-    if (s.tick - high.last < this.every * 2 && s.floods.list.some(({ crested }) => !crested)) return true;
-    for (const i of high.posts) {
-      const depth = waters.depthAt(i);
-      if (world.flood[i] >= FLOOD.wet && depth > bankOf(world, i) && waters.trendAt(i) > 0) return true;
-    }
+    if (s.tick - high.last < this.every * 2 && high.lost + Math.max(0, high.before) > 0 && s.floods.list.some(({ crested }) => !crested)) return true;
+    // Nobody leaves the harvest for wet feet.
+    const spill = WATCH.spill[high.lost + Math.max(0, high.before) > 0 ? 0 : 1];
+    for (const i of high.posts) if (waters.depthAt(i) > bankOf(world, i) + spill && waters.trendAt(i) > 0) return true;
     if (high.source !== 'wave' && high.source !== 'sea') return false;
     return s.greatWaves.list.some((wave) => Math.hypot(wave.x - c.x, wave.y - c.y) < WATCH.wave && s.tick - wave.born < WATCH.longest);
   }
@@ -175,6 +176,9 @@ export class WaterWatch implements System {
     high.since = s.tick;
     s.effects.sound('bells', c.x, c.y, 1, 1.15);
     high.fled++;
+    // The first time it is worth a story, and then only when children have grown up since.
+    if (s.tick < high.told) return;
+    high.told = s.tick + WATCH.tells * TICKS_PER_YEAR;
     s.events.emit('water.watch', 1, { city: c.id, name: c.name, year: Math.floor(high.last / TICKS_PER_YEAR) + 1, source: high.source, n: c.members.length }, c.x, c.y);
   }
 

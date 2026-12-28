@@ -195,6 +195,8 @@ export class Bodies implements System {
     const tile = world.at(pool.x[i], pool.y[i]);
     const kind = pool.species[i];
     const deep = world.landmass[tile] <= 0 || (world.flood[tile] >= SPATE.soaks && pool.state[i] !== STATE.indoors && s.waters.spate.takes(s, i, tile));
+    // The blow of the water may have been the end.
+    if (pool.state[i] === STATE.dead) return;
     if (pool.state[i] === STATE.indoors) {
       if (!deep || pool.boat[i] !== 0) return;
       leave(s, i);

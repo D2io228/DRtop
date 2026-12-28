@@ -6,6 +6,8 @@ export const WATCH = {
   near: 3,
   looks: [1.3, 2.6],
   swell: 0.0035,
+  /** Depth of water on land (steps of `world.flood`, 160 to the metre) that is worth running from, and that a town remembers in its houses. */
+  deep: 120,
   /** How far uphill somebody looks for dry ground, in tiles. */
   uphill: [4, 8],
   /** Ticks without a flood after which the next one is another one. */
@@ -19,12 +21,16 @@ export const WATCH = {
   /** Members farther from the plaza than this do not hear the bells. */
   heard: 48,
   /** The bells ring this long after the last sign, at most so long, and then not again for a while (ticks). */
-  rings: 160,
-  longest: 1500,
-  rest: 450,
+  rings: 70,
+  longest: 320,
+  rest: 500,
+  /** Years after which it is told again. */
+  tells: 20,
   /** Tiles of the river above a town that are watched, and between two of the marks. */
   upstream: 28,
   marks: 4,
+  /** How high the river must stand above its banks up there (height units) before a town leaves its work, once it has lost people to it, and otherwise. */
+  spill: [0.0014, 0.0036],
   /** Tiles from the plaza to the river, and to a great wave that is seen or felt. */
   river: 16,
   wave: 130,
@@ -48,3 +54,6 @@ export const DIKES = {
   /** Tiles a dike may have at most. */
   longest: 260,
 } as const;
+
+/** `forcetest`: ticks between two looks at every so many-th tile of the sea, wind that counts as weak and as strong; then the share of water that may be missing, and how much wilder the sea must be. */
+export const FORCE_TEST = { seeds: 2, years: 20, every: 25, step: 211, weak: 0.3, strong: 0.6, leak: 0.01, answer: 1.5 } as const;

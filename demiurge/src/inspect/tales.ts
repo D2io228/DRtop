@@ -97,6 +97,7 @@ export function compose(s: Sim, key: StrKey, turn: number, words: StrParams, bea
     }
     const { [name]: word = '' } = words;
     const text = (last = typeof word === 'number' ? word.toLocaleString('en') : word);
+    if (text === '') continue;
     const { [name]: who } = bearers;
     if (!who || who.id <= 0) spans.push(text);
     else spans.push({ text: who.plain ? text : calledIn(s, who.to, who.id, text), to: who.to, id: who.id, gone: goneOf(s, who.to, who.id) });
