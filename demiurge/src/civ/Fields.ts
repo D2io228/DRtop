@@ -38,7 +38,7 @@ export class Fields implements System {
 
   tick(s: Sim): void {
     const { world, rng, seasons } = s;
-    const light = SEASON[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)];
+    const light = SEASON[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)] * (1 - s.planet.veil.dim);
     for (const b of s.buildings.list) {
       for (let k = 0; k < b.land.length; k++) {
         const i = b.land[k];

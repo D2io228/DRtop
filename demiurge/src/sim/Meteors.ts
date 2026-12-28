@@ -1,4 +1,4 @@
-import { BIOME, DRAGON, GREAT_WAVE, METEOR, SLOPES, STAGE, TICKS_PER_SECOND } from '../engine/config';
+import { BIOME, DRAGON, GREAT_WAVE, METEOR, SHOCK, SLOPES, STAGE, TICKS_PER_SECOND } from '../engine/config';
 import { wound } from '../dragon/Wounds';
 import { wipeTraces } from '../civ/Traffic';
 import type { System } from '../engine/Scheduler';
@@ -7,6 +7,7 @@ import { hash01 } from '../engine/Rng';
 import { STATE } from './Creatures';
 import type { Blaze } from './Fire';
 import { EARTH } from './Landslide';
+import { glare } from '../physics/Shocks';
 import { ejecta } from '../physics/Remains';
 import { clearTree, isTall, uproot } from './Trees';
 
@@ -94,6 +95,7 @@ export class Meteors implements System {
     if (deep) s.greatWaves.rise(s, x, y, Math.min(1, Math.max(0, force)) * GREAT_WAVE.star, 'star', s.rng.range(0, Math.PI));
     // First the fire, while there is still something to burn; the ground gives way after that.
     this.kindle(s, meteor);
+    glare(s, x, y, radius);
     this.fell(s, meteor);
     s.buildings.blast(s, x, y, radius, radius * METEOR.blast);
     s.boats.blast(s, x, y, radius, radius * METEOR.blast);
@@ -105,6 +107,8 @@ export class Meteors implements System {
     if (d) wound(s, d, DRAGON.star, -1);
     this.craters.push(this.dig(s, meteor, meteor.warning + meteor.flight));
     s.slopes.shock(s, x, y, radius * METEOR.blast * SLOPES.meteor.reach, SLOPES.meteor.push);
+    s.shocks.start(s, x, y, radius * METEOR.blast, radius * SHOCK.reach);
+    s.planet.veil.raise(s, radius);
     s.events.emit('meteor.impact', 3, { killed, radius: Math.round(radius) }, x, y);
   }
 

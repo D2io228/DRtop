@@ -42,6 +42,12 @@ export function reportPlanet(g: Game, sim: Sim): void {
       if (n >= LOADS.told) g.toasts.push({ key: type, icon: type === 'bridge.fell' ? 'collapse' : 'blizzard', tone: 'warning', light: true, text: () => t(type === 'bridge.fell' ? 'toast.bridge' : 'toast.ice', { n }), action: { x, y } });
     });
   }
+  sim.events.on('veil.began', () => {
+    if (!quiet()) g.toasts.push({ key: 'veil', icon: 'climate', tone: 'danger', text: () => t('toast.veil') });
+  });
+  sim.events.on('veil.over', () => {
+    if (!quiet()) g.toasts.push({ key: 'veil', icon: 'climate', tone: 'success', text: () => t('toast.veil.over') });
+  });
   sim.events.on('hail.fell', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;
     const [crops, roofs] = [Number(data?.crops), Number(data?.roofs)];

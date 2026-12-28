@@ -1,4 +1,4 @@
-import { NP_MID, NP_NEAR } from '../engine/config';
+import { NP_MID, NP_NEAR, VEIL } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { type DayClock, WATCH } from './DayClock';
 import { fadeGrade, gradeAt, isPlain, plainGrade, type Grade } from './daylight';
@@ -51,6 +51,13 @@ export class Grading implements RenderLayer {
     // A thematic map keeps the colors that its legend shows.
     const share = 1 - this.modes.veil;
     fadeGrade(gradeAt(clock.watch, clock.sun, grade), 1 - share);
+    // Dust in the upper air: a dull, brown light all day.
+    const dust = (sim.planet.veil.dim / VEIL.darkest) * share;
+    if (dust > 0.02) {
+      grade.r *= 1 - (1 - VEIL.tint[0]) * dust;
+      grade.g *= 1 - (1 - VEIL.tint[1]) * dust;
+      grade.b *= 1 - (1 - VEIL.tint[2]) * dust;
+    }
     if (clock.watch >= WATCH.day) {
       // By day no lamp makes a difference: the light of the hour is one color.
       if (!isPlain(grade)) this.fill(ctx, sim, view, 'multiply', css(grade.r, grade.g, grade.b));

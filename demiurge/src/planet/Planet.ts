@@ -10,6 +10,7 @@ import { Pressure } from './Pressure';
 import { Relief } from './Relief';
 import { Dunes } from './Dunes';
 import { Earth } from './Earth';
+import { Veil } from './Veil';
 import { Smoke } from './Smoke';
 import { Warmth } from './Warmth';
 import { Whirlpools } from './Whirlpools';
@@ -30,9 +31,10 @@ export class Planet {
   readonly smoke = new Smoke();
   readonly earth = new Earth();
   readonly dunes = new Dunes();
+  readonly veil = new Veil();
 
   /** `pressure` works on its own: the wind has to know it from the first moment. */
   get systems(): System[] {
-    return [this.crust, this.relief, this.aquifers, this.glaciers, this.sea, this.whirlpools, this.dust, this.mist, this.hail, this.warmth, this.smoke, this.earth, this.dunes];
+    return [this.crust, this.relief, this.aquifers, this.glaciers, this.sea, this.whirlpools, this.dust, this.mist, this.hail, this.warmth, this.smoke, this.earth, this.dunes, this.veil];
   }
 }

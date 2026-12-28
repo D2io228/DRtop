@@ -184,7 +184,7 @@ function worked(world: World, c: City, tile: number): boolean {
 /** What people expect of their fields in the air of a place, compared with mild land: they plan for the years to come, and see a drought. */
 export function climateAt(s: Sim, tile: number): number {
   const { world } = s;
-  return Math.max(HARVEST.least, bountyOf(world.temperature[tile] + s.climes.ahead(s)) * (1 - (DROUGHT.crops * world.dry[tile]) / 255));
+  return Math.max(HARVEST.least, bountyOf(world.temperature[tile] + s.climes.ahead(s)) * (1 - s.planet.veil.dim) * (1 - (DROUGHT.crops * world.dry[tile]) / 255));
 }
 
 /** What one farmer of the city brings in per year, for planning. */
@@ -245,12 +245,13 @@ function share(c: City, good: number, perYear: number): number {
   return need === 0 ? 0 : take(c, good, need) / need;
 }
 
-export type Hardship = 'cold' | 'heat' | 'drought' | 'flood' | '';
+export type Hardship = 'cold' | 'heat' | 'drought' | 'flood' | 'veil' | '';
 
 /** What the sky has to do with the empty stores of a city. */
 export function hardshipOf(s: Sim, c: City): Hardship {
   const i = s.world.at(c.x, c.y);
   if (s.floods.list.some(({ tiles }) => tiles.some((k) => s.world.owner[k] === c.id))) return 'flood';
+  if (s.planet.veil.dim > 0.2) return 'veil';
   if (s.world.dry[i] > 90) return 'drought';
   const mean = s.world.temperature[i] + s.climes.ahead(s);
   return c.climate > 0.7 ? '' : mean < 8 ? 'cold' : mean > 27 ? 'heat' : '';

@@ -22,7 +22,7 @@ export class Grass implements System {
   tick(s: Sim): void {
     const { world, seasons } = s;
     const { size, water } = world;
-    const light = GRASS.season[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)];
+    const light = GRASS.season[Math.floor((s.tick % TICKS_PER_YEAR) / TICKS_PER_SEASON)] * (1 - s.planet.veil.dim);
     // Half a period away from the vegetation, so both do not touch the same tiles.
     for (let i = (s.tick + VISIT_TICKS / 2) % VISIT_TICKS; i < size; i += VISIT_TICKS) {
       if (water[i] === WATER.ocean || water[i] === WATER.lake) continue;

@@ -3,7 +3,7 @@ import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { climateFertility, deriveBiome } from '../world/Biomes';
 
-export type ClimeCause = 'slider' | 'iceAge' | 'heatwave' | 'ash';
+export type ClimeCause = 'slider' | 'iceAge' | 'heatwave' | 'ash' | 'star';
 
 /** Something that warms or cools the whole world for a while. */
 export interface Clime {

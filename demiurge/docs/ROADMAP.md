@@ -104,7 +104,7 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 - [x] **G.7 Great fires** — fuel, damp wood, columns of hot air, fire whirls, smoke on the wind. *Done when* a wet wood hardly burns and a dry one can breed a whirl
 - [x] **G.8 Bodies and bridges** — strength, friction and bounce for everything loose; bridges that bear only so much; trees that fall with wind and slope. *Done when* an overloaded bridge comes down with all who stand on it
 - [x] **G.9 Living soil** — trodden and muddy ground, dunes that walk, minerals washed out and laid down, bogs in the hollows. *Done when* each of them can be read in the Inspector and has an effect
-- [ ] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
+- [x] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
 - [ ] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
 - [ ] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
 
@@ -565,6 +565,9 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | G.9 | Dunes after Werner (1995): slabs of sand on a layer of its own, not in the heights | Real dune shapes from three rules, without a recount of the waters for every slab |
 | G.9 | Ground water measures against what a place gets every year, and gets used to a new climate in nine years | Before, the wells only ever filled, deserts shrank and swamps grew in every world |
 | G.9 | Mud needs feet and rain, and shows in the picture | A wet meadow is no mud; one sees where many walk |
+| G.10 | Dust of a star is a clime of its own; `Veil.dim` takes light from crops and grass and also counts the ash of volcanoes | One place decides how dark it is; harvests, hunger and exodus then follow through what already exists |
+| G.10 | Only craters from radius 7 on darken the sky, and several stars get no colder than 12 degrees | A small star is a tool, a great one an epoch; the world must survive a player who throws ten |
+| G.10 | The shock wave travels (34 tiles per second) and fells trunks by the same rule as a gale | What stands sheltered in a gale stands here too, and one sees it run over the land |
 
 ## Known limitations
 

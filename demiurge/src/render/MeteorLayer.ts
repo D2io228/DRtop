@@ -1,4 +1,4 @@
-import { HIGHLIGHT, INK, METEOR, NP_NEAR, SHOW } from '../engine/config';
+import { HIGHLIGHT, INK, METEOR, NP_NEAR, SHOCK, SHOW, TICKS_PER_SECOND } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { Meteor } from '../sim/Meteors';
@@ -33,8 +33,22 @@ export class MeteorLayer implements RenderLayer, LightSource {
     if (!sim) return;
     for (const meteor of sim.meteors.falling) this.drawMeteor(ctx, view, meteor);
     for (const blast of fx.blasts) this.drawBlast(ctx, view, blast.x, blast.y, blast.radius, blast.ageMs / SHOW.blastMs);
+    this.drawFronts(ctx, view);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** The wall of air on its way over the land. */
+  private drawFronts(ctx: CanvasRenderingContext2D, view: FrameView): void {
+    const { sim } = this;
+    if (!sim || sim.shocks.list.length === 0) return;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = FOAM;
+    for (const shock of sim.shocks.list) {
+      const at = Math.min(shock.reach, shock.at + (view.alpha * SHOCK.pace) / TICKS_PER_SECOND);
+      ctx.globalAlpha = 0.12 + 0.5 * sim.shocks.force(shock, at);
+      dots(ctx, view, shock.x, shock.y, at, 1);
+    }
   }
 
   /** Its own glow is a part of its picture; here it turns the night around it into day. */

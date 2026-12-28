@@ -9,7 +9,7 @@ export const CLIME = {
   iceAge: { base: -3.5, perSize: -0.5, years: 12 },
   heatwave: { base: 3, perSize: 0.35, years: 2 },
   /** Share of its time in which each of them comes, and goes. */
-  shape: { slider: [0.25, 0.25], iceAge: [0.14, 0.28], heatwave: [0.15, 0.3], ash: [0.1, 0.6] },
+  shape: { slider: [0.25, 0.25], iceAge: [0.14, 0.28], heatwave: [0.15, 0.3], ash: [0.1, 0.6], star: [0.06, 0.62] },
   /** Dryness that heat alone brings: nothing up to `from` degrees above the usual, all of it `span` degrees later, on ground this damp or less. */
   heat: { from: 2.5, span: 9, most: 0.75, damp: 0.85 },
   /** Trees outside their range by more than this many degrees die: chance per year. */
