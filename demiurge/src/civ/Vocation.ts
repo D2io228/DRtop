@@ -1,4 +1,4 @@
-import { BENT, FIRST_RACE, JOB, SKILL } from '../engine/config';
+import { AIM_TRADES, BENT, CALLING, FAMILY, FIRST_RACE, JOB, MIND_OF, SKILL } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import type { City } from './City';
@@ -13,7 +13,12 @@ function pull(s: Sim, i: number, skills: Float32Array, line: number): number {
   const job = ORDER[line];
   let sum = skills[job] * SKILL.known - line * SKILL.line;
   for (const [gift, share] of BENT[job]) sum += s.animals.pool[gift][i] * share * SKILL.bent;
-  return sum;
+  const p = s.folk.get(s.animals.pool.who[i]);
+  if (!p) return sum;
+  for (const [n, share] of CALLING[job]) sum += (p.temper[n] - 0.5) * share * MIND_OF.calling;
+  // What the family has always done.
+  if (s.families.of(p)?.trade === job) sum += FAMILY.trade;
+  return sum + (AIM_TRADES[p.aim].get(job) ?? 0) * MIND_OF.wish;
 }
 
 const tried = new Uint8Array(ORDER.length);

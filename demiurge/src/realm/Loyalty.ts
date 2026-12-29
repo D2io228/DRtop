@@ -1,4 +1,4 @@
-import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, UNREST } from '../engine/config';
+import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -12,7 +12,7 @@ import { leanOf } from '../culture/Culture';
 import { standOf, teaches } from '../faith/Faith';
 import { heldFor } from './Houses';
 
-export type LoyaltyKey = 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'memory' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -48,6 +48,7 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
     add('craft', edgeIn(s, rulerOf(s, k), JOB.ruler) * SKILL.statecraft);
     add('reign', Math.min(LOYALTY.reign[1], ((s.tick - k.ruler.since) / TICKS_PER_YEAR) * LOYALTY.reign[0]));
   }
+  add('memory', c.remembers * REMEMBER.loyalty);
   const [creed, altar] = [s.faiths.get(c.faith), s.faiths.of(s, k.id)];
   const alms = teaches(creed, 'alms');
   if (c.famine) add('famine', LOYALTY.famine * (alms ? TENET.alms.famine : 1));

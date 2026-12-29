@@ -21,6 +21,8 @@ import { describeCulture } from './culture';
 import { describeFaith } from './faith';
 import { describePlague, describeRisen } from './plague';
 import { describeHouse } from './house';
+import { describeLine } from './line';
+import type { Line } from '../family/Families';
 import { describeDragon } from './dragon';
 import { describePerson } from './person';
 import { describeRoute } from './route';
@@ -53,6 +55,7 @@ export class Selection {
   private stray: number = NONE;
   culture: Culture | null = null;
   house: House | null = null;
+  line: Line | null = null;
   faith: Faith | null = null;
   plague: Plague | null = null;
   route: TradeRoute | null = null;
@@ -61,7 +64,7 @@ export class Selection {
   constructor(private readonly g: Game) {}
 
   get empty(): boolean {
-    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.dragon === null && this.vessel === 0 && this.stray === NONE && this.culture === null && this.house === null && this.faith === null && this.plague === null && this.route === null;
+    return this.tile < 0 && this.creature === NONE && this.person === 0 && this.building === null && this.city === null && this.line === null && this.dragon === null && this.vessel === 0 && this.stray === NONE && this.culture === null && this.house === null && this.faith === null && this.plague === null && this.route === null;
   }
 
   /** Slot of the chosen animal, or -1. */
@@ -95,7 +98,7 @@ export class Selection {
     this.dragon = null;
     this.vessel = 0;
     this.stray = NONE;
-    this.culture = this.house = this.faith = this.plague = this.route = null;
+    this.culture = this.house = this.line = this.faith = this.plague = this.route = null;
     this.g.publishSoon();
   }
 
@@ -181,11 +184,12 @@ export class Selection {
   }
 
   /** Looks at a culture, a ruling house, a faith or a sickness, or at what is remembered of it, or at a trade route. */
-  study(id: number, of: 'culture' | 'house' | 'faith' | 'plague' | 'route'): void {
+  study(id: number, of: 'culture' | 'house' | 'line' | 'faith' | 'plague' | 'route'): void {
     const s = this.g.sim;
     this.clear();
     if (of === 'culture') this.culture = s?.cultures.get(id) ?? null;
     else if (of === 'house') this.house = s?.houses.get(id) ?? null;
+    else if (of === 'line') this.line = s?.families.line(id) ?? null;
     else if (of === 'faith') this.faith = s?.faiths.get(id) ?? null;
     else if (of === 'route') this.route = s?.trade.get(id) ?? null;
     else this.plague = s?.plagues.get(id) ?? null;
@@ -286,6 +290,7 @@ export class Selection {
     if (this.tile >= 0) return describeTile(s, this.tile);
     if (this.culture) return describeCulture(s, this.culture);
     if (this.house) return describeHouse(s, this.house);
+    if (this.line) return describeLine(s, this.line);
     if (this.faith) return describeFaith(s, this.faith);
     if (this.plague) return describePlague(s, this.plague);
     if (this.route && s.trade.list.includes(this.route)) return describeRoute(s, this.route);
@@ -338,7 +343,7 @@ export class Selection {
       out.y = y;
       return true;
     }
-    const old = this.culture ?? this.house;
+    const old = this.culture ?? this.house ?? this.line;
     if (old) {
       const heart = s.cities.get(this.culture?.heart ?? 0) ?? s.cities.get(s.kingdoms.list.find((k) => this.house !== null && s.houses.on(k) === this.house)?.capital ?? 0) ?? old;
       out.x = heart.x;

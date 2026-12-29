@@ -9,11 +9,12 @@ import { STATE } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
 import { leaning, traitsOf } from './Character';
 import { sumOf, type Reason } from './Opinions';
+import { leansTo } from '../mind/Temper';
 
 /** How close somebody is to the last ruler, the closest first. */
 export const BLOOD = ['child', 'grandchild', 'sibling', 'house'] as const;
 export type BloodKey = (typeof BLOOD)[number];
-export type ClaimReason = BloodKey | 'place' | 'age' | 'fame' | 'trade' | 'charm' | 'friends' | 'hero' | 'arm';
+export type ClaimReason = BloodKey | 'place' | 'age' | 'fame' | 'trade' | 'charm' | 'friends' | 'hero' | 'arm' | 'will';
 
 /** Somebody who could wear the crown. */
 export interface Claimant {
@@ -47,6 +48,7 @@ function merits(s: Sim, k: Kingdom, i: number, p: Person): Array<Reason<ClaimRea
     { key: 'fame', points: Math.min(RENOWN.claim[1], p.renown * RENOWN.claim[0]) },
     { key: 'trade', points: pool.job[i] === HONORED[k.race] ? claim.honored : 0 },
     { key: 'charm', points: leaning(traitsOf(s, i), 'charm') * claim.charm },
+    { key: 'will', points: (leansTo(p, 'ambition') + leansTo(p, 'charisma') * 0.7) * claim.will },
     { key: 'friends', points: those(s, p, isFriend).length * claim.friend },
     { key: 'hero', points: pool.hero[i] !== 0 ? FATES.hero.claim : 0 },
   ];

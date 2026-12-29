@@ -10,8 +10,8 @@ export const realmName = (name: string): string => (/^\S+( \S+)? of /.test(name)
 /** "the Bold". */
 export const epithetOf = (title: number): string => t(`epithet.${TITLES[title].key}`);
 
-/** "Berlyn the Bold": what others call somebody. */
-export const fullName = ({ name, title }: Person): string => (title < 0 ? name : t('person.styled', { name, title: epithetOf(title) }));
+/** "Berlyn Mardell", or "Berlyn the Bold": what others call somebody. */
+export const fullName = ({ name, surname, title }: Person): string => (title < 0 ? (surname === '' ? name : t('person.named', { name, surname })) : t('person.styled', { name, title: epithetOf(title) }));
 
 /** A link to one person; nothing when nobody remembers them. */
 export function personLinks(s: Sim, id: number): PersonLink[] | undefined {

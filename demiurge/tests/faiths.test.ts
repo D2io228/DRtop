@@ -193,13 +193,14 @@ describe('preaching', () => {
     let sermons = 0;
     const words = new Set<string>();
     const i = c.members.find((k) => s.folk.of(s, k).id === faith.prophet) ?? -1;
-    for (let n = 0; n < 1200; n++) {
+    // A long row of houses may lie between bed and plaza.
+    for (let n = 0; n < 1200 || (n < 4000 && stages.size < 4); n++) {
       s.step();
       if (pool.task[i] !== JOB.priest || pool.step[i] !== STEP.labor) continue;
       const stage = riteOf(pool.strokes[i]);
       if (stage === RITE.preach && !stages.has(stage)) sermons++;
       stages.add(stage);
-      if (n % 20 === 0) words.add(describePerson(s, i, false).sections.find(({ label }) => label === t('inspect.mind'))?.rows[0].why ?? '');
+      if (n % 20 === 0 || stage === RITE.preach) words.add(describePerson(s, i, false).sections.find(({ label }) => label === t('inspect.mind'))?.rows[0].why ?? '');
     }
     expect([...stages].sort()).toEqual([RITE.walk, RITE.preach, RITE.back, RITE.pray]);
     expect(sermons).toBeGreaterThan(0);

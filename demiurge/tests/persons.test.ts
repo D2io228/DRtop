@@ -14,7 +14,10 @@ const spawn = (s: Sim, x: number, race = 0): number => s.animals.spawn(s, FIRST_
 function make(s: Sim, i: number, ...keys: TraitKey[]): void {
   s.folk.of(s, i);
   s.animals.pool.life[i] = 60;
-  bestow(s, i, 0, keys.map(trait));
+  Object.assign(s.folk.of(s, i), { traits: keys.map(trait) });
+  s.folk.of(s, i).temper.fill(0.5);
+  bestow(s, i, s.folk.of(s, i));
+  s.animals.pool.life[i] *= 1 + edgeOf(s.folk.of(s, i).race, keys.map(trait), 'life');
 }
 
 describe('a person', () => {

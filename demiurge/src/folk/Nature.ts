@@ -1,6 +1,7 @@
 import { GIFTS, INBORN, PERSON, RACES, TRAIT_GIFTS, TRAIT_ODDS, type GiftKey } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
+import { edgesOf } from '../mind/Temper';
 import { ROOT, type Person } from './Person';
 import { honorBody } from './Deeds';
 
@@ -60,11 +61,11 @@ const COMMON = RACES.map((_, race) => {
 /** What sets somebody apart from the average of their people. Luck is not shared out: whoever has none has none. */
 export const edgeOf = (race: number, traits: readonly number[], gift: GiftKey): number => giftOf(traits, gift) - (gift === 'luck' ? 0 : COMMON[race][gift]);
 
-/** The body feels what somebody is like: all rules that run every tick read these numbers, not the traits. */
-export function bestow(s: Sim, i: number, race: number, traits: readonly number[]): void {
+/** The body feels what somebody is like: all rules that run every tick read these numbers, not the traits, and not the character. */
+export function bestow(s: Sim, i: number, { race, traits, temper }: Person): void {
   const { pool } = s.animals;
-  for (const gift of GIFTS) if (gift !== 'life') pool[gift][i] = edgeOf(race, traits, gift);
-  pool.life[i] *= 1 + edgeOf(race, traits, 'life');
+  const more = edgesOf(temper);
+  for (const gift of GIFTS) if (gift !== 'life') pool[gift][i] = edgeOf(race, traits, gift) + more[gift];
 }
 
 /** What should have been the end was not: a lucky one gets away, badly hurt. */

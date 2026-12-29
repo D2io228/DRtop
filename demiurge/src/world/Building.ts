@@ -28,6 +28,8 @@ export interface Building {
   readonly door: number;
   /** The settlement it belongs to; 0 = nobody's. */
   city: number;
+  /** Number of the family that owns it; 0 = the whole town. */
+  owner: number;
   stand: number;
   /** The look it is being rebuilt to, or -1. */
   next: number;

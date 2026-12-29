@@ -20,7 +20,10 @@ import { legends } from './legends';
 import { stats } from './stats';
 import { because } from './because';
 import { houses } from './houses';
+import { toasts } from './toasts';
 import { deeds } from './deeds';
+import { families } from './families';
+import { minds } from './minds';
 import { war } from './war';
 import { army } from './army';
 import { siege } from './siege';
@@ -52,7 +55,9 @@ export const en = {
   ...tests,
   ...rulers,
   ...persons,
+  ...toasts,
   ...deeds,
+  ...minds, ...families,
   ...cultures,
   ...faiths,
   ...plague, ...chronicle, ...tales, ...legends, ...stats, ...because,
@@ -377,23 +382,5 @@ export const en = {
   'fault.panel.retry': 'Reload panel',
   'fault.panel.retry.desc': 'Try to show this panel again.',
 
-  'toast.region': 'Notifications',
-  'toast.openConsole': 'Open console',
-  'toast.openConsole.desc': 'Read the full error.',
-  'toast.goTo': 'Go to',
-  'toast.goTo.desc': 'Fly there.',
-  'toast.fireStarted': 'A wildfire is spreading',
-  'toast.firesStarted': '{n} wildfires are spreading',
-  'toast.fireEnded': 'A wildfire died out after {tiles} tiles',
-  'toast.firesEnded': '{n} wildfires died out after {tiles} tiles',
   'label.wildfire': 'Wildfire!',
-  'toast.extinct': 'The last {species} have died',
-  'toast.arrived': 'The first {species} walk this world',
-  'toast.returned': 'There are {species} again',
-  'toast.dismiss': 'Dismiss',
-  'toast.dismiss.desc': 'Hide this notification.',
-  'toast.seedCopied': 'Seed copied: {seed}',
-  'toast.errorCopied': 'Error copied',
-  'toast.copyFailed': 'The browser blocked the clipboard',
-  'toast.fullscreenRefused': 'Fullscreen is blocked here, so the game uses a compact in-page view. Press Esc to leave it.',
 } as const;

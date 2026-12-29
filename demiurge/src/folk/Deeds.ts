@@ -2,6 +2,7 @@ import { FEAT, FEATS, FEATS_MOST, FAME, isPerson, JOB, type FeatKey, type FameKe
 import type { Sim } from '../engine/Sim';
 import { DEFS } from '../sim/Kinds';
 import type { Deed, Person } from './Person';
+import { blame } from '../mind/Recall';
 import { entitle } from './Titles';
 
 /** The renown a deed has brought. */
@@ -47,5 +48,6 @@ export function felled(s: Sim, i: number, foe: number): void {
   }
   if (!isPerson(pool.species[foe])) return;
   honorBody(s, i, 'foe');
+  if (isPerson(pool.species[i])) blame(s, s.folk.of(s, foe), s.folk.of(s, i));
   if (pool.job[foe] === JOB.ruler || pool.hero[foe] !== 0) honorBody(s, i, 'champion', s.folk.of(s, foe).name);
 }

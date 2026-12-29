@@ -124,6 +124,8 @@ export const FACTS = {
   'house.wed': { refs: { one: ['person', 'oneId'], other: ['person', 'otherId'], from: ['house', 'fromId'], to: ['house', 'toId'], realm: REALM }, weight: 1 },
   // A wedding that binds two houses is told as such.
   'person.wed': { refs: { name: PERSON, spouse: ['person', 'other'], realm: REALM }, weight: (d) => (d.bound === 1 ? 0 : 1) },
+  'person.slew': { refs: { name: PERSON, other: ['person', 'otherId'] }, weight: 1 },
+  'person.divorced': { refs: { name: PERSON, spouse: ['person', 'other'] }, weight: 1 },
   // Who founds a kingdom or a faith earns a name by it, and is spoken of already.
   'person.titled': { refs: { name: PERSON }, weight: (d, importance) => (importance >= 2 && !SPOKEN.has(TITLES[Number(d.title)].key) ? 1 : 0) },
   'hero.fell': { refs: { name: PERSON, realm: ['realm', 'realmId'], place: ['city', 'placeId'] }, weight: 2 },

@@ -3,6 +3,7 @@ import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { ACTION, type Creatures } from '../sim/Creatures';
+import { deal } from '../mind/Dealings';
 import { siblingsOf } from './Kin';
 import { slotOf, type Person, type Tie } from './Person';
 
@@ -85,6 +86,7 @@ export function mingle(s: Sim, c: City): void {
     if (j < 0) continue;
     const b = folk.of(s, j);
     warm(s, a, b, chemistry(a, b) * TIES.meeting + rng.range(-TIES.chance, TIES.chance), rootOf(pool, i, j));
+    deal(s, i, j, a, b);
   }
 }
 

@@ -1,4 +1,5 @@
 import { BURIAL, isPerson, TICKS_PER_SECOND } from '../engine/config';
+import { owe } from '../mind/Recall';
 import type { Sim } from '../engine/Sim';
 import { ACTION, STATE } from '../sim/Creatures';
 import { WALK } from '../sim/Kinds';
@@ -59,7 +60,7 @@ export class Burials {
         else if (s.tick >= b.until) {
           // The mind of a sleeper wakes no more.
           pool.state[i] = STATE.dizzy;
-          b.slide.toll.hurt(s, i, 9, 'buried');
+              b.slide.toll.hurt(s, i, 9, 'buried');
         } else {
           b.diggers = 0;
           if (s.rng.float() < 0.3) s.effects.burst(isSnow(b.slide.kind) ? 'snow' : 'clods', b.x, b.y, 0.5);
@@ -78,6 +79,17 @@ export class Burials {
     this.saved++;
     s.effects.burst(isSnow(b.slide.kind) ? 'snow' : 'clods', b.x, b.y, 1.6);
     s.effects.sound('dig', b.x, b.y, 0.8, 1.2);
+    this.thank(s, i, b);
+  }
+
+  /** Whoever was dug out knows by whom. */
+  private thank(s: Sim, i: number, b: Buried): void {
+    const { pool } = s.animals;
+    if (b.diggers === 0 || !isPerson(pool.species[i])) return;
+    for (let j = 0; j < pool.count; j++) {
+      if (j === i || pool.alive[j] === 0 || pool.action[j] !== ACTION.dig || Math.hypot(pool.x[j] - b.x, pool.y[j] - b.y) > BURIAL.near + 1) continue;
+      return owe(s, s.folk.of(s, i), s.folk.of(s, j));
+    }
   }
 
   /** Still somebody of this slide under the ground? */

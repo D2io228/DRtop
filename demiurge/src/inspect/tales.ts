@@ -288,6 +288,8 @@ const TELLERS: Record<FactType, Teller> = {
   'culture.lost': teller('culture', 'warning', 'faith', () => ['tale.culture.lost']),
   'city.culture': teller('culture', 'info', 'faith', () => ['tale.city.culture']),
   'person.wed': teller('heart', 'success', 'folk', () => ['tale.person.wed']),
+  'person.slew': teller('war', 'warning', 'folk', () => ['tale.person.slew']),
+  'person.divorced': teller('heart', 'warning', 'folk', () => ['tale.person.divorced']),
   'person.titled': teller('laurel', 'info', 'folk', (d) => ['tale.person.titled', { title: epithetOf(Number(d.title)), why: t(`epithet.${TITLES[Number(d.title)].key}.why`) }, { name: { to: 'person', id: Number(d.person), plain: true } }]),
   'hero.fell': teller('hero', 'warning', 'folk', (d) => [isWild(d) ? 'tale.hero.fell.wild' : 'tale.hero.fell', { n: d.kills }]),
 

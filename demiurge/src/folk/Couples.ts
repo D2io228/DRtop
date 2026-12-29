@@ -1,4 +1,4 @@
-import { ADULT, BEARS, CHILDREN, FIRST_RACE, HOUSE, JOB, RENOWN, STRANGERS, TRAIT_DEFS, WED, yearsToTicks } from '../engine/config';
+import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -8,17 +8,19 @@ import type { Reason } from '../realm/Opinions';
 import { sumOf } from '../realm/Opinions';
 import { FLAG, NONE, STATE } from '../sim/Creatures';
 import { shunned } from '../plague/Quarantine';
+import { recall } from '../mind/Recall';
+import { leansTo } from '../mind/Temper';
 import { related, spouseOf } from './Kin';
 import { ORIGIN, slotOf, type Person } from './Person';
 import { tieOf, warm } from './Ties';
 
-export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far' | 'house';
+export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far' | 'house' | 'wealth';
 
 const MOURNING = yearsToTicks(WED.mourning);
 const PAUSE = yearsToTicks(STRANGERS.every);
 
 /** Free to go where they like: no crown, no war, no journey. */
-function settled(s: Sim, i: number): boolean {
+export function settled(s: Sim, i: number): boolean {
   const { pool } = s.animals;
   return pool.army[i] === 0 && pool.raid[i] === 0 && pool.trek[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 && pool.state[i] <= STATE.indoors;
 }
@@ -36,7 +38,7 @@ const allied = (s: Sim, a: Person, b: Person): boolean => a.house !== b.house &&
 const royal = (s: Sim, p: Person): boolean => p.house !== 0 && p.branch <= 1 && s.houses.get(p.house)?.reigns.at(-1)?.until === -1;
 
 /** Everything that speaks for and against a wedding, from the side of the one who asks. */
-export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>> {
+export function weighMatch(s: Sim, i: number, j: number, arranged = false): Array<Reason<MatchKey>> {
   const { pool } = s.animals;
   const [a, b] = [s.folk.of(s, i), s.folk.of(s, j)];
   let [alike, unlike, charm] = [0, 0, 0];
@@ -47,8 +49,9 @@ export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>
   }
   const waiting = Math.max(0, pool.age[i] / pool.life[i] - ADULT[a.race] / pool.life[i]);
   return ([
-    { key: 'spark', points: hash01(Math.min(a.id, b.id), Math.max(a.id, b.id), 5167) * WED.spark },
-    { key: 'friend', points: (tieOf(a, b.id)?.warmth ?? 0) * WED.warmth },
+    { key: 'spark', points: hash01(Math.min(a.id, b.id), Math.max(a.id, b.id), 5167) * WED.spark * (arranged ? FAMILY.love : 1) },
+    { key: 'friend', points: (tieOf(a, b.id)?.warmth ?? 0) * WED.warmth * (arranged ? FAMILY.love : 1) },
+    { key: 'wealth', points: fortune(s, a, b) * (arranged ? 1 : Math.max(0, leansTo(a, 'greed'))) },
     { key: 'alike', points: alike },
     { key: 'unlike', points: unlike },
     { key: 'charm', points: charm },
@@ -61,13 +64,29 @@ export function weighMatch(s: Sim, i: number, j: number): Array<Reason<MatchKey>
   ] as const).filter(({ points }) => Math.abs(points) >= 0.5);
 }
 
+/** Worth of a match in points: how much more the family of the other has. */
+function fortune(s: Sim, a: Person, b: Person): number {
+  const [own, theirs] = [s.families.of(a)?.purse ?? 0, s.families.of(b)?.purse ?? 0];
+  return Math.max(-2, Math.min(4, Math.log2((theirs + 10) / (own + 10)))) * FAMILY.worth;
+}
+
+/** Do the parents choose? Where people hold on to customs, or have something to lose, and as long as the parents live. */
+export function arranges(s: Sim, p: Person): boolean {
+  const family = s.families.of(p);
+  const head = s.folk.get(family?.head ?? 0);
+  if (!family || !head || (head.id !== p.mother && head.id !== p.father && head.id !== p.foster)) return false;
+  return head.temper[TEMPER.tradition] + Math.min(0.2, family.purse / 1000) - Math.max(0, leansTo(p, 'courage')) * 0.3 > FAMILY.arranges;
+}
+
 /** Two become a couple, and live under one roof as soon as there is one. It was `i` who looked around. */
-export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reasons: ReadonlyArray<Reason> = weighMatch(s, i, j)): void {
+export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reasons: ReadonlyArray<Reason> = weighMatch(s, i, j), arranged = false): void {
   const { pool } = s.animals;
   const [a, b] = [s.folk.of(s, i), s.folk.of(s, j)];
   const seen = { why, by: a.id, because: because(reasons) };
-  a.marriages.push({ to: b.id, since: s.tick, until: -1, ...seen });
-  b.marriages.push({ to: a.id, since: s.tick, until: -1, ...seen });
+  const more = { arranged, warmth: WEDLOCK.start[arranged ? 1 : 0], end: '' } as const;
+  a.marriages.push({ to: b.id, since: s.tick, until: -1, ...seen, ...more });
+  b.marriages.push({ to: a.id, since: s.tick, until: -1, ...seen, ...more });
+  s.families.wed(s, a, b, arranged);
   a.ties.splice(0, a.ties.length, ...a.ties.filter((tie) => tie.with !== b.id));
   b.ties.splice(0, b.ties.length, ...b.ties.filter((tie) => tie.with !== a.id));
   pool.mate[i] = pool.handle(j);
@@ -75,6 +94,8 @@ export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reason
   // Both leave their old beds; the next census finds them one of their own.
   if (pool.home[i] !== pool.home[j]) pool.home[i] = pool.home[j] = 0;
   pool.lonely[i] = pool.lonely[j] = 0;
+  recall(s, a, 'wed', b.name, b.id);
+  recall(s, b, 'wed', a.name, a.id);
   for (const k of [i, j]) s.effects.burst('petals', pool.x[k], pool.y[k], 0.7, 1);
   s.effects.burst('heart', pool.x[i], pool.y[i], 1, 1);
   s.effects.sound('wedding', pool.x[i], pool.y[i]);
@@ -97,8 +118,12 @@ export function part(s: Sim, p: Person): void {
   const last = p.marriages.at(-1);
   if (!last || !other) return;
   last.until = s.tick;
+  last.end = 'death';
   const theirs = other.marriages.at(-1);
-  if (theirs) theirs.until = s.tick;
+  if (theirs) {
+    theirs.until = s.tick;
+    theirs.end = 'death';
+  }
   other.mourns = s.tick + MOURNING;
   const i = slotOf(s, other);
   if (i < 0) return;
@@ -121,20 +146,25 @@ export function court(s: Sim, c: City): void {
   if (members.length === 0 || s.sieges.of(c.id)) return;
   const from = s.rng.int(0, members.length - 1);
   let seeker = -1;
-  for (let n = 0; n < members.length && seeker < 0; n++) {
+  // Whoever longs for somebody looks around first.
+  for (let n = 0; n < members.length; n++) {
     const i = members[(from + n) % members.length];
-    if (single(s, c, i)) seeker = i;
+    if (!single(s, c, i)) continue;
+    const longs = s.folk.of(s, i).aim === AIM.love;
+    if (seeker < 0 || longs) seeker = i;
+    if (longs) break;
   }
   if (seeker < 0) return;
   const suitors: Array<{ j: number; reasons: Array<Reason<MatchKey>>; points: number }> = [];
   let strangers = true;
+  const arranged = arranges(s, s.folk.of(s, seeker));
   const look = (d: City, royals = false): void => {
     for (const j of d.members) {
       if (royals && !royal(s, s.folk.of(s, j))) continue;
       if (((pool.flags[j] ^ pool.flags[seeker]) & FLAG.female) === 0 || !single(s, d, j)) continue;
       if (related(s, s.folk.of(s, seeker), s.folk.of(s, j))) continue;
       strangers = false;
-      const reasons = weighMatch(s, seeker, j);
+      const reasons = weighMatch(s, seeker, j, arranged);
       suitors.push({ j, reasons, points: sumOf(reasons) });
     }
   };
@@ -151,14 +181,14 @@ export function court(s: Sim, c: City): void {
   const least = WED.least * Math.min(1, (suitors.length - 1) / WED.choice);
   if (!best || best.points < least) return;
   const [why] = [...best.reasons].sort((a, b) => b.points - a.points);
-  wed(s, seeker, best.j, suitors.length === 1 ? 'only' : why.key, best.reasons);
+  wed(s, seeker, best.j, suitors.length === 1 ? 'only' : why.key, best.reasons, arranged);
   if (pool.city[seeker] !== pool.city[best.j]) unite(s, seeker, best.j);
   // Whoever almost had it will not forget who took it from them.
   if (second && best.points - second.points < WED.close && second.points >= least) warm(s, s.folk.of(s, second.j), s.folk.of(s, best.j), WED.jealous, 'love');
 }
 
 /** Close enough to look for somebody there, and nobody would be shot at on the way. */
-function neighbors(s: Sim, c: City, d: City, reach: number = WED.reach): boolean {
+export function neighbors(s: Sim, c: City, d: City, reach: number = WED.reach): boolean {
   if (d.race !== c.race || Math.hypot(c.x - d.x, c.y - d.y) > reach || s.sieges.of(d.id)) return false;
   if (shunned(c, d) || (c.realm !== d.realm && s.wars.between(c.realm, d.realm))) return false;
   const { world } = s;

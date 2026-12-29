@@ -1,6 +1,7 @@
 import { CITY, secondsToTicks, TICKS_PER_SEASON, UNREST } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
+import { leansTo } from '../mind/Temper';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -55,7 +56,7 @@ export class Unrest implements System {
   /** Does somebody go there? The angrier the city, the more do. */
   joins(s: Sim, i: number, c: City): boolean {
     if (c.loyalty >= UNREST.murmur || !this.gathers(s, c)) return false;
-    return hash01(i, Math.floor(s.tick / TICKS_PER_SEASON), 4111) < Math.min(1, 0.35 + (1 - c.loyalty / UNREST.murmur)) * UNREST.crowd.share;
+    return hash01(i, Math.floor(s.tick / TICKS_PER_SEASON), 4111) < Math.min(1, 0.35 + (1 - c.loyalty / UNREST.murmur)) * UNREST.crowd.share * (1 + leansTo(s.folk.of(s, i), 'courage') - leansTo(s.folk.of(s, i), 'loyalty'));
   }
 
   private shout(s: Sim, c: City): void {

@@ -9,6 +9,7 @@ import { isFriend, isRival } from '../folk/Ties';
 import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { houseRow } from './house';
+import { householdRows } from './line';
 
 /** Names in one row at most; the rest is counted. */
 const NAMES = 12;
@@ -25,13 +26,14 @@ function people(s: Sim, one: string, many: string, ids: readonly number[], why?:
 
 /** One row per wedding, the last one first. */
 function marriages(s: Sim, p: Person): InspectorRow[] {
-  return [...p.marriages].reverse().flatMap(({ to, since, until, why, by, because }) => {
+  return [...p.marriages].reverse().flatMap(({ to, since, until, why, by, because, arranged, warmth, end }) => {
     const other = s.folk.get(to);
     if (!other) return [];
     const list = listOf(because, 'suit.');
     const asked = by === p.id ? p : other;
-    const reason = `${t(`match.${why as Exclude<MatchKey, 'unlike' | 'age' | 'far'> | 'only'}`)}${list === '' ? '' : ` ${t('family.wed.saw', { name: asked.name, list })}`}`;
-    const note = until < 0 ? t('family.wed', { year: yearOf(since), why: reason }) : t('family.wed.past', { from: yearOf(since), to: yearOf(until), why: reason });
+    const reason = `${arranged ? `${t('family.arranged')} ` : ''}${t(`match.${why as Exclude<MatchKey, 'unlike' | 'age' | 'far'> | 'only'}`)}${list === '' ? '' : ` ${t('family.wed.saw', { name: asked.name, list })}`}`;
+    const feels = t(warmth > 45 ? 'family.feels.deep' : warmth > 10 ? 'family.feels.warm' : warmth > -25 ? 'family.feels.cool' : 'family.feels.cold', { name: p.name });
+    const note = until < 0 ? `${t('family.wed', { year: yearOf(since), why: reason })}${lives(p) ? ` ${feels}` : ''}` : end === 'divorce' ? t('family.wed.divorced', { from: yearOf(since), to: yearOf(until), why: reason }) : t('family.wed.past', { from: yearOf(since), to: yearOf(until), why: reason });
     return people(s, t(other.female ? 'family.wife' : 'family.husband'), '', [to], note);
   });
 }
@@ -53,9 +55,12 @@ function family(s: Sim, p: Person): InspectorRow[] {
   const only = brothers.length === 1 ? s.folk.get(brothers[0]) : null;
   const rows = [
     ...houseRow(s, p),
+    ...householdRows(s, p),
     ...alone(s, p),
     ...marriages(s, p),
     ...people(s, t('family.child'), t('family.children'), p.children, p.children.length > 1 ? t('family.children.why', { n: alive, all: p.children.length }) : undefined),
+    ...people(s, t('family.fosters'), t('family.fosters'), p.fosters),
+    ...people(s, t('family.foster'), '', p.foster === 0 ? [] : [p.foster], t('family.foster.why', { name: p.name })),
     ...people(s, t('family.mother'), '', [p.mother]),
     ...people(s, t('family.father'), '', [p.father]),
     ...people(s, t(only?.female ? 'family.sibling.sister' : 'family.sibling.brother'), t('family.siblings'), brothers),

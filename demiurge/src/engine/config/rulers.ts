@@ -89,7 +89,7 @@ export const RULER = {
   /** Share of a life after which nobody is chosen any more. */
   oldest: 0.72,
   /** Points of a claim beside what the law gives (HOUSE): a year of life, the honored trade, a point of charm, a friend who speaks for them. */
-  claim: { year: 0.35, honored: 12, charm: 0.8, friend: 2.5 },
+  claim: { year: 0.35, honored: 12, charm: 0.8, friend: 2.5, will: 14 },
   /** Whose word counts among a people when there is no heir. */
   honors: { human: 'trader', elf: 'scholar', dwarf: 'smith', orc: 'soldier' } as const satisfies Record<RaceKey, JobKey>,
   /** Seconds in the hall, and seconds a ruler listens to somebody. */

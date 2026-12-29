@@ -23,6 +23,7 @@ import { rulerOf } from '../realm/Rulers';
 import { raves } from '../realm/Touched';
 import { crownSection, titled } from './crown';
 import { mission } from './relations';
+import { memorySection, temperSection, wishSection } from './mind';
 import { bodyRows, followActions, LEAST, OPTIONS, TOP_SCORE } from './creature';
 import { cultureRow } from './culture';
 import { faithRow } from './faith';
@@ -69,8 +70,11 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           ...armySection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
+          wishSection(s, person),
+          memorySection(s, person),
           ...deedSection(person),
           natureSection(s, i),
+          temperSection(person),
           skillSection(person, pool.job[i], teacherOf(s, i, s.cities.get(pool.city[i]))),
           ...familySections(s, person),
           { label: t('inspect.life'), rows: lifeRows(s, i) },

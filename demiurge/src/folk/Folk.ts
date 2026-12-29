@@ -1,11 +1,13 @@
-import { FIRST_RACE, JOBS, LEGENDS, PERSON, TICKS_PER_YEAR } from '../engine/config';
+import { FIRST_RACE, JOBS, LEGENDS, NEED_KEYS, PERSON, TICKS_PER_YEAR } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { givenName } from '../civ/Naming';
 import { FLAG, type Cause } from '../sim/Creatures';
+import { lose, recall } from '../mind/Recall';
+import { temperOf } from '../mind/Temper';
 import { guiseOf } from './Guise';
-import { bestow, natureOf } from './Nature';
+import { bestow, edgeOf, natureOf } from './Nature';
 import { HEALTHY, ORIGIN, type Person } from './Person';
 import { pastOf } from './Skill';
 import { part } from './Couples';
@@ -60,6 +62,8 @@ export class Folk implements System {
     if (home) person.home = home.name;
     part(s, person);
     grieve(s, person);
+    lose(s, person);
+    s.families.bury(s, person);
     this.dead.push(person.id);
   }
 
@@ -81,16 +85,19 @@ export class Folk implements System {
       if (!mother) pastOf(skills, seed, race, pool.age[i]);
       const person: Person = {
         id, body: handle, name: givenName(culture, female, seed), race, female, culture: culture.id, looks: pool.variant[i], born: s.tick - Math.round(pool.age[i] * TICKS_PER_YEAR),
-        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, deeds: [], renown: 0, title: -1, ills: HEALTHY, guise: null, after: null, died: -1, cause: null, home,
+        birthplace: mother ? home : '', mother: mother?.id ?? 0, father: father?.id ?? 0, children: [], foster: 0, fosters: [], family: 0, line: 0, surname: '', affair: null, house: 0, branch: 0, faith: 0, belief: null, origin: mother ? ORIGIN.born : ORIGIN.first, marriages: [], ties: [], mourns: 0, traits, roots, skills, temper: temperOf(seed, traits, culture, mother, father), needs: new Float32Array(NEED_KEYS.length).fill(0.6), aim: 0, aimSince: s.tick, memories: [], deeds: [], renown: 0, title: -1, ills: HEALTHY, guise: null, after: null, died: -1, cause: null, home,
       };
       this.all.push(person);
       mother?.children.push(id);
       father?.children.push(id);
+      s.families.greet(s, person, mother, father, seed);
       const faith = s.faiths.get(s.faiths.taught(mother, father, seed));
       if (faith && faith.lost < 0) s.faiths.convert(s, person, faith, 'born', (mother?.faith === faith.id ? mother : father)?.id ?? 0);
       s.houses.born(s, person, mother, father, seed);
       pool.who[i] = id;
-      bestow(s, i, race, traits);
+      bestow(s, i, person);
+      pool.life[i] *= 1 + edgeOf(race, traits, 'life');
+      for (const parent of [mother, father]) if (parent) recall(s, parent, 'child', person.name, id);
     }
     this.fresh.length = 0;
   }

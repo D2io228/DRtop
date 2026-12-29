@@ -6,6 +6,16 @@ import type { City } from './City';
 /** Beds taken per building, reused by every census. */
 let taken = new Uint8Array(0);
 
+/** A house of one's own, if there is a bed left in it. */
+function owned(s: Sim, c: City, i: number, free: (b: Building) => number): Building | null {
+  const p = s.folk.get(s.animals.pool.who[i]);
+  for (const id of (p && s.families.of(p)?.estate) ?? []) {
+    const b = s.world.buildings[id];
+    if (b && b.city === c.id && free(b) > 0) return b;
+  }
+  return null;
+}
+
 /** Gives everybody a bed: couples live together and their children with them, the rest where there is room. */
 export function house(s: Sim, c: City): void {
   const { pool } = s.animals;
@@ -32,7 +42,8 @@ export function house(s: Sim, c: City): void {
       if (!beside || beside.id === pool.home[i]) continue;
       taken[pool.home[i]]--;
     }
-    let home = beside ?? (mate < 0 || pool.age[i] < ADULT[pool.species[i] - FIRST_RACE] ? roomAt(pool.mother[i]) ?? roomAt(pool.father[i]) : null);
+    const mine = mate < 0 ? null : owned(s, c, i, free);
+    let home = beside ?? mine ?? (mate < 0 || pool.age[i] < ADULT[pool.species[i] - FIRST_RACE] ? roomAt(pool.mother[i]) ?? roomAt(pool.father[i]) : null);
     // Couples want a house to fill, everybody else moves in with others.
     if (!home) for (const b of c.buildings) if (free(b) > 0 && (!home || (mate < 0 ? free(b) < free(home) : free(b) > free(home)))) home = b;
     if (!home) break;

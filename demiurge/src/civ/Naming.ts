@@ -1,5 +1,6 @@
 import type { Culture } from '../culture/Culture';
 import { join } from '../culture/Tongues';
+import { LINE_ENDS } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { DRAGON_NAMES } from '../engine/strings/dragon';
@@ -12,6 +13,20 @@ const pick = <T>(list: readonly T[], hash: number): T => list[(hash >>> 0) % lis
 export function givenName({ tongue }: Culture, woman: boolean, seed: number): string {
   const h = hash2(seed, 0, 0x51ed);
   return join(pick(tongue.start, h), pick(woman ? tongue.female : tongue.male, h >>> 9));
+}
+
+/** A name for everybody who descends from one ancestor. Nobody else bears it. */
+export function lineName(culture: Culture | null, race: number, seed: number, known: ReadonlySet<string>): string {
+  const start = culture?.tongue.start ?? ['Al', 'Mar', 'Or'];
+  const one = (n: number): string => join(pick(start, hash2(seed, n, 0x6b1f)), pick(LINE_ENDS[race], hash2(seed, n, 0x71c3)));
+  for (let n = 0; n < 40; n++) {
+    // When all short names are taken, two of them are joined.
+    const name = n < 25 ? one(n) : `${one(n)}-${one(n + 100)}`;
+    if (!known.has(name)) return name;
+  }
+  let n = 2;
+  while (known.has(`${one(0)} ${n}`)) n++;
+  return `${one(0)} ${n}`;
 }
 
 /** Name of a person. */

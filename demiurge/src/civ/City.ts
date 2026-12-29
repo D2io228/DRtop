@@ -53,6 +53,11 @@ export interface City {
   readonly past: Float32Array;
   /** What a year's air lets its fields bring, compared with mild land; looked up once per season. */
   climate: number;
+  /** What its people think of the one on the throne, for what they have lived through under them: -100..100 on average. */
+  remembers: number;
+  /** Families that have come from other towns by themselves, and gone there. */
+  come: number;
+  gone: number;
   /** What it remembers of floods; null = it has never seen one, or nobody knows of it any more. */
   high: HighWater | null;
   /** Seasons written down so far. */
@@ -121,7 +126,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
-    past: new Float32Array(GOODS.length * 8), climate: 1, high: null, seasons: 0,
+    past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, starving: 0, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,

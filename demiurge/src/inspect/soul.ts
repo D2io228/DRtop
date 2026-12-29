@@ -8,6 +8,7 @@ import { cultureRow } from './culture';
 import { faithRow } from './faith';
 import { deedSection, skillSection } from './deeds';
 import { familySections } from './family';
+import { memorySection, temperSection } from './mind';
 import type { InspectorModel } from './model';
 import { fullName } from './names';
 import { afterRow, immuneRows } from './plague';
@@ -39,7 +40,9 @@ export function describeSoul(s: Sim, p: Person): InspectorModel {
         ],
       },
       ...deedSection(p),
+      memorySection(s, p),
       { label: t('inspect.character'), rows: natureRows(p, false) },
+      temperSection(p),
       skillSection(p, -1, ''),
       ...familySections(s, p),
     ],

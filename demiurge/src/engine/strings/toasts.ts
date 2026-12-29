@@ -1,0 +1,21 @@
+/** Short messages of the interface itself. */
+export const toasts = {
+  'toast.region': 'Notifications',
+  'toast.openConsole': 'Open console',
+  'toast.openConsole.desc': 'Read the full error.',
+  'toast.goTo': 'Go to',
+  'toast.goTo.desc': 'Fly there.',
+  'toast.fireStarted': 'A wildfire is spreading',
+  'toast.firesStarted': '{n} wildfires are spreading',
+  'toast.fireEnded': 'A wildfire died out after {tiles} tiles',
+  'toast.firesEnded': '{n} wildfires died out after {tiles} tiles',
+  'toast.extinct': 'The last {species} have died',
+  'toast.arrived': 'The first {species} walk this world',
+  'toast.returned': 'There are {species} again',
+  'toast.dismiss': 'Dismiss',
+  'toast.dismiss.desc': 'Hide this notification.',
+  'toast.seedCopied': 'Seed copied: {seed}',
+  'toast.errorCopied': 'Error copied',
+  'toast.copyFailed': 'The browser blocked the clipboard',
+  'toast.fullscreenRefused': 'Fullscreen is blocked here, so the game uses a compact in-page view. Press Esc to leave it.',
+} as const;

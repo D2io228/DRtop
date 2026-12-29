@@ -90,7 +90,7 @@ everything acts on everything, creatures and buildings included. Models, units a
 - [x] **F.9 Forces one can read** — a map of waters and one of dangers, chains of causes in Inspector and Chronicle ("three days of rain", "the wood above had been cut"), sound of all of it. *Done when* every harm of the forces names its cause
 - [x] **F.10 Performance and verification** — `forcetest`, budget of PHYSICS.md section 11, centuries of balance, earlier checks repeated. *Done when* the Definition of Done holds, and a report is written
 
-## The deep world — the slow forces below, above and around (in progress)
+## The deep world — the slow forces below, above and around (done)
 
 Asked for by the player after "World of forces": the slow half of physics. Everything here works in small pieces at a time (a block of land, a slice of
 cells), uses the systems that exist, and changes the same layers (`height`, `water`, `temperature`), so the fast forces feel it by themselves.
@@ -107,6 +107,23 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 - [x] **G.10 The long winter** — a falling star: blast, glare, dust in the sky, cold, lost harvests, hunger, rivers with new ways. *Done when* the chain can be followed in the Chronicle
 - [x] **G.11 Maps and a cut through the world** — pressure, currents, plates and tension, warmth, ground water, wear and silt, firmness; a cross section with rock, magma and ground water. *Done when* every slow force can be seen
 - [x] **G.12 Deep time and verification** — thousands of years of land in seconds; long worlds, books, speed, documentation. *Done when* the Definition of Done holds, and a report is written
+
+## The age of peoples — from one mind to an empire (in progress)
+
+Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, ties, houses, laws of succession, cultures, faiths, trade, war) and never beside it.
+
+- [x] **S.1 Minds** — eleven characteristics, seven needs, aims, the memory of a life. *Done when* two people in the same place decide differently, and the Inspector says why
+- [x] **S.2 Families** — a common purse, love and arrangement, divorce, affairs, adoption, inheritance, family trades. *Done when* a family can be followed over generations with what it owns
+- [ ] **S.3 Property and economy** — chains of crafts, prices, wages, money from barter to banks, credit, bankruptcy. *Done when* a lost mill makes bread dear
+- [ ] **S.4 Towns** — buildings of the chapter, districts, seven ranks, sites weighed by eleven reasons. *Done when* quarters can be told apart by eye
+- [ ] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
+- [ ] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
+- [ ] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
+- [ ] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
+- [ ] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
+- [ ] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
+- [ ] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
+- [ ] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -582,6 +599,13 @@ cells), uses the systems that exist, and changes the same layers (`height`, `wat
 | G.12 | Towns watch other places of their river when it has moved, and wait longer after alarms that were for nothing | A post that had become a pond rang the bells for ever |
 | G.12 | The mark of the highest water and the dikes go along when the level of the sea shifts all heights; a ring that is only too small for the town is renewed every nine years, not every three | Dikes were heaped up again and again without a new flood |
 | G.12 | Dust, smoke, snow and lasting fog are drawn only in the part of the view where there are any | Dust anywhere in the world cost a picture as large as the screen, every frame |
+| S.1 | Characteristics lie next to the traits of Phase 4, they do not replace them: a trait is a gift with fixed effects, a characteristic a leaning that life changes | Nothing that was built on traits breaks, and two brave people still differ |
+| S.1 | An aim changes weights in systems that exist (trades, zeal, talk, courtship, claims, unrest), there is no second brain | One place decides what somebody does, so the reason shown is always the real one |
+| S.1 | Everybody thinks about their life once in 120 ticks, in 12 turns; memories are at most a handful per person | 3,000 people cost less than 0.1 ms per tick |
+| S.2 | A household and a surname are two records: the household lives and ends, the name goes on | "One family for ten generations" is a line, "one purse" is a household |
+| S.2 | Property is divided by the law that hands on the crown: one heir where one child rules, equal shares where the best or the elected rule | Customs of one people fit together, and no second list of laws is needed before S.7 |
+| S.2 | Purses are counted in worth of grain and only move between people until S.3 brings wages and prices | Nothing shown is made up: dowries, estates and halves add up already |
+| S.2 | S.1 and S.2 are one commit | S.2 began while the checks of S.1 ran; both touch the same records |
 
 ## Known limitations
 

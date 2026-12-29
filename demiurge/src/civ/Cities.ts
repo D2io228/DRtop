@@ -13,6 +13,8 @@ import { beckon, court, reunite } from '../folk/Couples';
 import { mingle } from '../folk/Ties';
 import { assign } from './Jobs';
 import { cityName } from './Naming';
+import { wander } from '../mind/Moves';
+import { recall } from '../mind/Recall';
 import { plan, renew } from './Planner';
 import { spotFlames } from './Quench';
 import { exodus, GONE } from './Exodus';
@@ -189,6 +191,7 @@ export class Cities implements System {
     reunite(s, c);
     court(s, c);
     beckon(s, c);
+    wander(s, c);
     birth(s, c);
     // Nobody builds while stones are falling.
     if (s.sieges.of(c.id)) return;
@@ -242,7 +245,10 @@ export class Cities implements System {
     const { pool } = animals;
     if (!isRampart(b.type)) for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0 || !isPerson(pool.species[i])) continue;
-      if (pool.home[i] === b.id) pool.home[i] = 0;
+      if (pool.home[i] === b.id) {
+        pool.home[i] = 0;
+        recall(s, s.folk.of(s, i), 'homeless', this.get(b.city)?.name ?? '');
+      }
       if (pool.work[i] === b.id) pool.work[i] = 0;
       if (pool.inside[i] !== b.id) continue;
       leave(s, i);

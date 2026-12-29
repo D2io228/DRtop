@@ -14,6 +14,8 @@ import { years } from './tile';
 
 /** Rows of a family tree at most. */
 const ROWS = 90;
+/** Renown from which somebody of a common family is kept in its tree. */
+const KNOWN = 20;
 /** Places in line that are told. */
 const LINE = 5;
 
@@ -28,7 +30,7 @@ function lifeOf(p: Person): string {
 }
 
 /** The founder, their children, and theirs: everybody who ruled or lives, and those in between. The others are counted. */
-export function familyTree(s: Sim, house: House): TreeRow[] {
+export function familyTree(s: Sim, house: Pick<House, 'members' | 'reigns'>): TreeRow[] {
   const members = house.members.map((id) => s.folk.get(id)).filter((p): p is Person => p !== null);
   const kin = new Set(house.members);
   const ruled = new Set(house.reigns.map(({ person }) => person));
@@ -38,8 +40,9 @@ export function familyTree(s: Sim, house: House): TreeRow[] {
     for (const p of members) if (test(p)) for (let q: Person | null = p; q && !keep.has(q.id); q = parentOf(q)) keep.add(q.id);
   };
   mark((p) => ruled.has(p.id));
+  if (house.reigns.length === 0) mark((p) => p.renown >= KNOWN);
   // First the living closest to the crown, then the others, as long as there is room.
-  for (const branch of [1, 2]) if (keep.size + members.filter((p) => lives(p) && p.branch === branch).length <= ROWS) mark((p) => lives(p) && p.branch <= branch);
+  for (const branch of [1, 2]) if (keep.size + members.filter((p) => lives(p) && (p.branch === branch || house.reigns.length === 0)).length <= ROWS) mark((p) => lives(p) && (p.branch <= branch || house.reigns.length === 0));
   const rows: TreeRow[] = [];
   const grow = (p: Person, depth: number): void => {
     const children = members.filter((child) => parentOf(child) === p).sort((a, b) => a.born - b.born || a.id - b.id);

@@ -19,6 +19,7 @@ import { smith } from './trades/smith';
 import { soldier } from './trades/soldier';
 import { trader } from './trades/trader';
 import { craftOf } from './Supply';
+import { ZEAL_BY_AIM } from '../mind/Needs';
 import { paceOf, practise } from '../folk/Skill';
 import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
@@ -134,4 +135,4 @@ export function dropWork(s: Sim, i: number): void {
 }
 
 /** How much a person wants to work: more so with full hands, and by nature. */
-export const zeal = (s: Sim, i: number): number => TOGETHER.work + (s.animals.pool.load[i] > 0 ? TOGETHER.carrying : 0) + s.animals.pool.toil[i] * PERSON.zeal;
+export const zeal = (s: Sim, i: number): number => TOGETHER.work + (s.animals.pool.load[i] > 0 ? TOGETHER.carrying : 0) + s.animals.pool.toil[i] * PERSON.zeal + (ZEAL_BY_AIM[s.folk.get(s.animals.pool.who[i])?.aim ?? 0]);

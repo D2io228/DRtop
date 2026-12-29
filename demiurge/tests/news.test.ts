@@ -67,7 +67,7 @@ describe('the news of a war', () => {
 
   it('tells who began it and why, who marched, and who won the battle', () => {
     expect(read[0]).toMatch(new RegExp(`^${a.name} declares war on ${b.name} `));
-    expect(read.some((text) => text.includes(`people of ${a.name} march on`))).toBe(true);
+    expect(told.some((text) => text.includes(`people of ${a.name} march on`))).toBe(true);
     expect(told.some((text) => /meet in battle near/.test(text))).toBe(true);
     expect(read.some((text) => /^.* (beats?|drives?) .* near /.test(text))).toBe(true);
     expect(called).toEqual(expect.arrayContaining(['War!', 'To the banner!', 'To battle!', 'They run!']));

@@ -1,4 +1,4 @@
-import { ARM, FIRST_RACE, GRADES, JOB, JOBS, LEARNED, MASTER, PACE_OF_LEARNING, SKILL, type GradeKey } from '../engine/config';
+import { AIM, ARM, FIRST_RACE, GRADES, JOB, JOBS, LEARNED, MASTER, MASTERY, PACE_OF_LEARNING, SKILL, type GradeKey } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
@@ -34,7 +34,7 @@ export function practise(s: Sim, i: number, job: number, strokes = 1): void {
   const before = p.skills[job];
   const city = s.cities.get(pool.city[i]);
   const taught = city !== null && before < MASTER && city.masters[job] > 0 ? 1 + SKILL.taught : 1;
-  p.skills[job] = before + (1 - before) * PACE_OF_LEARNING[p.race] * strokes * (1 + pool.wits[i]) * taught;
+  p.skills[job] = before + (1 - before) * PACE_OF_LEARNING[p.race] * strokes * (1 + pool.wits[i]) * taught * (p.aim === AIM.mastery ? 1 + MASTERY : 1);
   if (before >= MASTER || p.skills[job] < MASTER) return;
   // The day on which nobody in town can show them anything any more.
   s.effects.burst('insight', pool.x[i], pool.y[i], 0.6, 1.2);

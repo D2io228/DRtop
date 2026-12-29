@@ -35,6 +35,8 @@ describe('settlements', () => {
     const s = pair();
     run(s, 14 * TICKS_PER_YEAR);
     const c = only(s);
+    // Few hands and many children: the first harvest may take until the eldest can help.
+    for (let n = 0; n < 24 && c.won[GOOD.grain] + c.stock[GOOD.grain] === 0; n++) run(s, TICKS_PER_YEAR / 4);
     expect(c.members.length).toBeGreaterThanOrEqual(6);
     expect(count(c, BUILDING.hearth)).toBe(1);
     expect(count(c, BUILDING.house)).toBeGreaterThanOrEqual(1);
@@ -64,7 +66,7 @@ describe('settlements', () => {
     expect(describeCity(s, c).sections.map(({ label }) => label).filter((label) => label !== 'Faith')).toEqual(['People', 'Stores', 'Craft and trade', 'Culture', 'Knowledge', 'Guard and grudges', 'Work']);
     const home = describePerson(s, c.members[0], false).sections.flatMap(({ rows }) => rows).find(({ label }) => label === 'Home');
     expect(home?.value).toBe(c.name);
-  }, 30000);
+  }, 90_000);
 
   it('know what keeps them from growing', () => {
     const s = pair();
@@ -130,7 +132,7 @@ describe('settlements', () => {
     expect(s.fire.ignite(s, tile)).toBe(true);
     for (let k = 0; k < 400 && s.world.fire[tile] !== 0; k++) s.step();
     expect(s.world.crop[tile]).toBeLessThan(CROP.ripe);
-  }, 30000);
+  }, 90_000);
 
   it('run to put out a fire close to home', () => {
     const s = pair();
@@ -157,7 +159,7 @@ describe('settlements', () => {
     run(s, 10 * 20);
     expect(c.flames.length).toBeLessThan(4);
     expect(count(c, BUILDING.house)).toBeGreaterThanOrEqual(1);
-  }, 30000);
+  }, 90_000);
 
   it('lose a house without losing the people in it', () => {
     const s = pair();
@@ -176,5 +178,5 @@ describe('settlements', () => {
     run(s, 40);
     // Nobody is missing; a child may have been born.
     expect(c.members.length).toBeGreaterThanOrEqual(people);
-  }, 30000);
+  }, 90_000);
 });

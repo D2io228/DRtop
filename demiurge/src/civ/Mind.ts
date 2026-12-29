@@ -1,4 +1,4 @@
-import { ARMY, BLIZZARD, BRIGADE, BURIAL, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, DUST, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
+import { AIM, ARMY, BLIZZARD, BRIGADE, BURIAL, CITY, COURAGE, DRAGON, ENVOY, EXPAND, FATES, FIRE, FIRST_RACE, DUST, GALE, isPerson, JOB, MIND, NERVE, NOMADS, RAID, SETTLE, SICKNESS, SIEGE, SOLDIER, TOGETHER, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, ACTION_KEYS, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DEFS, MATURITY } from '../sim/Kinds';
@@ -13,6 +13,8 @@ import { onRoad } from './trades/trader';
 import { zeal } from './Work';
 
 const ramp = (v: number, from: number, span: number): number => (v <= from ? 0 : v >= from + span ? 1 : (v - from) / span);
+/** Whoever wants this looks for company. */
+const LONGING: ReadonlySet<number> = new Set([AIM.love, AIM.friends]);
 /** How readily each race stands and fights: human, elf, dwarf, orc. */
 const VALOR = [0, -0.05, 0.1, 0.25];
 
@@ -130,7 +132,7 @@ export class Mind {
     }
     if (!away && pool.job[i] !== JOB.soldier && pool.job[i] !== JOB.ruler && s.unrest.joins(s, i, city)) scores[ACTION.protest] = UNREST.crowd.wish;
     if (pool.job[i] !== JOB.none) scores[ACTION.work] = zeal(s, i);
-    if (city.members.length > 1 && !away) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score;
+    if (city.members.length > 1 && !away) scores[ACTION.talk] = pool.lonely[i] * TOGETHER.score * (LONGING.has(s.folk.get(pool.who[i])?.aim ?? 0) ? 1.3 : 1);
   }
 
   /** Life on the road: stay together, and look for a place to stay. */

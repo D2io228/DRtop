@@ -99,7 +99,7 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7) + (plot.type === BUILDING.dock ? pierLook(world, plot.x, plot.y) : 0), door: plot.type === BUILDING.dock ? pierDoor(world, plot.x, plot.y) : (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, land: [], busyAt: -1e9, until: 0, harm: '',
+      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, owner: 0, land: [], busyAt: -1e9, until: 0, harm: '',
     };
     world.buildings[id] = b;
     this.list.push(b);

@@ -2,6 +2,7 @@ import { FEAT, TICKS_PER_YEAR, type FeatKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Belief } from '../faith/Faith';
 import type { Afterlife, Ill } from '../plague/Plague';
+import type { Memory } from '../mind/Recall';
 import type { Guise } from './Guise';
 import { STATE, type Cause } from '../sim/Creatures';
 
@@ -21,6 +22,16 @@ export interface Marriage {
   readonly why: string;
   readonly by: number;
   readonly because: string;
+  /** The parents have chosen, not the two. What this one feels for the other, -100..100; and how it ended. */
+  readonly arranged: boolean;
+  warmth: number;
+  end: '' | 'death' | 'divorce';
+}
+
+/** Somebody else, and since when. */
+export interface Affair {
+  readonly with: number;
+  readonly since: number;
 }
 
 /** Friend, rival, or on the way there: -100..100. */
@@ -62,6 +73,14 @@ export interface Person {
   readonly mother: number;
   readonly father: number;
   readonly children: number[];
+  /** Who took them in when nobody was left, 0 = nobody had to; and children they have taken in. */
+  foster: number;
+  readonly fosters: number[];
+  /** The family they live with, the line whose name they bear, and that name. */
+  family: number;
+  line: number;
+  surname: string;
+  affair: Affair | null;
   /** Number of the ruling house they belong to, 0 = none; and how many generations they are away from a crown. */
   house: number;
   branch: number;
@@ -79,6 +98,14 @@ export interface Person {
   readonly roots: readonly number[];
   /** What they know about each of JOBS, 0..1. */
   readonly skills: Float32Array;
+  /** What they are like by now, by TEMPERS, 0..1: born with it, raised to it, and changed by what they live through. */
+  readonly temper: Float32Array;
+  /** How much of what they need they have, by NEEDS, 0..1; number of AIMS they follow, and since when. */
+  readonly needs: Float32Array;
+  aim: number;
+  aimSince: number;
+  /** What they have lived through and not forgotten. */
+  readonly memories: Memory[];
   /** What they have done, in order, and what others make of it; number of TITLES they are known by, or -1. */
   readonly deeds: Deed[];
   renown: number;

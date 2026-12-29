@@ -67,6 +67,7 @@ function peopleRows(s: Sim, c: City): InspectorRow[] {
     ...realmRow(s, c),
     ...siegeRows(s, c),
     { label: t('inspect.city.count'), value: String(people), why: t('inspect.city.count.why', { adults: c.adults, children: people - c.adults, births: c.births, deaths: c.deaths }) },
+    { label: t('inspect.city.moves'), value: `${c.come} / ${c.gone}`, why: t('inspect.city.moves.why') },
     {
       label: t('inspect.city.beds'), value: t('inspect.city.of', { n: Math.min(people, c.beds), all: c.beds }),
       bar: c.beds === 0 ? 0 : Math.min(1, people / c.beds), tone: crowded > 0.12 ? 'good' : crowded > 0 ? 'fair' : 'bad',

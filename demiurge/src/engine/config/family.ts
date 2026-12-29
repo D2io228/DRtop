@@ -57,7 +57,7 @@ export const STRANGERS = {
 } as const;
 
 /** What two people can be to each other apart from family. Order is part of the save format: only append. */
-export const TIE_ROOTS = ['street', 'home', 'work', 'plaza', 'army', 'love', 'crown'] as const;
+export const TIE_ROOTS = ['street', 'home', 'work', 'plaza', 'army', 'love', 'crown', 'blood', 'rescue', 'help', 'fraud', 'estate'] as const;
 export type TieRoot = (typeof TIE_ROOTS)[number];
 
 /** Friends and rivals. Warmth goes from -100 to 100. */
