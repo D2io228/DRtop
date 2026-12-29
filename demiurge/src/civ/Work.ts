@@ -29,7 +29,7 @@ import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
 
 const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar, soldier, ruler, priest,
-  miller: artisan, baker: artisan, carpenter: artisan, shepherd: artisan, weaver: artisan, potter: artisan, vintner: artisan, tanner: artisan, banker, groom,
+  miller: artisan, baker: artisan, carpenter: artisan, shepherd: artisan, weaver: artisan, potter: artisan, vintner: artisan, tanner: artisan, banker, groom, official: banker,
 };
 const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
 const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);

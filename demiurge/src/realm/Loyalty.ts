@@ -1,4 +1,4 @@
-import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, MINT, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, TOWN, UNREST } from '../engine/config';
+import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, MINT, OFFICE, POLITICS, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, TOWN, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -11,8 +11,11 @@ import { edgeIn } from '../folk/Skill';
 import { leanOf } from '../culture/Culture';
 import { standOf, teaches } from '../faith/Faith';
 import { heldFor } from './Houses';
+import { knob } from '../politics/State';
+import { governorOf, handOf } from '../politics/Bodies';
+import { leansTo } from '../mind/Temper';
 
-export type LoyaltyKey = 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'laws' | 'governor' | 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -39,7 +42,7 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   if (k.capital === c.id) add('seat', LOYALTY.seat);
   else if (seat) {
     const [free, each, most] = LOYALTY.distance;
-    add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each));
+    add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each) * knob(c, 'far'));
   }
   if (k.proclaimed && rulerOf(s, k) < 0) add('vacant', LOYALTY.vacant);
   else if (k.ruler && rulerOf(s, k) >= 0) {
@@ -49,6 +52,9 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
     add('reign', Math.min(LOYALTY.reign[1], ((s.tick - k.ruler.since) / TICKS_PER_YEAR) * LOYALTY.reign[0]));
   }
   if (s.tick < k.debased + MINT.years * TICKS_PER_YEAR) add('coin', MINT.shame * (1 - (s.tick - k.debased) / (MINT.years * TICKS_PER_YEAR)));
+  add('laws', c.mood * POLITICS.loyalty);
+  const governor = governorOf(s, c);
+  if (governor) add('governor', (0.3 + handOf(governor) + leansTo(governor, 'loyalty') * 0.4) * OFFICE.governor);
   add('joy', c.joy * TOWN.joy);
   add('pride', c.pride * TOWN.pride);
   add('filth', Math.max(0, 0.5 - c.clean) * 2 * TOWN.filth);
@@ -66,7 +72,7 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   add('weary', tiredOf(s, k) * LOYALTY.weary * (1 + faith * CREED.spiritual.weary));
   add('creed', faith * CREED.spiritual.loyalty);
   const stand = creed ? standOf(creed, altar) : null;
-  if (stand) add(`altar.${stand}`, ALTAR[stand]);
+  if (stand) add(`altar.${stand}`, ALTAR[stand] * knob(c, 'altar'));
   add('teaching', (alms ? TENET.alms.loyalty : 0) + (teaches(creed, 'mercy') ? TENET.mercy.loyalty : 0) + (teaches(creed, 'crown') ? (stand === 'same' ? TENET.crown.loyal : TENET.crown.apart) : 0));
   if (c.race === k.race && customs !== s.cultures.of(s, k.id)) add('custom', CULTURE.rule);
   if (c.race !== k.race) add('foreign', LOYALTY.foreign + KINSHIP[c.race][k.race] * LOYALTY.kin);

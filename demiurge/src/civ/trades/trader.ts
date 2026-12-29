@@ -13,6 +13,8 @@ import { bestDeal, dealWith } from '../Commerce';
 import { travelTo, WAY, walkTo } from '../Walk';
 import { bag, finish, provide, type Trade } from './trade';
 import { turnedAway } from '../../plague/Quarantine';
+import { toll } from '../../politics/Treasury';
+import { costOfGood } from '../../economy/Market';
 
 const BARGAIN = secondsToTicks(COMMERCE.bargain);
 const SNACK = secondsToTicks(CITY.table);
@@ -96,6 +98,7 @@ export const trader: Trade = {
         if (s.tick < pool.until[i]) return;
         const caravan = caravans.of(s, i);
         const { back, gold } = haggle(s, i, city, other, pool.carry[i], pool.load[i], caravan ? caravans.roomOf(city, caravan) : undefined, caravan !== null);
+        toll(s, city, gold * COMMERCE.price[GOOD.gold] + (back ? back.amount * costOfGood(city, back.good) : 0));
         pool.load[i] = 0;
         if (back) bag(s, i, back.good, back.amount);
         if (caravan) {

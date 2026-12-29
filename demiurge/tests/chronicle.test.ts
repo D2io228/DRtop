@@ -4,7 +4,7 @@ import type { Entry } from '../src/chronicle/Chronicle';
 import { Ages } from '../src/chronicle/Ages';
 import { FACT_TYPES, factOf, type FactType } from '../src/chronicle/Subjects';
 import { judge, survey, type Times } from '../src/chronicle/Times';
-import { AGE, CHRONICLE, FALLS, LOST_WOODS, SPARKS, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
+import { AGE, CHOICES, CHRONICLE, FALLS, FORMS, LOST_WOODS, SPARKS, STATUTES, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
 import { WAVE_CAUSES } from '../src/physics/GreatWaves';
 import { WATER_SOURCES } from '../src/physics/Origin';
 import type { EventData } from '../src/engine/EventBus';
@@ -76,6 +76,12 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'slide.fell': FALLS.flatMap((kind) => SPARKS.flatMap((spark) => LOST_WOODS.map((wood) => ({ kind, spark, wood, year: 12, dead: 0, ruined: 0, beasts: 0, dam: 0, roads: 0, fields: 0 })))).flatMap((row, k) => [
     { ...row, dead: k % 3, ruined: k % 2, city: k % 4 === 0 ? '' : 'Oakford' }, { ...row, dam: 1 }, { ...row, roads: 1 }, { ...row, fields: 1 }, { ...row, city: '', name: '', place: '' },
   ]),
+  'state.formed': FORMS.flatMap(({ key: form }) => ['seized', 'granted', 'forced', 'grown'].map((how) => ({ form, how }))),
+  'law.passed': STATUTES.flatMap(({ key: law }, n) => CHOICES[n].flatMap(({ key: choice }) => [0, 1].map((decree) => ({ law, choice, decree })))),
+  'law.refused': [{ law: 'land', choice: 'private' }],
+  'war.blocked': [{ body: 'senate', yes: 3, no: 5 }],
+  'plot.found': [{ fate: 'death' }, { fate: 'mercy' }],
+  'plot.failed': [{ fate: 'death' }, { fate: 'mercy' }],
   'clan.head': [{ head: 'Alda' }],
   'family.ennobled': [{ from: 1, why: 'land' }, { from: 4, why: 'bought' }, { from: 7, why: 'deeds' }],
   'clan.peace': ['wedding', 'gold', 'time'].map((how) => ({ how, years: 12 })),

@@ -45,6 +45,7 @@ export * from './config/crafts';
 export * from './config/economy';
 export * from './config/towns';
 export * from './config/society';
+export * from './config/politics';
 export * from './config/minds';
 export * from './config/households';
 export * from './config/persons';

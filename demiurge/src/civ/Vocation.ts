@@ -7,7 +7,7 @@ import { takesPlace } from './Places';
 import { dropWork } from './Work';
 
 /** The most urgent trades first. */
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.miller, JOB.baker, JOB.potter, JOB.weaver, JOB.shepherd, JOB.carpenter, JOB.tanner, JOB.vintner, JOB.groom, JOB.banker, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.miller, JOB.baker, JOB.potter, JOB.weaver, JOB.shepherd, JOB.carpenter, JOB.tanner, JOB.vintner, JOB.groom, JOB.banker, JOB.official, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
 
 /** How urgent each of them is: 0 first. All workshops are one step after the smithy. */
 const LINE = ORDER.map((job, n) => ORDER.slice(0, n).filter((one) => !ARTISANS.includes(one) && one !== JOB.banker).length - (ARTISANS.includes(job) ? 1 : 0));

@@ -1,6 +1,6 @@
 import { WAVE_CAUSES } from '../physics/GreatWaves';
 import { floodSource } from '../physics/Origin';
-import { CAUSES, CHRONICLE, CLASS_DEFS, ERAS, NAVY, RACES, RANKS, TITLES } from '../engine/config';
+import { CAUSES, CHRONICLE, CLASS_DEFS, ERAS, NAVY, RACES, RANKS, TITLES, type FormKey, type OrganKey } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
 import type { PeerKey } from '../society/Peerage';
@@ -14,6 +14,7 @@ import { lives } from '../folk/Person';
 import type { IconId } from '../render/icons';
 import { boatName } from './boat';
 import { dateOf } from './course';
+import { articled, formName, lawName } from './laws';
 import { groundsOf, type Grounds } from './grounds';
 import { epithetOf, nameById, realmName } from './names';
 import { whatFell, whySlide } from './slopes';
@@ -154,6 +155,8 @@ function crowned(d: EventData, s: Sim): Said {
     case 'rival': return ['tale.crown.rival', words];
     case 'rebel': return ['tale.crown.rebel', words];
     case 'revolt': return ['tale.crown.revolt', words];
+    case 'plot': return ['tale.crown.plot', words];
+    case 'share': return ['tale.crown.share', words];
     default: return d.line === 1 || !house ? ['tale.crown.heir', words] : ['tale.crown.house', { ...words, house: house.name }, { house: { to: 'house', id: house.id } }];
   }
 }
@@ -295,6 +298,15 @@ const TELLERS: Record<FactType, Teller> = {
   'realm.debased': teller('crown', 'warning', 'crown', () => ['tale.realm.debased']),
   'city.defaulted': teller('house', 'warning', 'city', () => ['tale.city.defaulted']),
   'family.ruined': teller('house', 'warning', 'folk', () => ['tale.family.ruined']),
+  'state.formed': teller('crown', 'info', 'crown', (d) => [`tale.state.formed.${d.how as 'grown'}`, { form: articled(formName(d.form as FormKey)) }]),
+  'law.passed': teller('pact', 'info', 'crown', (d) => [d.decree === 1 ? 'tale.law.decree' : 'tale.law.passed', { law: lawName(d) }]),
+  'law.refused': teller('pact', 'warning', 'crown', (d) => ['tale.law.refused', { law: lawName(d) }]),
+  'war.blocked': teller('pact', 'success', 'crown', (d) => ['tale.war.blocked', { body: t(`organ.${d.body as OrganKey}`).toLowerCase() }]),
+  'plot.found': teller('war', 'warning', 'crown', (d) => [`tale.plot.found.${d.fate as 'death'}`]),
+  'plot.failed': teller('war', 'danger', 'crown', (d) => [`tale.plot.failed.${d.fate as 'death'}`]),
+  'crown.laid': teller('crown', 'info', 'crown', () => ['tale.crown.laid']),
+  'regent.named': teller('crown', 'info', 'crown', () => ['tale.regent.named']),
+  'realm.divided': teller('crown', 'warning', 'crown', () => ['tale.realm.divided']),
   'family.ennobled': teller('laurel', 'success', 'folk', (d) => {
     const why = t(`peer.${d.why as PeerKey}`);
     const from = CLASS_DEFS[Number(d.from)].key;

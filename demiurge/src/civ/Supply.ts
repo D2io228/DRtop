@@ -6,6 +6,7 @@ import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
 import { bountyOf } from './Fields';
 import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, wayOf, type City } from './City';
+import { knob } from '../politics/State';
 
 /** Kinds of deposits by number of the resource: iron, copper, gold, gems. */
 const METAL = [false, true, true, false, false];
@@ -38,7 +39,7 @@ export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.era].craft *
 export const forceOf = (c: City): number => INDUSTRY.weapons * ERAS[c.era].craft * c.armed;
 
 /** What a field gives compared with the first ones ever sown. */
-export const harvestOf = (c: City): number => ERAS[c.era].harvest * wayOf(c).farming;
+export const harvestOf = (c: City): number => ERAS[c.era].harvest * wayOf(c).farming * knob(c, 'harvest');
 
 /** The style of the walls it would build now; -1 = none yet. Masons are ahead of their time. */
 export function wallLook(c: City): number {

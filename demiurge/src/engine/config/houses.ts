@@ -45,6 +45,10 @@ export const LAW_LEANS: Partial<Record<ValueKey, readonly LawKey[]>> = {
 export const HOUSE = {
   /** Generations from a crown that still belong to a ruling house: a grandchild does, a grandchild's child does not. */
   reach: 2,
+  /** Towns from which on a land is divided between children where all inherit alike, and how often; share of a childhood after which a child can wear a crown. */
+  shares: 4,
+  divides: 0.5,
+  child: 0.3,
   /** What a claim by blood begins with, what each place in line costs, and what is left at least. No merit reaches it. */
   blood: 150,
   place: 7,

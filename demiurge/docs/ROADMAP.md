@@ -118,7 +118,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.4 Towns** — buildings of the chapter, districts, seven ranks, sites weighed by eleven reasons. *Done when* quarters can be told apart by eye
 - [x] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
 - [x] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
-- [ ] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
+- [x] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
 - [ ] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
 - [ ] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
 - [ ] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
@@ -630,6 +630,13 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.6 | Scholars are the healers and thinkers there are; officials come with the offices of S.7 | A class nobody can belong to is not shown |
 | S.6 | Clans are lines that have grown, no new kind of being | Surnames, trees and inheritance of S.2 carry on; a clan that shrinks is a family again |
 | S.6 | Feuds need blood, but a hot head may shed it first when a rival is hated enough | Hatred alone would fill every town with feuds, blood alone happened once in seventy years |
+| S.7 | The form of rule is what fits best for years, out of fourteen, by points everybody can read; none is reached by a date | No history is written beforehand, and "Why?" has an answer |
+| S.7 | Laws are three or four choices on ten questions, not free texts | Each of them does something that can be felt in the fields, on the roads and in the ranks |
+| S.7 | Inheritance laws are kept apart from the customs of succession (`STATUTES.heirs`, `LAWS`) | One is about farms and shops, the other about crowns; a land is only divided where both agree |
+| S.7 | Councils are real people with seats and votes; small realms under 20 people have none | A vote of nobody is no vote: there the ruler decides alone |
+| S.7 | Clerks of a court, a treasury and a governor's house are a trade; judges, treasurer and governors are chosen from everybody who fits | An office is an honor, the work behind it a job |
+| S.7 | Plots are shown to the player as soon as somebody whispers | A god hears everything; only the ruler does not know |
+| S.7 | Diplomats and spies come with S.9 | They work between states |
 
 ## Known limitations
 

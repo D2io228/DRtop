@@ -1,4 +1,4 @@
-import { BUILDING, CLASS, JOB, PEERAGE, TICKS_PER_YEAR } from '../engine/config';
+import { CLASS, JOB, PEERAGE, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
 import { rateOf } from '../economy/Wages';
@@ -104,4 +104,3 @@ export function keepPeer(s: Sim, f: Family, years: number): void {
 
 /** Trades nobles would never take up, however much hands are needed. */
 export const beneath = (job: number): boolean => job !== JOB.ruler && job !== JOB.soldier && job !== JOB.priest && job !== JOB.scholar && job !== JOB.trader && job !== JOB.banker;
-export const hasManor = (s: Sim, f: Family): boolean => f.estate.some((id) => s.world.buildings[id]?.type === BUILDING.manor);

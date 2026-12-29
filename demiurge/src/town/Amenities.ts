@@ -1,6 +1,7 @@
 import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
+import type { Kingdom } from '../civ/Kingdoms';
 import { demandOf } from '../civ/Supply';
 import { wildNear } from '../transport/Herd';
 import { STAND } from '../world/Building';
@@ -36,11 +37,26 @@ export function wayWork(s: Sim, c: City, counts: Uint16Array): number {
   return counts[BUILDING.lighthouse] < demandOf(c, 'lighthouse') ? BUILDING.lighthouse : -1;
 }
 
+/** Houses of rule: a court and a treasury where the ruler lives, and somebody who speaks for them in towns far away. */
+function ruleWork(s: Sim, k: Kingdom, c: City, counts: Uint16Array): number {
+  const { court, treasury, governor } = TOWN.rule;
+  const may = (type: number): boolean => counts[type] === 0 && c.era >= BUILDING_DEFS[type].era;
+  if (k.capital === c.id) {
+    if (k.people >= treasury && may(BUILDING.treasury)) return BUILDING.treasury;
+    return k.people >= court && may(BUILDING.court) ? BUILDING.court : -1;
+  }
+  const seat = s.cities.get(k.capital);
+  const far = seat ? Math.hypot(seat.x - c.x, seat.y - c.y) : 0;
+  return far >= governor.far && c.members.length >= governor.people && may(BUILDING.governor) ? BUILDING.governor : -1;
+}
+
 /** The next public building, or -1. */
 export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
   for (const key of PUBLIC) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
-  // Only the capital of a realm that is worth it gets a palace.
   const k = s.kingdoms.get(c.realm);
+  const rule = k && k.proclaimed ? ruleWork(s, k, c, counts) : -1;
+  if (rule >= 0) return rule;
+  // Only the capital of a realm that is worth it gets a palace.
   if (k && k.proclaimed && k.capital === c.id && k.people >= TOWN.palace && c.era >= BUILDING_DEFS[BUILDING.palace].era && counts[BUILDING.palace] === 0) return BUILDING.palace;
   return -1;
 }

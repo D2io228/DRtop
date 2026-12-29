@@ -134,7 +134,7 @@ export class Wars implements System {
       victim = o;
       reasons = all;
     }
-    if (victim) this.declare(s, k, victim, aimOf(s, k, victim), reasons);
+    if (victim && s.states.allows(s, k, victim)) this.declare(s, k, victim, aimOf(s, k, victim), reasons);
   }
 
   /** The horns are sounded. Friends of both sides are asked to come along. */

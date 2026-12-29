@@ -17,6 +17,7 @@ import { heroRows, realmFates, type HeroRow } from './hero';
 import { mission, relationsOf, type RelationView } from './relations';
 import { years } from './tile';
 import { pastWars, warViews, type PastWarView, type WarView } from './war';
+import { governmentView, type GovernmentView } from './politics';
 import { clansOf } from './society';
 import { reignRows, throneRows } from './house';
 
@@ -58,6 +59,7 @@ export interface KingdomView {
   readonly state: readonly InspectorRow[];
   readonly might: Breakdown;
   readonly stability: Breakdown;
+  readonly government: GovernmentView | null;
   readonly ruler: readonly InspectorRow[];
   /** Everybody who has worn the crown, the last one first; empty while there was only one. */
   readonly reigns: readonly InspectorRow[];
@@ -126,6 +128,7 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
       ...realmFates(k),
       ...(errand ? [{ label: t('kingdoms.envoy'), value: '', why: mission(errand) }] : []),
     ],
+    government: governmentView(s, k),
     ruler: [rulerRow(s, k), ...(k.proclaimed ? throneRows(s, k) : []), ...(crowned ? traitRows(ruler) : [])],
     reigns: reignRows(s, k),
     heroes: heroRows(s, k),

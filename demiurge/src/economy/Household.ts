@@ -1,4 +1,4 @@
-import { CITY, FOODS, MARKET, SPENDING, TOWN, WANTS } from '../engine/config';
+import { CITY, FOODS, SPENDING, TOWN, WANTS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { appetite, foodOf, take, type City } from '../civ/City';
 import type { Family } from '../family/Families';
@@ -6,6 +6,7 @@ import { slotOf } from '../folk/Person';
 import { MATURITY } from '../sim/Kinds';
 import { keeperOf } from '../town/Amenities';
 import { costOfGood } from './Market';
+import { owes } from '../politics/Treasury';
 
 /** What one measure of food costs on average: people eat whatever there is most of. */
 export function costOfFood(c: City): number {
@@ -44,9 +45,10 @@ export function spend(s: Sim, f: Family, years: number): void {
   f.poor += ((meal > 0 ? 1 - paid / meal : 0) - f.poor) * 0.5;
   comforts(s, f, c, mouths, years);
   // Walls, wells and the watch are paid by those who have something.
-  const dues = Math.max(0, f.purse - mouths * MARKET.norm * c.level * 0.5) * MARKET.dues * years;
+  const dues = owes(s, f, c, mouths, years);
   f.purse -= dues;
   c.coffer += dues;
+  c.taxed += dues;
 }
 
 function comforts(s: Sim, f: Family, c: City, mouths: number, years: number): void {

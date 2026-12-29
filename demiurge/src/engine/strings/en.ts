@@ -26,6 +26,7 @@ import { economy } from './economy';
 import { towns } from './towns';
 import { transport } from './transport';
 import { society } from './society';
+import { politics } from './politics';
 import { families } from './families';
 import { minds } from './minds';
 import { war } from './war';
@@ -61,7 +62,7 @@ export const en = {
   ...persons,
   ...toasts,
   ...deeds,
-  ...minds, ...families, ...economy, ...towns, ...transport, ...society,
+  ...minds, ...families, ...economy, ...towns, ...transport, ...society, ...politics,
   ...cultures,
   ...faiths,
   ...plague, ...chronicle, ...tales, ...legends, ...stats, ...because,

@@ -7,6 +7,7 @@ import { rulerOf, swayOf } from '../realm/Rulers';
 import { STATE } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
 import { edgeIn } from '../folk/Skill';
+import { knob } from '../politics/State';
 
 /** Somebody who answers the call, and what they bring along. */
 export interface Fighter {
@@ -40,7 +41,7 @@ export function callUp(s: Sim, c: City, home = false): Fighter[] {
   // The young ones go first; traders and scholars, smiths and masons are the last to be sent.
   const worth = ({ i }: Fighter): number => pool.age[i] / pool.life[i] + (pool.job[i] >= JOB.smith ? 1 : 0);
   others.sort((a, b) => worth(a) - worth(b) || a.i - b.i);
-  others.length = Math.min(others.length, Math.floor(c.adults * host.levy * (home ? SIEGE.arms : 1)));
+  others.length = Math.min(others.length, Math.floor(c.adults * host.levy * (home ? SIEGE.arms : knob(c, 'levy'))));
   return [...soldiers, ...others];
 }
 

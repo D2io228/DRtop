@@ -1,7 +1,8 @@
-import { BUILDING, CLASS, CLASS_DEFS, CLASS_OF, HONOR, JOB, MARKET, PEERAGE, TICKS_PER_YEAR } from '../engine/config';
+import { BUILDING, CLASS, CLASS_DEFS, CLASS_OF, HONOR, JOB, MARKET, ORGAN, PEERAGE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { lives, type Person } from '../folk/Person';
 import type { Family } from '../family/Families';
+import { officeOf } from '../politics/Bodies';
 import { sumOf, type Reason } from '../realm/Opinions';
 
 export type HonorKey = 'trade' | 'skill' | 'wealth' | 'estate' | 'fame' | 'noble' | 'blood' | 'crown' | 'poor' | 'clan';
@@ -51,6 +52,9 @@ function classOf(s: Sim, f: Family): number {
     return p !== null && royal(s, p);
   })) return CLASS.royal;
   if (f.noble >= 0) return CLASS.nobles;
+  // Who is paid by the state lives as its officials do, whatever they did before.
+  const head = s.folk.get(f.head);
+  if (head && lives(head) && (officeOf(s, head)?.body.kind ?? 0) >= ORGAN.treasury) return CLASS.officials;
   if (f.estate.length === 0 && f.poor > (f.rank === CLASS.destitute ? HONOR.rises : HONOR.falls)) return CLASS.destitute;
   if (f.trade === JOB.none && f.rank > CLASS.destitute && f.rank < CLASS.officials) return f.rank;
   const own = CLASS_OF[f.trade];
@@ -82,5 +86,4 @@ export function place(s: Sim, f: Family, years: number): void {
 export const rankOf = (s: Sim, p: Person): number => (royal(s, p) ? CLASS.royal : (s.families.of(p)?.rank ?? CLASS_OF[JOB.none]));
 /** What a name in this class is worth, 0..1. */
 export const weightOfClass = (s: Sim, p: Person): number => CLASS_DEFS[rankOf(s, p)].weight;
-export const yearsNoble = (s: Sim, f: Family): number => (f.noble < 0 ? 0 : (s.tick - f.noble) / TICKS_PER_YEAR);
 export const alive = (s: Sim, f: Family): Person[] => f.members.map((id) => s.folk.get(id)).filter((p): p is Person => p !== null && lives(p));

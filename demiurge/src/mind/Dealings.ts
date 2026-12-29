@@ -5,6 +5,7 @@ import { leansTo } from './Temper';
 import { isRival, tieOf, warm } from '../folk/Ties';
 import type { Person } from '../folk/Person';
 import { bladeOf } from '../civ/Combat';
+import { knob } from '../politics/State';
 
 /** Two have met. Now and then one helps the other, takes them in, or raises a hand against them: it depends on what they are like. */
 export function deal(s: Sim, i: number, j: number, a: Person, b: Person): void {
@@ -20,11 +21,17 @@ export function deal(s: Sim, i: number, j: number, a: Person, b: Person): void {
     return warm(s, a, b, REMEMBER.helped, 'help');
   }
   const guile = leansTo(a, 'greed') - heart - leansTo(a, 'loyalty') * 0.5;
-  if (guile > 0.1 && s.rng.float() < MIND_OF.fraud * guile * 3) {
+  if (guile > 0.1 && s.rng.float() < MIND_OF.fraud * guile * 3 * orderAt(s, i)) {
     recall(s, b, 'cheated', a.name, a.id);
     s.clans.between(s, a, b, 'fraud');
     warm(s, a, b, REMEMBER.cheated, 'fraud');
   }
+}
+
+/** Laws and judges keep people from what they would do otherwise. */
+function orderAt(s: Sim, i: number): number {
+  const c = s.cities.get(s.animals.pool.city[i]);
+  return c ? knob(c, 'crime') : 1;
 }
 
 /** Rivals with hot blood come to blows, and seldom one of them does not get up again. */
@@ -32,7 +39,7 @@ function quarrel(s: Sim, i: number, j: number, a: Person, b: Person): void {
   const { pool } = s.animals;
   const blood = b.memories.some(({ who }) => who === a.id) || a.memories.some(({ who }) => who === b.id) ? 2 : 1;
   const heat = 0.5 + leansTo(a, 'aggression') * 2;
-  if (heat <= 0 || pool.army[i] !== 0 || pool.army[j] !== 0 || s.rng.float() > MIND_OF.blows * heat * blood) return;
+  if (heat <= 0 || pool.army[i] !== 0 || pool.army[j] !== 0 || s.rng.float() > MIND_OF.blows * heat * blood * orderAt(s, i)) return;
   strike(s, i, j, a, b);
 }
 

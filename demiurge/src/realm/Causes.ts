@@ -11,9 +11,11 @@ import { leanOf } from '../culture/Culture';
 import { akin, teaches } from '../faith/Faith';
 import { isA } from '../faith/Persuasion';
 import { lengthOfLane } from '../sea/Lanes';
+import { knob } from '../politics/State';
+import { warVoice } from '../politics/Laws';
 
 export type WarKey =
-  | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound' | 'sea';
+  | 'council' | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound' | 'sea';
 export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack' | 'faith';
 
 const NEVER = -999;
@@ -74,7 +76,7 @@ export function forcesOf(s: Sim, k: Kingdom, against: Kingdom): number {
 const balance = (ours: number, theirs: number): number => Math.max(-WAR.might.most, Math.min(WAR.might.most, Math.log2(ours / theirs) * WAR.might.double));
 
 /** Everybody who would march. */
-export const fightersOf = (k: Kingdom): number => k.cities.reduce((n, c) => n + c.jobs[JOB.soldier] + Math.floor(c.adults * HOSTS[c.race].levy), 0);
+export const fightersOf = (k: Kingdom): number => k.cities.reduce((n, c) => n + c.jobs[JOB.soldier] + Math.floor(c.adults * HOSTS[c.race].levy * knob(c, 'levy')), 0);
 const starves = (k: Kingdom): boolean => k.cities.some((c) => c.id === k.capital && c.famine);
 
 /** Everything that speaks for and against declaring war, in points. Swords are drawn from 0 on. */
@@ -110,6 +112,7 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   add('busy', s.diplomacy.wars(k.id) * WAR.busy);
   add('weary', k.weary * WAR.weary);
   if (starves(k)) add('hunger', WAR.hunger);
+  add('council', warVoice(s, k, o));
   return list;
 }
 

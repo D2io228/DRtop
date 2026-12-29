@@ -15,10 +15,11 @@ import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
 import { choose, callBack } from './Vocation';
 import { dropWork } from './Work';
+import { knob } from '../politics/State';
 
 const { yields } = TRADE;
 /** Hands that should carry weapons: more of them after an attack. */
-export const guardsOf = (s: Sim, c: City): number => c.held !== 0 ? 0 : c.hands * wayOf(c).guards * (s.tick < c.alarm || s.diplomacy.wars(c.realm) > 0 ? SOLDIER.called : 1);
+export const guardsOf = (s: Sim, c: City): number => c.held !== 0 ? 0 : knob(c, 'guards') * c.hands * wayOf(c).guards * (s.tick < c.alarm || s.diplomacy.wars(c.realm) > 0 ? SOLDIER.called : 1);
 
 /** How many of each trade a city needs, the most urgent first. */
 function want(s: Sim, c: City): void {
@@ -113,6 +114,7 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   if (goods) hire(JOB.miner, more(JOB.miner));
   for (const job of ARTISANS) if (openPlaces(s, c, job) > wanted[job] && craftFor(s, c, job)) hire(job, more(job, 1 + Math.floor(c.members.length / 60)));
   if (openPlaces(s, c, JOB.banker) > wanted[JOB.banker]) hire(JOB.banker, 1);
+  if (openPlaces(s, c, JOB.official) > wanted[JOB.official]) hire(JOB.official, 1);
   if (openPlaces(s, c, JOB.groom) > wanted[JOB.groom] && groomed(s, c)) hire(JOB.groom, 1);
   // Partners who wait for goods are worth another pair of hands.
   hire(JOB.trader, more(JOB.trader, most + s.trade.hands(s, c)));

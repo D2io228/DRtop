@@ -8,7 +8,7 @@ export const QUARTER = Object.fromEntries(QUARTERS.map((key, n) => [key, n])) as
 const PLACES: Partial<Record<BuildingKey, QuarterKey>> = {
   hearth: 'plaza', hall: 'plaza', well: 'plaza', palace: 'noble', manor: 'noble', theatre: 'noble', bath: 'noble', house: 'poor', farm: 'fields', pasture: 'fields', vineyard: 'fields',
   market: 'merchant', shop: 'merchant', bank: 'merchant', tavern: 'merchant', warehouse: 'merchant', store: 'merchant', granary: 'fields', dock: 'harbor', temple: 'temple', hospital: 'temple',
-  barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', shipyard: 'harbor', lighthouse: 'harbor',
+  barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
 };
 /** Where a kind of building belongs. */
 export const QUARTER_OF: Uint8Array = Uint8Array.from(BUILDING_DEFS, ({ key }) => QUARTER[PLACES[key as BuildingKey] ?? 'craft']);
@@ -69,6 +69,8 @@ export const TOWN = {
   manor: 1.6,
   manors: 60,
   palace: 110,
+  /** People in the kingdom from which it needs a court and a treasury; tiles from the capital and people from which a town gets a governor. */
+  rule: { court: 90, treasury: 60, governor: { far: 22, people: 26 } },
   /** People who live in a manor and a palace feel it: added to what somebody has. */
   grand: 0.15,
   /** Share of an evening crowd that meets at the tavern. */

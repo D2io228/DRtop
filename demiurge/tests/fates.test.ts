@@ -107,7 +107,8 @@ describe('Discord and inspiration', () => {
 
 describe('Force War and Force Peace', () => {
   it('takes the attacker first, then the victim, and can be taken back', () => {
-    const { s, a, b, from, to } = courts(0, 2);
+    // Volunteers only, as the law has it at first: a smaller town could not send anybody.
+    const { s, a, b, from, to } = courts(0, 2, 40, 32);
     s.diplomacy.bind(s, a, b, RELATION.alliance);
     const g = god(s);
     g.use('forceWar');

@@ -86,6 +86,11 @@ describe('towns', () => {
     const k = realmOf(s, c);
     k.proclaimed = true;
     k.people = TOWN.palace;
+    // First the houses from which a realm is ruled, then the one it is proud of.
+    for (const type of [BUILDING.treasury, BUILDING.court]) {
+      expect(publicWork(s, c, counted(c))).toBe(type);
+      build(s, c, type, 60 + type, 80);
+    }
     expect(publicWork(s, c, counted(c))).toBe(BUILDING.palace);
   });
 

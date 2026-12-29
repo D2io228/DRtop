@@ -14,6 +14,7 @@ import type { Reason } from './Opinions';
 import { claimants, claimBy, lawOf, type Claimant } from './Succession';
 import { honor, honorBody } from '../folk/Deeds';
 import { countOf } from '../folk/Person';
+import { divide } from '../politics/Thrones';
 
 /** Who wears a crown. Outlives the person: the last ruler is remembered until the next one is crowned. */
 export interface Ruler {
@@ -64,7 +65,7 @@ export function reign(s: Sim, k: Kingdom): void {
   if (!first) return;
   const { ruler } = k;
   crown(s, k, first.i, ruler === null ? 'founder' : claimBy(lawOf(s, k), first), { reasons: first.reasons, second });
-  if (ruler) dispute(s, k, list);
+  if (ruler && !divide(s, k, list)) dispute(s, k, list);
   // Proud brothers and sisters who were passed over do not forget it.
   for (const { i: other, heir } of list) if (heir && other !== first.i && leaning(traitsOf(s, other), 'pride') >= RULER.hurt) warm(s, s.folk.of(s, first.i), s.folk.of(s, other), TIES.passed, 'crown');
 }

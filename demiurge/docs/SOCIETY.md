@@ -122,3 +122,16 @@ rivalry in one trade, common enemies, the tempers of their heads) and what has h
 keep, gather wealth, propose a match, reach for the throne (their claim counts more in `Succession`), take revenge, or pay for peace. Blood and a warmth below −30 are a feud; it ends with a wedding, with gold,
 or with time. `line.ts` shows all of it on the card of the family.
 
+
+### Politics (S.7)
+`s.states` (`src/politics/States.ts`) keeps one `State` per kingdom and looks at it twice a year. Tunables: `config/politics.ts`.
+- **Estates** (`Estates.ts`): crown, nobles, army, clergy, merchants, commons. Power = heads by honor + share of all money + swords + what the crown has by itself. Mood = the laws they live under, taxes, how much they have to say compared with their power, bread, war, unpaid pay, the ruler; `weighMood` lists every point.
+- **Standing** (`Standing.ts`): legitimacy (how the crown was won, years, an old house, the clergy), authority (will, statecraft, chest, army, nobles), popularity. Authority decides what a ruler can force through.
+- **Forms of rule** (`Forms.ts`): fourteen of them. Every one is weighed by size, towns, distance, age, power of the estates, laws, customs and the hand of the ruler (`FITS`). The one that leads for about three years after the last has settled takes over: seized, granted, forced or grown. A form says who has a say, which body sits, whether the crown runs in the blood, and for how long an office is held.
+- **Laws** (`Laws.ts`): ten questions with three or four choices (`STATUTES`). What estates like, what suits the people and the ruler, an empty chest and a war speak for a change; those who sit in the council vote one by one, by their estate, their loyalty and their bond with the ruler. A firm hand decrees, and is not forgiven soon. What a law does is ten multipliers in `City.knobs`: harvest, building, levy, guards, toll, crime, learning, taxes that arrive, distance, faith.
+- **Wars** are asked for in the same council (`allows`); a refusal holds for a year and a half.
+- **Offices** (`Bodies.ts`): council, treasurer, judges, tax office, governors, each with a house (treasury, court, governor's house) and real holders whose characters matter.
+- **Treasury** (`Treasury.ts`): households owe by head, by money, by houses or by trade; a share travels to the capital, less the longer the way; soldiers, officials, court and schools are paid from it. High rates teach people to hide money; unpaid soldiers remember it. A full chest helps the poorest town.
+- **Thrones** (`Thrones.ts`): plots with a head, reasons and strength, found out or carried out; terms that end; tired rulers who lay the crown down; regents for children; realms divided between heirs.
+- **To look at**: "Government", "Estates", "Laws", "Treasury" and "What was asked for" in the Kingdoms panel, the governor in a town's card, the office of a person.
+- **Measured**: over 70–90 years in three worlds 22–31 changes of form among thirteen of the fourteen forms, 130–160 laws, 6–17 refused wars, 10–22 plots, 3–5 coups; kinds of rule side by side at the end.

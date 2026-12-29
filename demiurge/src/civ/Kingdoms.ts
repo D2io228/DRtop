@@ -126,6 +126,7 @@ export class Kingdoms implements System {
     this.names.add(k.name);
     this.list.push(k);
     this.join(s, city, k);
+    if (from) s.states.found(s, k, from);
     if (from) s.territory.touched();
     return k;
   }

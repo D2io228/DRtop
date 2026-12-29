@@ -100,5 +100,5 @@ export const RULER = {
 } as const;
 
 /** How somebody came to the throne. Order is part of the save format: only append. */
-export const CLAIMS = ['founder', 'child', 'council', 'rival', 'rebel', 'revolt', 'house', 'worthiest', 'elected', 'strongest'] as const;
+export const CLAIMS = ['founder', 'child', 'council', 'rival', 'rebel', 'revolt', 'house', 'worthiest', 'elected', 'strongest', 'plot', 'share'] as const;
 export type ClaimKey = (typeof CLAIMS)[number];

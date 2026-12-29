@@ -1,4 +1,4 @@
-import { ERAS, JOB, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
+import { ERAS, JOB, KNOB, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { swayOf } from '../realm/Rulers';
@@ -38,8 +38,10 @@ export function meet(a: Kingdom | null, b: Kingdom | null): void {
 
 /** A kingdom learns something. Enough of it opens a new age. */
 export function learn(s: Sim, k: Kingdom, lesson: number, amount: number): void {
-  k.learned[lesson] += amount;
-  k.knowledge += amount;
+  // What a state does for its schools shows in everything people learn by themselves.
+  const won = lesson === LESSON.gift ? amount : amount * (s.states.of(k.id)?.knobs[KNOB.learn] ?? 1);
+  k.learned[lesson] += won;
+  k.knowledge += won;
   while (k.era + 1 < ERAS.length && k.knowledge >= ERAS[k.era + 1].knowledge) enter(s, k, k.era + 1);
 }
 

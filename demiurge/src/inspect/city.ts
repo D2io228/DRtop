@@ -17,6 +17,7 @@ import { loreRows } from './lore';
 import { fleetRow } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
 import { marketRows } from './money';
+import { governorRows } from './politics';
 import { societyRows } from './society';
 import { transportSection } from './transport';
 import { lifeRows, placeRows } from './town';
@@ -92,7 +93,7 @@ function realmRow(s: Sim, c: City): InspectorRow[] {
   if (!realm) return [];
   const seat = s.cities.get(realm.capital);
   const why = seat === c || !seat ? t('inspect.realm.capital') : t('inspect.realm.seat', { city: seat.name });
-  return [{ label: t('inspect.realm'), value: realm.name, why }, rulerRow(s, realm), loyaltyRow(s, realm, c)];
+  return [{ label: t('inspect.realm'), value: realm.name, why }, rulerRow(s, realm), ...governorRows(s, c), loyaltyRow(s, realm, c)];
 }
 
 /** Whether people leave to found new settlements, and why not. */

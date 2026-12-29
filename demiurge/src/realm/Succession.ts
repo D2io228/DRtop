@@ -10,6 +10,7 @@ import { MATURITY } from '../sim/Kinds';
 import { leaning, traitsOf } from './Character';
 import { sumOf, type Reason } from './Opinions';
 import { leansTo } from '../mind/Temper';
+import { formOf } from '../politics/State';
 
 /** How close somebody is to the last ruler, the closest first. */
 export const BLOOD = ['child', 'grandchild', 'sibling', 'house'] as const;
@@ -28,8 +29,17 @@ export interface Claimant {
 
 const HONORED = RACES.map(({ key }) => JOB[RULER.honors[key]]);
 
-/** The law of a kingdom is that of the people of its capital. */
-export const lawOf = (s: Sim, k: Kingdom): LawKey => LAWS[s.cultures.of(s, k.id)?.law ?? 0];
+/** What the people of the capital are used to. */
+export const customOf = (s: Sim, k: Kingdom): LawKey => LAWS[s.cultures.of(s, k.id)?.law ?? 0];
+
+/** Who follows a ruler: the form of rule decides, or the custom of the people of the capital. */
+export function lawOf(s: Sim, k: Kingdom): LawKey {
+  const custom = customOf(s, k);
+  const st = s.states.of(k.id);
+  if (!st) return custom;
+  const { heir, blood } = formOf(st);
+  return heir ?? (blood && LAW[custom].blood === 'none' ? 'eldest' : custom);
+}
 
 function bloodOf(p: Person, last: Person | null, siblings: readonly number[]): BloodKey | null {
   if (!last || p === last) return null;
@@ -72,7 +82,7 @@ export function claimants(s: Sim, k: Kingdom, key: LawKey = lawOf(s, k)): Claima
       const p = s.folk.of(s, i);
       const blood = bloodOf(p, last, siblings);
       const oldest = key === 'elder' && blood !== null ? HOUSE.oldest : RULER.oldest;
-      if (pool.age[i] < MATURITY[pool.species[i]] * (blood !== null ? RULER.heirFrom : 1) || pool.age[i] > pool.life[i] * oldest) continue;
+      if (pool.age[i] < MATURITY[pool.species[i]] * (blood === null ? 1 : law.blood === 'line' && blood === 'child' ? HOUSE.child : RULER.heirFrom) || pool.age[i] > pool.life[i] * oldest) continue;
       list.push({ i, p, blood });
     }
   }

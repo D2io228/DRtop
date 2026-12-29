@@ -14,6 +14,7 @@ import { sumOf } from '../realm/Opinions';
 import { rulerOf } from '../realm/Rulers';
 import { tenetsFor, type Faith, type Turn } from './Faith';
 import { chosenIn, PART_OF_YEAR, weighSchism, type SchismKey } from './Persuasion';
+import { knob } from '../politics/State';
 
 /** Looks per year. */
 const LOOKS = Math.round(1 / PART_OF_YEAR);
@@ -193,9 +194,17 @@ export class Faiths implements System {
     if (!faith || c.members.length === 0) return;
     const share = (c.creeds.get(faith.id) ?? 0) / c.members.length;
     const chance = FAITH.mingle * PART_OF_YEAR * share;
+    // Where the state has a faith of its own, its officials see to it that people come to that one.
+    const altar = this.of(s, c.realm);
+    const push = altar ? (knob(c, 'spread') - 1) * FAITH.mingle * PART_OF_YEAR * 0.5 : 0;
     let changed = false;
     for (const i of c.members) {
       const p = s.folk.of(s, i);
+      if (altar && push > 0 && p.faith !== altar.id && s.rng.float() < push && !this.isProphet(p)) {
+        this.convert(s, p, altar, 'neighbors');
+        changed = true;
+        continue;
+      }
       if (p.faith === faith.id || s.rng.float() >= chance * (p.faith === 0 ? 1.5 : 0.7) || this.isProphet(p)) continue;
       this.convert(s, p, faith, 'neighbors');
       changed = true;

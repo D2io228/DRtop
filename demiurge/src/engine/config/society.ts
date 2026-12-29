@@ -21,7 +21,7 @@ const LIVING: Partial<Record<JobKey, ClassKey>> = {
   gatherer: 'peasants', farmer: 'peasants', hunter: 'peasants', fisher: 'peasants', shepherd: 'peasants', groom: 'peasants',
   woodcutter: 'workers', builder: 'workers', miner: 'workers',
   smith: 'crafts', miller: 'crafts', baker: 'crafts', carpenter: 'crafts', weaver: 'crafts', potter: 'crafts', vintner: 'crafts', tanner: 'crafts',
-  trader: 'merchants', banker: 'merchants', soldier: 'soldiers', priest: 'clergy', scholar: 'scholars', ruler: 'officials',
+  trader: 'merchants', banker: 'merchants', soldier: 'soldiers', priest: 'clergy', scholar: 'scholars', official: 'officials', ruler: 'officials',
 };
 /** The class a trade belongs to, by number of JOBS; whoever has none is counted among the peasants. */
 export const CLASS_OF: Uint8Array = Object.entries(JOB).reduce((list, [key, job]) => {
@@ -95,7 +95,7 @@ export const DOMAINS = [
   { key: 'war', jobs: ['soldier', 'hunter'] },
   { key: 'faith', jobs: ['priest'] },
   { key: 'learning', jobs: ['scholar'] },
-  { key: 'rule', jobs: ['ruler'] },
+  { key: 'rule', jobs: ['ruler', 'official'] },
 ] as const satisfies ReadonlyArray<{ key: string; jobs: readonly JobKey[] }>;
 export type DomainKey = (typeof DOMAINS)[number]['key'];
 export const DOMAIN = Object.fromEntries(DOMAINS.map(({ key }, n) => [key, n])) as Record<DomainKey, number>;

@@ -1,4 +1,4 @@
-import { CLANS, DOMAINS, TICKS_PER_YEAR, type ClanAimKey } from '../engine/config';
+import { CLANS, DOMAINS, type ClanAimKey } from '../engine/config';
 import type { Reason } from '../realm/Opinions';
 
 /** Many families of one name that act together. */
@@ -71,5 +71,3 @@ export function drift(pact: Pact, bonds: ReadonlyArray<Reason<BondKey>>, years: 
   }
   pact.warmth += (Math.max(-100, Math.min(100, goal)) - pact.warmth) * Math.min(1, CLANS.pace * years * 2);
 }
-
-export const yearsOf = (since: number, tick: number): number => (tick - since) / TICKS_PER_YEAR;

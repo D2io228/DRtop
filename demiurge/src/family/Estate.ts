@@ -4,9 +4,13 @@ import { siblingsOf } from '../folk/Kin';
 import { lives, type Person } from '../folk/Person';
 import { warm } from '../folk/Ties';
 import type { Family } from './Families';
+import { heirsBy } from '../politics/Laws';
 
 /** Does everything go to one, by the custom of these people? Whoever hands a crown to a certain child does the same with a farm. */
 export function toOne(s: Sim, p: Person): boolean {
+  // The law of the state comes first, if there is one.
+  const law = heirsBy(s, s.cities.get(s.families.of(p)?.city ?? 0)?.realm ?? 0);
+  if (law !== '') return law === 'single';
   const { blood, near } = LAW[LAWS[s.cultures.get(p.culture)?.law ?? 0]];
   return blood === 'line' && near;
 }

@@ -12,6 +12,7 @@ import { WAY, walkTo } from '../Walk';
 import { bag, finish, type Trade } from './trade';
 import { chop } from './woodcutter';
 import { honorBody } from '../../folk/Deeds';
+import { knob } from '../../politics/State';
 
 /** Houses whose builder is remembered. */
 const PROUD = new Set<string>(['hall', 'temple', 'barracks']);
@@ -165,7 +166,8 @@ function bring(s: Sim, i: number, city: City, b: Building): void {
 
 function hammer(s: Sim, i: number, b: Building): void {
   if (!swing(s, i, b)) return;
-  const part = Math.min(1 / billOf(b).work, supplied(b) - b.progress);
+  const home = s.cities.get(b.city);
+  const part = Math.min((home ? knob(home, 'build') : 1) / billOf(b).work, supplied(b) - b.progress);
   if (!s.buildings.build(s, b, part)) return;
   if (PROUD.has(BUILDINGS[b.type].key)) honorBody(s, i, 'built', BUILDINGS[b.type].key);
   finish(s, i);
