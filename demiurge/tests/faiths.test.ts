@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { adopt, build, courts, flat, live, run, temper, town } from './worlds';
 import { preach, RITE, riteOf } from '../src/civ/trades/priest';
 import { wayOf, type City } from '../src/civ/City';
-import { ALTAR, AURA_KIND, BUILDING, FAITH, JOB, QUARREL, SCHISM, SIGNS_OF_FAITH, STEP, TENET, TENETS, TICKS_PER_YEAR, TRAITS, type TenetKey, type TraitKey } from '../src/engine/config';
+import { ALTAR, AURA_KIND, BUILDING, FAITH, JOB, KINDS_OF_FAITH, QUARREL, SCHISM, SIGNS_OF_FAITH, STEP, TENET, TENETS, TICKS_PER_YEAR, TRAITS, type TenetKey, type TraitKey } from '../src/engine/config';
 import { wayOfLife } from '../src/culture/Culture';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { standOf, teaches, tenetsFor, type Faith } from '../src/faith/Faith';
+import { creedDef } from '../src/faith/Kinds';
 import { chosenIn, weighSchism, weighSermon } from '../src/faith/Persuasion';
 import type { Person } from '../src/folk/Person';
 import { describeBuilding } from '../src/inspect/building';
@@ -94,7 +95,7 @@ describe('a new faith', () => {
     // Their customs alone: they may have moved on a little since the town was founded.
     const before = wayOfLife(c.race, s.cultures.get(c.culture));
     expect(wayOf(c).farming).toBeCloseTo(before.farming * (1 + TENET.plow.farming), 5);
-    expect(wayOf(c).wit).toBeCloseTo(before.wit * (1 + TENET.books.wit), 5);
+    expect(wayOf(c).wit).toBeCloseTo(before.wit * (1 + TENET.books.wit) * (1 + creedDef(s.faiths.get(1) as Faith).wit), 5);
     expect(wayOf(c).replant).toBe(before.replant + 1);
     expect(tenetEffect('plow')).toContain('12 %');
     for (const key of TENETS) {
@@ -305,7 +306,7 @@ describe('crowns and altars', () => {
     const { s, a, b, one, to } = two(['sword', 'crown', 'plow'], ['books', 'plow', 'scales']);
     a.grudges.clear();
     a.deeds.clear();
-    Object.assign(one, { city: to.id });
+    Object.assign(one, { city: to.id, kind: KINDS_OF_FAITH.indexOf('one') });
     const aim = aimOf(s, a, b);
     if (aim.cause === 'faith') expect(aim).toMatchObject({ goal: 'land', prize: to });
     expect(zealOf(s, a, b)).toBeGreaterThan(1);

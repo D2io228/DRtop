@@ -7,7 +7,7 @@ import { STAND } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, radiusOf, wayOf, type City } from './City';
 import { keepsPlace, openPlaces, takesPlace } from './Places';
 import { costOf, dueOf, inWork } from './Bill';
-import { goalOf, reapOf, wallLook } from './Supply';
+import { countOf, goalOf, reapOf, wallLook } from './Supply';
 import { spares } from './Walls';
 import { groomed } from '../transport/Herd';
 import { craftFor } from './trades/artisan';
@@ -120,7 +120,7 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   hire(JOB.trader, more(JOB.trader, most + s.trade.hands(s, c)));
   const guards = Math.round(guardsOf(s, c));
   hire(JOB.soldier, Math.min(more(JOB.soldier, guards), (most === 1 ? guards / 2 : guards) - wanted[JOB.soldier]));
-  hire(JOB.scholar, more(JOB.scholar, Math.max(1, Math.round(most * wayOf(c).study))));
+  hire(JOB.scholar, more(JOB.scholar, Math.max(1, Math.round(most * wayOf(c).study)) + countOf(c, BUILDING.school) + countOf(c, BUILDING.academy) + countOf(c, BUILDING.university) * 2));
   if (c.faith !== 0) hire(JOB.priest, Math.min(Math.ceil((c.creeds.get(c.faith) ?? 0) / PRIESTS.each) - wanted[JOB.priest], more(JOB.priest)));
 }
 

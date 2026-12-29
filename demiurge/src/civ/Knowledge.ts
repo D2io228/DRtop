@@ -1,4 +1,5 @@
-import { ERAS, JOB, KNOB, KNOWLEDGE, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
+import { readingOf } from '../culture/Schools';
+import { ERAS, JOB, KNOB, KNOWLEDGE, LEARNING, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { swayOf } from '../realm/Rulers';
@@ -11,7 +12,7 @@ import { STATE } from '../sim/Creatures';
 const FADE = 0.75;
 
 /** How quickly the people of a kingdom learn, led by the ruler they have and by what their culture thinks of books. */
-export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit')) * (k.cities.find(({ id }) => id === k.capital)?.way.wit ?? 1);
+export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit')) * (k.cities.find(({ id }) => id === k.capital)?.way.wit ?? 1) * (k.era < LEARNING.era ? 1 : readingOf(k));
 
 /** What living together teaches in a year. */
 export const fromPeople = (k: Kingdom): number => Math.sqrt(k.people) * KNOWLEDGE.perHead * witOf(k);

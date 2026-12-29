@@ -53,6 +53,8 @@ export * from './config/family';
 export * from './config/skills';
 export * from './config/feats';
 export * from './config/cultures';
+export * from './config/customs';
+export * from './config/learning';
 export * from './config/houses';
 export * from './config/faiths';
 export * from './config/diplomacy';

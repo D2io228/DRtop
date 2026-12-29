@@ -1,4 +1,5 @@
-import { BUILDING, CITY, CRAFT, GOALS, GOOD, RECIPES_OF, secondsToTicks, type BurstId, type Recipe } from '../../engine/config';
+import { manner } from '../../culture/Customs';
+import { BUILDING, CITY, CRAFT, GOALS, GOOD, RECIPES_OF, secondsToTicks, type BurstId, type MannerKey, type Recipe } from '../../engine/config';
 import { seasonIndexOf } from '../../engine/Calendar';
 import type { SoundId } from '../../engine/Effects';
 import type { Sim } from '../../engine/Sim';
@@ -96,11 +97,16 @@ function perform(s: Sim, i: number, one: Recipe): void {
   s.effects.burst(burst, pool.x[i] + 0.4, pool.y[i], 0.5, 0.5);
 }
 
+/** Crafts a people may be proud of. */
+const ART: Readonly<Record<number, MannerKey>> = { [GOOD.cloth]: 'cloth', [GOOD.pottery]: 'pottery', [GOOD.boards]: 'boards' };
+
 /** The first good goes on the shoulder; what falls off besides goes straight to the stores. */
 function deliver(s: Sim, i: number, city: City, one: Recipe): void {
   const share = (one.season ? one.season[seasonIndexOf(s.tick)] : 1) * (one.at === BUILDING.pasture || one.at === BUILDING.vineyard ? Math.max(0.3, Math.min(1.2, city.climate)) : wayOf(city).smithing ** 0.5);
+  const skilled = ART[one.makes[0][0]];
+  const fine = skilled ? share * manner(s, city, skilled) : share;
   one.makes.forEach(([good, n], k) => {
-    if (k === 0) bag(s, i, good, n * share);
+    if (k === 0) bag(s, i, good, n * fine);
     else store(city, good, n * share);
   });
 }

@@ -1,3 +1,4 @@
+import { mannerOf } from '../culture/Customs';
 import { ADULT, BUILDING, CLASS, FAMILY, isPerson, JOB, JOBS, LAWS, TICKS_PER_YEAR } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
@@ -190,8 +191,9 @@ export class Families implements System {
       const grown = family?.members.some((id) => id !== p.id && this.grown(s, s.folk.get(id))) ?? false;
       return { p, family, grown };
     });
-    const purse = old.reduce((sum, { family, grown }) => sum + (!family ? 0 : grown ? family.purse * FAMILY.dowry[arranged ? 1 : 0] : family.purse), 0);
-    for (const { family, grown } of old) if (family) family.purse = grown ? family.purse * (1 - FAMILY.dowry[arranged ? 1 : 0]) : 0;
+    const gift = Math.min(0.6, FAMILY.dowry[arranged ? 1 : 0] * mannerOf(s, woman, 'dowry'));
+    const purse = old.reduce((sum, { family, grown }) => sum + (!family ? 0 : grown ? family.purse * gift : family.purse), 0);
+    for (const { family, grown } of old) if (family) family.purse = grown ? family.purse * (1 - gift) : 0;
     const next = this.begin(s, head, mate, purse);
     for (const { p, family, grown } of old) {
       if (!family) continue;

@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, isRampart, LOOKS_OF_BUILDINGS, RACES } from '../engine/config';
+import { BUILDING, BUILDINGS, CUSTOMS, LOOKS_OF_BUILDINGS, RACES, isRampart } from '../engine/config';
 import { PHASE, phaseOf, type Building } from '../world/Building';
 import type { LightSpot } from './art/buildings/lights';
 import type { BuildingImage } from './art/buildings/Mason';
@@ -16,6 +16,8 @@ import type { SpriteAtlas } from './SpriteAtlas';
 const HOUSES = 4;
 const VARIANTS = 16;
 const PHASES = Object.keys(PHASE).length;
+/** What houses are made of. */
+const MAKES = CUSTOMS[0].choices.length;
 
 export interface Picture {
   /** Number in the atlas; the next one is the same with a halo. */
@@ -34,8 +36,8 @@ export const clothOf = (color: number): Ramp => (color === 0 ? ramp('linen') : k
 const variantOf = (b: Building): number =>
   isRampart(b.type) ? (b.type === BUILDING.tower ? 0 : b.variant) : b.type === BUILDING.house ? b.variant % HOUSES : b.type === BUILDING.dock ? (b.variant & 1) | ((b.variant >> 3) << 1) : b.variant & 1;
 const keyOf = (b: Building): number =>
-  ((((b.color * RACES.length + b.race) * LOOKS_OF_BUILDINGS + b.look) * BUILDINGS.length + b.type) * VARIANTS + variantOf(b)) * PHASES + phaseOf(b);
-const draw = (b: Building): ReturnType<typeof drawBuilding> => drawBuilding(b.type, b.race, b.look, variantOf(b), clothOf(b.color), phaseOf(b));
+  (((((b.color * RACES.length + b.race) * LOOKS_OF_BUILDINGS + b.look) * BUILDINGS.length + b.type) * VARIANTS + variantOf(b)) * PHASES + phaseOf(b)) * MAKES + (b.type === BUILDING.house ? b.make : 0);
+const draw = (b: Building): ReturnType<typeof drawBuilding> => drawBuilding(b.type, b.race, b.look, variantOf(b), clothOf(b.color), phaseOf(b), b.make);
 
 /** Buildings are drawn when they are first seen: there are thousands of combinations. */
 export class Masonry {

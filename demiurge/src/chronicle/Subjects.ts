@@ -150,6 +150,11 @@ export const FACTS = {
   'person.titled': { refs: { name: PERSON }, weight: (d, importance) => (importance >= 2 && !SPOKEN.has(TITLES[Number(d.title)].key) ? 1 : 0) },
   'hero.fell': { refs: { name: PERSON, realm: ['realm', 'realmId'], place: ['city', 'placeId'] }, weight: 2 },
   'culture.born': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], place: ['city', 'placeId'] }, weight: 2 },
+  'culture.mixed': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], other: ['culture', 'otherId'], place: ['city', 'placeId'] }, weight: 2 },
+  'culture.custom': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'] }, weight: 1 },
+  'city.feast': { refs: { name: CITY }, weight: 1 },
+  'city.rescued': { refs: { name: CITY }, weight: 2 },
+  'faith.reformed': { refs: { name: ['faith', 'faith'], prophet: PERSON, place: ['city', 'placeId'] }, weight: 2 },
   'culture.lost': { refs: { name: ['culture', 'culture'] }, weight: 2 },
   'city.culture': { refs: { name: CITY, from: ['culture', 'fromId'], to: ['culture', 'culture'] }, weight: 1 },
 

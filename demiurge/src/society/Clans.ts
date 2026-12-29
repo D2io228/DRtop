@@ -1,3 +1,4 @@
+import { manner } from '../culture/Customs';
 import { CLANS, DOMAIN_OF, TICKS_PER_YEAR } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -276,7 +277,7 @@ export class Clans implements System {
     const c = s.cities.get(a.seat);
     if (!c) return;
     const blood = pact.roots.some(({ key }) => key === 'blood');
-    if (pact.feud < 0 && pact.warmth <= CLANS.feud && blood) {
+    if (pact.feud < 0 && pact.warmth <= CLANS.feud / manner(s, c, 'feud') && blood) {
       pact.feud = s.tick;
       pact.dead = 0;
       this.count.feuds++;

@@ -1,4 +1,4 @@
-import { FAITH, QUARREL, TENETS, TENET_OF_TRAIT, TENET_OF_VALUE, TENET, TRAITS, VALUES, type TenetKey, type Way } from '../engine/config';
+import { CREEDS, FAITH, KINDS_OF_FAITH, QUARREL, TENETS, TENET_OF_TRAIT, TENET_OF_VALUE, TENET, TRAITS, VALUES, type TenetKey, type Way } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import { leanOf, type Culture } from '../culture/Culture';
 import type { Person } from '../folk/Person';
@@ -9,8 +9,11 @@ export interface Faith {
   readonly name: string;
   /** Number of SIGNS_OF_FAITH: a daughter keeps the sign of her mother. */
   readonly sign: number;
-  /** Numbers of TENETS. */
-  readonly tenets: readonly number[];
+  /** What it prays to: number of KINDS_OF_FAITH. */
+  kind: number;
+  /** Numbers of TENETS, and the tick at which it last thought them over (-1 = never). */
+  tenets: readonly number[];
+  reformed: number;
   /** The faith it broke away from; 0 = none. */
   readonly parent: number;
   /** Record and people of whoever preached it first. */
@@ -79,10 +82,10 @@ export function tenetsFor(p: Person, culture: Culture | null, seed: number, moth
 /** A way of life as a faith asks for it. */
 export function wayOfFaith(way: Way, faith: Faith | null): Way {
   if (!faith) return way;
-  const next = { ...way };
+  const next = { ...way, wit: way.wit * (1 + CREEDS[KINDS_OF_FAITH[faith.kind]].wit) };
   const { sword, books, plow, hammer, scales, horizon, groves } = TENET;
   if (teaches(faith, 'sword')) [next.arms, next.guards] = [way.arms * (1 + sword.arms), way.guards * (1 + sword.guards)];
-  if (teaches(faith, 'books')) [next.wit, next.study] = [way.wit * (1 + books.wit), way.study * (1 + books.study)];
+  if (teaches(faith, 'books')) [next.wit, next.study] = [next.wit * (1 + books.wit), way.study * (1 + books.study)];
   if (teaches(faith, 'plow')) [next.farming, next.gathering] = [way.farming * (1 + plow.farming), way.gathering * (1 + plow.gathering)];
   if (teaches(faith, 'hammer')) [next.smithing, next.mining] = [way.smithing * (1 + hammer.smithing), way.mining * (1 + hammer.mining)];
   if (teaches(faith, 'scales')) next.trading = way.trading * (1 + scales.trading);

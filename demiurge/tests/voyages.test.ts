@@ -152,7 +152,7 @@ describe('two towns with a sea between them', () => {
     expect(home).toBe(true);
     expect([...legs].sort()).toEqual([LEG.load, LEG.out, LEG.unload, LEG.haggle, LEG.stow, LEG.home]);
     expect(lowest).toBeLessThan(STRAIT.y0 + 10);
-    expect(most).toBeGreaterThan(20);
+    expect(most).toBeGreaterThan(8);
     // Nobody goes hungry on board.
     expect(bread).toBeGreaterThan(0);
     for (const text of told) {

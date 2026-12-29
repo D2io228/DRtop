@@ -8,7 +8,7 @@ export const QUARTER = Object.fromEntries(QUARTERS.map((key, n) => [key, n])) as
 const PLACES: Partial<Record<BuildingKey, QuarterKey>> = {
   hearth: 'plaza', hall: 'plaza', well: 'plaza', palace: 'noble', manor: 'noble', theatre: 'noble', bath: 'noble', house: 'poor', farm: 'fields', pasture: 'fields', vineyard: 'fields',
   market: 'merchant', shop: 'merchant', bank: 'merchant', tavern: 'merchant', warehouse: 'merchant', store: 'merchant', granary: 'fields', dock: 'harbor', temple: 'temple', hospital: 'temple',
-  barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
+  barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', school: 'craft', library: 'noble', academy: 'noble', university: 'noble', shrine: 'temple', monastery: 'fields', cathedral: 'temple', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
 };
 /** Where a kind of building belongs. */
 export const QUARTER_OF: Uint8Array = Uint8Array.from(BUILDING_DEFS, ({ key }) => QUARTER[PLACES[key as BuildingKey] ?? 'craft']);
@@ -44,6 +44,12 @@ export const AMENITIES: Partial<Record<BuildingKey, Amenity>> = {
   temple: { serves: 120, care: 0.15, joy: 0.1 },
   tavern: { serves: 80, joy: 0.5 },
   theatre: { serves: 220, joy: 0.4, pride: 0.5 },
+  shrine: { serves: 40, joy: 0.06 },
+  monastery: { serves: 90, care: 0.45, pride: 0.1 },
+  cathedral: { serves: 420, joy: 0.12, pride: 0.6 },
+  library: { serves: 300, pride: 0.12 },
+  academy: { serves: 400, pride: 0.2 },
+  university: { serves: 700, pride: 0.45 },
   market: { serves: 160, joy: 0.1 },
   palace: { serves: 600, pride: 0.8 },
   manor: { serves: 200, pride: 0.1 },
@@ -61,6 +67,10 @@ export const TOWN = {
   joy: 7,
   pride: 7,
   filth: -8,
+  /** Joy that is left of a feast for a year. */
+  feast: 0.12,
+  /** People from which the holy city of a faith, or a capital that kneels, builds the greatest of all temples. */
+  cathedral: 60,
   /** How much joy adds to the feeling of belonging. */
   cheer: 0.16,
   /** What a shop makes of the money people spend on comforts: more is sold, and a part is for its owner. */

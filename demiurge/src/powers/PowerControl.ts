@@ -257,6 +257,7 @@ export class PowerControl {
     sample.first = first;
     sample.moved = moved;
     this.power.apply(ctx, sample);
+    if (first || moved) ctx.s.rescues.felt(ctx.s, this.power.id, x, y, this.brush.size / 2);
     this.idleMs = 0;
   }
 

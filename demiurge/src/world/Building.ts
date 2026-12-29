@@ -19,6 +19,8 @@ export interface Building {
   color: number;
   /** Which of several drawings; pieces of a wall keep their joints here. */
   variant: number;
+  /** What its walls and roof are made of, by the custom of those who built it: choice of the custom `house`. */
+  readonly make: number;
   /** North-west tile and size in tiles. */
   readonly x: number;
   readonly y: number;

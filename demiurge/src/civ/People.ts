@@ -1,4 +1,4 @@
-import { COURAGE, FIRE, FIRST_RACE, isPerson, JOB, MIND, NEEDS, NOMADS, secondsToTicks, THINK_EVERY, TICKS_PER_YEAR, TOGETHER } from '../engine/config';
+import { COURAGE, FEAST, FIRE, FIRST_RACE, JOB, MIND, NEEDS, NOMADS, THINK_EVERY, TICKS_PER_YEAR, TOGETHER, isPerson, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { ACTION, FLAG, NONE, STATE } from '../sim/Creatures';
 import { DREAD } from '../sim/Heat';
@@ -63,6 +63,7 @@ export class People {
         if (city && onRoad(s, i, city)) return pool.rations[i] > 0.2 ? snack(s, i) : forage(s, i);
         return city && (foodOf(city) >= 1 || pool.state[i] === STATE.dine || pool.state[i] === STATE.indoors) ? dine(s, i, city) : forage(s, i);
       case ACTION.work:
+        if (city && city.feast >= 0 && i % FEAST.watch !== 0 && pool.load[i] === 0) return chat(s, i, city);
         return city ? work(s, i, city) : this.stroll(s, i);
       case ACTION.talk:
         return city ? chat(s, i, city) : this.stroll(s, i);

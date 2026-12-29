@@ -187,7 +187,7 @@ export class Cities implements System {
       prospect(s, c);
     }
     if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name, why: hardshipOf(s, c) }, c.x, c.y);
-    tend(c);
+    tend(s, c);
     if (exodus(s, c, hardshipOf(s, c))) return;
     this.promote(s, c);
     assign(s, c);

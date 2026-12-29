@@ -6,6 +6,7 @@ import { leave } from '../../sim/Shelter';
 import { STAND, type Building } from '../../world/Building';
 import { doorX, doorY, type City } from '../City';
 import { enter } from '../Home';
+import { studyAt } from '../../culture/Schools';
 import { learn, witOf } from '../Knowledge';
 import { WAY, walkTo } from '../Walk';
 import { finish, middleX, middleY, type Trade } from './trade';
@@ -78,7 +79,7 @@ export const scholar: Trade = {
         leave(s, i);
         pool.state[i] = STATE.work;
         const realm = s.kingdoms.get(city.realm);
-        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * witOf(realm) * (1 + pool.wits[i] + paceOf(s, i, JOB.scholar)) * FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])]);
+        if (realm) learn(s, realm, LESSON.scholars, KNOWLEDGE.study * studyAt(city, b.type) * witOf(realm) * (1 + pool.wits[i] + paceOf(s, i, JOB.scholar)) * FATE.toil[s.auras.at(s.world, pool.x[i], pool.y[i])]);
         s.effects.burst('insight', doorX(s.world, b), b.y + b.h - 0.2, 0.5, 1.6);
         finish(s, i);
       }

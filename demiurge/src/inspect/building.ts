@@ -60,7 +60,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     if (residents > 0) list.push({ label: t('inspect.building.residents'), value: t('inspect.city.of', { n: residents, all: def.beds }) });
   }
   if (def.staff > 0 && STAFFED.has(b.type)) list.push({ label: t('inspect.building.workers'), value: t('inspect.city.of', { n: b.people, all: def.staff }) });
-  const faith = b.type === BUILDING.temple ? s.faiths.get(city?.faith ?? 0) : null;
+  const faith = HOLY.has(b.type) ? s.faiths.get(city?.faith ?? 0) : null;
   if (faith) list.push({ label: t('inspect.building.faith'), value: '', links: [faithLink(faith)], arms: sealOf(faith) });
   if (b.land.length > 0) list.push(fields(s, b));
   if (city && !isRampart(b.type)) list.push({ label: t('inspect.quarter'), value: t(`quarter.${QUARTERS[b.quarter]}`) });
@@ -82,7 +82,8 @@ function materials(b: Building): InspectorRow {
 }
 
 /** Buildings whose workers are counted. */
-const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock, BUILDING.temple, BUILDING.bank, ...WORKSHOPS]);
+const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock, BUILDING.temple, BUILDING.bank, BUILDING.school, BUILDING.academy, BUILDING.university, BUILDING.monastery, BUILDING.cathedral, ...WORKSHOPS]);
+const HOLY: ReadonlySet<number> = new Set([BUILDING.temple, BUILDING.shrine, BUILDING.monastery, BUILDING.cathedral]);
 const left = new Float32Array(RESOURCES.length);
 
 /** What is left to dig for, by kind. */

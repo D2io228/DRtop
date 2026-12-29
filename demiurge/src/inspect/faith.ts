@@ -1,3 +1,4 @@
+import { kindRows } from './customs';
 import { RACES, SCHISM, SERMON, TENET, TENETS, type TenetKey } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
@@ -88,7 +89,7 @@ export function describeFaith(s: Sim, faith: Faith): InspectorModel {
     arms: sealOf(faith),
     sections: [
       { label: t('faith.believers'), rows: believerRows(s, faith) },
-      { label: t('faith.tenets'), rows: faith.tenets.map((n) => ({ label: t(`tenet.${TENETS[n]}`), value: '', why: tenetEffect(TENETS[n]) })) },
+      { label: t('faith.tenets'), rows: [...kindRows(faith), ...faith.tenets.map((n) => ({ label: t(`tenet.${TENETS[n]}`), value: '', why: tenetEffect(TENETS[n]) }))] },
       { label: t('faith.roots'), rows: rootRows(s, faith) },
     ],
     actions: [{ id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' }],

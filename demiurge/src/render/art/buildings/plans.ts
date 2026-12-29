@@ -1,3 +1,5 @@
+import { learning } from './learning';
+import { DRESS_OF } from './dress';
 import { BUILDING, BUILDINGS, type BuildingKey } from '../../../engine/config';
 import { hash2 } from '../../../engine/Rng';
 import { PHASE } from '../../../world/Building';
@@ -316,6 +318,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
   ...civic,
   ...travel,
   ...state,
+  ...learning,
 
   tower(c) {
     c.flag = tower(c.m, c.race, c.look, c.cloth);
@@ -331,7 +334,7 @@ function age(m: Mason, phase: number, type: number, race: number): void {
 }
 
 /** `look` 0..2, `cloth` in the color of the kingdom, `phase` from PHASE. */
-export function drawBuilding(type: number, race: number, look: number, variant: number, cloth: Ramp, phase: number = PHASE.whole): BuildingImage & Pick<Site, 'smoke' | 'flag'> {
+export function drawBuilding(type: number, race: number, look: number, variant: number, cloth: Ramp, phase: number = PHASE.whole, make = 0): BuildingImage & Pick<Site, 'smoke' | 'flag'> {
   const { key, w, h } = BUILDINGS[type];
   const stands = phase >= PHASE.whole && phase !== PHASE.ruin;
   if (key === 'wall' || key === 'gate') {
@@ -339,6 +342,7 @@ export function drawBuilding(type: number, race: number, look: number, variant: 
     return { ...image, lights: stands ? image.lights : [], smoke: null, flag: null };
   }
   const m = new Mason(w * 8, h * 8, variant);
+  if (key === 'house') m.dress = DRESS_OF[make];
   const site: Site = { m, race, look, cloth, seed: hash2(variant, type, 5), smoke: null, flag: null };
   if (phase === PHASE.staked) stakeOut(m);
   else PLANS[key](site, variant);

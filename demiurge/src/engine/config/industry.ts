@@ -76,6 +76,12 @@ export const DEMAND = {
   wainwright: { from: 36, each: 160 },
   shipyard: { from: 44, each: 300 },
   lighthouse: { from: 50, each: 500 },
+  school: { from: 30, each: 80 },
+  library: { from: 44, each: 600 },
+  academy: { from: 58, each: 900 },
+  university: { from: 80, each: 1400 },
+  shrine: { from: 10, each: 90 },
+  monastery: { from: 32, each: 260 },
   /** A city of one faith wants a temple earlier. */
   altar: { from: 20, each: 90 },
 } as const;

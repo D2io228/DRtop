@@ -1,4 +1,6 @@
-import { AURA_KIND, FAITH, FAMINE, JOB, SCHISM, SICKNESS, SIGNS_OF_FAITH, TICKS_PER_YEAR } from '../engine/config';
+import { STAND } from '../world/Building';
+import { kindFor, kindOf, reform, signsOf, tenetKey } from './Kinds';
+import { AURA_KIND, BUILDING, FAITH, FAMINE, JOB, REFORM, SCHISM, SICKNESS, SIGNS_OF_FAITH, TICKS_PER_YEAR } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -19,7 +21,7 @@ import { knob } from '../politics/State';
 /** Looks per year. */
 const LOOKS = Math.round(1 / PART_OF_YEAR);
 /** What made somebody listen to a voice from above. */
-export type CallKey = 'voice' | 'plague' | 'famine' | 'war' | 'sign' | 'revelation';
+export type CallKey = 'voice' | 'plague' | 'famine' | 'war' | 'sign' | 'revelation' | 'saved';
 
 /** All faiths: who preached them first, who believes in them, and how they spread, break apart and end. */
 export class Faiths implements System {
@@ -79,15 +81,16 @@ export class Faiths implements System {
   }
 
   /** Somebody begins to speak of what nobody has heard before. `mother` = the faith they break with. */
-  arise(s: Sim, i: number, why: CallKey | SchismKey, mother: Faith | null, all = ''): Faith {
+  arise(s: Sim, i: number, why: CallKey | SchismKey, mother: Faith | null, all = '', what = -1): Faith {
     const { pool } = s.animals;
     const p = s.folk.of(s, i);
     const home = s.cities.get(pool.city[i]);
     const id = this.all.length;
     const seed = hash2(id, p.id, s.world.params.seed.value ^ 0x5e17);
-    const sign = mother?.sign ?? this.freeSign(seed);
+    const kind = what >= 0 ? what : kindFor(s, home, mother, seed);
+    const sign = mother?.sign ?? this.freeSign(seed, kind);
     const faith: Faith = {
-      id, name: this.nameFor(sign, seed), sign, tenets: tenetsFor(p, s.cultures.get(p.culture), seed, mother), parent: mother?.id ?? 0, prophet: p.id, race: p.race, culture: p.culture,
+      id, name: this.nameFor(sign, seed), sign, kind, reformed: -1, tenets: tenetsFor(p, s.cultures.get(p.culture), seed, mother), parent: mother?.id ?? 0, prophet: p.id, race: p.race, culture: p.culture,
       born: s.tick, x: pool.x[i], y: pool.y[i], place: home?.name ?? '', city: home?.id ?? 0, why, because: all, broke: s.tick, people: 0, cities: 0, won: 0, lost: -1,
     };
     this.all.push(faith);
@@ -118,10 +121,11 @@ export class Faiths implements System {
     }
   }
 
-  private freeSign(seed: number): number {
+  private freeSign(seed: number, kind: number): number {
     const taken = new Set(this.all.map((faith) => (faith && faith.lost < 0 ? faith.sign : -1)));
     const order = SIGNS_OF_FAITH.map((_, n) => n).sort((a, b) => hash01(a, seed, 41) - hash01(b, seed, 41));
-    return order.find((n) => !taken.has(n)) ?? order[0];
+    const own = signsOf(kind);
+    return order.find((n) => own.includes(n) && !taken.has(n)) ?? order.find((n) => !taken.has(n)) ?? order[0];
   }
 
   private nameFor(sign: number, seed: number): string {
@@ -148,7 +152,10 @@ export class Faiths implements System {
         const faith = this.all[id];
         if (!faith || faith.lost >= 0) continue;
         if (faith.people === 0) this.fade(s, faith);
-        else this.strain(s, faith);
+        else {
+          this.rethink(s, faith);
+          this.strain(s, faith);
+        }
       }
     }
     if (this.living() < FAITH.grown) for (const c of [...s.cities.list]) if (c.id % LOOKS === look % LOOKS) this.listen(s, c);
@@ -255,6 +262,35 @@ export class Faiths implements System {
       c.strain = 0;
     }
     this.count(s);
+  }
+
+  /** A town takes up a faith of its own accord. */
+  win(s: Sim, c: City, faith: Faith, share: number): void {
+    this.sway(s, c, -1, faith, share, 'first', faith.prophet);
+    this.count(s);
+  }
+
+  /** Before it breaks, a faith may think its teachings over: at its holy place, and rather where books are read. */
+  private rethink(s: Sim, faith: Faith): void {
+    const holy = s.cities.get(faith.city);
+    if (!holy || s.tick - Math.max(faith.born, faith.reformed) < REFORM.rest * TICKS_PER_YEAR) return;
+    if (!s.cities.list.some((c) => c.faith === faith.id && c.strain >= REFORM.strain)) return;
+    const books = holy.buildings.some((b) => (b.type === BUILDING.monastery || b.type === BUILDING.library) && b.stand === STAND.whole);
+    if (s.rng.float() >= REFORM.chance * (books ? REFORM.books : 1)) return;
+    const i = chosenIn(s, holy, [FAITH.prophet.ages[0], 0.9], faith.id);
+    const before = faith.kind;
+    const turned = i < 0 ? null : reform(s, faith, s.folk.of(s, i));
+    if (!turned) return;
+    const by = s.folk.of(s, i);
+    faith.reformed = s.tick;
+    for (const c of s.cities.list) {
+      if (c.faith !== faith.id) continue;
+      c.strain *= REFORM.eases;
+      s.cultures.refresh(s, c);
+    }
+    this.version++;
+    s.effects.sound('prophecy', holy.x, holy.y, 0.7);
+    s.events.emit('faith.reformed', 2, { faith: faith.id, name: faith.name, person: by.id, prophet: by.name, place: holy.name, placeId: holy.id, was: tenetKey(turned[0]), now: tenetKey(turned[1]), kind: faith.kind === before ? '' : kindOf(faith) }, holy.x, holy.y);
   }
 
   /** A share of the people of a city believes something else at once. `from` = only those who believe this; -1 = whatever they believe. */

@@ -104,6 +104,7 @@ export const MISSION = {
   won: 0.65,
   /** At most so many from one city, and on the way to one. */
   from: 1,
+  order: 1,
   to: 2,
   haste: 1.1,
   ration: 1.4,

@@ -1,5 +1,6 @@
 import { GOALS, GOOD, INDUSTRY } from '../../engine/config';
 import type { Sim } from '../../engine/Sim';
+import { manner } from '../../culture/Customs';
 import { face } from '../../sim/Travel';
 import { STAND } from '../../world/Building';
 import { doorX, doorY, storageFor, take, wayOf, type City } from '../City';
@@ -49,7 +50,7 @@ export const smith: Trade = {
     pool.strokes[i] = 0;
     const made = pool.carry[i] === GOOD.ore ? WORK.fromOre : WORK.fromStone;
     const good = wanted(city);
-    bag(s, i, good < 0 ? GOOD.tools : good, made * wayOf(city).smithing);
+    bag(s, i, good < 0 ? GOOD.tools : good, made * wayOf(city).smithing * manner(s, city, 'tools'));
     finish(s, i);
   },
 };

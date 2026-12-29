@@ -1,3 +1,4 @@
+import { creedDef } from '../faith/Kinds';
 import { ALTAR, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, NAVY, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -57,7 +58,7 @@ export function zealOf(s: Sim, k: Kingdom, o: Kingdom): number {
   const holy = s.cities.get(own.city);
   const share = (other && akin(own, other) ? heresy : HOLY_WAR.other) + (fervent ? TENET.sword.zeal : 0) + Math.max(0, leanOf(s.cultures.of(s, k.id), 'spiritual')) * creed
     + (k.ruler && isA(s.folk.of(s, rulerOf(s, k)), 'pious') ? pious : 0) + (holy?.realm === o.id && holy.faith !== own.id ? city : 0);
-  const full = share * (other ? 1 : wild);
+  const full = share * (other ? 1 : wild) * creedDef(own).zeal;
   return full < least ? 0 : full;
 }
 

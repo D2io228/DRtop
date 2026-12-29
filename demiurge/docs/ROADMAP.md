@@ -119,7 +119,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
 - [x] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
 - [x] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
-- [ ] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
+- [x] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
 - [ ] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
 - [ ] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
 - [ ] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
@@ -601,7 +601,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | G.12 | Dust, smoke, snow and lasting fog are drawn only in the part of the view where there are any | Dust anywhere in the world cost a picture as large as the screen, every frame |
 | S.1 | Characteristics lie next to the traits of Phase 4, they do not replace them: a trait is a gift with fixed effects, a characteristic a leaning that life changes | Nothing that was built on traits breaks, and two brave people still differ |
 | S.1 | An aim changes weights in systems that exist (trades, zeal, talk, courtship, claims, unrest), there is no second brain | One place decides what somebody does, so the reason shown is always the real one |
-| S.1 | Everybody thinks about their life once in 120 ticks, in 12 turns; memories are at most a handful per person | 3,000 people cost less than 0.1 ms per tick |
+| S.1 | Everybody thinks about their life once in 120 ticks, in 12 turns; memories are at most a handful per person | with 2,200 beings minds cost less than 0.06 ms per tick |
 | S.2 | A household and a surname are two records: the household lives and ends, the name goes on | "One family for ten generations" is a line, "one purse" is a household |
 | S.2 | Property is divided by the law that hands on the crown: one heir where one child rules, equal shares where the best or the elected rule | Customs of one people fit together, and no second list of laws is needed before S.7 |
 | S.2 | Purses are counted in worth of grain and only move between people until S.3 brings wages and prices | Nothing shown is made up: dowries, estates and halves add up already |
@@ -637,6 +637,12 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.7 | Clerks of a court, a treasury and a governor's house are a trade; judges, treasurer and governors are chosen from everybody who fits | An office is an honor, the work behind it a job |
 | S.7 | Plots are shown to the player as soon as somebody whispers | A god hears everything; only the ruler does not know |
 | S.7 | Diplomats and spies come with S.9 | They work between states |
+| S.8 | Customs are choices with reasons that can be read, not hidden numbers | "Why do they live under turf?" has an answer: cold winters. The card of a culture names the three strongest reasons |
+| S.8 | Clothes follow crown, trade and wealth as before; they are no custom of their own | People are nine pixels tall and wear the color of their crown. A custom nobody could see would be a fake |
+| S.8 | Property is a matter of law (S.7), not of custom | One question should be answered in one place |
+| S.8 | The savior's cult needs three rescues half a year of danger each, by a power that fits | Rain on dry streets is no miracle. Lightning on besiegers is |
+| S.8 | A kind of faith changes only by reform or schism | Gods do not change overnight; whoever changes them earns a line in the Chronicle |
+| S.8 | A faith's sign on roofs is a ring on a rod, the same for all | No faith of this world looks like one of ours |
 
 ## Known limitations
 

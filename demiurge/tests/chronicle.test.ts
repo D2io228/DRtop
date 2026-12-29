@@ -4,7 +4,7 @@ import type { Entry } from '../src/chronicle/Chronicle';
 import { Ages } from '../src/chronicle/Ages';
 import { FACT_TYPES, factOf, type FactType } from '../src/chronicle/Subjects';
 import { judge, survey, type Times } from '../src/chronicle/Times';
-import { AGE, CHOICES, CHRONICLE, FALLS, FORMS, LOST_WOODS, SPARKS, STATUTES, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
+import { AGE, CHOICES, CHRONICLE, CUSTOMS, DANGERS, FALLS, FEASTS, FORMS, KINDS_OF_FAITH, LOST_WOODS, MANY, SPARKS, STATUTES, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
 import { WAVE_CAUSES } from '../src/physics/GreatWaves';
 import { WATER_SOURCES } from '../src/physics/Origin';
 import type { EventData } from '../src/engine/EventBus';
@@ -45,6 +45,10 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'faith.founded': [{ why: 'voice' }, { why: 'war', place: '' }],
   'faith.split': [{ why: 'time' }, { why: 'revelation' }],
   'culture.born': [{ why: 'time' }],
+  'culture.custom': CUSTOMS.flatMap(({ key: custom }, n) => MANY[n].map(({ key: choice }) => ({ custom, choice, was: MANY[n][0].key, why: 'trade', from: '' }))).concat([{ custom: 'dish', choice: 'fish', was: 'meat', why: 'others', from: 'Oakford' }]),
+  'city.feast': FEASTS.map((feast) => ({ feast })),
+  'city.rescued': DANGERS.map((danger) => ({ danger })),
+  'faith.reformed': ['', ...KINDS_OF_FAITH].map((kind) => ({ was: 'word', now: 'mercy', kind })),
   'plague.begun': [{ why: 'crowd' }, { why: 'war', town: '' }, { why: 'grave', kind: 1 }, { why: 'grave', kind: 1, town: '' }],
   'plague.over': [{}, { kind: 1 }],
   'refugees.fled': [{ people: 1 }, { people: 12, to: '' }],

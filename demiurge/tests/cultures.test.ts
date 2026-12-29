@@ -323,8 +323,9 @@ describe('cultures on screen', () => {
     expect(own?.links?.[0].name).toBe(culture.name);
     const model = describeCulture(s, culture);
     expect(model.title).toBe(t('culture.name', { name: culture.name }));
-    expect(model.sections[1].rows).toHaveLength(VALUES.length);
-    expect(model.sections[1].rows[0].bar).toBeCloseTo(Math.max(...culture.values) / 100, 3);
+    const values = model.sections.find(({ label }) => label === t('culture.values'));
+    expect(values?.rows).toHaveLength(VALUES.length);
+    expect(values?.rows[0].bar).toBeCloseTo(Math.max(...culture.values) / 100, 3);
     expect(JSON.stringify(model)).not.toMatch(/undefined|NaN|\{[a-z]+\}/);
   });
   it('have words for every reason', () => {

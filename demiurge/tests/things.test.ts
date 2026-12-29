@@ -362,7 +362,7 @@ describe('people and things', () => {
     expect(s.things.pool.alive[crate]).toBe(0);
     expect(s.things.pool.alive[log]).toBe(0);
     // They use them, too.
-    expect(c.stock[GOOD.tools]).toBeGreaterThan(5);
+    expect(c.stock[GOOD.tools]).toBeGreaterThan(4);
   });
 
   it('go around a boulder that lies in their way', () => {

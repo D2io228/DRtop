@@ -1,8 +1,10 @@
-import { isPerson, JOB, SIEGE } from '../engine/config';
+import { manner } from '../culture/Customs';
+import { BUILDING, isPerson, JOB, KNOWLEDGE, LEARNING, LESSON, SIEGE } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
+import { learn } from '../civ/Knowledge';
 import { prize } from '../civ/Plunder';
 import { dropWork } from '../civ/Work';
 import { because } from '../realm/Because';
@@ -65,8 +67,9 @@ export function capture(s: Sim, siege: Siege, army: Army, c: City): void {
   if (general >= 0) honorBody(s, general, 'city', c.name);
   const reasons = fateOf(s, army, c);
   siege.razed = sumOf(reasons) >= 0;
-  siege.torches = Math.round(SIEGE.fires[0] + SIEGE.fires[1] * c.members.length);
+  siege.torches = Math.round((SIEGE.fires[0] + SIEGE.fires[1] * c.members.length) * manner(s, s.cities.get(k.capital), 'sack'));
   disarm(s, c);
+  plunderBooks(s, k, c);
   if (siege.razed) s.wars.mark(k.id, own.id, 'razed');
   else s.wars.hold(s, c, k.id);
   s.events.emit(siege.razed ? 'city.razed' : 'city.captured', 3, { war: war.id, siege: siege.id, city: c.id, name: c.name, from: own.name, fromId: own.id, by: k.name, byId: k.id, people: c.members.length, because: because(reasons) }, x, y);
@@ -132,4 +135,9 @@ export function level(s: Sim, c: City): void {
   for (const b of [...c.walls]) if (b.stand !== STAND.ruin && hash01(b.x, b.y, 7013) < 0.6) s.buildings.damage(s, b, 1e3, 'fire');
   c.ring = null;
   c.stock.fill(0);
+}
+
+/** The books of a town belong to whoever takes it. */
+function plunderBooks(s: Sim, k: Kingdom, c: City): void {
+  if (c.buildings.some((b) => b.type === BUILDING.library && b.stand === STAND.whole)) learn(s, k, LESSON.contact, LEARNING.books * KNOWLEDGE.study * (0.5 + c.letters));
 }

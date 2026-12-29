@@ -1,4 +1,5 @@
-import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
+import { manner, mannerOf } from '../culture/Customs';
+import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, LEARNING, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import { atFeud } from '../society/Clan';
 import { weightOfClass } from '../society/Honor';
@@ -79,7 +80,7 @@ export function arranges(s: Sim, p: Person): boolean {
   const family = s.families.of(p);
   const head = s.folk.get(family?.head ?? 0);
   if (!family || !head || (head.id !== p.mother && head.id !== p.father && head.id !== p.foster)) return false;
-  return head.temper[TEMPER.tradition] + Math.min(0.2, family.purse / 1000) - Math.max(0, leansTo(p, 'courage')) * 0.3 > FAMILY.arranges;
+  return head.temper[TEMPER.tradition] * mannerOf(s, p, 'arranged') + Math.min(0.2, family.purse / 1000) - Math.max(0, leansTo(p, 'courage')) * 0.3 > FAMILY.arranges;
 }
 
 /** Two become a couple, and live under one roof as soon as there is one. It was `i` who looked around. */
@@ -204,7 +205,7 @@ function invite(s: Sim, c: City, woman: boolean): void {
   const { rng, animals, world } = s;
   const { pool } = animals;
   if (c.strangers >= STRANGERS.most || c.members.length >= STRANGERS.people || s.tick < c.nextStranger) return;
-  c.nextStranger = s.tick + PAUSE * c.way.strangers;
+  c.nextStranger = s.tick + PAUSE * c.way.strangers * manner(s, c, 'guests');
   const home = world.landmass[world.at(c.x, c.y)];
   for (let n = 0; n < STRANGERS.tries; n++) {
     const angle = rng.range(0, Math.PI * 2);
@@ -217,6 +218,7 @@ function invite(s: Sim, c: City, woman: boolean): void {
     pool.flags[i] = woman ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
     pool.rations[i] = 1;
     s.folk.of(s, i).origin = ORIGIN.afar;
+    s.folk.of(s, i).letters = rng.chance(Math.min(0.9, c.era * LEARNING.strangers));
     s.cities.join(s, i, c);
     c.strangers++;
     return;

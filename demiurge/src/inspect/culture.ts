@@ -1,3 +1,4 @@
+import { customsOf } from './customs';
 import { CREED, CULTURE, DRIFT, RACES, VALUES, type ValueKey } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import { hash2 } from '../engine/Rng';
@@ -87,6 +88,9 @@ export function describeCulture(s: Sim, culture: Culture): InspectorModel {
   people.push({ label: t('law'), value: law.value, why: law.why });
   if (parent) people.push({ label: t('culture.parent'), value: '', links: [cultureLink(parent)], why: `${t(`drift.${culture.why as 'time'}.why`)}${culture.because === '' ? '' : ` ${t('culture.parent.why', { place: culture.place, list: listOf(culture.because, 'drift.', true) })}`}` });
   if (daughters.length > 0) people.push({ label: t('culture.daughters'), value: more(daughters), links: daughters.slice(0, NAMED).map(cultureLink) });
+  const second = s.cultures.get(culture.second);
+  if (second) people.push({ label: t('culture.second'), value: '', links: [cultureLink(second)] });
+  const ways = customsOf(s, culture);
   return {
     key: `culture ${culture.id}`,
     title: t('culture.name', { name: culture.name }),
@@ -94,6 +98,7 @@ export function describeCulture(s: Sim, culture: Culture): InspectorModel {
     icon: 'culture',
     sections: [
       { label: t('culture.people'), rows: people },
+      ...(ways.length > 0 ? [{ label: t('custom.title'), rows: ways }] : []),
       { label: t('culture.values'), rows: valueRows(culture) },
       { label: t('culture.speech'), rows: speechRows(culture) },
     ],

@@ -12,8 +12,8 @@ const PLACES: ReadonlyMap<number, readonly number[]> = new Map<number, readonly 
   [JOB.trader, [BUILDING.market]],
   [JOB.banker, [BUILDING.bank]],
   ...ARTISANS.map((job) => [job, [...new Set(RECIPE_LIST.filter((one) => one.job === job).map(({ at }) => at))]] as const),
-  [JOB.scholar, [BUILDING.temple]],
-  [JOB.priest, [BUILDING.temple]],
+  [JOB.scholar, [BUILDING.university, BUILDING.academy, BUILDING.school, BUILDING.temple, BUILDING.monastery]],
+  [JOB.priest, [BUILDING.cathedral, BUILDING.temple, BUILDING.monastery]],
   [JOB.fisher, [BUILDING.dock]],
   [JOB.groom, [BUILDING.stable]],
   [JOB.official, [BUILDING.court, BUILDING.treasury, BUILDING.governor]],
@@ -38,8 +38,9 @@ function call(s: Sim, c: City, b: Building): number {
   }
 }
 
-/** Desks and altars share a roof. */
-const seats = (b: Building, job: number): number => (job === JOB.priest ? PRIESTS.most : BUILDING_DEFS[b.type].staff - (job === JOB.scholar ? PRIESTS.most : 0));
+/** Under these roofs desks and altars stand side by side. */
+const SHARED: ReadonlySet<number> = new Set([BUILDING.temple, BUILDING.monastery]);
+const seats = (b: Building, job: number): number => (job === JOB.priest ? PRIESTS.most : BUILDING_DEFS[b.type].staff - (job === JOB.scholar && SHARED.has(b.type) ? PRIESTS.most : 0));
 /** Nobody can preach what they do not believe. */
 const fits = (s: Sim, c: City, i: number, job: number): boolean => job !== JOB.priest || (c.faith !== 0 && s.folk.of(s, i).faith === c.faith);
 const isFull = (b: Building): boolean => b.people >= BUILDING_DEFS[b.type].staff;

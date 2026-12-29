@@ -57,6 +57,7 @@ function workshop(s: Sim, c: City): number {
   if (!armed) return BUILDING.barracks;
   if (counts[BUILDING.market] < demandOf(c, 'market')) return BUILDING.market;
   if (counts[BUILDING.temple] < demandOf(c, 'temple')) return BUILDING.temple;
+  if (c.faith !== 0 && counts[BUILDING.shrine] < demandOf(c, 'shrine')) return BUILDING.shrine;
   // First the bread, then what makes life better: by turns for the trades and for everybody.
   if (c.famine || foodOf(c) < hungerOf(c) * CITY.reserve * CRAFT.fed) return -1;
   const craft = craftHouse(c);

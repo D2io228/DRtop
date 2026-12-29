@@ -1,3 +1,4 @@
+import { creedDef } from './Kinds';
 import { CULTURE, FIRST_RACE, JOB, RELATION, SCHISM, SERMON, TENET, TICKS_PER_YEAR, TRAITS, type TraitKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -8,8 +9,8 @@ import { levelOf } from '../folk/Skill';
 import type { Reason } from '../realm/Opinions';
 import { teaches, type Faith } from './Faith';
 
-export type SermonKey = 'word' | 'skill' | 'charm' | 'prophet' | 'tenet' | 'settled' | 'waiting' | 'faithful' | 'doubting' | 'family' | 'town' | 'crown' | 'against' | 'foreign' | 'aloof' | 'purity' | 'duty';
-export type SchismKey = 'time' | 'distance' | 'crown' | 'war' | 'culture' | 'people' | 'large' | 'priest' | 'realm' | 'prophet';
+export type SermonKey = 'kind' | 'word' | 'skill' | 'charm' | 'prophet' | 'tenet' | 'settled' | 'waiting' | 'faithful' | 'doubting' | 'family' | 'town' | 'crown' | 'against' | 'foreign' | 'aloof' | 'purity' | 'duty';
+export type SchismKey = 'kind' | 'time' | 'distance' | 'crown' | 'war' | 'culture' | 'people' | 'large' | 'priest' | 'realm' | 'prophet';
 
 export const isA = (p: Person, key: TraitKey): boolean => p.traits.some((trait) => TRAITS[trait].key === key);
 
@@ -24,6 +25,7 @@ export function weighSermon(s: Sim, faith: Faith, i: number, j: number, c: City)
   if (isA(speaker, 'charismatic')) add('charm', SERMON.charm);
   if (faith.prophet === speaker.id) add('prophet', SERMON.prophet);
   if (teaches(faith, 'word')) add('tenet', TENET.word.sermon);
+  add('kind', creedDef(faith).sermon);
   const theirs = s.faiths.get(p.faith);
   if (theirs) {
     add('settled', SERMON.settled);
@@ -51,6 +53,7 @@ export function weighSchism(s: Sim, faith: Faith, c: City): Array<Reason<SchismK
   const add = (key: SchismKey, points: number): void => {
     if (Math.abs(points) >= 0.05) list.push({ key, points });
   };
+  add('kind', creedDef(faith).schism);
   const [free, each, most] = SCHISM.distance;
   add('distance', Math.min(most, Math.max(0, Math.hypot(faith.x - c.x, faith.y - c.y) - free) * each));
   const holy = s.cities.get(faith.city);

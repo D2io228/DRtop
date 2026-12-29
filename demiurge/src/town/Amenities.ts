@@ -1,4 +1,7 @@
-import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, TOWN } from '../engine/config';
+import { leanOf } from '../culture/Culture';
+import { lawIn } from '../politics/State';
+import { customIn, manner } from '../culture/Customs';
+import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, LEARNING, TICKS_PER_YEAR, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -8,10 +11,21 @@ import { STAND } from '../world/Building';
 
 const clamp = (n: number): number => Math.max(0, Math.min(1, n));
 /** What a town puts up for everybody, in the order in which people miss it. */
-const PUBLIC = ['well', 'tavern', 'granary', 'shop', 'warehouse', 'bath', 'hospital', 'sewer', 'theatre', 'aqueduct'] as const;
+const PUBLIC = ['well', 'tavern', 'granary', 'shop'] as const;
+/** And what comes by turns with houses of rule, of books and of prayer. */
+const COMFORT = ['warehouse', 'bath', 'hospital', 'sewer', 'theatre', 'aqueduct'] as const;
+
+const DISHES: Readonly<Record<string, readonly number[]>> = { bread: [GOOD.bread, GOOD.grain], fish: [GOOD.fish], meat: [GOOD.meat], garden: [GOOD.berries] };
+
+/** Is there enough of what the people of a town love to eat? */
+export function fondFood(s: Sim, c: City): boolean {
+  let n = 0;
+  for (const g of DISHES[customIn(s.cultures.get(c.culture), 'dish')]) n += c.stock[g];
+  return n >= c.members.length * HABIT.plenty;
+}
 
 /** Counts what public buildings do for the people of a town. */
-export function tend(c: City): void {
+export function tend(s: Sim, c: City): void {
   const people = Math.max(1, c.members.length);
   let [clean, care, joy, pride] = [0, 0, 0, 0];
   for (const b of c.buildings) {
@@ -23,10 +37,12 @@ export function tend(c: City): void {
     joy += (does.joy ?? 0) * share;
     pride += (does.pride ?? 0) * share;
   }
-  c.clean = clamp(1 - (people / 100) * TOWN.dirt + clean);
+  // What people love to eat, and the last feast, stay with them for a while.
+  joy += (fondFood(s, c) ? HABIT.dish : 0) + (s.tick - c.feasted < TICKS_PER_YEAR ? TOWN.feast : 0);
+  c.clean = clamp(1 - (people / 100) * TOWN.dirt * (2 - manner(s, c, 'clean')) + clean);
   c.care = clamp(care);
-  c.joy = clamp(joy);
-  c.pride = clamp(pride);
+  c.joy = clamp(joy * manner(s, c, 'cheer'));
+  c.pride = clamp(pride * manner(s, c, 'pride'));
 }
 
 /** What makes the ways shorter: horses, and a harbor worth its name. Or -1. */
@@ -50,10 +66,36 @@ function ruleWork(s: Sim, k: Kingdom, c: City, counts: Uint16Array): number {
   return far >= governor.far && c.members.length >= governor.people && may(BUILDING.governor) ? BUILDING.governor : -1;
 }
 
+/** Houses of prayer and of books, by what the town believes and what its law says about learning. */
+function higherWork(s: Sim, k: Kingdom | null, c: City, counts: Uint16Array): number {
+  const faith = s.faiths.get(c.faith);
+  const state = k ? s.states.of(k.id) : null;
+  const law = state ? lawIn(state, 'schooling') : 'family';
+  const lacks = (key: 'school' | 'library' | 'academy' | 'university' | 'monastery'): boolean => counts[BUILDING[key]] < demandOf(c, key);
+  if (faith && faith.cities > 1 && lacks('monastery')) return BUILDING.monastery;
+  if (law !== 'family' && law !== 'religious' && lacks('school')) return BUILDING.school;
+  // A people that thinks much of books opens a school whatever the law says.
+  if (leanOf(s.cultures.get(c.culture), 'scholarly') > LEARNING.keen && lacks('school')) return BUILDING.school;
+  if (c.letters >= LEARNING.readers && lacks('library')) return BUILDING.library;
+  const seat = k !== null && k.capital === c.id;
+  if ((seat || c.letters >= LEARNING.readers * 2) && counts[BUILDING.library] > 0 && lacks('academy')) return BUILDING.academy;
+  if (seat && counts[BUILDING.academy] > 0 && lacks('university')) return BUILDING.university;
+  const holy = faith !== null && (faith.city === c.id || (seat && s.faiths.of(s, c.realm) === faith));
+  return holy && c.members.length >= TOWN.cathedral && c.era >= BUILDING_DEFS[BUILDING.cathedral].era && counts[BUILDING.cathedral] === 0 ? BUILDING.cathedral : -1;
+}
+
+function comfortWork(c: City, counts: Uint16Array): number {
+  for (const key of COMFORT) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
+  return -1;
+}
+
 /** The next public building, or -1. */
 export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
   for (const key of PUBLIC) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
   const k = s.kingdoms.get(c.realm);
+  const [comfort, higher] = [comfortWork(c, counts), higherWork(s, k, c, counts)];
+  if (comfort >= 0 && (higher < 0 || c.buildings.length % 2 === 0)) return comfort;
+  if (higher >= 0) return higher;
   const rule = k && k.proclaimed ? ruleWork(s, k, c, counts) : -1;
   if (rule >= 0) return rule;
   // Only the capital of a realm that is worth it gets a palace.

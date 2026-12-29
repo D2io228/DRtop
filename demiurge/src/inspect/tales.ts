@@ -1,6 +1,7 @@
+import { customWords } from './customs';
 import { WAVE_CAUSES } from '../physics/GreatWaves';
 import { floodSource } from '../physics/Origin';
-import { CAUSES, CHRONICLE, CLASS_DEFS, ERAS, NAVY, RACES, RANKS, TITLES, type FormKey, type OrganKey } from '../engine/config';
+import { CAUSES, CHRONICLE, CLASS_DEFS, ERAS, NAVY, RACES, RANKS, TITLES, type FormKey, type OrganKey, type DangerKey, type FaithKind, type FeastKey, type TenetKey } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
 import type { PeerKey } from '../society/Peerage';
@@ -290,6 +291,11 @@ const TELLERS: Record<FactType, Teller> = {
   'house.ended': teller('crown', 'warning', 'folk', (d) => [d.rulers === 1 ? 'tale.house.ended.one' : 'tale.house.ended', { n: d.rulers, years: lasted(Number(d.years)) }]),
   'house.wed': teller('heart', 'success', 'folk', () => ['tale.house.wed']),
   'culture.born': teller('culture', 'info', 'faith', (d) => ['tale.culture.born', { why: t(`drift.${d.why as 'time'}.why`) }]),
+  'culture.mixed': teller('culture', 'info', 'faith', () => ['tale.culture.mixed']),
+  'culture.custom': teller('culture', 'info', 'faith', (d) => ['tale.culture.custom', { ...customWords(String(d.custom), String(d.choice), String(d.was)), why: d.from === '' ? t('tale.culture.custom.why', { reason: t(`custom.reason.${d.why as 'whim'}`) }) : t('tale.culture.custom.from', { from: String(d.from) }) }]),
+  'city.feast': teller('heart', 'success', 'folk', (d) => [d.feast === 'rescue' ? 'tale.city.feast.rescue' : 'tale.city.feast', { feast: t(`feast.${d.feast as FeastKey}`) }]),
+  'city.rescued': teller('revelation', 'success', 'faith', (d) => ['tale.city.rescued', { danger: t(`danger.${d.danger as DangerKey}`) }]),
+  'faith.reformed': teller('revelation', 'info', 'faith', (d) => [d.kind ? 'tale.faith.reformed.kind' : 'tale.faith.reformed', { kind: d.kind ? t(`creed.${d.kind as FaithKind}.new`) : '', was: t(`tenet.${d.was as TenetKey}`), now: t(`tenet.${d.now as TenetKey}`) }]),
   'culture.lost': teller('culture', 'warning', 'faith', () => ['tale.culture.lost']),
   'city.culture': teller('culture', 'info', 'faith', () => ['tale.city.culture']),
   'person.wed': teller('heart', 'success', 'folk', () => ['tale.person.wed']),

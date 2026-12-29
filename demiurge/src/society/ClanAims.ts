@@ -1,3 +1,4 @@
+import { manner, mannerOf } from '../culture/Customs';
 import { CLANS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { ClanAimKey } from '../engine/config';
@@ -17,7 +18,7 @@ function share(s: Sim, clan: Clan, years: number): void {
   for (const f of s.clans.homesOf(clan)) {
     const spare = f.purse - CLANS.needs * f.members.length;
     if (spare > 0) {
-      const dues = spare * CLANS.dues * years;
+      const dues = spare * CLANS.dues * years * manner(s, s.cities.get(clan.seat), 'kin');
       f.purse -= dues;
       clan.chest += dues;
     } else if (f.poor > 0.3 && clan.chest > CLANS.alms) {
@@ -182,7 +183,7 @@ export function act(s: Sim, clan: Clan, years: number): void {
 function offer(s: Sim, clan: Clan, other: Clan, pact: Pact): void {
   const head = s.folk.get(other.head);
   const gold = clan.chest * CLANS.wergild;
-  const stubborn = 0.5 + (head ? leansTo(head, 'aggression') - leansTo(head, 'greed') * 0.5 : 0) - gold / 60 - pact.dead * 0.1;
+  const stubborn = 0.5 / (head ? mannerOf(s, head, 'gold') : 1) + (head ? leansTo(head, 'aggression') - leansTo(head, 'greed') * 0.5 : 0) - gold / 60 - pact.dead * 0.1;
   if (s.rng.float() < stubborn) return;
   clan.chest -= gold;
   other.chest += gold;

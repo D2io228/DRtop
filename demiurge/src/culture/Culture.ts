@@ -25,6 +25,13 @@ export interface Culture {
   readonly why: string;
   /** What drove its first city away from the old one, in points per year (`because`). */
   readonly because: string;
+  /** How they do what everybody does: choice by topic of CUSTOMS, since when, the culture they learned it from (0 = nobody), and what all of it changes (MANNERS). */
+  readonly customs: Uint8Array;
+  readonly since: Int32Array;
+  readonly whence: Uint16Array;
+  readonly manners: Float32Array;
+  /** The second people it comes from, 0 = there is only one. */
+  readonly second: number;
   /** Tick of the last time it broke in two. */
   broke: number;
   /** People and cities, from the last look. */

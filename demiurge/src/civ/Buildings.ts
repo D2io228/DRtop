@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, FIRE, isRampart, QUARTER_OF, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, yearsToTicks } from '../engine/config';
+import { BUILDING, BUILDINGS, CUSTOM, CUSTOMS, FIRE, QUARTER_OF, ROAD, STAGE, STRUCTURE, TICKS_PER_SECOND, TICKS_PER_YEAR, WATER, isRampart, yearsToTicks } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { rubble } from '../physics/Remains';
@@ -99,7 +99,7 @@ export class Buildings implements System {
     const id = this.free.pop() ?? world.buildings.length;
     const b: Building = {
       ...plot, id, w, h, variant: s.rng.int(0, 7) + (plot.type === BUILDING.dock ? pierLook(world, plot.x, plot.y) : 0), door: plot.type === BUILDING.dock ? pierDoor(world, plot.x, plot.y) : (plot.y + h) * world.w + plot.x + (w >> 1),
-      stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, owner: 0, quarter: QUARTER_OF[plot.type], land: [], busyAt: -1e9, until: 0, harm: '',
+      make: plot.type === BUILDING.house ? (s.cultures.get(s.cities.get(plot.city)?.culture ?? 0)?.customs[CUSTOM.house] ?? 0) : 0, stand: STAND.site, next: -1, progress: 0, wood: 0, stone: 0, health: 1, shut: false, inside: 0, people: 0, owner: 0, quarter: QUARTER_OF[plot.type], land: [], busyAt: -1e9, until: 0, harm: '',
     };
     world.buildings[id] = b;
     this.list.push(b);
@@ -361,8 +361,10 @@ export class Buildings implements System {
 /** Fires, stalls and gates are walked through. */
 const OPEN = Uint8Array.from(BUILDINGS, ({ key }) => (key === 'hearth' || key === 'market' || key === 'gate' ? 1 : 0));
 
+/** How well what houses are made of burns, against wood. */
+const MAKES: readonly number[] = CUSTOMS[0].choices.map((choice) => ('does' in choice ? choice.does.burns : 1));
 const burnsOf = (b: Building): number =>
-  isRampart(b.type) ? (b.look > 0 ? STRUCTURE.rampart : STRUCTURE.palisade) : STRUCTURE.burns[b.race][b.look];
+  isRampart(b.type) ? (b.look > 0 ? STRUCTURE.rampart : STRUCTURE.palisade) : STRUCTURE.burns[b.race][b.look] * MAKES[b.make];
 
 /** Sides on which a piece of a wall goes on: 1 north, 2 east, 4 south, 8 west. A gate is only joined to its other half. */
 function jointsAt(world: World, i: number, type: number): number {

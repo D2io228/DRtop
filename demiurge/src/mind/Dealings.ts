@@ -1,3 +1,4 @@
+import { mannerOf } from '../culture/Customs';
 import { MIND_OF, REMEMBER } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { blame, recall } from './Recall';
@@ -39,7 +40,7 @@ function quarrel(s: Sim, i: number, j: number, a: Person, b: Person): void {
   const { pool } = s.animals;
   const blood = b.memories.some(({ who }) => who === a.id) || a.memories.some(({ who }) => who === b.id) ? 2 : 1;
   const heat = 0.5 + leansTo(a, 'aggression') * 2;
-  if (heat <= 0 || pool.army[i] !== 0 || pool.army[j] !== 0 || s.rng.float() > MIND_OF.blows * heat * blood * orderAt(s, i)) return;
+  if (heat <= 0 || pool.army[i] !== 0 || pool.army[j] !== 0 || s.rng.float() > MIND_OF.blows * heat * blood * orderAt(s, i) * mannerOf(s, a, 'blows')) return;
   strike(s, i, j, a, b);
 }
 

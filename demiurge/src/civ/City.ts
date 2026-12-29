@@ -1,6 +1,6 @@
 import type { HighWater } from './WaterWatch';
 import type { Reason } from '../realm/Opinions';
-import { BUILDING_DEFS, CITY, COMMERCE, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, PLAIN, RANKS, WAYS, type SiteKey, type Way } from '../engine/config';
+import { BUILDING_DEFS, CITY, COMMERCE, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, PLAIN, RANKS, TICKS_PER_YEAR, WAYS, type SiteKey, type Way } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -66,6 +66,15 @@ export interface City {
   clean: number;
   care: number;
   joy: number;
+  /** Share of the grown people who can read. */
+  letters: number;
+  /** The feast that is held right now (FEASTS, -1 = none), the tick of the last one, and the day of the year on which a rescue is remembered (-1 = there was none). */
+  feast: number;
+  feasted: number;
+  feasts: number;
+  rescueDay: number;
+  /** Years for which two peoples have lived here side by side, neither of them the smaller one. */
+  blend: number;
   /** Young horses nobody can ride yet, and how well the horses are kept, 0..1. */
   foals: number;
   mettle: number;
@@ -157,7 +166,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     prices: Float32Array.from(COMMERCE.price), level: 1, coffer: 0, taxed: 0, knobs: Float32Array.from(PLAIN), mood: 0, wealth: 0, richest: 0, poorest: 0, comfort: 0.5, debts: 0, trust: 1,
-    clean: 1, care: 0, joy: 0, pride: 0, foals: 0, mettle: 1, site: [],
+    clean: 1, care: 0, joy: 0, pride: 0, letters: 0, feast: -1, feasted: -TICKS_PER_YEAR * 9, feasts: 0, rescueDay: -1, blend: 0, foals: 0, mettle: 1, site: [],
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, starving: 0, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };

@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, CHUNK, CROP, CROP_STAGES, isRampart, LOOKS_OF_BUILDINGS, NP_NEAR, RACES } from '../engine/config';
+import { CUSTOMS, BUILDING, BUILDINGS, CHUNK, CROP, CROP_STAGES, isRampart, LOOKS_OF_BUILDINGS, NP_NEAR, RACES } from '../engine/config';
 import { parseSeed } from '../engine/Seed';
 import { t } from '../engine/strings';
 import { defaultParams } from '../engine/WorldFlow';
@@ -25,7 +25,7 @@ const LIVES = [
 function sample(type: number, race: number, look: number, variant: number, change: Partial<Building> = {}): Building {
   const { w, h } = BUILDINGS[type];
   return {
-    id: 0, type, race, look, color: COLORS[race], variant, x: 0, y: 0, w, h, door: 0, city: 0,
+    id: 0, type, race, look, make: 0, color: COLORS[race], variant, x: 0, y: 0, w, h, door: 0, city: 0,
     next: -1, stand: STAND.whole, progress: 1, wood: 0, stone: 0, health: 1, shut: false, inside: 0, owner: 0, quarter: 0, people: 0, land: [], busyAt: 0, until: 0, harm: '', ...change,
   };
 }
@@ -118,6 +118,7 @@ export function cropCells(): Cell[] {
 export function buildingCells(): Cell[] {
   const cells: Cell[] = [];
   for (const [race, { key }] of RACES.entries()) {
+    for (let make = 1; make < CUSTOMS[0].choices.length; make++) cells.push(cell(make === 1 ? `${t(`adjective.${key}`)} · ${t('custom.house')}` : '', sample(BUILDING.house, race, 1, make, { make })));
     for (let type = 0; type < BUILDINGS.length; type++) {
       if (isRampart(type)) continue;
       const name = t(`building.${BUILDINGS[type].key}`);

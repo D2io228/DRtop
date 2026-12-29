@@ -21,8 +21,14 @@ export const riteOf = (strokes: number): number => strokes & 3;
 const LONG = SERMON.strokes * THINK_EVERY;
 const PRAYS = secondsToTicks(MISSION.prays);
 
-/** The temple of a city where somebody can pray, or null. */
-export const templeOf = (c: City): Building | null => c.buildings.find((b) => b.type === BUILDING.temple && b.stand === STAND.whole) ?? null;
+/** The temple of a city where somebody can pray, the greatest first, or null. */
+export function templeOf(c: City): Building | null {
+  let best: Building | null = null;
+  for (const b of c.buildings) if (b.stand === STAND.whole && (b.type === BUILDING.cathedral || (b.type === BUILDING.temple && !best))) best = b;
+  return best;
+}
+/** An order that lives in an abbey sends its people out, too. */
+const sendersOf = (c: City): number => MISSION.from + (c.buildings.some((b) => b.type === BUILDING.monastery && b.stand === STAND.whole) ? MISSION.order : 0);
 
 /** A city whose people have yet to hear the word, or null: large ones, near ones, those of the same blood and crown first. */
 function missionFor(s: Sim, i: number, city: City, faith: Faith): City | null {
@@ -33,7 +39,7 @@ function missionFor(s: Sim, i: number, city: City, faith: Faith): City | null {
   if (s.rng.float() >= eager || pool.hunger[i] > 0.5 || pool.age[i] > pool.life[i] * 0.85) return null;
   let away = 0;
   for (const handle of sent.keys()) if (pool.city[pool.resolve(handle)] === city.id) away++;
-  if (away >= MISSION.from) return null;
+  if (away >= sendersOf(city)) return null;
   let best: City | null = null;
   let most = 0;
   for (const o of s.cities.list) {

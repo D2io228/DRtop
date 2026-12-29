@@ -87,6 +87,8 @@ export interface Person {
   /** Number of the faith they hold, 0 = none, and how they came to it. */
   faith: number;
   belief: Belief | null;
+  /** Can they read? */
+  letters: boolean;
   origin: number;
   /** In order; only the last one can still last. */
   readonly marriages: Marriage[];

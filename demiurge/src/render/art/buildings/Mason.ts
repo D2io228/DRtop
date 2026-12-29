@@ -1,3 +1,4 @@
+import type { Dress } from './dress';
 import type { RampId } from '../../../engine/config';
 import { hash01 } from '../../../engine/Rng';
 import type { PixelImage } from '../../ascii';
@@ -57,6 +58,13 @@ export class Mason {
     this.rims = new Uint32Array(this.w * this.h);
     this.sky = new Uint8Array(this.w * this.h);
     this.glows = new Uint8Array(this.w * this.h);
+  }
+
+  /** What the custom of a people makes walls and roofs of; null = whatever the plan says. */
+  dress: Dress | null = null;
+
+  private dressed(own: Ramp, made: Texture): readonly [Ramp, Texture] {
+    return this.dress ? [ramp(this.dress.roof[0]), this.dress.roof[1]] : [own, made];
   }
 
   private at(x: number, y: number): number {
@@ -141,7 +149,8 @@ export class Mason {
   }
 
   /** A front wall: textured, with the shadow of the eaves along its top and a dark foot. */
-  wall(x: number, y: number, w: number, h: number, id: RampId, texture: Texture): void {
+  wall(x: number, y: number, w: number, h: number, own: RampId, made: Texture): void {
+    const [id, texture] = this.dress?.wall ?? [own, made];
     const r = ramp(id);
     for (let dy = 0; dy < h; dy++) {
       for (let dx = 0; dx < w; dx++) {
@@ -157,7 +166,8 @@ export class Mason {
    * A roof that slopes toward the viewer: `inset` pixels narrower on each side at the ridge.
    * The west side catches the light.
    */
-  roof(x: number, y: number, w: number, h: number, inset: number, r: Ramp, texture: Texture): void {
+  roof(x: number, y: number, w: number, h: number, inset: number, own: Ramp, made: Texture): void {
+    const [r, texture] = this.dressed(own, made);
     for (let dy = 0; dy < h; dy++) {
       const cut = Math.round((dy / Math.max(1, h - 1)) * inset);
       const from = cut;
@@ -174,7 +184,8 @@ export class Mason {
   }
 
   /** A pointed front: from full width at the bottom to `tip` pixels at the top; `curve` > 1 bends it inward. */
-  spire(x: number, y: number, w: number, h: number, tip: number, r: Ramp, texture: Texture, curve = 1): void {
+  spire(x: number, y: number, w: number, h: number, tip: number, own: Ramp, made: Texture, curve = 1): void {
+    const [r, texture] = this.dressed(own, made);
     const half = w / 2;
     for (let dy = 0; dy < h; dy++) {
       const t = dy / Math.max(1, h - 1);

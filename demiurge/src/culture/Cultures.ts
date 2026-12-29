@@ -1,4 +1,6 @@
-import { CREED, CULTURE, DRIFT, HOUSE, LEANS_OF, TICKS_PER_YEAR, VALUES, type ValueKey } from '../engine/config';
+import { blend, mixCustoms } from './Blend';
+import { evolve, manner, settleCustoms, shedCustoms, tuneCustoms } from './Customs';
+import { CREED, CULTURE, CUSTOMS, DRIFT, HOUSE, LEANS_OF, MANNERS, TICKS_PER_YEAR, VALUES, type ValueKey } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -71,7 +73,7 @@ export class Cultures implements System {
   }
 
   /** A culture as old as the world. */
-  private begin(s: Sim, race: number, before: number, x: number, y: number): Culture {
+  begin(s: Sim, race: number, before: number, x: number, y: number): Culture {
     const seed = hash2(this.all.length, race, s.world.params.seed.value ^ 0x71c3);
     const families = familiesOf(race);
     // Two cultures of one people come from different families of languages, as long as there are any.
@@ -79,10 +81,10 @@ export class Cultures implements System {
     const values = Float32Array.from(VALUES, (key, n) => LEANS_OF[race][key] + (hash01(n, seed, 17) * 2 - 1) * CULTURE.sway);
     const dearest = VALUES.map((_, n) => n).sort((a, b) => hash01(a, seed, 23) - hash01(b, seed, 23));
     for (const [k, points] of CULTURE.heart.entries()) values[dearest[k]] += points;
-    return this.add(s, seed, { race, tongue: forge(race, (first + before) % families, seed), shifts: [], values, law: lawFor(race, values, seed), parent: 0, x, y, place: '', why: '', because: '' });
+    return this.add(s, seed, { race, tongue: forge(race, (first + before) % families, seed), shifts: [], values, law: lawFor(race, values, seed), parent: 0, second: 0, x, y, place: '', why: '', because: '' });
   }
 
-  private add(s: Sim, seed: number, roots: Pick<Culture, 'race' | 'tongue' | 'shifts' | 'values' | 'law' | 'parent' | 'x' | 'y' | 'place' | 'why' | 'because'>): Culture {
+  private add(s: Sim, seed: number, roots: Pick<Culture, 'race' | 'tongue' | 'shifts' | 'values' | 'law' | 'parent' | 'second' | 'x' | 'y' | 'place' | 'why' | 'because'>): Culture {
     const { tongue, values } = roots;
     for (let n = 0; n < values.length; n++) values[n] = Math.max(4, Math.min(96, values[n]));
     let name = '';
@@ -90,7 +92,12 @@ export class Cultures implements System {
       name = nameOfPeople(tongue.place[hash2(n, 1, seed) % tongue.place.length], tongue.people[hash2(n, 2, seed) % tongue.people.length]);
       if (!this.all.some((culture) => culture?.name === name)) break;
     }
-    const culture: Culture = { ...roots, id: this.all.length, name, born: s.tick, broke: s.tick, people: 0, cities: 0, heart: 0, lost: -1 };
+    const mother = this.get(roots.parent);
+    const culture: Culture = {
+      ...roots, customs: mother?.customs.slice() ?? new Uint8Array(CUSTOMS.length), since: mother?.since.slice() ?? new Int32Array(CUSTOMS.length).fill(-1), whence: mother?.whence.slice() ?? new Uint16Array(CUSTOMS.length),
+      manners: new Float32Array(MANNERS.length).fill(1), id: this.all.length, name, born: s.tick, broke: s.tick, people: 0, cities: 0, heart: 0, lost: -1,
+    };
+    tuneCustoms(culture);
     this.all.push(culture);
     this.version++;
     return culture;
@@ -113,6 +120,7 @@ export class Cultures implements System {
     const towns = this.count(s);
     for (const c of s.cities.list) this.mingle(s, c);
     const yearly = Math.floor(s.tick / this.every) % 3 === 0;
+    if (yearly) for (const c of s.cities.list) this.marry(s, c);
     for (const culture of this.all) {
       if (!culture || culture.lost >= 0) continue;
       const cities = towns.get(culture.id) ?? [];
@@ -125,6 +133,8 @@ export class Cultures implements System {
       if (ripe) this.part(s, culture, ripe, cities);
       else if (yearly) {
         followHabits(s, culture, cities, this.every * 3);
+        if (culture.since[0] < 0) settleCustoms(s, culture, cities);
+        else if (evolve(s, culture, cities, (Math.floor(s.tick / (this.every * 3)) + culture.id) % CUSTOMS.length)) this.version++;
         for (const c of cities) this.refresh(s, c);
       }
     }
@@ -188,7 +198,7 @@ export class Cultures implements System {
       most = pull;
       outside = this.get(o.culture);
     }
-    const drawn = outside ? (CULTURE.pull * PART_OF_YEAR * most) / (most + c.members.length) : 0;
+    const drawn = outside ? ((CULTURE.pull * PART_OF_YEAR * most) / (most + c.members.length)) * manner(s, c, 'mix') : 0;
     const stay = CULTURE.adopt * PART_OF_YEAR;
     let changed = false;
     for (const i of c.members) {
@@ -221,7 +231,7 @@ export class Cultures implements System {
     const pride = VALUES.reduce<ValueKey>((best, key) => (habits[key] + hash01(VALUES.indexOf(key), seed, 31) * 14 > habits[best] + hash01(VALUES.indexOf(best), seed, 31) * 14 ? key : best), 'martial');
     const values = Float32Array.from(VALUES, (key, n) => from.values[n] + (hash01(n, seed, 29) * 2 - 1) * DRIFT.sway + (key === pride ? DRIFT.push : 0));
     const law = hash01(seed, 7, 59) < HOUSE.reform ? lawFor(from.race, values, seed) : from.law;
-    const culture = this.add(s, seed, { race: from.race, tongue, shifts, values, law, parent: from.id, x: leader.x, y: leader.y, place: leader.name, why, because: all });
+    const culture = this.add(s, seed, { race: from.race, tongue, shifts, values, law, parent: from.id, second: 0, x: leader.x, y: leader.y, place: leader.name, why, because: all });
     from.broke = s.tick;
     for (const c of list) {
       for (const i of c.members) {
@@ -237,10 +247,36 @@ export class Cultures implements System {
       from.cities--;
       culture.cities++;
     }
+    shedCustoms(s, culture, list);
     culture.heart = leader.id;
     s.effects.sound('songs', leader.x, leader.y);
     for (const c of list) s.effects.burst('insight', c.x, c.y - 1, 1.4, 1.6);
     s.events.emit('culture.born', 2, { culture: culture.id, name: culture.name, from: from.name, fromId: from.id, race: from.race, place: leader.name, placeId: leader.id, cities: list.length, why, because: all }, leader.x, leader.y);
+  }
+
+  /** Two peoples have lived side by side for so long that their children are neither. */
+  private marry(s: Sim, c: City): void {
+    const born = blend(s, c, (this.every * 3) / TICKS_PER_YEAR);
+    if (!born) return;
+    const { roots, seed, pair: [a, b] } = born;
+    const culture = this.add(s, seed, roots);
+    mixCustoms(s, culture, a, b, seed);
+    tuneCustoms(culture);
+    for (const i of c.members) {
+      const p = s.folk.of(s, i);
+      if (p.culture !== a.id && p.culture !== b.id) continue;
+      (p.culture === a.id ? a : b).people--;
+      p.culture = culture.id;
+      culture.people++;
+    }
+    this.adopt(s, c, culture);
+    c.customs.clear();
+    c.customs.set(culture.id, culture.people);
+    culture.cities = 1;
+    culture.heart = c.id;
+    s.effects.sound('songs', c.x, c.y);
+    s.effects.burst('insight', c.x, c.y - 1, 1.4, 1.6);
+    s.events.emit('culture.mixed', 2, { culture: culture.id, name: culture.name, from: a.name, fromId: a.id, other: b.name, otherId: b.id, race: a.race, place: c.name, placeId: c.id }, c.x, c.y);
   }
 
   /** Nobody is left who remembers the old songs. Wanderers who have not settled yet still do. */

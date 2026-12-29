@@ -1,3 +1,4 @@
+import { lettersRow } from './customs';
 import { dikePlaceOf } from '../civ/Dikes';
 import { waterThought } from './water';
 import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, BURIAL, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
@@ -304,7 +305,7 @@ function lifeRows(s: Sim, i: number): InspectorRow[] {
   const rows: InspectorRow[] = city ? homeRows(s, i, city)
     : trek ? [{ label: t('inspect.trek.from'), value: trek.from, why: t('inspect.trek.why', { n: trek.people, food: Math.round(trek.food), wood: Math.round(trek.wood) }) }]
       : [{ label: t('inspect.people.home'), value: t('inspect.people.nomad'), why: t('inspect.people.nomad.why') }];
-  rows.push(birthRow(s.folk.of(s, i)), ...cultureRow(s, s.folk.of(s, i).culture), ...faithRow(s, s.folk.of(s, i)));
+  rows.push(birthRow(s.folk.of(s, i)), ...cultureRow(s, s.folk.of(s, i).culture), ...faithRow(s, s.folk.of(s, i)), lettersRow(s.folk.of(s, i)));
   if (pool.kills[i] > 0) rows.push({ label: t('inspect.kills'), value: String(pool.kills[i]) });
   const tile = s.world.at(pool.x[i], pool.y[i]);
   if (tile >= 0) rows.push({ label: t('inspect.home'), value: t(`biome.${BIOMES[s.world.biome[tile]].key}`) });

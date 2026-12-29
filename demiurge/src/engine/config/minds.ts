@@ -184,6 +184,7 @@ export const MEMORIES = [
   { key: 'ruined', feels: -70, keeps: 0.9, shapes: { greed: 0.03, enterprise: -0.05, ambition: 0.03 } },
   { key: 'founded', feels: 45, keeps: 0.92, shapes: { enterprise: 0.03 } },
   { key: 'adopted', feels: 70, keeps: 0.97, shapes: { empathy: 0.05, loyalty: 0.05 } },
+  { key: 'feast', feels: 30, keeps: 0.9, shapes: { tradition: 0.02 } },
 ] as const satisfies readonly MemoryDef[];
 export type MemoryKey = (typeof MEMORIES)[number]['key'];
 export const MEMORY = Object.fromEntries(MEMORIES.map(({ key }, n) => [key, n])) as Record<MemoryKey, number>;

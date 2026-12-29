@@ -1,3 +1,4 @@
+import { mannerRows } from './customs';
 import { waterSection } from './water';
 import { BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
@@ -55,7 +56,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.town.life'), rows: lifeRows(c) },
       ...transportSection(s, c),
       ...routeSection(s, c),
-      { label: t('inspect.culture'), rows: customRows(s, c) },
+      { label: t('inspect.culture'), rows: [...customRows(s, c), ...mannerRows(s, c)] },
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },

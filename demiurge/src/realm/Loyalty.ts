@@ -1,3 +1,4 @@
+import { creedDef } from '../faith/Kinds';
 import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, MINT, OFFICE, POLITICS, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, TOWN, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
@@ -15,7 +16,7 @@ import { knob } from '../politics/State';
 import { governorOf, handOf } from '../politics/Bodies';
 import { leansTo } from '../mind/Temper';
 
-export type LoyaltyKey = 'laws' | 'governor' | 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'gods' | 'laws' | 'governor' | 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -72,6 +73,7 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   add('weary', tiredOf(s, k) * LOYALTY.weary * (1 + faith * CREED.spiritual.weary));
   add('creed', faith * CREED.spiritual.loyalty);
   const stand = creed ? standOf(creed, altar) : null;
+  if (creed && creed === altar) add('gods', creedDef(creed).loyalty);
   if (stand) add(`altar.${stand}`, ALTAR[stand] * knob(c, 'altar'));
   add('teaching', (alms ? TENET.alms.loyalty : 0) + (teaches(creed, 'mercy') ? TENET.mercy.loyalty : 0) + (teaches(creed, 'crown') ? (stand === 'same' ? TENET.crown.loyal : TENET.crown.apart) : 0));
   if (c.race === k.race && customs !== s.cultures.of(s, k.id)) add('custom', CULTURE.rule);

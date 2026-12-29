@@ -50,7 +50,7 @@ describe('towns', () => {
   it('wells keep it clean, hospitals care, taverns and theatres are worth loyalty', () => {
     const s = hush(flat('life'));
     const c = settled(s, 60);
-    tend(c);
+    tend(s, c);
     const [clean, joy] = [c.clean, c.joy];
     expect(clean).toBeLessThan(0.75);
     build(s, c, BUILDING.well, 104, 95);
@@ -58,7 +58,7 @@ describe('towns', () => {
     build(s, c, BUILDING.tavern, 112, 95);
     build(s, c, BUILDING.theatre, 116, 95);
     build(s, c, BUILDING.hospital, 122, 95);
-    tend(c);
+    tend(s, c);
     expect(c.clean).toBeGreaterThan(clean + 0.2);
     expect(c.joy).toBeGreaterThan(joy + 0.5);
     expect([c.care, c.pride].every((n) => n > 0.3)).toBe(true);
