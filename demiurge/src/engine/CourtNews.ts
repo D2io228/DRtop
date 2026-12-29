@@ -45,14 +45,15 @@ export function reportCourts(g: Game, sim: Sim): void {
   });
 
   sim.events.on('pact.signed', ({ data, x = 0, y = 0 }) => {
-    const kind = String(data?.kind) as 'trade' | 'alliance' | 'vassal';
+    const kind = String(data?.kind) as 'trade' | 'alliance' | 'vassal' | 'pact' | 'defense' | 'guarantee' | 'embargo';
     if (quiet()) return;
     const [from, to] = [String(data?.from), String(data?.to)];
-    labels.add(t(`label.pact.${kind}`), x, y - 1.6, 'success');
+    const shut = kind === 'embargo';
+    labels.add(t(`label.pact.${kind}`), x, y - 1.6, shut ? 'ember' : 'success');
     // Traders shake hands all the time.
     const trade = kind === 'trade';
     g.toasts.push({
-      key: trade ? 'pact.trade' : `pact ${from} ${to}`, icon: 'pact', tone: 'success', light: trade,
+      key: trade ? 'pact.trade' : `pact ${from} ${to}`, icon: 'pact', tone: shut ? 'warning' : 'success', light: trade || kind === 'pact',
       text: (n) => (trade && n > 1 ? t('toast.pacts.trade', { n, from, to }) : t(`toast.pact.${kind}`, { from, to })), why: trade ? [] : gistOf('pact.signed', data), action: { x, y },
     });
   });

@@ -35,7 +35,7 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   add('aloof', leanOf(customs, 'isolationist') * CREED.isolationist.opinion);
   const bond = s.diplomacy.bond(k.id, o.id);
   const kind = bond?.kind ?? RELATION.peace;
-  const close = kind === RELATION.alliance || kind === RELATION.vassal;
+  const close = kind === RELATION.alliance || kind === RELATION.vassal || kind === RELATION.defense || kind === RELATION.guarantee || kind === RELATION.crowns;
   const { border, fear } = OPINION;
   add('border', Math.max(border.most, s.territory.border(k.id, o.id) * border.perTile) * (close ? border.allied : 1) * (1 + leanOf(customs, 'expansionist') * CREED.expansionist.border));
   const ratio = mightOf(o) / mightOf(k);
@@ -48,6 +48,11 @@ export function opinions(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<OpinionKe
   else if (kind === RELATION.truce) add('bond.truce', OPINION.truce);
   else if (kind === RELATION.war) add('bond.war', OPINION.war);
   else if (kind === RELATION.vassal) add(bond?.lord === k.id ? 'bond.lord' : 'bond.vassal', bond?.lord === k.id ? OPINION.vassal : OPINION.lord);
+  else if (kind === RELATION.pact) add('bond.pact', OPINION.pact);
+  else if (kind === RELATION.defense) add('bond.defense', OPINION.defense);
+  else if (kind === RELATION.guarantee) add('bond.guarantee', OPINION.guarantee);
+  else if (kind === RELATION.crowns) add('bond.crowns', OPINION.crowns);
+  else if (kind === RELATION.embargo) add('bond.embargo', OPINION.embargo);
   if (s.diplomacy.shareFoe(k.id, o.id)) add('foe', OPINION.foe);
   const grudge = k.grudges.get(o.id);
   if (grudge && s.tick < grudge.until) {

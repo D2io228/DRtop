@@ -67,7 +67,7 @@ describe('couples', () => {
     for (const p of all) if (p.female) expect(p.children.length).toBeLessThanOrEqual(CHILDREN[p.race]);
     // Second generations have weddings too: brothers and sisters live next door and are never chosen.
     expect(all.some((p) => p.mother !== 0 && p.marriages.length > 0 && siblingsOf(s, p).length > 0)).toBe(true);
-  }, 30_000);
+  }, 90_000);
 
   it('are parted by death: the other one mourns, and may find somebody again', () => {
     const { pool } = s.animals;

@@ -73,6 +73,8 @@ export const DEMAND = {
   aqueduct: { from: 90, each: 300 },
   manufactory: { from: 70, each: 160 },
   stable: { from: 26, each: 110 },
+  inn: { from: 22, each: 130 },
+  post: { from: 14, each: 999 },
   wainwright: { from: 36, each: 160 },
   shipyard: { from: 44, each: 300 },
   lighthouse: { from: 50, each: 500 },

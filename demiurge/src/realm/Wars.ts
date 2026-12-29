@@ -6,7 +6,7 @@ import type { Kingdom } from '../civ/Kingdoms';
 import type { EventData, GameEvent } from '../engine/EventBus';
 import { meet } from '../civ/Knowledge';
 import { because } from './Because';
-import { aimOf, weighCall, weighWar } from './Causes';
+import { aimOf, comes, weighCall, weighWar } from './Causes';
 import { CHAPTERS, record } from './Course';
 import { remember } from './Memory';
 import { sumOf, type Reason } from './Opinions';
@@ -126,7 +126,8 @@ export class Wars implements System {
     let most = 0;
     for (const id of k.met) {
       const o = s.kingdoms.get(id);
-      if (!o?.proclaimed || s.diplomacy.relation(k.id, id) !== RELATION.peace) continue;
+      const bond = s.diplomacy.relation(k.id, id);
+      if (!o?.proclaimed || (bond !== RELATION.peace && bond !== RELATION.embargo) || s.tidings.unaware(k.id, 'revolt', { about: id })) continue;
       const all = weighWar(s, k, o);
       const wish = sumOf(all);
       if (wish < most) continue;
@@ -145,6 +146,10 @@ export class Wars implements System {
     this.join(s, war, k, 0);
     this.join(s, war, o, 1);
     remember(o, k, 'war');
+    // Nobody sends a letter first: the towns at the border see them coming.
+    const gate = borderTown(o, k);
+    if (gate) s.tidings.tell(s, 'war', gate, o, k);
+    s.leagues.outrage(s, k, o);
     const seat = s.cities.get(k.capital);
     if (seat) s.effects.sound('warhorn', seat.x, seat.y);
     s.events.emit('war.declared', 3, { war: war.id, from: k.name, fromId: k.id, to: o.name, toId: o.id, cause: CAUSES.indexOf(cause), goal: GOALS_OF_WAR.indexOf(goal), prize: war.prizeName, because: war.because }, seat?.x, seat?.y);
@@ -155,9 +160,10 @@ export class Wars implements System {
 
   /** Asks everybody who has sworn to stand by a kingdom. Whoever refuses is no longer called a friend. */
   private call(s: Sim, war: War, k: Kingdom, foe: Kingdom, side: Side): void {
-    for (const { a, b, kind } of [...s.diplomacy.bonds.values()]) {
-      if ((kind !== RELATION.alliance && kind !== RELATION.vassal) || (a !== k.id && b !== k.id)) continue;
-      const friend = s.kingdoms.get(a === k.id ? b : a);
+    const asked: Array<{ friend: Kingdom | null; kind: number }> = [];
+    for (const { a, b, kind, lord } of s.diplomacy.bonds.values()) if ((a === k.id || b === k.id) && comes(kind, lord, k.id, side !== ATTACK)) asked.push({ friend: s.kingdoms.get(a === k.id ? b : a), kind });
+    for (const friend of s.coalitions.partners(s, k.id, foe.id)) if (!asked.some((one) => one.friend === friend)) asked.push({ friend, kind: RELATION.peace });
+    for (const { friend, kind } of asked) {
       // A friend of both sides stays out of it, and nobody blames them.
       if (!friend || this.party(war, friend.id) || s.diplomacy.friends(friend.id, foe.id)) continue;
       const seat = s.cities.get(friend.capital);
@@ -171,7 +177,7 @@ export class Wars implements System {
       }
       remember(k, friend, 'deserted');
       s.events.emit('war.refused', 1, { war: war.id, name: friend.name, nameId: friend.id, side: k.name, sideId: k.id, vassal: kind === RELATION.vassal ? 1 : 0, because: why }, seat?.x, seat?.y);
-      if (kind === RELATION.alliance) s.diplomacy.loosen(k.id, friend.id);
+      if (kind === RELATION.alliance || kind === RELATION.defense || kind === RELATION.guarantee) s.diplomacy.loosen(k.id, friend.id);
     }
   }
 
@@ -280,4 +286,19 @@ export class Wars implements System {
       if (k) k.weary = Math.min(100, sumOf(weariness(s, war, k)));
     }
   }
+}
+
+/** The town of a kingdom that lies nearest to an enemy. */
+function borderTown(k: Kingdom, foe: Kingdom): City | null {
+  let best: City | null = null;
+  let least = Infinity;
+  for (const c of k.cities) {
+    for (const o of foe.cities) {
+      const d = Math.hypot(c.x - o.x, c.y - o.y);
+      if (d >= least) continue;
+      least = d;
+      best = c;
+    }
+  }
+  return best;
 }

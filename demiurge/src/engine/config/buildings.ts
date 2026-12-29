@@ -70,6 +70,8 @@ export const BUILDINGS = [
   { key: 'shrine', w: 1, h: 1, health: 1.4, wood: 3, stone: 3, work: 7, era: 0 },
   { key: 'monastery', w: 3, h: 3, health: 2.4, wood: 24, stone: 22, work: 58, staff: 4, beds: 4, food: 60, era: 2 },
   { key: 'cathedral', w: 4, h: 3, health: 3.6, wood: 32, stone: 70, work: 130, staff: 4, era: 3 },
+  { key: 'inn', w: 3, h: 2, health: 1.3, wood: 16, stone: 4, work: 26, era: 1 },
+  { key: 'post', w: 3, h: 2, health: 1.2, wood: 14, stone: 3, work: 24, era: 1 },
   { key: 'wall', w: 1, h: 1, health: 2.4, wood: 2, stone: 0, work: 3, era: 2, later: { wood: 0, stone: 2 } },
   { key: 'gate', w: 1, h: 1, health: 2.8, wood: 4, stone: 0, work: 5, era: 2, later: { wood: 1, stone: 3 } },
   { key: 'tower', w: 1, h: 1, health: 3.6, wood: 6, stone: 0, work: 7, era: 2, later: { wood: 1, stone: 5 } },

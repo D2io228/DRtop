@@ -1,4 +1,4 @@
-import { ENVOY, JOB, RAID, secondsToTicks, STEP, THINK_EVERY, yearsToTicks, type ErrandKey } from '../engine/config';
+import { ENVOY, GOOD, JOB, POST, RAID, BREAD_AID, secondsToTicks, SPY, STEP, THINK_EVERY, yearsToTicks, type ErrandKey, type MissionKey } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { store, take, type City } from '../civ/City';
@@ -12,7 +12,9 @@ import { honorBody } from '../folk/Deeds';
 import { provide } from '../civ/trades/trade';
 
 /** Errands that take a good tongue. */
-const SWORN = new Set<ErrandKey>(['trade', 'alliance', 'vassal', 'union', 'peace']);
+const SWORN = new Set<ErrandKey>(['trade', 'alliance', 'vassal', 'union', 'peace', 'pact', 'defense', 'guarantee', 'buy', 'match']);
+/** Errands nobody at home has to wait for: a kingdom may still send an envoy. */
+const QUIET = new Set<ErrandKey>(['news', 'spy', 'aid']);
 
 /** Stages of an errand. */
 export const COURT = { out: 0, waits: 1, speaks: 2, home: 3 } as const;
@@ -32,10 +34,23 @@ export interface Errand {
   wait: number;
   /** The answer; null = not heard yet. */
   yes: boolean | null;
+  /** The town it goes to instead of a capital, or 0; the news it carries, or 0; what a spy is after. */
+  readonly goal: number;
+  readonly tiding: number;
+  readonly mission: MissionKey | '';
+  /** Tick until which its horse is fresh. */
+  fresh: number;
+}
+
+interface Extra {
+  readonly goal?: number;
+  readonly tiding?: number;
+  readonly mission?: MissionKey;
 }
 
 const AUDIENCE = secondsToTicks(ENVOY.audience);
 const PATIENCE = yearsToTicks(ENVOY.waits);
+const STAYS = yearsToTicks(SPY.stays);
 
 /** The way words travel between kingdoms: on foot. */
 export class Envoys implements System {
@@ -57,7 +72,7 @@ export class Envoys implements System {
   of(kingdom: number): Errand | null {
     let last: Errand | null = null;
     for (const errand of this.list) {
-      if (errand.from !== kingdom) continue;
+      if (errand.from !== kingdom || QUIET.has(errand.kind)) continue;
       if (errand.stage !== COURT.home) return errand;
       last = errand;
     }
@@ -93,14 +108,34 @@ export class Envoys implements System {
   }
 
   /** Somebody from the capital sets out. Returns whether anybody could. */
-  send(s: Sim, k: Kingdom, to: Kingdom, kind: ErrandKey, goods: { good: number; amount: number } | null): boolean {
-    const { pool } = s.animals;
+  send(s: Sim, k: Kingdom, to: Kingdom, kind: ErrandKey, goods: { good: number; amount: number } | null, more: Extra = {}): boolean {
     const seat = s.cities.get(k.capital);
+    const goal = s.cities.get(more.goal ?? to.capital);
     const i = seat ? messenger(s, seat) : -1;
-    const way = this.way(s, k, to);
-    if (!seat || i < 0 || way === Infinity || this.busy(k.id) || seat.locked !== 0 || (s.cities.get(to.capital)?.locked ?? 0) !== 0) return false;
+    if (!seat || !goal || i < 0 || seat.locked !== 0 || goal.locked !== 0 || (!QUIET.has(kind) && this.busy(k.id))) return false;
+    return this.start(s, i, seat, goal, k, to, kind, goods, more);
+  }
+
+  /** Somebody jumps on a horse to tell the ruler. Returns their handle, 0 = nobody can. */
+  ride(s: Sim, k: Kingdom, from: City, tiding: number): number {
+    const seat = s.cities.get(k.capital);
+    const i = messenger(s, from, true);
+    if (!seat || i < 0 || !this.start(s, i, from, seat, k, k, 'news', null, { tiding })) return 0;
+    // Somebody always finds a loaf for whoever rides for help, and the best horse of the town, if there is one.
+    s.animals.pool.hunger[i] = 0;
+    s.animals.pool.rations[i] = Math.max(s.animals.pool.rations[i], s.routes.between(s, from, seat) * RAID.ration);
+    const errand = this.get(s.animals.pool.errand[i]);
+    if (errand && from.stock[GOOD.horses] >= POST.horses) errand.fresh = s.tick + POST.lasts;
+    return s.animals.pool.handle(i);
+  }
+
+  private start(s: Sim, i: number, seat: City, goal: City, k: Kingdom, to: Kingdom, kind: ErrandKey, goods: { good: number; amount: number } | null, more: Extra): boolean {
+    const { pool } = s.animals;
+    const way = s.routes.between(s, seat, goal);
+    if (way === Infinity) return false;
     const errand: Errand = {
       id: this.byId.length, from: k.id, to: to.id, fromName: k.name, toName: to.name, kind, envoy: pool.handle(i), until: s.tick + yearsToTicks(ENVOY.giveUp), stage: COURT.out, wait: 0, yes: null,
+      goal: more.goal ?? 0, tiding: more.tiding ?? 0, mission: more.mission ?? '', fresh: 0,
     };
     this.byId.push(errand);
     this.list.push(errand);
@@ -122,14 +157,21 @@ export class Envoys implements System {
     if (!errand || !home) return this.end(s, i, errand);
     pool.state[i] = STATE.wander;
     const host = s.kingdoms.get(errand.to);
-    const court = host ? s.cities.get(host.capital) : null;
+    const court = host ? s.cities.get(errand.goal || host.capital) : null;
     const own = s.kingdoms.get(errand.from);
     if (errand.stage !== COURT.home && (!host || !court || !own || s.tick > errand.until)) errand.stage = COURT.home;
     if (errand.stage === COURT.home || !court || !host || !own) return this.back(s, i, errand, home);
     if (errand.stage === COURT.out) {
-      const way = travelTo(s, i, court, court.x, court.y + 0.6, ENVOY.court, ENVOY.haste);
+      const way = travelTo(s, i, court, court.x, court.y + 0.6, ENVOY.court, this.haste(s, i, errand));
       if (way === WAY.blocked) errand.stage = COURT.home;
       if (way !== WAY.there) return;
+      if (errand.kind === 'news') return this.told(s, i, errand, court);
+      if (errand.kind === 'aid') return this.feed(s, i, errand, court);
+      if (errand.kind === 'spy') {
+        errand.stage = COURT.speaks;
+        errand.wait = s.tick + STAYS;
+        return;
+      }
       errand.stage = COURT.waits;
       errand.wait = s.tick + PATIENCE;
       return;
@@ -140,6 +182,11 @@ export class Envoys implements System {
         errand.wait = s.tick + AUDIENCE;
       } else if (s.tick > errand.wait) errand.stage = COURT.home;
       return;
+    }
+    if (errand.kind === 'spy') {
+      if (s.tick < errand.wait) return;
+      errand.stage = COURT.home;
+      return s.spies.act(s, i, errand, own, host, court);
     }
     if ((s.tick / THINK_EVERY) % 3 < 1) s.effects.burst('talk', pool.x[i], pool.y[i], 1, 1.1);
     if (s.tick < errand.wait) return;
@@ -152,8 +199,38 @@ export class Envoys implements System {
     pool.tries[i] = 0;
   }
 
+  /** Where horses are changed on the way, nobody rides a tired one. */
+  private haste(s: Sim, i: number, errand: Errand): number {
+    const { pool } = s.animals;
+    if (pool.mount[i] !== 0 && s.tick > errand.fresh - POST.lasts / 2 && s.tidings.fresh(pool.x[i], pool.y[i])) errand.fresh = s.tick + POST.lasts;
+    return ENVOY.haste * (s.tick < errand.fresh ? POST.haste : 1);
+  }
+
+  /** The ruler has been told. Whoever came from a town that is lost stays where the crown is. */
+  private told(s: Sim, i: number, errand: Errand, court: City): void {
+    s.tidings.deliver(s, errand);
+    s.effects.burst('talk', s.animals.pool.x[i], s.animals.pool.y[i], 1, 1.1);
+    errand.stage = COURT.home;
+    const home = s.cities.get(s.animals.pool.city[i]);
+    if (home && home.realm !== errand.from) {
+      this.end(s, i, errand);
+      s.cities.move(s, i, court);
+    }
+  }
+
+  /** Bread from the crown arrives where it is needed most. */
+  private feed(s: Sim, i: number, errand: Errand, court: City): void {
+    const { pool } = s.animals;
+    const [good, amount] = [pool.carry[i], pool.load[i]];
+    store(court, good, amount);
+    pool.load[i] = 0;
+    court.loyalty = Math.min(100, court.loyalty + BREAD_AID.loyalty);
+    errand.stage = COURT.home;
+    s.events.emit('crown.fed', 1, { city: court.id, name: court.name, realm: errand.fromName, realmId: errand.from, amount: Math.round(amount) }, court.x, court.y);
+  }
+
   private back(s: Sim, i: number, errand: Errand, home: City): void {
-    if (travelTo(s, i, home, home.x, home.y + 0.6, 3, ENVOY.haste) === WAY.going) return;
+    if (travelTo(s, i, home, home.x, home.y + 0.6, 3, this.haste(s, i, errand)) === WAY.going) return;
     const { pool } = s.animals;
     // Whatever could not be delivered goes back into the stores.
     if (pool.load[i] > 0) store(home, pool.carry[i], pool.load[i]);
@@ -171,13 +248,13 @@ export class Envoys implements System {
 }
 
 /** Somebody who can be spared and stands near the plaza: traders and scholars know the roads. */
-function messenger(s: Sim, seat: City): number {
+function messenger(s: Sim, seat: City, urgent = false): number {
   const { pool } = s.animals;
   let best = -1;
   let least = Infinity;
   for (const i of seat.members) {
     if (pool.alive[i] === 0 || pool.state[i] > STATE.indoors || pool.age[i] < MATURITY[pool.species[i]] || pool.age[i] > pool.life[i] * 0.85) continue;
-    if (pool.job[i] === JOB.ruler || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.errand[i] !== 0 || pool.boat[i] !== 0 || pool.health[i] < 0.7 || pool.hunger[i] > 0.6 || pool.load[i] > 0) continue;
+    if (pool.job[i] === JOB.ruler || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.errand[i] !== 0 || pool.boat[i] !== 0 || pool.health[i] < (urgent ? 0.4 : 0.7) || (!urgent && (pool.hunger[i] > 0.6 || pool.load[i] > 0))) continue;
     const learned = pool.job[i] === JOB.trader || pool.job[i] === JOB.scholar ? 20 : 0;
     const d = Math.hypot(pool.x[i] - seat.x, pool.y[i] - seat.y) - learned;
     if (d >= least) continue;

@@ -1,0 +1,60 @@
+import type { TidingKey } from './config';
+import type { EventData } from './EventBus';
+import type { Game } from './Game';
+import type { Sim } from './Sim';
+import { t } from './strings';
+import { gistOf } from '../inspect/grounds';
+import { timeOf } from '../inspect/teller';
+
+/** News that arrives, spies, coalitions, leagues and companies. */
+export function reportTidings(g: Game, sim: Sim): void {
+  const { labels } = g.stage.fx;
+  const quiet = (): boolean => g.forward.active || g.sim !== sim;
+  const word = (d: EventData | undefined, key: string): string => String(d?.[key] ?? '');
+  sim.events.on('news.heard', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.news'), x, y - 1.8, 'gold');
+    if (data?.news !== 'revolt' && data?.news !== 'fallen') return;
+    const [news, name, realm, late] = [t(`news.${data.news as TidingKey}`), word(data, 'name'), word(data, 'realm'), timeOf(Number(data.late))];
+    g.toasts.push({ key: `news ${name}`, icon: 'envoy', tone: 'info', text: () => t('toast.news.heard', { news, name, realm, late }), action: { x, y } });
+  });
+  sim.events.on('news.caught', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    g.toasts.push({ key: `caught ${word(data, 'realm')}`, icon: 'envoy', tone: 'warning', light: true, text: () => t('toast.news.caught', { name: word(data, 'name') }), action: { x, y } });
+  });
+  sim.events.on('spy.caught', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.spy'), x, y - 1.8, 'ember');
+    g.toasts.push({ key: `spy ${word(data, 'from')}`, icon: 'eye', tone: 'warning', text: () => t('toast.spy.caught', { from: word(data, 'from'), to: word(data, 'to') }), action: { x, y } });
+  });
+  sim.events.on('coalition.formed', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    g.toasts.push({ key: `coalition ${word(data, 'foe')}`, icon: 'pact', tone: 'warning', text: () => t('toast.coalition', { names: word(data, 'names'), foe: word(data, 'foe') }), why: gistOf('coalition.formed', data), action: { x, y } });
+  });
+  sim.events.on('city.bought', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.bought'), x, y - 1.8, 'gold');
+    g.toasts.push({ key: `bought ${word(data, 'name')}`, icon: 'coins', tone: 'info', text: () => t('toast.city.bought', { name: word(data, 'name'), from: word(data, 'from'), to: word(data, 'to') }), why: gistOf('city.bought', data), action: { x, y } });
+  });
+  sim.events.on('crown.inherited', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    g.toasts.push({ key: `heir ${word(data, 'from')}`, icon: 'crown', tone: 'info', text: () => t('toast.crown.inherited', { ruler: word(data, 'ruler'), from: word(data, 'from'), to: word(data, 'to') }), action: { x, y } });
+  });
+  sim.events.on('league.founded', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.league'), x, y - 1.8, 'gold');
+    g.toasts.push({ key: `league ${word(data, 'league')}`, icon: 'coins', tone: 'success', text: () => t('toast.league.founded', { name: word(data, 'name'), league: word(data, 'league') }), why: gistOf('league.founded', data), action: { x, y } });
+  });
+  sim.events.on('league.shuns', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    g.toasts.push({ key: `shuns ${word(data, 'realm')}`, icon: 'coins', tone: 'warning', light: true, text: () => t('toast.league.shuns', { league: word(data, 'league'), realm: word(data, 'realm') }), action: { x, y } });
+  });
+  sim.events.on('company.founded', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    g.toasts.push({ key: `company ${word(data, 'company')}`, icon: 'coins', tone: 'success', light: true, text: () => t('toast.company.founded', { company: word(data, 'company'), name: word(data, 'name') }), action: { x, y } });
+  });
+  sim.events.on('company.ended', ({ data, x = 0, y = 0 }) => {
+    if (quiet() || data?.why !== 'broke') return;
+    g.toasts.push({ key: `company ${word(data, 'company')}`, icon: 'coins', tone: 'warning', light: true, text: () => t('toast.company.broke', { company: word(data, 'company') }), action: { x, y } });
+  });
+}

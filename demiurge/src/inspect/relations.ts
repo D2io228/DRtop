@@ -38,8 +38,8 @@ export function stateOf(s: Sim, k: Kingdom, o: Kingdom): RelationState {
 export const stanceTo = (s: Sim, k: Kingdom, o: Kingdom): Stance => (o === k ? 'own' : k.met.has(o.id) ? stateOf(s, k, o) : 'unknown');
 
 /** Friends stand at the top of the list, enemies at the end. */
-const RANK: Record<RelationState, number> = { alliance: 4, lord: 3, vassal: 3, trade: 2, peace: 1, truce: 1, war: 0 };
-const NEXT: Partial<Record<RelationState, Exclude<PactKey, 'vassal'>>> = { peace: 'trade', trade: 'alliance', alliance: 'union', vassal: 'union', lord: 'union' };
+const RANK: Record<RelationState, number> = { crowns: 5, alliance: 4, defense: 3, guarantee: 3, lord: 3, vassal: 3, trade: 2, pact: 1, peace: 1, truce: 1, embargo: 0.5, war: 0 };
+const NEXT: Partial<Record<RelationState, Exclude<PactKey, 'vassal'>>> = { peace: 'trade', pact: 'trade', trade: 'defense', defense: 'alliance', guarantee: 'alliance', alliance: 'union', vassal: 'union', lord: 'union' };
 const verdict = (sum: number): 'good' | 'bad' => (sum >= 0 ? 'good' : 'bad');
 
 /** Every kingdom that `k` has met. */
@@ -74,13 +74,15 @@ export function relationsOf(s: Sim, k: Kingdom): RelationView[] {
 
 const WORDS: Record<ErrandKey, StrKey> = {
   trade: 'mind.errand.trade', alliance: 'mind.errand.alliance', vassal: 'mind.errand.vassal', gift: 'mind.errand.gift', insult: 'mind.errand.insult', tribute: 'mind.errand.tribute', end: 'mind.errand.end', peace: 'mind.errand.peace', union: 'mind.errand.union',
+  pact: 'mind.errand.pact', defense: 'mind.errand.defense', guarantee: 'mind.errand.guarantee', embargo: 'mind.errand.embargo', buy: 'mind.errand.buy', match: 'mind.errand.match',
+  news: 'mind.errand.news', spy: 'mind.errand.spy', aid: 'mind.errand.aid',
 };
 
 /** What an envoy is about, in their own words. */
 export function mission({ kind, stage, toName: name, yes }: Errand): string {
   if (stage === COURT.waits) return t('mind.errand.waits', { name });
-  if (stage === COURT.speaks) return t('mind.errand.speaks', { name });
+  if (stage === COURT.speaks) return t(kind === 'spy' ? 'mind.errand.spy.stays' : 'mind.errand.speaks', { name });
   if (stage === COURT.out) return t(WORDS[kind], { name });
-  if (yes === null || (!(kind in PACTS) && kind !== 'peace') || kind === 'gift' || kind === 'insult') return t('mind.errand.back', { name });
+  if (yes === null || (!(kind in PACTS) && kind !== 'peace') || kind === 'gift' || kind === 'insult' || kind === 'embargo') return t('mind.errand.back', { name });
   return t(yes ? 'mind.errand.yes' : 'mind.errand.no');
 }

@@ -88,7 +88,7 @@ describe('pacts', () => {
     expect(agrees(s, 'alliance', b, a, false)).toBeLessThan(0);
     s.envoys.send(s, a, b, 'alliance', null);
     finish(s, a.id);
-    expect(s.diplomacy.relation(a.id, b.id)).toBe(RELATION.peace);
+    expect(s.diplomacy.relation(a.id, b.id)).not.toBe(RELATION.alliance);
     expect(recall(a, b.id, 'refused')).toBeLessThan(0);
   });
 

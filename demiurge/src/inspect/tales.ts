@@ -1,3 +1,7 @@
+import { COURT_TELLERS } from './talesOfCourts';
+import { lasted, teller, type Said, type Teller } from './teller';
+
+export { lasted };
 import { customWords } from './customs';
 import { WAVE_CAUSES } from '../physics/GreatWaves';
 import { floodSource } from '../physics/Origin';
@@ -114,19 +118,10 @@ export function compose(s: Sim, key: StrKey, turn: number, words: StrParams, bea
 /** The words of a sentence without its links. */
 export const plain = (spans: readonly Span[]): string => spans.map(textOf).join('');
 
-type Said = readonly [key: StrKey, words?: StrParams, bearers?: Bearers];
-interface Teller {
-  readonly icon: IconId | ((d: EventData) => IconId);
-  readonly tone: ToastTone;
-  readonly topic: TopicId;
-  readonly say: (d: EventData, s: Sim, e: Entry) => Said;
-}
 const STORIES = ['burned', 'felled', 'died', 'full'] as const;
-const teller = (icon: Teller['icon'], tone: ToastTone, topic: TopicId, say: Teller['say']): Teller => ({ icon, tone, topic, say });
 
 /** "nobody", "1 person", "12 people". */
 export const people = (n: number): string => (n === 0 ? t('tale.nobody') : n === 1 ? t('legend.political.person') : t('legend.political.people', { n: n.toLocaleString('en') }));
-export const lasted = (n: number): string => (n < 1 ? t('tale.months') : years(n));
 const isWild = (d: EventData): boolean => d.place === '' || d.place === undefined;
 const beast = (d: EventData): string => t(`species.${DEFS[Number(d.species)].key}.many`).toLowerCase();
 /** What the valley above a flood has to do with it. */
@@ -166,6 +161,7 @@ function crowned(d: EventData, s: Sim): Said {
 function warOver(d: EventData): StrKey {
   if (d.loser === '') return d.winner === '' ? 'tale.war.even' : 'tale.war.alone';
   if (typeof d.creed === 'string' && d.creed !== '') return 'tale.war.won.creed';
+  if (d.congress === 1) return 'tale.war.won.congress';
   return d.throne === 1 ? 'tale.war.won.throne' : d.cities === d.loser ? 'tale.war.won.all' : d.cities !== '' ? 'tale.war.won.cities' : d.vassal === 1 ? 'tale.war.won.vassal' : d.tribute === 1 ? 'tale.war.won.tribute' : 'tale.war.won';
 }
 
@@ -174,6 +170,7 @@ const FATES: ReadonlySet<string> = new Set(['storm', 'fire', 'lightning', 'meteo
 
 /** What is said about each kind of event, and how it is shown. */
 const TELLERS: Record<FactType, Teller> = {
+  ...COURT_TELLERS,
   'age.begun': teller('hourglass', 'info', 'crown', () => ['tale.age']),
   'fire.ended': teller('fire', 'warning', 'doom', (d) => [isWild(d) ? 'tale.fire.wild' : 'tale.fire', { n: d.tiles }]),
   'species.extinct': teller('paw', 'danger', 'doom', (d) => ['tale.species.extinct', { species: beast(d) }]),

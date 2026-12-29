@@ -12,6 +12,7 @@ import { mightOf } from './Might';
 import { opinionOf, opinions, sumOf } from './Opinions';
 import { rulerOf, swayOf } from './Rulers';
 import { unite } from './Secession';
+import { joinHouses, matchFor, passOn, sell, wantedTown, weighSale } from './Crowns';
 import { agrees, weigh, type PactKey } from './Terms';
 
 /** What binds two kingdoms. Whoever has none lives in peace. */
@@ -34,7 +35,9 @@ interface Move {
   readonly worth: number;
 }
 
-const PACT_KEYS: readonly PactKey[] = ['union', 'alliance', 'vassal', 'trade'];
+const PACT_KEYS: readonly PactKey[] = ['union', 'alliance', 'vassal', 'defense', 'guarantee', 'trade', 'pact'];
+/** Pacts somebody asks for, and is not asked about again for a while. */
+const ASKED: ReadonlySet<ErrandKey> = new Set<ErrandKey>([...PACT_KEYS, 'buy', 'match', 'embargo']);
 const keyOf = (a: number, b: number): number => (a < b ? a * 65536 + b : b * 65536 + a);
 /** Every kingdom has its own day in the season. */
 const EVERY = 10;
@@ -42,7 +45,18 @@ const TURN = TICKS_PER_SEASON / EVERY;
 const PATIENCE = yearsToTicks(PACTS.patience);
 const HOLDS = yearsToTicks(PACTS.holds);
 const TRIBUTE = yearsToTicks(WAR.tribute + 0.5);
-const FRIENDLY: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.truce]);
+const FRIENDLY: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.truce, RELATION.pact, RELATION.defense, RELATION.guarantee, RELATION.crowns]);
+/** Bonds in which one side stands above the other. */
+const UNEQUAL: ReadonlySet<number> = new Set([RELATION.vassal, RELATION.guarantee, RELATION.crowns]);
+/** What a bond may grow into. */
+const LADDER: Partial<Record<PactKey, ReadonlySet<number>>> = {
+  pact: new Set([RELATION.peace]),
+  trade: new Set([RELATION.peace, RELATION.pact]),
+  defense: new Set([RELATION.peace, RELATION.pact, RELATION.trade]),
+  guarantee: new Set([RELATION.peace, RELATION.pact, RELATION.trade]),
+  alliance: new Set([RELATION.peace, RELATION.pact, RELATION.trade, RELATION.defense, RELATION.guarantee]),
+  vassal: new Set([RELATION.peace, RELATION.pact, RELATION.trade, RELATION.guarantee]),
+};
 
 /** How kingdoms stand to each other, and what their rulers do about it. One move per kingdom and season. */
 export class Diplomacy implements System {
@@ -64,6 +78,7 @@ export class Diplomacy implements System {
         this.version++;
       }
     }
+    if (Math.floor(s.tick / this.every) % TURN === 0) passOn(s);
     // A war for a throne can end in here, and with it a kingdom.
     for (const k of s.kingdoms.list.slice()) {
       if ((Math.floor(s.tick / this.every) + k.id * 4) % TURN !== 0) continue;
@@ -90,7 +105,7 @@ export class Diplomacy implements System {
   /** Bonds of one kind a kingdom has; for vassals only those it protects. */
   count(id: number, kind: number): number {
     let n = 0;
-    for (const bond of this.bonds.values()) if (bond.kind === kind && (kind === RELATION.vassal ? bond.lord === id : bond.a === id || bond.b === id)) n++;
+    for (const bond of this.bonds.values()) if (bond.kind === kind && (UNEQUAL.has(kind) ? bond.lord === id : bond.a === id || bond.b === id)) n++;
     return n;
   }
 
@@ -99,9 +114,9 @@ export class Diplomacy implements System {
     return this.count(id, RELATION.war);
   }
 
-  /** The kingdom that protects another, or null. */
+  /** The kingdom another one is sworn to, or shares its ruler with; or null. */
   lordOf(s: Sim, id: number): Kingdom | null {
-    for (const { a, b, kind, lord } of this.bonds.values()) if (kind === RELATION.vassal && lord !== id && (a === id || b === id)) return s.kingdoms.get(lord);
+    for (const { a, b, kind, lord } of this.bonds.values()) if ((kind === RELATION.vassal || kind === RELATION.crowns) && lord !== id && (a === id || b === id)) return s.kingdoms.get(lord);
     return null;
   }
 
@@ -144,7 +159,7 @@ export class Diplomacy implements System {
     let best: Move | null = null;
     for (const id of k.met) {
       const o = s.kingdoms.get(id);
-      if (!o?.proclaimed || s.envoys.way(s, k, o) === Infinity) continue;
+      if (!o?.proclaimed || s.tidings.unaware(k.id, 'revolt', { about: id }) || s.envoys.way(s, k, o) === Infinity) continue;
       const move = this.moveFor(s, k, o);
       if (move && (!best || move.worth > best.worth)) best = move;
     }
@@ -156,7 +171,7 @@ export class Diplomacy implements System {
     const kind = bond?.kind ?? RELATION.peace;
     // After a lost war tribute is due for as long as it was agreed.
     if (kind === RELATION.truce && bond && bond.lord === o.id && s.tick >= bond.due && s.tick - bond.since < TRIBUTE) return { kind: 'tribute', to: o, worth: 200 };
-    if (kind === RELATION.war || kind === RELATION.truce) return null;
+    if (kind === RELATION.war || kind === RELATION.truce || kind === RELATION.crowns || kind === RELATION.embargo) return null;
     const opinion = opinionOf(s, k, o);
     const held = bond !== null && s.tick - bond.since >= HOLDS;
     if (bond && kind === RELATION.vassal) {
@@ -166,12 +181,14 @@ export class Diplomacy implements System {
     }
     if (kind === RELATION.alliance && held && opinion < PACTS.alliance.end) return { kind: 'end', to: o, worth: 60 - opinion };
     if (kind === RELATION.trade && held && opinion < PACTS.trade.end) return { kind: 'end', to: o, worth: 60 - opinion };
+    if (kind === RELATION.defense && held && opinion < PACTS.defense.end) return { kind: 'end', to: o, worth: 60 - opinion };
+    if (kind === RELATION.guarantee && held && bond?.lord === k.id && opinion < PACTS.guarantee.end) return { kind: 'end', to: o, worth: 60 - opinion };
     let best: Move | null = null;
     for (const pact of PACT_KEYS) {
       const move = this.offer(s, k, o, pact, kind);
       if (move && (!best || move.worth > best.worth)) best = move;
     }
-    return best ?? this.gesture(s, k, o, opinion);
+    return best ?? this.favor(s, k, o, opinion) ?? this.gesture(s, k, o, opinion);
   }
 
   /** A pact a ruler would like to have, if it is not too early to ask. */
@@ -181,15 +198,26 @@ export class Diplomacy implements System {
     return worth >= 0 ? { kind: pact, to: o, worth: worth + PACTS[pact].weight } : null;
   }
 
+  /** What is done with gold, with children, or by closing a border. */
+  private favor(s: Sim, k: Kingdom, o: Kingdom, opinion: number): Move | null {
+    const kind = this.relation(k.id, o.id);
+    const { embargo, match } = PACTS;
+    const ire = 0.4 + swayOf(k, 'pride') + Math.max(0, swayOf(k, 'war'));
+    if (opinion < embargo.below && (kind === RELATION.peace || kind === RELATION.pact) && !this.asked(s, k, o, 'embargo') && s.rng.float() < ire * embargo.chance) return { kind: 'embargo', to: o, worth: 5 };
+    if (!this.asked(s, k, o, 'buy') && wantedTown(s, k, o)) return { kind: 'buy', to: o, worth: 12 };
+    if (opinion >= match.least && kind !== RELATION.embargo && !this.asked(s, k, o, 'match') && s.rng.float() < match.chance && matchFor(s, k, o)) return { kind: 'match', to: o, worth: 8 };
+    return null;
+  }
+
   /** Is there room for such a pact between them? */
   private open(s: Sim, k: Kingdom, o: Kingdom, pact: PactKey, kind: number): boolean {
     if (pact === 'union') {
       const bond = this.bond(k.id, o.id);
       return bond !== null && (kind === RELATION.alliance || bond.lord === k.id) && this.wars(k.id) + this.wars(o.id) === 0;
     }
-    if (pact === 'trade') return kind === RELATION.peace && !atOdds(s, k.id, o.id);
-    if (kind === RELATION.alliance || kind === RELATION.vassal || kind === RELATION.war || kind === RELATION.truce) return false;
-    return pact === 'alliance' || (this.lordOf(s, k.id) === null && this.lordOf(s, o.id) === null && this.count(k.id, RELATION.vassal) === 0);
+    if (!LADDER[pact]?.has(kind) || (pact === 'trade' && atOdds(s, k.id, o.id))) return false;
+    if (pact === 'guarantee') return this.lordOf(s, o.id) === null && this.count(o.id, RELATION.guarantee) === 0;
+    return pact !== 'vassal' || (this.lordOf(s, k.id) === null && this.lordOf(s, o.id) === null && this.count(k.id, RELATION.vassal) === 0);
   }
 
   /** Neither friend nor enemy: a kind word or a rude one. */
@@ -226,7 +254,7 @@ export class Diplomacy implements System {
   }
 
   private act(s: Sim, k: Kingdom, { kind, to }: Move): void {
-    if (kind === 'trade' || kind === 'alliance' || kind === 'vassal' || kind === 'union') k.asked.set(to.id * ERRANDS.length + ERRANDS.indexOf(kind), s.tick + PATIENCE);
+    if (ASKED.has(kind)) k.asked.set(to.id * ERRANDS.length + ERRANDS.indexOf(kind), s.tick + PATIENCE);
     if (kind === 'tribute') {
       const bond = this.bond(k.id, to.id);
       if (bond) bond.due = s.tick + yearsToTicks(ENVOY.tribute.years);
@@ -248,6 +276,9 @@ export class Diplomacy implements System {
       case 'trade':
       case 'alliance':
       case 'vassal':
+      case 'pact':
+      case 'defense':
+      case 'guarantee':
         // Two envoys with the same idea met on the way.
         if (this.relation(from.id, to.id) === RELATION[kind]) return true;
         if (!this.open(s, from, to, kind, this.relation(from.id, to.id))) return false;
@@ -257,7 +288,7 @@ export class Diplomacy implements System {
           say('pact.refused', 1, 'spurn');
           return false;
         }
-        this.bind(s, from, to, RELATION[kind], kind === 'vassal' ? { lord: to.id } : {});
+        this.bind(s, from, to, RELATION[kind], kind === 'vassal' ? { lord: to.id } : kind === 'guarantee' ? { lord: from.id } : kind === 'pact' ? { years: PACTS.pact.years } : {});
         say('pact.signed', 2, 'accord', { because: because(reasons) });
         return true;
       case 'union':
@@ -281,6 +312,36 @@ export class Diplomacy implements System {
         return true;
       case 'peace':
         return s.wars.answer(s, from, to);
+      case 'embargo': {
+        const before = this.relation(from.id, to.id);
+        if (before !== RELATION.peace && before !== RELATION.pact) return false;
+        this.bind(s, from, to, RELATION.embargo, { years: PACTS.embargo.years });
+        remember(to, from, 'insult', 0.6);
+        say('pact.signed', 2, 'spurn', { because: '' });
+        return true;
+      }
+      case 'buy': {
+        const town = wantedTown(s, from, to);
+        if (!town || sumOf(weighSale(s, to, town, from)) < 0 || !sell(s, to, town, from)) {
+          say('pact.refused', 1, 'spurn');
+          return false;
+        }
+        remember(to, from, 'dealt');
+        remember(from, to, 'dealt');
+        return true;
+      }
+      case 'match':
+        if (opinionOf(s, to, from) < PACTS.match.least || !joinHouses(s, from, to)) {
+          say('pact.refused', 1, 'spurn');
+          return false;
+        }
+        remember(to, from, 'dealt');
+        remember(from, to, 'dealt');
+        return true;
+      case 'news':
+      case 'spy':
+      case 'aid':
+        return true;
       case 'end': {
         const before = this.relation(from.id, to.id);
         if (before === RELATION.peace || before === RELATION.war) return true;

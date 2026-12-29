@@ -7,7 +7,7 @@ export const QUARTER = Object.fromEntries(QUARTERS.map((key, n) => [key, n])) as
 
 const PLACES: Partial<Record<BuildingKey, QuarterKey>> = {
   hearth: 'plaza', hall: 'plaza', well: 'plaza', palace: 'noble', manor: 'noble', theatre: 'noble', bath: 'noble', house: 'poor', farm: 'fields', pasture: 'fields', vineyard: 'fields',
-  market: 'merchant', shop: 'merchant', bank: 'merchant', tavern: 'merchant', warehouse: 'merchant', store: 'merchant', granary: 'fields', dock: 'harbor', temple: 'temple', hospital: 'temple',
+  market: 'merchant', shop: 'merchant', bank: 'merchant', tavern: 'merchant', inn: 'merchant', post: 'merchant', warehouse: 'merchant', store: 'merchant', granary: 'fields', dock: 'harbor', temple: 'temple', hospital: 'temple',
   barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', school: 'craft', library: 'noble', academy: 'noble', university: 'noble', shrine: 'temple', monastery: 'fields', cathedral: 'temple', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
 };
 /** Where a kind of building belongs. */
@@ -43,6 +43,7 @@ export const AMENITIES: Partial<Record<BuildingKey, Amenity>> = {
   hospital: { serves: 140, care: 0.8 },
   temple: { serves: 120, care: 0.15, joy: 0.1 },
   tavern: { serves: 80, joy: 0.5 },
+  inn: { serves: 90, joy: 0.18 },
   theatre: { serves: 220, joy: 0.4, pride: 0.5 },
   shrine: { serves: 40, joy: 0.06 },
   monastery: { serves: 90, care: 0.45, pride: 0.1 },

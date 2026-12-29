@@ -197,7 +197,7 @@ export class Treks implements System {
 
   /** Another goal for the whole group, near a point; without one this person leaves it. */
   private turn(s: Sim, i: number, trek: Trek, x: number, y: number, reach: number): void {
-    const spot = findSite(s, trek.race, x, y, reach);
+    const spot = findSite(s, trek.race, x, y, reach, trek.realm);
     if (!spot) {
       s.animals.pool.trek[i] = 0;
       return;

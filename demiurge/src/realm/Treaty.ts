@@ -1,4 +1,4 @@
-import { RELATION, WAR } from '../engine/config';
+import { COALITION, RELATION, TICKS_PER_YEAR, WAR } from '../engine/config';
 import type { EventData } from '../engine/EventBus';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -20,6 +20,8 @@ export interface Treaty {
   /** The side that dictates it; null = both go home as they came. */
   readonly winner: Side | null;
   readonly terms: readonly Term[];
+  /** All who had feared the loser sat at the table, and towns went back to whom they were taken from. */
+  readonly congress?: true;
 }
 
 /** Swords are put away, and everybody goes home as they came. */
@@ -62,14 +64,25 @@ export function treatyOf(s: Sim, war: War): Treaty {
   const prize = lands.find((c) => winner === 0 && c.id === war.prize);
   const take = (c: City): void => buy({ kind: 'city', city: c.id, name: c.name, to: side(c.held) === winner ? c.held : first.id, price: priceOfCity(s, c, c === prize) });
   if (prize) take(prize);
+  // A crown that all the others feared gives back what it took by force.
+  let congress = false;
+  if (s.coalitions.of(loser.id)) {
+    for (const c of lands) {
+      const owner = s.kingdoms.get(c.before);
+      if (c === prize || c.taken === 0 || s.tick - c.taken > COALITION.years * TICKS_PER_YEAR || !owner || side(owner.id) === side(loser.id)) continue;
+      const had = terms.length;
+      buy({ kind: 'city', city: c.id, name: c.name, to: owner.id, price: priceOfCity(s, c, false) * COALITION.back });
+      if (terms.length > had) congress = true;
+    }
+  }
   if (winner === 0 && war.goal === 'vassal' && !s.diplomacy.lordOf(s, loser.id)) buy({ kind: 'vassal', price: treaty.vassal });
   if (winner === 0 && war.goal === 'creed') buy({ kind: 'creed', price: treaty.creed });
-  const held = lands.filter((c) => c !== prize && side(c.held) === winner).sort((a, b) => priceOfCity(s, a, false) - priceOfCity(s, b, false));
+  const held = lands.filter((c) => c !== prize && side(c.held) === winner && !terms.some((term) => term.kind === 'city' && term.city === c.id)).sort((a, b) => priceOfCity(s, a, false) - priceOfCity(s, b, false));
   for (const c of held) take(c);
   // Whoever has lost everything has nothing left to send, and whoever is sworn in pays anyway.
   const remains = loser.cities.some((c) => !terms.some((term) => term.kind === 'city' && term.city === c.id));
   if (remains && !terms.some(({ kind }) => kind === 'vassal')) buy({ kind: 'tribute', price: treaty.tribute });
-  return { winner, terms };
+  return congress ? { winner, terms, congress } : { winner, terms };
 }
 
 /** Peace is sworn, and everything that was agreed on happens. */
@@ -109,5 +122,5 @@ export function settle(s: Sim, war: War, treaty = treatyOf(s, war), why: EventDa
   if (victor >= 0) honorBody(s, victor, 'war', loser.name);
   const swords = treaty.winner === null ? { winner: '', winnerId: 0, loser: '', loserId: 0 } : { winner: winner.name, winnerId: winner.id, loser: loser.name, loserId: loser.id };
   s.effects.sound('accord', seat?.x ?? 0, seat?.y ?? 0);
-  s.events.emit('war.ended', 3, { war: war.id, from: first.name, fromId: first.id, to: second.name, toId: second.id, ...swords, cities: names.join(', '), tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '', creedId: altar?.id ?? 0, ...why }, seat?.x, seat?.y);
+  s.events.emit('war.ended', 3, { war: war.id, from: first.name, fromId: first.id, to: second.name, toId: second.id, ...swords, cities: names.join(', '), congress: treaty.congress && names.length > 0 ? 1 : 0, tribute: has('tribute') ? 1 : 0, vassal: has('vassal') ? 1 : 0, throne: has('throne') ? 1 : 0, creed: altar?.name ?? '', creedId: altar?.id ?? 0, ...why }, seat?.x, seat?.y);
 }

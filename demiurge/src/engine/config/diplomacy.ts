@@ -2,11 +2,12 @@ import type { RampId } from './palette';
 import { RACES, type RaceKey } from './races';
 
 /** How two kingdoms stand to each other. Order is part of the save format: only append. */
-export const RELATIONS = ['peace', 'trade', 'alliance', 'vassal', 'truce', 'war'] as const;
+export const RELATIONS = ['peace', 'trade', 'alliance', 'vassal', 'truce', 'war', 'pact', 'defense', 'guarantee', 'embargo', 'crowns'] as const;
 export type RelationKey = (typeof RELATIONS)[number];
 /** Colors on the map of relations; the kingdom itself, and those it does not know. */
 export const RELATION_RAMPS: Record<RelationKey | 'own' | 'lord' | 'unknown', RampId> = {
   own: 'gold', peace: 'linen', trade: 'info', alliance: 'success', vassal: 'copperOre', lord: 'gems', truce: 'blossom', war: 'danger', unknown: 'furGrey',
+  pact: 'grassland', defense: 'jungle', guarantee: 'steel', embargo: 'ember', crowns: 'berry',
 };
 export const RELATION = Object.fromEntries(RELATIONS.map((k, i) => [k, i])) as Record<RelationKey, number>;
 
@@ -26,6 +27,8 @@ export const DEEDS = [
   { key: 'deserted', points: -24, most: -36, years: 10 },
   { key: 'seceded', points: -34, most: -34, years: 14 },
   { key: 'discord', points: -34, most: -48, years: 5 },
+  { key: 'spied', points: -16, most: -32, years: 6 },
+  { key: 'dealt', points: 14, most: 20, years: 8 },
 ] as const satisfies ReadonlyArray<{ key: string; points: number; most: number; years: number }>;
 export type DeedKey = (typeof DEEDS)[number]['key'];
 export const DEED = Object.fromEntries(DEEDS.map((d, i) => [d.key, i])) as Record<DeedKey, number>;
@@ -56,6 +59,11 @@ export const OPINION = {
   lord: 6,
   vassal: 12,
   truce: 4,
+  pact: 4,
+  defense: 12,
+  guarantee: 14,
+  crowns: 24,
+  embargo: -10,
   war: -30,
   /** The same enemy. */
   foe: 22,
@@ -77,6 +85,20 @@ export const PACTS = {
    * throne that shakes, for being weaker (each time by half, and at most), and for having sworn an oath already.
    */
   union: { ask: 40, accept: 48, years: 8, share: 0.8, weight: 50, shaky: 0.3, small: [7, 16], sworn: 8 },
+  /** Not to attack each other for so many years. It takes no friendship: a foe elsewhere, awe, or a sword that is busy will do. */
+  pact: { ask: 7, accept: 4, years: 9, weight: 4, opinion: 0.4, threat: 12, awe: 9, busy: 12, weary: 8, war: -22 },
+  /** To stand by each other, but only when one of them is attacked. */
+  defense: { ask: 24, accept: 20, end: -4, most: 4, weight: 22, threat: 20 },
+  /** A strong crown gives its word for a small one, and asks nothing for it but to keep a rival out. */
+  guarantee: { ask: 8, accept: -10, end: -24, most: 3, weight: 14, share: 0.5, interest: 20, opinion: 0.6 },
+  /** No goods across the border: ill will it takes, chance per season for each point of pride and anger, years. */
+  embargo: { below: -22, chance: 0.4, years: 4 },
+  /** Land for coins: price per head and per building, tiles at most, and what speaks for it and against it. */
+  buy: { head: 3, house: 1, near: 60, loyal: 0.7, foreign: 14, far: 0.18, poor: 16, pride: -26, caution: -26, opinion: 0.35, again: 8 },
+  /** Children of two thrones: opinion it takes, ages, coins of the dowry, chance per season. */
+  match: { least: 4, gap: 14, dowry: 20, chance: 0.3 },
+  /** One head, two crowns: stability of the stronger one from which they stay together for good when it dies. */
+  crowns: { firm: 52, kin: 14 },
   /** Points for each whole point of a trait: love of trade, honesty, and pride before somebody stronger. */
   traits: { trade: 20, trust: 12, pride: 24 },
   /** What an ally is worth when somebody strong and hostile is near. */
@@ -100,7 +122,7 @@ export const PACTS = {
 } as const;
 
 /** What an envoy carries to another court. Order is part of the save format: only append. */
-export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end', 'peace', 'union'] as const;
+export const ERRANDS = ['trade', 'alliance', 'vassal', 'gift', 'insult', 'tribute', 'end', 'peace', 'union', 'pact', 'defense', 'guarantee', 'embargo', 'buy', 'match', 'news', 'spy', 'aid'] as const;
 export type ErrandKey = (typeof ERRANDS)[number];
 export const ERRAND = Object.fromEntries(ERRANDS.map((k, i) => [k, i])) as Record<ErrandKey, number>;
 

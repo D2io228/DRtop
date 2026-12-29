@@ -1,7 +1,7 @@
 import { leanOf } from '../culture/Culture';
 import { lawIn } from '../politics/State';
 import { customIn, manner } from '../culture/Customs';
-import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, LEARNING, TICKS_PER_YEAR, TOWN } from '../engine/config';
+import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, INN, LEARNING, POST, TICKS_PER_YEAR, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -45,9 +45,19 @@ export function tend(s: Sim, c: City): void {
   c.pride = clamp(pride * manner(s, c, 'pride'));
 }
 
+/** Does somebody have to ride through here to a crown that is far away? */
+function relays(s: Sim, c: City): boolean {
+  const k = s.kingdoms.get(c.realm);
+  const seat = k && s.cities.get(k.capital);
+  if (!k || !seat || k.cities.length < 2) return false;
+  return k.cities.some((o) => Math.hypot(o.x - seat.x, o.y - seat.y) > POST.far && (c === seat || c === o || s.routes.between(s, o, c) + s.routes.between(s, c, seat) < s.routes.between(s, o, seat) * 1.2));
+}
+
 /** What makes the ways shorter: horses, and a harbor worth its name. Or -1. */
 export function wayWork(s: Sim, c: City, counts: Uint16Array): number {
   if (counts[BUILDING.stable] < demandOf(c, 'stable') && (c.stock[GOOD.horses] + c.foals >= 1 || wildNear(s, c) || counts[BUILDING.market] > 0)) return BUILDING.stable;
+  if (counts[BUILDING.inn] < demandOf(c, 'inn') && c.visits >= INN.visits) return BUILDING.inn;
+  if (counts[BUILDING.post] < demandOf(c, 'post') && c.stock[GOOD.horses] >= POST.horses && relays(s, c)) return BUILDING.post;
   if (counts[BUILDING.dock] === 0) return -1;
   if (counts[BUILDING.shipyard] < demandOf(c, 'shipyard')) return BUILDING.shipyard;
   return counts[BUILDING.lighthouse] < demandOf(c, 'lighthouse') ? BUILDING.lighthouse : -1;

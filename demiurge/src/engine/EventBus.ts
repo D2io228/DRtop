@@ -12,6 +12,8 @@ export type EventType =
   | 'war.declared' | 'war.joined' | 'war.refused' | 'war.ended' | 'peace.refused' | 'city.ceded'
   | 'city.murmurs' | 'city.revolted' | 'city.returned' | 'ruler.deposed' | 'kingdom.split' | 'kingdom.united'
   | 'state.formed' | 'law.passed' | 'law.refused' | 'war.blocked' | 'plot.found' | 'plot.failed' | 'crown.laid' | 'regent.named' | 'realm.divided'
+  | 'news.heard' | 'news.caught' | 'spy.caught' | 'spy.done' | 'coalition.formed' | 'coalition.ended' | 'city.bought' | 'crown.inherited' | 'crown.fed'
+  | 'league.founded' | 'league.joined' | 'league.shuns' | 'league.ended' | 'company.founded' | 'company.post' | 'company.ended'
   | 'culture.custom' | 'culture.mixed' | 'city.feast' | 'city.rescued' | 'faith.reformed'
   | 'family.ennobled' | 'family.disgraced' | 'clan.head' | 'clan.ended' | 'clan.feud' | 'clan.peace' | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.slew' | 'person.divorced' | 'family.ruined' | 'city.defaulted' | 'realm.coined' | 'realm.debased' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
   | 'plague.begun' | 'plague.reached' | 'plague.over' | 'city.locked' | 'city.unlocked' | 'trader.refused'

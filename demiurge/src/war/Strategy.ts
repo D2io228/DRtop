@@ -59,10 +59,13 @@ function rescue(s: Sim, k: Kingdom, bases: ReadonlyArray<{ base: City; far: numb
     if (goal?.realm !== k.id || foe.battle !== 0 || foe.people * ARMY.dares > fightersOf(k)) continue;
     const war = s.wars.between(k.id, foe.kingdom);
     const d = Math.hypot(goal.x - foe.x, goal.y - foe.y);
+    // Their own walls see them; everybody else has to be told first.
+    const told = !s.tidings.unaware(k.id, 'host', { city: goal.id });
     if (!war || d > ARMY.alarm + radiusOf(goal) || d >= least) continue;
     let near = Infinity;
     for (const { base, far } of bases) {
       const way = far + s.routes.between(s, base, goal);
+      if (!told && base !== goal) continue;
       if (way >= near || way > ARMY.alarm) continue;
       near = way;
       least = d;
@@ -95,6 +98,8 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
   for (const war of s.wars.of(k.id)) {
     const own = s.wars.party(war, k.id);
     if (!own || sumOf(weariness(s, war, k)) > ARMY.weary) continue;
+    // Nobody marches in a war they have not heard of.
+    if (own.side === 1 && war.parties.every(({ side, kingdom }) => side === 1 || s.tidings.unaware(k.id, 'war', { about: kingdom }))) continue;
     const other = own.side === 0 ? 1 : 0;
     if (forces(s, war, own.side) < forces(s, war, other) * ARMY.dares) continue;
     const aim = (goal: City, share: number): void => {
@@ -113,7 +118,7 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
       over = { war, base: port.base, goal, foe: null, prey: null, lane };
     };
     // Own people under a foreign banner wait to be freed.
-    for (const c of k.cities) if (c.held !== 0 && s.wars.party(war, c.held)?.side === other) aim(c, SIEGE.frees);
+    for (const c of k.cities) if (c.held !== 0 && s.wars.party(war, c.held)?.side === other && !s.tidings.unaware(k.id, 'fallen', { city: c.id })) aim(c, SIEGE.frees);
     for (const party of war.parties) {
       const foe = party.side === other ? s.kingdoms.get(party.kingdom) : null;
       if (!foe) continue;

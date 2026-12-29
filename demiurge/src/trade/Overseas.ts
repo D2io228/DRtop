@@ -1,6 +1,6 @@
 import { COMMERCE, VOYAGE } from '../engine/config';
 import type { City } from '../civ/City';
-import { dealWith, deals, type Deal } from '../civ/Commerce';
+import { type Deal, barred, dealWith, deals } from '../civ/Commerce';
 import type { Sim } from '../engine/Sim';
 import { shunned } from '../plague/Quarantine';
 import type { Harbor } from '../sea/Harbors';
@@ -22,7 +22,7 @@ export function ports(s: Sim, c: City, harbor: Harbor): Port[] | null {
   const list: Port[] = [];
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
-    if (o === c || o.members.length === 0 || shunned(c, o) || !deals(s, c.realm, o.realm)) continue;
+    if (o === c || o.members.length === 0 || shunned(c, o) || !deals(s, c.realm, o.realm) || barred(s, c, o)) continue;
     const other = harborOf(s, o);
     if (!other || ways.bodyOf(other.gate) !== ways.bodyOf(harbor.gate)) continue;
     const far = ways.length(course, other.x, other.y);

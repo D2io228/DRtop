@@ -13,7 +13,7 @@ export interface Flow {
 
 /** What keeps the gates closed for a while, and why a route has come to its end. */
 export type HaltKey = 'plague' | 'siege' | 'blockade';
-export type EndKey = 'war' | 'grudge' | 'robbed' | 'idle' | 'gone' | 'way' | 'harbor' | HaltKey;
+export type EndKey = 'war' | 'grudge' | 'embargo' | 'robbed' | 'idle' | 'gone' | 'way' | 'harbor' | HaltKey;
 
 /** Two towns that trade with each other as a matter of course. */
 export interface TradeRoute {

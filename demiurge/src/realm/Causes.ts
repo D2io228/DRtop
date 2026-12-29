@@ -1,5 +1,5 @@
 import { creedDef } from '../faith/Kinds';
-import { ALTAR, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, NAVY, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
+import { ALTAR, COALITION, CREED, CAUSES, HOLY_WAR, HOSTS, JOB, KINSHIP, NAVY, READINESS, RELATION, TENET, WAR, type CauseKey, type GoalKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { resents } from '../civ/Grudges';
@@ -14,10 +14,11 @@ import { isA } from '../faith/Persuasion';
 import { lengthOfLane } from '../sea/Lanes';
 import { knob } from '../politics/State';
 import { warVoice } from '../politics/Laws';
+import { boldness, guessOf, kindredTown, portTown } from '../court/Interests';
 
 export type WarKey =
-  | 'council' | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound' | 'sea';
-export type CallKey = 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack' | 'faith';
+  | 'council' | 'together' | 'opinion' | `cause.${CauseKey}` | 'stronger' | 'weaker' | 'temper' | 'pride' | 'people' | 'custom' | 'tenet' | 'caution' | 'weary' | 'distance' | 'busy' | 'leave' | 'hunger' | 'noCause' | 'noWay' | 'fewFighters' | 'bound' | 'sea';
+export type CallKey = 'together' | 'crowns' | 'duty' | 'vassal' | 'lord' | 'opinion' | 'foe' | 'trust' | 'temper' | 'weary' | 'hunger' | 'attack' | 'faith';
 
 const NEVER = -999;
 const { causes } = WAR;
@@ -41,6 +42,10 @@ export function causesOf(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<CauseKey>
   if (strait && strait.far < NAVY.lanes.hearsay) add('waters', 1 - NAVY.strait * (strait.far / NAVY.lanes.hearsay));
   if (KINSHIP[k.race][o.race] <= -14) add('hatred', KINSHIP[k.race][o.race] / -22);
   add('faith', zealOf(s, k, o));
+  if (kindredTown(s, k, o)) add('kindred', 0.5 + Math.max(0, leanOf(s.cultures.of(s, k.id), 'expansionist')) * 0.5);
+  if (portTown(k, o)) add('port', 0.6 + swayOf(k, 'trade') * 0.4);
+  add('spied', recall(k, o.id, 'spied') / -16);
+  if (s.coalitions.against(k.id, o.id)) add('balance', 1);
   // Greed and a loose sword find their own reasons.
   const greed = swayOf(k, 'war') + READINESS[k.race] / 100;
   if (greed > 0.2 && mightOf(k) > mightOf(o) * 1.5) add('conquest', greed * 2);
@@ -62,14 +67,21 @@ export function zealOf(s: Sim, k: Kingdom, o: Kingdom): number {
   return full < least ? 0 : full;
 }
 
+/** Does whoever is bound like this to `k` draw the sword for it? Some only do if it is attacked. */
+export function comes(kind: number, lord: number, k: number, attacked: boolean): boolean {
+  if (kind === RELATION.alliance || kind === RELATION.vassal || kind === RELATION.crowns) return true;
+  return attacked && (kind === RELATION.defense || (kind === RELATION.guarantee && lord !== k));
+}
+
 /** Strength a kingdom can count on, its friends included, except those who are bound to `against` as well. */
-export function forcesOf(s: Sim, k: Kingdom, against: Kingdom): number {
+export function forcesOf(s: Sim, k: Kingdom, against: Kingdom, attacked = false): number {
   let sum = mightOf(k);
-  for (const { a, b, kind } of s.diplomacy.bonds.values()) {
-    if ((kind !== RELATION.alliance && kind !== RELATION.vassal) || (a !== k.id && b !== k.id)) continue;
+  for (const { a, b, kind, lord } of s.diplomacy.bonds.values()) {
+    if ((a !== k.id && b !== k.id) || !comes(kind, lord, k.id, attacked)) continue;
     const friend = s.kingdoms.get(a === k.id ? b : a);
     if (friend && friend !== against && !s.diplomacy.friends(friend.id, against.id)) sum += mightOf(friend) * WAR.might.allies;
   }
+  for (const friend of s.coalitions.partners(s, k.id, against.id)) if (!s.diplomacy.friends(friend.id, k.id)) sum += mightOf(friend) * WAR.might.allies;
   return sum;
 }
 
@@ -102,7 +114,7 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   if (why.length === 0) add('noCause', NEVER);
   for (const { key, points } of why) add(`cause.${key}`, points);
   add('opinion', -opinionOf(s, k, o) * WAR.opinion);
-  const lead = balance(forcesOf(s, k, o), forcesOf(s, o, k));
+  const lead = balance(forcesOf(s, k, o), forcesOf(s, o, k, true) * guessOf(s, k, o));
   add(lead >= 0 ? 'stronger' : 'weaker', lead);
   add('temper', swayOf(k, 'war') * WAR.traits.war);
   add('pride', swayOf(k, 'pride') * WAR.traits.pride);
@@ -114,6 +126,7 @@ export function weighWar(s: Sim, k: Kingdom, o: Kingdom): Array<Reason<WarKey>> 
   add('weary', k.weary * WAR.weary);
   if (starves(k)) add('hunger', WAR.hunger);
   add('council', warVoice(s, k, o));
+  add('together', boldness(s, k, o));
   return list;
 }
 
@@ -124,7 +137,8 @@ export function aimOf(s: Sim, k: Kingdom, o: Kingdom): { cause: CauseKey; goal: 
   // A holy city in foreign hands is worth more than a foreign crown on its knees.
   if (holy?.realm === o.id) return { cause, goal: 'land', prize: holy };
   const { goal } = causes[cause];
-  const prize = goal === 'land' ? nearestCity(s, k, o) : null;
+  const wanted = cause === 'kindred' ? kindredTown(s, k, o) : cause === 'port' ? portTown(k, o) : null;
+  const prize = goal === 'land' ? (wanted ?? nearestCity(s, k, o)) : null;
   return { cause, goal: goal === 'land' && !prize ? 'tribute' : goal, prize };
 }
 
@@ -162,6 +176,8 @@ export function weighCall(s: Sim, k: Kingdom, friend: Kingdom, foe: Kingdom, att
   };
   const bond = s.diplomacy.bond(k.id, friend.id);
   if (bond?.kind === RELATION.vassal) add(bond.lord === friend.id ? 'lord' : 'vassal', bond.lord === friend.id ? call.lord : call.vassal);
+  if (bond?.kind === RELATION.crowns) add('crowns', call.lord * 2);
+  if (s.coalitions.against(k.id, foe.id) && s.coalitions.against(friend.id, foe.id)) add('together', COALITION.call);
   add('opinion', opinionOf(s, k, friend) * call.opinion);
   add('foe', opinionOf(s, k, foe) * call.foe);
   add('trust', swayOf(k, 'trust') * call.trust);

@@ -1,5 +1,5 @@
 import { gapOf } from '../economy/Market';
-import { BULKY, CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
+import { BULKY, CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LEAGUE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, goodsOf, hungerOf, isFood, store, take, wayOf, type City } from './City';
 import { remember } from '../realm/Memory';
@@ -72,7 +72,7 @@ function bestLoad(from: City, to: City, credit: number, { bag, bulk = 1 }: Room,
 /** What a trader of a city carries. */
 export const bagOf = (c: City): number => BAG * wayOf(c).trading;
 /** One trader with a bag, on foot; with a standing route there and time for it, a caravan. */
-const onFoot = (s: Sim, c: City, o: City): Carrier => s.trade.caravan(s, c, o) ?? { bag: bagOf(c), toll: s.routes.between(s, c, o) * COMMERCE.perTile, keen: false, habit: s.trade.known(s, c, o) };
+const onFoot = (s: Sim, c: City, o: City): Carrier => s.trade.caravan(s, c, o) ?? { bag: bagOf(c) * s.companies.bag(c.id), toll: s.routes.between(s, c, o) * COMMERCE.perTile, keen: false, habit: s.trade.known(s, c, o) };
 /** Gold that can be spent: some never let go of it. */
 const purseOf = (c: City): number => (wayOf(c).hoards ? 0 : c.stock[GOOD.gold]);
 
@@ -93,20 +93,28 @@ export function dealWith(s: Sim, c: City, o: City, how = onFoot(s, c, o)): Deal 
   if (!out && !back) return null;
   const bond = kin ? RELATION.peace : s.diplomacy.relation(c.realm, o.realm);
   // Among friends there are no tolls.
-  const favor = bond === RELATION.trade || bond === RELATION.alliance || bond === RELATION.vassal ? PACTS.bonus : 1;
+  const favor = s.leagues.together(c.id, o.id) ? LEAGUE.bonus : FAVORED.has(bond) || s.companies.housed(c.id, o.id) ? PACTS.bonus : 1;
   const worth = ((out?.gain ?? 0) + gain) * favor + how.habit - how.toll;
   return worth <= 0 ? null : { city: o.id, good: out?.good ?? -1, amount: out?.amount ?? 0, worth };
 }
 
 /** Do people of two kingdoms trade at all? */
-export const deals = (s: Sim, a: number, b: number): boolean => !atOdds(s, a, b) && s.diplomacy.relation(a, b) !== RELATION.war;
+export function deals(s: Sim, a: number, b: number): boolean {
+  const kind = s.diplomacy.relation(a, b);
+  return kind !== RELATION.war && kind !== RELATION.embargo && !atOdds(s, a, b);
+}
+
+/** Has the league of one town closed its markets to the crown of the other? */
+export const barred = (s: Sim, c: City, o: City): boolean => s.leagues.shuns(s, c.id, o.realm) || s.leagues.shuns(s, o.id, c.realm);
+
+const FAVORED: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.defense, RELATION.crowns]);
 
 /** Cities a trader can walk to. Those beyond the sea are the business of ships (`trade/Overseas`). */
 export function* partners(s: Sim, c: City): Generator<City> {
   const { world } = s;
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
-    if (o !== c && o.members.length > 0 && !shunned(c, o) && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
+    if (o !== c && o.members.length > 0 && !shunned(c, o) && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && !barred(s, c, o) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
   }
 }
 

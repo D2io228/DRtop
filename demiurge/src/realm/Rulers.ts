@@ -8,6 +8,7 @@ import { warm } from '../folk/Ties';
 import { dropWork } from '../civ/Work';
 import { FLAG, STATE, type Cause } from '../sim/Creatures';
 import { leaning, traitsOf } from './Character';
+import { foreignHeir, share } from './Crowns';
 import { dispute } from './Secession';
 import { because } from './Because';
 import type { Reason } from './Opinions';
@@ -64,8 +65,11 @@ export function reign(s: Sim, k: Kingdom): void {
   const [first, second] = list;
   if (!first) return;
   const { ruler } = k;
+  // Nobody of the blood at home, but somebody who already wears a crown.
+  const lord = ruler && !list.some(({ heir }) => heir) ? foreignHeir(s, k) : null;
   crown(s, k, first.i, ruler === null ? 'founder' : claimBy(lawOf(s, k), first), { reasons: first.reasons, second });
-  if (ruler && !divide(s, k, list)) dispute(s, k, list);
+  if (lord) share(s, k, lord);
+  else if (ruler && !divide(s, k, list)) dispute(s, k, list);
   // Proud brothers and sisters who were passed over do not forget it.
   for (const { i: other, heir } of list) if (heir && other !== first.i && leaning(traitsOf(s, other), 'pride') >= RULER.hurt) warm(s, s.folk.of(s, first.i), s.folk.of(s, other), TIES.passed, 'crown');
 }

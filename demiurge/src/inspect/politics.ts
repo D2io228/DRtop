@@ -18,6 +18,7 @@ import { formName } from './laws';
 import type { InspectorRow, PersonLink, Tone } from './model';
 import { sumIn } from './money';
 import { personLinks } from './names';
+import { courtRows } from './court';
 import { percent, tone } from './tile';
 
 /** How a kingdom is ruled, for the panel of kingdoms. */
@@ -29,6 +30,7 @@ export interface GovernmentView {
   readonly chest: readonly InspectorRow[];
   readonly rate: Breakdown;
   readonly votes: readonly InspectorRow[];
+  readonly court: readonly InspectorRow[];
 }
 
 const inYear = (tick: number): string => t('law.since', { year: yearOf(tick) });
@@ -141,6 +143,7 @@ export function governmentView(s: Sim, k: Kingdom): GovernmentView | null {
     laws: lawRows(st),
     chest,
     rate: { ...breakdown(t('state.rate'), weighRate(s, k, st).map(({ key, points }) => ({ key, points: points * 100 })), (key) => `rate.${key}`), label: `${t('state.rate')}: ${t(`state.rate.${rate}`)}. ${t('state.rate.why', { n: Math.round(st.rate * 100) })}` },
+    court: courtRows(s, k),
     votes: st.votes.slice(-POLITICS.told).reverse().map((v) => voteRow(v)),
   };
 }

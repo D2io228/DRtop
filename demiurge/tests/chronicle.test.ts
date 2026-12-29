@@ -4,7 +4,7 @@ import type { Entry } from '../src/chronicle/Chronicle';
 import { Ages } from '../src/chronicle/Ages';
 import { FACT_TYPES, factOf, type FactType } from '../src/chronicle/Subjects';
 import { judge, survey, type Times } from '../src/chronicle/Times';
-import { AGE, CHOICES, CHRONICLE, CUSTOMS, DANGERS, FALLS, FEASTS, FORMS, KINDS_OF_FAITH, LOST_WOODS, MANY, SPARKS, STATUTES, TICKS_PER_YEAR, TITLES } from '../src/engine/config';
+import { AGE, CHOICES, CHRONICLE, CUSTOMS, DANGERS, FALLS, FEASTS, FORMS, KINDS_OF_FAITH, LOST_WOODS, MANY, MISSIONS, SPARKS, STATUTES, TICKS_PER_YEAR, TIDINGS, TITLES } from '../src/engine/config';
 import { WAVE_CAUSES } from '../src/physics/GreatWaves';
 import { WATER_SOURCES } from '../src/physics/Origin';
 import type { EventData } from '../src/engine/EventBus';
@@ -32,11 +32,26 @@ const WORDS: EventData = {
 };
 /** Where the same word means something else. */
 const OWN: Partial<Record<FactType, readonly EventData[]>> = {
-  'pact.signed': [{ kind: 'trade' }, { kind: 'alliance' }, { kind: 'vassal' }],
-  'pact.ended': [{ relation: 'trade' }, { relation: 'alliance' }, { relation: 'vassal' }, { relation: 'truce' }],
+  'pact.signed': ['trade', 'alliance', 'vassal', 'pact', 'defense', 'guarantee', 'embargo'].map((kind) => ({ kind })),
+  'pact.ended': ['trade', 'alliance', 'vassal', 'truce', 'pact', 'defense', 'guarantee', 'embargo', 'crowns'].map((relation) => ({ relation })),
+  'news.heard': TIDINGS.flatMap((news) => ['rider', 'rumor', 'ship', 'letters'].map((by) => ({ news, by, late: 150, lost: by === 'rumor' ? 1 : 0 }))),
+  'news.caught': TIDINGS.map((news) => ({ news, by: 'the host of Westmoor' })),
+  'spy.caught': MISSIONS.flatMap((mission) => [{ mission, hangs: 1 }, { mission, hangs: 0 }]),
+  'spy.done': [...MISSIONS, 'nothing'].map((what) => ({ what, town: 'Oakford' })),
+  'coalition.formed': [{ names: 'Westmoor, Eastmoor', foe: 'Oakford', first: 'Westmoor' }],
+  'coalition.ended': ['gone', 'few', 'old', 'calm'].map((why) => ({ why, foe: 'Oakford' })),
+  'city.bought': [{ price: 120 }],
+  'crown.inherited': [{ ruler: 'Alda' }],
+  'league.founded': [{ league: 'League of Oakford', others: 'Westmoor, Eastmoor', count: 3 }],
+  'league.joined': [{ league: 'League of Oakford', count: 3 }],
+  'league.shuns': [{ league: 'League of Oakford' }],
+  'league.ended': [{ league: 'League of Oakford' }],
+  'company.founded': [{ company: 'Company of Oakford', count: 3 }],
+  'company.post': [{ company: 'Company of Oakford' }],
+  'company.ended': [{ company: 'Company of Oakford', why: 'broke' }, { company: 'Company of Oakford', why: 'gone' }],
   'ruler.died': [{ cause: 'age' }, { cause: 'slain', years: 0 }],
   'ruler.crowned': ['heir', 'founder', 'council', 'strongest', 'elected', 'rival', 'rebel', 'revolt'].map((claim) => ({ claim })),
-  'war.ended': [{}, { cities: 'Eastmoor' }, { cities: '' }, { cities: '', vassal: 1 }, { cities: '', tribute: 1 }, { throne: 1 }, { creed: 'Way of the Oak' }, { loser: '' }, { loser: '', winner: '' }],
+  'war.ended': [{}, { congress: 1 }, { cities: 'Eastmoor' }, { cities: '' }, { cities: '', vassal: 1 }, { cities: '', tribute: 1 }, { throne: 1 }, { creed: 'Way of the Oak' }, { loser: '' }, { loser: '', winner: '' }],
   'army.marches': [{}, { own: 1 }, { prey: 4 }],
   'city.ceded': [{}, { from: '' }, { from: 'Oakford' }],
   'city.grown': [0, 1, 2, 3, 4, 5, 6].map((rank) => ({ rank })),

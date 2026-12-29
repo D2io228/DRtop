@@ -27,6 +27,7 @@ import { percent } from './tile';
 import { customRows } from './culture';
 import { creedRows } from './faith';
 import { masterRow } from './deeds';
+import { unionRows } from './court';
 import { routeSection } from './route';
 
 /** Buildings shown while they are being built. */
@@ -58,6 +59,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       ...routeSection(s, c),
       { label: t('inspect.culture'), rows: [...customRows(s, c), ...mannerRows(s, c)] },
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
+      ...(s.leagues.of(c.id) || s.companies.of(c.id) ? [{ label: t('inspect.unions'), rows: unionRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: [...workRows(c), ...fleetRow(s, c), ...masterRow(s, c)] },

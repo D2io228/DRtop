@@ -47,6 +47,7 @@ export class Transport implements System {
     for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0) continue;
       const far = pool.errand[i] !== 0 || (pool.task[i] === JOB.trader && pool.step[i] === STEP.labor && (pool.strokes[i] === TRIP.away || pool.strokes[i] === TRIP.back) && !s.trade.caravans.of(s, i));
+      if (far) s.tidings.lodge(s, i);
       if (pool.mount[i] === 0 && !far) continue;
       if (pool.state[i] === STATE.dead || pool.boat[i] !== 0) {
         if (pool.mount[i] !== 0) this.loose(s, i);

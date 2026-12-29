@@ -9,6 +9,7 @@ import { familyTree } from './house';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { incomeRows, sumIn } from './money';
 import { clanSections } from './society';
+import { shareRows } from './court';
 import { fullName, personLinks } from './names';
 
 export const lineLink = ({ id, name, ended }: Line): PersonLink => ({ id, name: t('line.name', { name }), gone: ended >= 0, to: 'line' });
@@ -34,6 +35,7 @@ export function householdRows(s: Sim, p: Person): InspectorRow[] {
   rows.push(
     { label: t('family.home'), value: n === 1 ? t('family.home.one') : t('family.home.many', { n }), why: t('family.home.why', { head: head?.name ?? p.name, trade: t(`job.${JOBS[f.trade]}`) }) },
     { label: t('family.purse'), value: sumIn(s, s.cities.get(f.city), f.purse), why: t('family.purse.why', { custom: t(toOne(s, p) ? 'family.custom.one' : 'family.custom.all') }) },
+    ...shareRows(s, f),
     ...incomeRows(s, f),
     { label: t('family.owns'), value: owned(s, [f]) || t('family.owns.none') },
   );

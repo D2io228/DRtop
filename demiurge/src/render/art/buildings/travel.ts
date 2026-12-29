@@ -9,7 +9,7 @@ const ELF = 1;
 const DWARF = 2;
 const ORC = 3;
 
-type TravelKey = Extract<BuildingKey, 'stable' | 'wainwright' | 'shipyard' | 'lighthouse'>;
+type TravelKey = Extract<BuildingKey, 'stable' | 'wainwright' | 'inn' | 'post' | 'shipyard' | 'lighthouse'>;
 
 const roofOf = (race: number): RampId => (race === ELF ? 'silverLeaf' : race === DWARF ? 'slate' : race === ORC ? 'hide' : 'thatch');
 const stoneOf = (race: number): RampId => (race === ELF ? 'marble' : race === DWARF ? 'peaks' : race === ORC ? 'hideRed' : 'masonry');
@@ -70,6 +70,49 @@ export const travel: Record<TravelKey, (c: Site) => void> = {
     pole(m, 14, 4, 2);
     wheel(m, 14, 0, 1);
     m.dot(4, 1, 'iron', 4);
+  },
+
+  inn(c) {
+    const { m, race, cloth } = c;
+    const id = race === DWARF ? stoneOf(race) : STYLES[race].wood;
+    // Two floors, the upper one a little wider, and warm windows.
+    m.wall(0, 0, 14, 6, stoneOf(race), ashlar);
+    m.wall(-1, 6, 16, 5, id, race === DWARF ? blocks : boards);
+    m.roof(-2, 11, 18, 6, 2, ramp(roofOf(race)), race === ORC ? plain : tiles);
+    m.door(6, 0, 3, 5, 'plank');
+    for (const x of [1, 4, 8, 11]) m.window(x, 7, 2, 2, true);
+    m.window(2, 2, 2, 2, true);
+    m.window(11, 2, 2, 2, true);
+    // The sign over the door: a bed and a mug.
+    pole(m, 15, 0, 9);
+    m.rect(15, 8, 5, 1, 'timber', 3);
+    for (let k = 0; k < 16; k++) m.put(17 + (k % 4), 4 + (k >> 2), cloth, k % 4 < 2 ? 3 : 2);
+    m.rect(18, 5, 2, 2, 'gold', 4);
+    barrel(m, 17, 0);
+    if (race === ORC) skull(m, 6, 12);
+  },
+
+  post(c) {
+    const { m, race, cloth, seed } = c;
+    const id = race === DWARF ? stoneOf(race) : STYLES[race].wood;
+    m.wall(0, 2, 9, 8, id, race === DWARF ? blocks : boards);
+    m.roof(-1, 9, 11, 5, 2, ramp(roofOf(race)), race === ORC ? plain : tiles);
+    m.door(3, 2, 3, 5, 'plank');
+    // The horn of the riders above the door.
+    m.rect(2, 8, 4, 1, 'gold', 4);
+    m.dot(6, 9, 'gold', 4);
+    m.dot(1, 8, 'gold', 2);
+    // An open stall with horses under the saddle.
+    m.rect(10, 2, 11, 7, 'night', 1);
+    m.roof(9, 9, 13, 3, 1, ramp(roofOf(race)), race === ORC ? plain : tiles);
+    const coats = ['furBrown', 'furFawn', 'furGrey'] as const;
+    headOut(m, 11, 2, coats[seed % 3]);
+    headOut(m, 16, 2, coats[(seed + 1) % 3]);
+    pole(m, 9, 1, 8);
+    pole(m, 15, 1, 8);
+    pole(m, 21, 1, 8);
+    banner(m, 3, 13, 3, 4, cloth);
+    crate(m, 7, 0);
   },
 
   shipyard(c) {

@@ -1,4 +1,9 @@
 import { Schools } from '../culture/Schools';
+import { Tidings } from '../court/Tidings';
+import { Spies } from '../court/Spies';
+import { Coalitions } from '../court/Coalitions';
+import { Leagues } from '../economy/Leagues';
+import { Companies } from '../economy/Companies';
 import { Rescues } from '../faith/Rescues';
 import { Feasts } from '../town/Feasts';
 import { Buildings } from '../civ/Buildings';
@@ -149,6 +154,12 @@ export class Sim {
   readonly feasts = new Feasts();
   /** Towns that a hand from above has saved. */
   readonly rescues = new Rescues();
+  /** What crowns know, what they find out, and who stands together: see SOCIETY.md, S.9. */
+  readonly tidings = new Tidings();
+  readonly spies = new Spies();
+  readonly coalitions = new Coalitions();
+  readonly leagues = new Leagues();
+  readonly companies = new Companies();
   /** What they have in common, and what sets them apart. */
   readonly cultures = new Cultures();
   /** The families that rule, or did. */
@@ -226,7 +237,7 @@ export class Sim {
       this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.planet.pressure, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, this.loads, this.shocks, ...this.planet.systems,
       // The age of peoples comes last, so that the hours of everything older stay as they were.
-      this.minds, this.families, this.market, this.transport, this.clans, this.states, this.schools, this.feasts, this.rescues,
+      this.minds, this.families, this.market, this.transport, this.clans, this.states, this.schools, this.feasts, this.rescues, this.tidings, this.spies, this.coalitions, this.leagues, this.companies,
     ]) {
       this.scheduler.add(system);
     }

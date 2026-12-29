@@ -120,7 +120,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
 - [x] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
 - [x] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
-- [ ] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
+- [x] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
 - [ ] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
 - [ ] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
 - [ ] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
@@ -643,6 +643,11 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.8 | The savior's cult needs three rescues half a year of danger each, by a power that fits | Rain on dry streets is no miracle. Lightning on besiegers is |
 | S.8 | A kind of faith changes only by reform or schism | Gods do not change overnight; whoever changes them earns a line in the Chronicle |
 | S.8 | A faith's sign on roofs is a ring on a rod, the same for all | No faith of this world looks like one of ours |
+| S.9 | Allies are called by beacons and answer at once; only news of a crown's own towns needs a rider | Two chains of messengers for one war would delay every battle by a year without being visible |
+| S.9 | A protectorate is the promise of protection; a sphere of influence is the land a pact of peace keeps free of settlers | Both do something on the map instead of being a word |
+| S.9 | Peace congress = the peace of a coalition: towns taken by force go back to whom they belonged | It follows from what happened, and nobody has to be moved to a table |
+| S.9 | Printed news comes with the printing press in S.11 | Without a press there are no newspapers |
+| S.9 | The player reads what spies did, crowns do not | A god sees everything; the crowns only learn what they find out |
 
 ## Known limitations
 

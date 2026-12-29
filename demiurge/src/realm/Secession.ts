@@ -18,19 +18,20 @@ export type RivalKey = 'peace' | 'gap' | 'unrest' | 'pride' | 'war' | 'blood' | 
 const free = (s: Sim, c: City): boolean => c.held === 0 && !s.sieges.of(c.id) && c.adults >= UNREST.least;
 
 /** One kingdom becomes two: `seat` and those who follow it get a crown of their own. */
-export function split(s: Sim, k: Kingdom, seat: City, followers: readonly City[]): Kingdom {
+export function split(s: Sim, k: Kingdom, seat: City, followers: readonly City[], quiet = false): Kingdom {
   const o = s.kingdoms.found(s, seat, k);
   for (const c of followers) s.kingdoms.move(s, c, o);
   for (const c of o.cities) {
     c.loyalty = UNREST.fresh;
     c.taken = c.before = 0;
   }
-  meet(k, o);
+  if (!quiet) meet(k, o);
   for (const id of k.met) {
     const other = id === o.id ? null : s.kingdoms.get(id);
     if (other) meet(o, other);
   }
-  remember(k, o, 'seceded');
+  // Whoever is not there does not know of it yet.
+  if (!quiet) remember(k, o, 'seceded');
   return o;
 }
 
@@ -46,14 +47,15 @@ export function rebel(s: Sim, k: Kingdom, c: City): void {
     s.kingdoms.move(s, c, old);
     c.loyalty = UNREST.fresh;
     c.taken = c.before = 0;
-    remember(k, old, 'seceded');
+    s.tidings.tell(s, 'returned', c, k, old);
     s.events.emit('city.returned', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: old.name, toId: old.id, why, loyalty, because: all }, c.x, c.y);
     return;
   }
   const seat = s.cities.get(k.capital);
   const near = (o: City): boolean => !seat || Math.hypot(o.x - c.x, o.y - c.y) < Math.hypot(o.x - seat.x, o.y - seat.y);
   const followers = k.cities.filter((o) => o !== c && o !== seat && o.race === c.race && free(s, o) && (o.loyalty < UNREST.rises || (o.loyalty < UNREST.follows && near(o))));
-  const o = split(s, k, c, followers);
+  const o = split(s, k, c, followers, true);
+  s.tidings.tell(s, 'revolt', c, k, o);
   const [first] = claimants(s, o);
   if (first) crown(s, o, first.i, 'rebel', { after: k.name, reasons: first.reasons });
   s.events.emit('city.revolted', 3, { city: c.id, name: c.name, from: k.name, fromId: k.id, to: o.name, toId: o.id, cities: o.cities.length, why, loyalty, because: all }, c.x, c.y);

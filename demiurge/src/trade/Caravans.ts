@@ -312,7 +312,7 @@ export class Caravans {
       const own = s.cities.get(raid.from);
       if ((raid.stage !== MARCH.out && raid.stage !== MARCH.home) || !own || own.realm === home.realm || s.diplomacy.friends(own.realm, home.realm)) continue;
       const robber = this.nearest(s, i, CARAVAN.seen, (j) => pool.raid[j] === raid.id && pool.load[j] === 0 && pool.health[j] >= RAID.hurt);
-      if (robber < 0) continue;
+      if (robber < 0 || s.leagues.wards(s, home.id)) continue;
       const worth = this.rob(s, caravan, i, robber);
       pool.strokes[robber] = PART.back;
       raid.loot += worth;

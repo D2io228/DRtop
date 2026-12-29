@@ -84,7 +84,7 @@ export function arranges(s: Sim, p: Person): boolean {
 }
 
 /** Two become a couple, and live under one roof as soon as there is one. It was `i` who looked around. */
-export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only', reasons: ReadonlyArray<Reason> = weighMatch(s, i, j), arranged = false): void {
+export function wed(s: Sim, i: number, j: number, why: MatchKey | 'only' | 'crown', reasons: ReadonlyArray<Reason> = weighMatch(s, i, j), arranged = false): void {
   const { pool } = s.animals;
   const [a, b] = [s.folk.of(s, i), s.folk.of(s, j)];
   const seen = { why, by: a.id, because: because(reasons) };

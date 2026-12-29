@@ -3,7 +3,7 @@ import { store, type City } from '../civ/City';
 import { atOdds } from '../civ/Grudges';
 import { learn, witOf } from '../civ/Knowledge';
 import { worthOfLoad } from '../civ/Plunder';
-import type { Carrier } from '../civ/Commerce';
+import { barred, deals, type Carrier } from '../civ/Commerce';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { sumOf } from '../realm/Opinions';
@@ -218,6 +218,7 @@ export class TradeRoutes implements System {
     if (!a || !b || a.members.length === 0 || b.members.length === 0) return this.close(s, route, 'gone');
     if (s.diplomacy.relation(a.realm, b.realm) === RELATION.war) return this.close(s, route, 'war');
     if (atOdds(s, a.realm, b.realm)) return this.close(s, route, 'grudge');
+    if (!deals(s, a.realm, b.realm) || barred(s, a, b)) return this.close(s, route, 'embargo');
     while (route.robbed.length > 0 && s.tick - route.robbed[0] > yearsToTicks(TRADE_ROUTE.robbed.years)) route.robbed.shift();
     if (route.robbed.length >= TRADE_ROUTE.robbed.times) return this.close(s, route, 'robbed');
     const halt = haltOf(s, route, a, b);

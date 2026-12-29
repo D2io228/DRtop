@@ -1,5 +1,5 @@
 import { creedDef } from '../faith/Kinds';
-import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LOYALTY, MINT, OFFICE, POLITICS, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, TOWN, UNREST } from '../engine/config';
+import { ALTAR, AURA_KIND, CREED, CULTURE, HOUSE, JOB, KINSHIP, LEAGUE, LOYALTY, MINT, OFFICE, POLITICS, POST, REMEMBER, SICKNESS, SKILL, TENET, TICKS_PER_YEAR, TOWN, UNREST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -16,7 +16,7 @@ import { knob } from '../politics/State';
 import { governorOf, handOf } from '../politics/Bodies';
 import { leansTo } from '../mind/Temper';
 
-export type LoyaltyKey = 'gods' | 'laws' | 'governor' | 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
+export type LoyaltyKey = 'league' | 'gods' | 'laws' | 'governor' | 'memory' | 'coin' | 'joy' | 'pride' | 'filth' | 'habit' | 'seat' | 'distance' | 'rule' | 'custom' | 'creed' | 'altar.same' | 'altar.other' | 'altar.heresy' | 'altar.none' | 'teaching' | 'house' | 'craft' | 'reign' | 'vacant' | 'famine' | 'plague' | 'larder' | 'homeless' | 'guard' | 'weary' | 'foreign' | 'conquered' | 'sprawl' | 'blessing' | 'curse' | 'discord' | 'inspired';
 
 /** How tired of war a kingdom is, whether it goes on or is over. */
 function tiredOf(s: Sim, k: Kingdom): number {
@@ -43,8 +43,9 @@ export function weighLoyalty(s: Sim, k: Kingdom, c: City): Array<Reason<LoyaltyK
   if (k.capital === c.id) add('seat', LOYALTY.seat);
   else if (seat) {
     const [free, each, most] = LOYALTY.distance;
-    add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each) * knob(c, 'far'));
+    add('distance', Math.max(most, Math.max(0, Math.hypot(seat.x - c.x, seat.y - c.y) - free) * each) * knob(c, 'far') * (s.tidings.linked(c, seat) ? POST.near : 1));
   }
+  if (s.leagues.of(c.id)) add('league', LEAGUE.free);
   if (k.proclaimed && rulerOf(s, k) < 0) add('vacant', LOYALTY.vacant);
   else if (k.ruler && rulerOf(s, k) >= 0) {
     add('rule', swayOf(k, 'rule') * LOYALTY.rule);

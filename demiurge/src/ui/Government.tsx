@@ -28,6 +28,7 @@ export function Government({ view }: { view: GovernmentView }) {
           <Why key={of.label} of={of} />
         ))}
       </Part>
+      <Part title="inspect.court" rows={view.court} />
       <section>
         <h3 className="panel-group">{t('kingdoms.estates')}</h3>
         {view.estates.map(({ row, mood }) => (

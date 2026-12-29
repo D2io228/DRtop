@@ -286,6 +286,8 @@ export class Sieges implements System {
     this.enter(s, siege, SIEGE_PHASE.sack);
     s.armies.halt(s, army, SIEGE.patience);
     capture(s, siege, army, c);
+    const owner = s.kingdoms.get(c.realm);
+    if (owner && owner.id !== army.kingdom) s.tidings.tell(s, 'fallen', c, owner, s.kingdoms.get(army.kingdom));
     this.bar(s, siege, c, false);
   }
 

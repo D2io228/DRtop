@@ -7,9 +7,9 @@ import { opinionOf, sumOf, type Reason } from './Opinions';
 import { swayOf } from './Rulers';
 import { leanOf } from '../culture/Culture';
 
-export type TermKey = 'opinion' | 'custom' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough' | 'blood' | 'equal' | 'young' | 'small' | 'sworn' | 'shaky';
+export type TermKey = 'busy' | 'weary' | 'temper' | 'interest' | 'safe' | 'opinion' | 'custom' | 'caution' | 'trade' | 'trust' | 'pride' | 'threat' | 'distance' | 'noWay' | 'awe' | 'weak' | 'enough' | 'blood' | 'equal' | 'young' | 'small' | 'sworn' | 'shaky';
 /** What two kingdoms can agree on. */
-export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal' | 'union'>;
+export type PactKey = Extract<ErrandKey, 'trade' | 'alliance' | 'vassal' | 'union' | 'pact' | 'defense' | 'guarantee'>;
 
 const NEVER = -999;
 
@@ -34,7 +34,8 @@ export function threatTo(s: Sim, k: Kingdom): Kingdom | null {
  */
 export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boolean): Array<Reason<TermKey>> {
   const { traits } = PACTS;
-  const list: Array<Reason<TermKey>> = [{ key: 'opinion', points: opinionOf(s, k, o) }];
+  const share = pact === 'pact' ? PACTS.pact.opinion : pact === 'guarantee' ? PACTS.guarantee.opinion : 1;
+  const list: Array<Reason<TermKey>> = [{ key: 'opinion', points: opinionOf(s, k, o) * share }];
   const add = (key: TermKey, points: number): void => {
     if (Math.abs(points) >= 0.5) list.push({ key, points });
   };
@@ -49,10 +50,28 @@ export function weigh(s: Sim, pact: PactKey, k: Kingdom, o: Kingdom, asks: boole
     return list;
   }
   add('trust', swayOf(o, 'trust') * traits.trust);
-  if (pact === 'alliance') {
+  if (pact === 'pact') {
     const threat = threatTo(s, k);
-    if (threat && threat !== o) add('threat', PACTS.threat);
-    if (s.diplomacy.count(k.id, RELATION.alliance) >= PACTS.alliance.most) add('enough', NEVER);
+    if (threat && threat !== o) add('threat', PACTS.pact.threat);
+    if (mightOf(o) > mightOf(k) * OPINION.fear.from) add('awe', PACTS.pact.awe);
+    if (s.diplomacy.wars(k.id) > 0) add('busy', PACTS.pact.busy);
+    add('weary', Math.min(1, k.weary / 40) * PACTS.pact.weary);
+    add('temper', Math.max(0, swayOf(k, 'war')) * PACTS.pact.war);
+    return list;
+  }
+  if (pact === 'alliance' || pact === 'defense') {
+    const threat = threatTo(s, k);
+    if (threat && threat !== o) add('threat', pact === 'defense' ? PACTS.defense.threat : PACTS.threat);
+    if (s.diplomacy.count(k.id, RELATION[pact]) >= PACTS[pact].most) add('enough', NEVER);
+    return list;
+  }
+  if (pact === 'guarantee') {
+    const [small, strong] = asks ? [o, k] : [k, o];
+    const threat = threatTo(s, small);
+    if (threat && threat !== strong) add(asks ? 'interest' : 'threat', PACTS.guarantee.interest);
+    else add('safe', NEVER);
+    if (mightOf(small) > mightOf(strong) * PACTS.guarantee.share) add('weak', NEVER);
+    if (s.diplomacy.count(strong.id, RELATION.guarantee) >= PACTS.guarantee.most) add('enough', NEVER);
     return list;
   }
   if (pact === 'union') {
