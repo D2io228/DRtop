@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
+import { BOAT, RIDING, ROLE_OF, SHIP_DEFS, BOAT_HARM, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { flotsam } from '../physics/Remains';
 import { STATE } from '../sim/Creatures';
@@ -26,7 +26,7 @@ const THINK_SECONDS = THINK_EVERY / TICKS_PER_SECOND;
 export function hurtBoat(s: Sim, b: number, share: number, cause: Wreck): void {
   const { fleet } = s.boats;
   if (fleet.alive[b] === 0 || fleet.state[b] === AFLOAT.sink) return;
-  fleet.health[b] -= share / BOAT_DEFS[fleet.kind[b]].strong;
+  fleet.health[b] -= share / SHIP_DEFS[fleet.model[b]].strong;
   if (fleet.health[b] <= 0) wreck(s, b, cause);
 }
 
@@ -36,7 +36,7 @@ export function wreck(s: Sim, b: number, cause: Wreck): void {
   const { fleet } = boats;
   const [x, y] = [fleet.x[b], fleet.y[b]];
   effects.sound('crumble', x, y, 0.8, 1.15);
-  effects.burst('planks', x, y, BOAT_DEFS[fleet.kind[b]].long / 2.6, 0.4);
+  effects.burst('planks', x, y, SHIP_DEFS[fleet.model[b]].long / 2.6, 0.4);
   // Nobody was on it, and nothing swims yet.
   if (fleet.state[b] === AFLOAT.slip) return fleet.release(b);
   effects.burst('splash', x, y, 1.4);
@@ -106,8 +106,9 @@ export const threatAt = (s: Sim, x: number, y: number): number => Math.max(rough
 const ASKS = 4;
 
 /** Can a boat of this kind dare the way between two places now? Small ones stay in port when the sea out there is too high for them. */
-export function dares(s: Sim, kind: number, x0: number, y0: number, x1: number, y1: number): boolean {
-  const most = kind === BOAT.fisher ? BOAT_HARM.rough * SWELL.wary : BOAT_DEFS[kind].waves * SWELL.heeds;
+export function dares(s: Sim, model: number, x0: number, y0: number, x1: number, y1: number): boolean {
+  // Whoever sees a light behind them goes out in weather that keeps others at home.
+  const most = (ROLE_OF[model] === BOAT.fisher ? BOAT_HARM.rough * SWELL.wary : SHIP_DEFS[model].waves * SWELL.heeds) * (s.transport.lit(x0, y0) ? RIDING.dares : 1);
   for (let k = 1; k <= ASKS; k++) if (threatAt(s, x0 + ((x1 - x0) * k) / ASKS, y0 + ((y1 - y0) * k) / ASKS) > most) return false;
   return true;
 }
@@ -123,7 +124,7 @@ export function hauledUp(s: Sim, b: number): boolean {
 export function weather(s: Sim, b: number): boolean {
   const { fleet } = s.boats;
   const { x, y, kind } = fleet;
-  if (fill(fleet, b)) {
+  if (fill(fleet, b, fleet.roll[b] > 1 && s.transport.lit(fleet.x[b], fleet.y[b]) ? RIDING.guides : 1)) {
     wreck(s, b, 'wave');
     return true;
   }

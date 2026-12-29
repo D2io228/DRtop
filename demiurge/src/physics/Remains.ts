@@ -1,4 +1,4 @@
-import { BANDS, BOAT_DEFS, BUILDING, BUILDINGS, GOODS, isRampart, LOOSE, STAGE, type SourceId, type ThingId } from '../engine/config';
+import { BANDS, SHIP_DEFS, BUILDING, BUILDINGS, GOODS, isRampart, LOOSE, STAGE, type SourceId, type ThingId } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Ruin } from '../civ/Buildings';
 import type { Building } from '../world/Building';
@@ -78,7 +78,7 @@ export const vessel = (good: number): ThingId => (['fish', 'meat', 'berries'].in
 export function flotsam(s: Sim, b: number): void {
   const { rng, things } = s;
   const { fleet } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const { planks, load, piece, most } = LOOSE.boat;
   const about: About = { source: 'wreck', from: s.cities.get(fleet.city[b])?.name ?? '', burning: false };
   const [x, y] = [fleet.x[b], fleet.y[b]];

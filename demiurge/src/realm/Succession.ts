@@ -1,4 +1,4 @@
-import { FATES, HOUSE, JOB, LAW, LAWS, RACES, RENOWN, RULER, type ClaimKey, type LawKey } from '../engine/config';
+import { CLANS, FATES, HOUSE, JOB, LAW, LAWS, RACES, RENOWN, RULER, type ClaimKey, type LawKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { mightOf } from '../civ/Combat';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -14,7 +14,7 @@ import { leansTo } from '../mind/Temper';
 /** How close somebody is to the last ruler, the closest first. */
 export const BLOOD = ['child', 'grandchild', 'sibling', 'house'] as const;
 export type BloodKey = (typeof BLOOD)[number];
-export type ClaimReason = BloodKey | 'place' | 'age' | 'fame' | 'trade' | 'charm' | 'friends' | 'hero' | 'arm' | 'will';
+export type ClaimReason = BloodKey | 'place' | 'age' | 'fame' | 'trade' | 'charm' | 'friends' | 'hero' | 'arm' | 'will' | 'clan';
 
 /** Somebody who could wear the crown. */
 export interface Claimant {
@@ -43,6 +43,7 @@ function bloodOf(p: Person, last: Person | null, siblings: readonly number[]): B
 function merits(s: Sim, k: Kingdom, i: number, p: Person): Array<Reason<ClaimReason>> {
   const { pool } = s.animals;
   const { claim } = RULER;
+  const clan = s.clans.ofPerson(p);
   return [
     { key: 'age', points: Math.min(pool.age[i], 50) * claim.year },
     { key: 'fame', points: Math.min(RENOWN.claim[1], p.renown * RENOWN.claim[0]) },
@@ -50,6 +51,7 @@ function merits(s: Sim, k: Kingdom, i: number, p: Person): Array<Reason<ClaimRea
     { key: 'charm', points: leaning(traitsOf(s, i), 'charm') * claim.charm },
     { key: 'will', points: (leansTo(p, 'ambition') + leansTo(p, 'charisma') * 0.7) * claim.will },
     { key: 'friends', points: those(s, p, isFriend).length * claim.friend },
+    { key: 'clan', points: clan ? (clan.power / 100) * CLANS.claim * (clan.aim === 'throne' ? 1.4 : 1) : 0 },
     { key: 'hero', points: pool.hero[i] !== 0 ? FATES.hero.claim : 0 },
   ];
 }

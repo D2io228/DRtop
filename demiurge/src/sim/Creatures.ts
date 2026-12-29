@@ -44,6 +44,7 @@ const FLOATS = [
   'force', 'toil', 'frail', 'heart', 'wits', 'social', 'luck',
 ] as const;
 const BYTES = [
+  'mount',
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
   'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm', 'hero', 'craft',
 ] as const;
@@ -167,6 +168,8 @@ export class Creatures {
   army = new Int32Array(0);
   post = new Int32Array(0);
   /** Word they carry to another throne; 0 = none. */
+  /** 0 = on foot, otherwise the coat of the horse below them + 1. */
+  mount = new Uint8Array(0);
   errand = new Int32Array(0);
   /** Tick until which somebody is out of their mind; 0 = never was. */
   mad = new Int32Array(0);

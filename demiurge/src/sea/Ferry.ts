@@ -1,4 +1,4 @@
-import { BOAT_DEFS, NAVY, SAILING, secondsToTicks } from '../engine/config';
+import { SHIP_DEFS, NAVY, SAILING, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { LEG, type Voyage } from '../war/Voyage';
 import { goAshore, landAtDock, mate } from './Crews';
@@ -56,7 +56,7 @@ export const ferry: Duty = {
 
   arrive(s, b) {
     const { fleet } = s.boats;
-    const bow = BOAT_DEFS[fleet.kind[b]].long * 0.6;
+    const bow = SHIP_DEFS[fleet.model[b]].long * 0.6;
     s.effects.burst('splash', fleet.x[b] + Math.cos(fleet.dir[b]) * bow, fleet.y[b] + Math.sin(fleet.dir[b]) * bow, 1);
     s.effects.sound('creak', fleet.x[b], fleet.y[b], 0.8, 0.8);
   },

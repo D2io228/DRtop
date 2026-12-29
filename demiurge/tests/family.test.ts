@@ -7,6 +7,7 @@ import { court, follow, motherIn, wed, weighMatch } from '../src/folk/Couples';
 import { related, siblingsOf, spouseOf } from '../src/folk/Kin';
 import { lives, ORIGIN, slotOf, type Person } from '../src/folk/Person';
 import { chemistry, isFriend, isRival, tieOf, warm } from '../src/folk/Ties';
+import { fullName } from '../src/inspect/names';
 import { describePerson } from '../src/inspect/person';
 import { describeSoul } from '../src/inspect/soul';
 import type { InspectorModel, PersonLink } from '../src/inspect/model';
@@ -242,21 +243,21 @@ describe('relatives in the Inspector', () => {
     run(s, yearsToTicks(1.5));
     // The body is gone by now; whoever was looking keeps the memory.
     const model = selection.model(s);
-    expect(model?.title).toBe(`${living.name} ${living.surname}`);
+    expect(model?.title).toBe(fullName(living));
     expect(model?.sections[0].rows.find(({ label }) => label === 'Died')?.why).toMatch(/^Died (from|of|by) .*, aged \d+\.$/);
     // Nobody can fly to the dead, but their story stays.
     expect(model?.actions.map(({ id }) => id)).toEqual(['story']);
     selection.clear();
     expect(selection.empty).toBe(true);
     selection.know(living.id);
-    expect(selection.model(s)?.title).toBe(`${living.name} ${living.surname}`);
+    expect(selection.model(s)?.title).toBe(fullName(living));
     expect(selection.empty).toBe(false);
   });
 
   it('have a word for every way to become friends, rivals or a couple', () => {
     for (const root of TIE_ROOTS) for (const kind of ['friend', 'rival'] as const) expect(t(`tie.${kind}.${root}`, { name: 'Alanne' })).toContain('Alanne');
-    for (const why of ['only', 'spark', 'friend', 'alike', 'charm', 'fame', 'late', 'wealth']) expect(en).toHaveProperty([`match.${why}`]);
+    for (const why of ['only', 'spark', 'friend', 'alike', 'charm', 'fame', 'late', 'wealth', 'class', 'feud']) expect(en).toHaveProperty([`match.${why}`]);
     expect(ADULT).toHaveLength(RACES.length);
-    expect(FIRST_RACE).toBe(6);
+    expect(FIRST_RACE).toBe(7);
   });
 });

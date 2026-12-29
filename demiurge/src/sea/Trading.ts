@@ -1,4 +1,4 @@
-import { BOAT_DEFS, BOAT_HARM, CITY, FIRST_RACE, GOOD, JOB, secondsToTicks, SECONDS_PER_YEAR, THINK_EVERY, VOYAGE } from '../engine/config';
+import { SHIP_DEFS, BOAT_HARM, CITY, FIRST_RACE, GOOD, JOB, secondsToTicks, SECONDS_PER_YEAR, THINK_EVERY, VOYAGE } from '../engine/config';
 import { appetite, foodOf, hungerOf, store, take, type City } from '../civ/City';
 import { deals } from '../civ/Commerce';
 import type { Sim } from '../engine/Sim';
@@ -56,7 +56,7 @@ export function merchantOf(s: Sim, b: number): number {
 }
 
 /** Years a ship needs for so many tiles, with bread to spare. */
-const yearsFor = (kind: number, tiles: number): number => tiles / (BOAT_DEFS[kind].speed * VOYAGE.slow) / SECONDS_PER_YEAR + VOYAGE.spare;
+const yearsFor = (model: number, tiles: number): number => tiles / (SHIP_DEFS[model].speed * VOYAGE.slow) / SECONDS_PER_YEAR + VOYAGE.spare;
 
 /** Bread from the stores of a town for so many years at sea, for everybody on board. */
 function victual(s: Sim, b: number, city: City, years: number): void {
@@ -79,7 +79,7 @@ const welcome = (s: Sim, c: City, o: City | null): o is City => o !== null && o.
 
 function begin(s: Sim, b: number, city: City, harbor: Harbor): Voyage | null | undefined {
   const { fleet } = s.boats;
-  const best = bestVoyage(s, city, harbor, BOAT_DEFS[fleet.kind[b]].hold);
+  const best = bestVoyage(s, city, harbor, SHIP_DEFS[fleet.model[b]].hold);
   if (!best) return best;
   if (best.deal.worth < VOYAGE.least) return null;
   const { city: to, good, amount } = best.deal;
@@ -138,8 +138,8 @@ export const trading: Duty = {
       return false;
     }
     // In the lee of the land it may be calm while the open sea is not.
-    if (!dares(s, fleet.kind[b], harbor.x, harbor.y, port.x, port.y)) return false;
-    victual(s, b, city, yearsFor(fleet.kind[b], far * 2));
+    if (!dares(s, fleet.model[b], harbor.x, harbor.y, port.x, port.y)) return false;
+    victual(s, b, city, yearsFor(fleet.model[b], far * 2));
     voyage.leg = LEG.out;
     const { x, y } = anchorage(s, b, port);
     sendTo(s, b, x, y, ORDER.trade);
@@ -174,14 +174,14 @@ export const trading: Duty = {
       s.effects.burst('talk', fleet.x[b], fleet.y[b], 1, 1.1);
     } else if (voyage.leg === LEG.haggle && other) {
       if (s.tick < voyage.until) return;
-      const { back, gold } = haggle(s, i, city, other, voyage.good, voyage.amount, BOAT_DEFS[fleet.kind[b]].hold, true, true);
+      const { back, gold } = haggle(s, i, city, other, voyage.good, voyage.amount, { bag: SHIP_DEFS[fleet.model[b]].hold }, true, true);
       voyage.purse += gold;
       voyage.good = back?.good ?? voyage.good;
       voyage.amount = back?.amount ?? 0;
       fleet.good[b] = voyage.good;
       voyage.leg = LEG.stow;
       // Guests do not leave hungry, unless there is nothing to give.
-      if (foodOf(other) > hungerOf(other) * CITY.reserve) victual(s, b, other, yearsFor(fleet.kind[b], VOYAGE.reach));
+      if (foodOf(other) > hungerOf(other) * CITY.reserve) victual(s, b, other, yearsFor(fleet.model[b], VOYAGE.reach));
     } else if (crane(s, b, voyage.amount) && threatAt(s, fleet.x[b], fleet.y[b]) <= BOAT_HARM.rough) {
       voyage.leg = LEG.home;
       goHome(s, b);

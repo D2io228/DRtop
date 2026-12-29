@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, BOAT_LOOK, FISHING, GOOD, NP_NEAR, SAILING, secondsToTicks, THINK_EVERY } from '../engine/config';
+import { BOAT, SHIP_DEFS, BOAT_HARM, BOAT_LOOK, FISHING, GOOD, NP_NEAR, SAILING, secondsToTicks, THINK_EVERY } from '../engine/config';
 import { bannerOf } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
 import { stageOf } from '../folk/Guise';
@@ -77,7 +77,7 @@ export class Flotilla {
       const y = fleet.prevY[b] + (fleet.y[b] - fleet.prevY[b]) * view.alpha;
       const turn = Math.atan2(Math.sin(fleet.dir[b] - fleet.prevDir[b]), Math.cos(fleet.dir[b] - fleet.prevDir[b]));
       const to = fleet.prevDir[b] + turn * view.alpha;
-      const { long, wide } = BOAT_DEFS[fleet.kind[b]];
+      const { long, wide } = SHIP_DEFS[fleet.model[b]];
       if (fleet.state[b] > AFLOAT.slip) {
         const force = fleet.speed[b] > BOAT_LOOK.from ? Math.min(1, 0.45 + fleet.speed[b] * 0.28) : 0;
         wakes.trail(b, x - Math.cos(to) * long * 0.42, y - Math.sin(to) * long * 0.42 * SLANT, to, wide * 0.42, force);
@@ -123,7 +123,7 @@ export class Flotilla {
     // Against the wind they take the sail down and row.
     const ahead = (Math.cos(dir) * wind.x + Math.sin(dir) * wind.y) * wind.strength;
     if (fleet.speed[b] < 0.25) return RIG.furled;
-    return ahead < -0.3 && RIGS[fleet.kind[b]].oars > 0 ? RIG.rowed : RIG.set;
+    return ahead < -0.3 && RIGS[fleet.model[b]].oars > 0 ? RIG.rowed : RIG.set;
   }
 
   /** Which picture of the sail: braced to the side the wind blows to, full or fluttering. */
@@ -153,12 +153,12 @@ export class Flotilla {
       const b = slots[n];
       const state = fleet.state[b];
       if (state === AFLOAT.slip || state === AFLOAT.sink || !this.swims(sim, px[n], py[n])) continue;
-      const [kind, race] = [fleet.kind[b], fleet.race[b]];
+      const [model, race] = [fleet.model[b], fleet.race[b]];
       const rig = this.rigOf(sim, b, dir[n]);
       const beat = Math.floor(this.wakes.clock * 1.6 + b);
-      this.lay(ctx, view, boathouse.mirror(kind, race, fleet.color[b], heading[b], rig === RIG.set), px[n] + (beat & 1) * sway, py[n]);
+      this.lay(ctx, view, boathouse.mirror(model, race, fleet.color[b], heading[b], rig === RIG.set), px[n] + (beat & 1) * sway, py[n]);
       const runs = fleet.speed[b] > BOAT_LOOK.from * 1.6;
-      this.lay(ctx, view, boathouse.foam(kind, race, heading[b], (runs ? 0 : 2) + (view.reduceMotion ? 0 : Math.floor(this.wakes.clock * (runs ? 6 : 1.2) + b) & 1)), px[n], py[n]);
+      this.lay(ctx, view, boathouse.foam(model, race, heading[b], (runs ? 0 : 2) + (view.reduceMotion ? 0 : Math.floor(this.wakes.clock * (runs ? 6 : 1.2) + b) & 1)), px[n], py[n]);
       if (state === AFLOAT.work && fleet.trip[b] === ORDER.fish) this.drawNet(ctx, view, sim, b, px[n], py[n], dir[n]);
     }
   }
@@ -196,24 +196,24 @@ export class Flotilla {
     const { fleet } = sim.boats;
     const { boathouse } = sprites();
     const b = this.slots[n];
-    const [x, kind, race, color, heading, state] = [this.px[n], fleet.kind[b], fleet.race[b], fleet.color[b], this.heading[b], fleet.state[b]];
-    if (state === AFLOAT.slip) return this.lay(ctx, view, boathouse.slip(kind, race, color, heading, fleet.work[b], this.swims(sim, x, this.py[n])), x, this.py[n]);
+    const [x, model, race, color, heading, state] = [this.px[n], fleet.model[b], fleet.race[b], fleet.color[b], this.heading[b], fleet.state[b]];
+    if (state === AFLOAT.slip) return this.lay(ctx, view, boathouse.slip(model, race, color, heading, fleet.work[b], this.swims(sim, x, this.py[n])), x, this.py[n]);
     if (state === AFLOAT.sink) return this.drawSinking(ctx, sim, view, b, x, this.py[n]);
     const y = this.py[n] + this.bob(view, b);
     const dir = this.dir[n];
     const rig = this.rigOf(sim, b, dir);
     const worn = fleet.health[b] < BOAT_HARM.worn;
-    this.lay(ctx, view, boathouse.hull(kind, race, color, heading, worn), x, y);
-    if (kind === BOAT.fisher && fleet.good[b] === GOOD.fish && fleet.load[b] > BOAT_DEFS[kind].hold * 0.12) this.lay(ctx, view, boathouse.load(race, heading, fleet.load[b] > BOAT_DEFS[kind].hold * 0.5 ? 1 : 0), x, y);
+    this.lay(ctx, view, boathouse.hull(model, race, color, heading, worn), x, y);
+    if (fleet.kind[b] === BOAT.fisher && fleet.good[b] === GOOD.fish && fleet.load[b] > SHIP_DEFS[model].hold * 0.12) this.lay(ctx, view, boathouse.load(race, heading, fleet.load[b] > SHIP_DEFS[model].hold * 0.5 ? 1 : 0), x, y);
     const angle = (heading * TURN) / HEADINGS;
     const south = Math.sin(angle);
-    const mast = RIGS[kind].at * south;
+    const mast = RIGS[model].at * south;
     if (fleet.crew[b] > 0) this.drawCrew(ctx, sim, view, b, x, y, angle, mast, false);
     // Ashes hang from the yard of a boat that has burnt long enough.
-    if (fleet.burning[b] === 0 || fleet.health[b] > BOAT_HARM.retreat) this.lay(ctx, view, boathouse.sail(kind, race, color, heading, this.sailOf(sim, view, b, dir, rig)), x, y);
+    if (fleet.burning[b] === 0 || fleet.health[b] > BOAT_HARM.retreat) this.lay(ctx, view, boathouse.sail(model, race, color, heading, this.sailOf(sim, view, b, dir, rig)), x, y);
     if (fleet.crew[b] > 0) this.drawCrew(ctx, sim, view, b, x, y, angle, mast, true);
-    if (rig === RIG.rowed) this.lay(ctx, view, boathouse.oars(kind, race, heading, view.reduceMotion ? 0 : Math.floor(this.wakes.clock * 3 + b * 0.4) % STROKES), x, y);
-    if (fleet.burning[b] !== 0) this.drawFire(ctx, view, b, kind, x, y, angle);
+    if (rig === RIG.rowed) this.lay(ctx, view, boathouse.oars(model, race, heading, view.reduceMotion ? 0 : Math.floor(this.wakes.clock * 3 + b * 0.4) % STROKES), x, y);
+    if (fleet.burning[b] !== 0) this.drawFire(ctx, view, b, model, x, y, angle);
   }
 
   /** Those on this side of the mast, or on the other. */
@@ -221,8 +221,8 @@ export class Flotilla {
     const { fleet } = sim.boats;
     const { pool } = sim.animals;
     const { atlas, wardrobe } = sprites();
-    const kind = fleet.kind[b];
-    const seats = SEATS[kind];
+    const model = fleet.model[b];
+    const seats = SEATS[model];
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const fishes = fleet.state[b] === AFLOAT.work && fleet.trip[b] === ORDER.fish;
     const pulls = fishes && fleet.until[b] - sim.tick < HAUL * 0.3;
@@ -237,13 +237,13 @@ export class Flotilla {
       // With the net out they look astern.
       const left = cos < -0.05 !== fishes ? 1 : 0;
       const id = wardrobe.person(pool.species[i], stageOf(pool, i), pool.flags[i] & 1, pool.variant[i], bannerOf(sim, i), frame, left, LOOK.plain);
-      atlas.drawSunk(ctx, view, id, x + (u * cos - v * sin) / NP_NEAR, y + (deep * SLANT - standAt(kind, seat)) / NP_NEAR, SITS);
+      atlas.drawSunk(ctx, view, id, x + (u * cos - v * sin) / NP_NEAR, y + (deep * SLANT - standAt(model, seat)) / NP_NEAR, SITS);
     }
   }
 
-  private drawFire(ctx: CanvasRenderingContext2D, view: FrameView, b: number, kind: number, x: number, y: number, angle: number): void {
-    const { long, high } = hullOf(kind, 0);
-    const flames = kind === 0 ? 2 : 4;
+  private drawFire(ctx: CanvasRenderingContext2D, view: FrameView, b: number, model: number, x: number, y: number, angle: number): void {
+    const { long, high } = hullOf(model, 0);
+    const flames = SHIP_DEFS[model].room + SHIP_DEFS[model].crew[1] < 3 ? 2 : 4;
     for (let k = 0; k < flames; k++) {
       const u = long * (-0.55 + (1.1 * k) / (flames - 1));
       drawFlameAt(ctx, view, x + (u * Math.cos(angle)) / NP_NEAR, y + (u * Math.sin(angle) * SLANT - high + 4) / NP_NEAR, b * 3 + k * 5);
@@ -255,8 +255,8 @@ export class Flotilla {
     const { boathouse } = sprites();
     const t = Math.min(1, (sim.tick + view.alpha - fleet.since[b]) / SINKS);
     const frame = Math.min(SINKING - 1, Math.floor(t * SINKING));
-    this.lay(ctx, view, boathouse.foam(fleet.kind[b], fleet.race[b], this.heading[b], Math.floor(this.wakes.clock * 6) & 1), x, y);
-    this.lay(ctx, view, boathouse.sinking(fleet.kind[b], fleet.race[b], fleet.color[b], this.heading[b], frame), x, y);
+    this.lay(ctx, view, boathouse.foam(fleet.model[b], fleet.race[b], this.heading[b], Math.floor(this.wakes.clock * 6) & 1), x, y);
+    this.lay(ctx, view, boathouse.sinking(fleet.model[b], fleet.race[b], fleet.color[b], this.heading[b], frame), x, y);
   }
 
   /** Seen from above: small hulls with their sails, and from very far a bright spot. `near` = share of the hulls, 0..1. */
@@ -273,7 +273,7 @@ export class Flotilla {
       for (const n of order) {
         const b = slots[n];
         if (fleet.state[b] === AFLOAT.slip || fleet.state[b] === AFLOAT.sink) continue;
-        const id = boathouse.small(fleet.kind[b], fleet.race[b], fleet.color[b], heading[b], this.rigOf(sim, b, dir[n]) !== RIG.furled);
+        const id = boathouse.small(fleet.model[b], fleet.race[b], fleet.color[b], heading[b], this.rigOf(sim, b, dir[n]) !== RIG.furled);
         atlas.stamp(ctx, id, Math.round(view.ox + px[n] * view.ppt) / scale, Math.round(view.oy + py[n] * view.ppt) / scale, scale);
       }
     }

@@ -5,6 +5,7 @@ import { ramp, type Ramp } from '../../Palette';
 import { halls } from './halls';
 import { Mason, type BuildingImage } from './Mason';
 import { civic } from './civic';
+import { travel } from './travel';
 import { crafts } from './crafts';
 import { dock } from './pier';
 import {
@@ -312,6 +313,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
 
   ...crafts,
   ...civic,
+  ...travel,
 
   tower(c) {
     c.flag = tower(c.m, c.race, c.look, c.cloth);

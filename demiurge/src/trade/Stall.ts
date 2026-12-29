@@ -1,6 +1,6 @@
 import { JOB, SKILL } from '../engine/config';
 import type { City } from '../civ/City';
-import { bargain } from '../civ/Commerce';
+import { bargain, type Room } from '../civ/Commerce';
 import { profit } from '../economy/Wages';
 import type { Sim } from '../engine/Sim';
 import { honorBody } from '../folk/Deeds';
@@ -12,7 +12,7 @@ import type { Load } from './TradeRoutes';
  * Somebody from `c` stands at the stall, or at the quay, of `o`: goods change hands, both sides learn
  * from it, rats and prayers come along. Returns what goes home, and the gold that belongs there.
  */
-export function haggle(s: Sim, i: number, c: City, o: City, good: number, amount: number, room?: number, keen = false, sea = false): { back: Load | null; gold: number } {
+export function haggle(s: Sim, i: number, c: City, o: City, good: number, amount: number, room?: Room, keen = false, sea = false): { back: Load | null; gold: number } {
   const { pool } = s.animals;
   const back = bargain(s, c, o, good, amount, edgeIn(s, i, JOB.trader) * SKILL.haggle, room, keen);
   profit(s, i, c, o, good, amount, back?.good ?? -1, back?.amount ?? 0);

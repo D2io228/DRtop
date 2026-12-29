@@ -6,7 +6,7 @@ const BURST_INDEX = Object.fromEntries(BURSTS.map((id, i) => [id, i])) as Record
 
 export const SOUNDS = [
   'ignite', 'crackle', 'thunder', 'whistle', 'boom', 'splash', 'thud', 'whoosh', 'spawn', 'poof',
-  'sheep', 'deer', 'rabbit', 'wolf', 'howl', 'bear', 'fish', 'hurt', 'hiss', 'chime', 'treefall', 'rumble', 'blip',
+  'sheep', 'deer', 'rabbit', 'wolf', 'howl', 'bear', 'fish', 'horse', 'hurt', 'hiss', 'chime', 'treefall', 'rumble', 'blip',
   'human', 'elf', 'dwarf', 'orc', 'hit',
   'chop', 'hammer', 'dig', 'rustle', 'bow', 'pick', 'anvil', 'coin', 'horn', 'clash',
   'bless', 'curse', 'fertility', 'gift',

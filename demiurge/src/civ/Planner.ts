@@ -4,7 +4,7 @@ import { STAND, type Building } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
 import { dearness } from '../economy/Market';
 import { buy, buyerFor, manorFor } from '../economy/Ventures';
-import { publicWork } from '../town/Amenities';
+import { publicWork, wayWork } from '../town/Amenities';
 import { lookFor, quarterFor } from '../town/Quarters';
 import { findPlot, layField } from './Layout';
 import { demandOf, reapOf } from './Supply';
@@ -60,7 +60,8 @@ function workshop(s: Sim, c: City): number {
   // First the bread, then what makes life better: by turns for the trades and for everybody.
   if (c.famine || foodOf(c) < hungerOf(c) * CITY.reserve * CRAFT.fed) return -1;
   const craft = craftHouse(c);
-  const civic = publicWork(s, c, counts);
+  const ways = wayWork(s, c, counts);
+  const civic = ways >= 0 && c.buildings.length % 3 !== 0 ? ways : publicWork(s, c, counts);
   return civic >= 0 && (craft < 0 || c.buildings.length % 2 === 0) ? civic : craft;
 }
 

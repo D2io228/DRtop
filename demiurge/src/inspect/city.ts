@@ -17,6 +17,8 @@ import { loreRows } from './lore';
 import { fleetRow } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
 import { marketRows } from './money';
+import { societyRows } from './society';
+import { transportSection } from './transport';
 import { lifeRows, placeRows } from './town';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
@@ -42,6 +44,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
     icon: 'house',
     sections: [
       { label: t('inspect.city.people'), rows: peopleRows(s, c) },
+      { label: t('inspect.society'), rows: societyRows(s, c) },
       ...healthSection(s, c),
       ...waterSection(s, c),
       ...cityFate(s, c),
@@ -49,6 +52,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
       { label: t('inspect.market'), rows: marketRows(s, c) },
       { label: t('inspect.town.life'), rows: lifeRows(c) },
+      ...transportSection(s, c),
       ...routeSection(s, c),
       { label: t('inspect.culture'), rows: customRows(s, c) },
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),

@@ -57,6 +57,7 @@ const LIKES: Partial<Record<JobKey, Partial<Record<GiftKey, number>>>> = {
   builder: { force: 0.4, toil: 0.3 },
   woodcutter: { force: 0.4 },
   farmer: { toil: 0.4 },
+  groom: { toil: 0.2 },
 };
 export const BENT: ReadonlyArray<ReadonlyArray<readonly [GiftKey, number]>> = JOBS.map((job) => Object.entries(LIKES[job] ?? {}) as Array<[GiftKey, number]>);
 

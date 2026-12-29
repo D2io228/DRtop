@@ -1,4 +1,4 @@
-import { DRAGON, FATES, WAR } from '../engine/config';
+import { DRAGON, FATES, FIRST_RACE, WAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -161,7 +161,7 @@ export const KINGDOMS: readonly PowerDef[] = [
       const home = patronOf(s, x, y);
       out.shape = 'pick';
       out.tint = 'gold';
-      if (home) out.ghost = { kind: 'creature', species: 6 + home.race };
+      if (home) out.ghost = { kind: 'creature', species: FIRST_RACE + home.race };
     },
     apply({ s, say }, { x, y }) {
       const home = patronOf(s, x, y);

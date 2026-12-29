@@ -1,20 +1,23 @@
-import { BOAT, BOATS, FIRST_RACE, NP_NEAR, RACES } from '../engine/config';
+import { BOAT, FIRST_RACE, GOOD, GOODS, NP_NEAR, RACES, SHIPS } from '../engine/config';
 import { t, type StrKey } from '../engine/strings';
+import { HORSE } from '../transport/Herd';
 import { FURLED, SINKING } from './art/boats';
 import { STROKES } from './art/boats/rigs';
 import { SEATS, standAt } from './art/boats/seats';
 import { NET_SIZES } from './art/boats/waters';
+import { beastOf, PACE } from './art/packs';
 import { FRAME } from './art/poses';
 import { HEADINGS, SLANT } from './art/shipwright';
 import type { Cell } from './GalleryCells';
+import { SADDLE } from './Herds';
 import { ramp } from './Palette';
 import { LOOK, sprites } from './Sprites';
 
 /** Kingdom colors, one per race here. */
 const COLORS = [1, 3, 2, 5];
 /** Sides of the cells of each kind, and the hands shown on board. */
-const SIDES = [46, 72, 80, 82];
-const HANDS = [2, 3, 13, 28];
+const SIDES = [46, 72, 80, 82, 42, 84, 84, 100, 104, 118];
+const HANDS = [2, 3, 13, 28, 1, 4, 5, 28, 13, 18];
 const DEEP = 0.62;
 const EAST = 1;
 const SEA = [ramp('ocean').hex[2], ramp('ocean').hex[3]] as const;
@@ -100,14 +103,51 @@ function changing(label: string, frames: number, pick: (frame: number) => number
   };
 }
 
+/** An animal of a caravan with its load, or a rider, on the way from left to right. */
+function onTheRoad(label: string, paint: (ctx: CanvasRenderingContext2D, x: number, y: number, step: number, scale: number) => void): Cell {
+  return {
+    w: 40, h: 30, label,
+    draw: (ctx, x, y, scale, time) => {
+      ctx.save();
+      ctx.translate(x, y);
+      paint(ctx, 20, 26, Math.floor(time * 7) & 3, scale);
+      ctx.restore();
+    },
+  };
+}
+
+/** What carries goods and people over land. */
+function roadCells(): Cell[] {
+  const store = sprites();
+  const { atlas, stable, wardrobe } = store;
+  const loads = [-1, GOOD.grain, GOOD.wood, GOOD.cloth, GOOD.pottery];
+  const cells: Cell[] = [];
+  for (const [key, race, vehicle] of [['mule', 0, 0], ['ox', 3, 0], ['horse', 0, 1], ['cart', 0, 2]] as const) {
+    const kind = beastOf(RACES[race].key, vehicle);
+    for (const [n, good] of loads.entries()) {
+      cells.push(onTheRoad(`${t(`gallery.road.${key}`)} · ${good < 0 ? t('gallery.road.empty') : t(`good.${GOODS[good].key}`)}`, (ctx, x, y, step, scale) => {
+        atlas.stamp(ctx, stable.beast(kind, n % 3, PACE.walk + step, n & 1), x, y, scale);
+        atlas.stamp(ctx, stable.pack(kind, good, COLORS[race], n & 1), x, y - (step & 1), scale);
+      }));
+    }
+  }
+  for (let race = 0; race < RACES.length; race++) {
+    cells.push(onTheRoad(`${t(`adjective.${RACES[race].key}`)} · ${t('gallery.road.rider')}`, (ctx, x, y, step, scale) => {
+      atlas.stamp(ctx, wardrobe.person(FIRST_RACE + race, 0, race & 1, 0, COLORS[race], FRAME.idle, 0, LOOK.plain), x, y - SADDLE, scale);
+      atlas.stamp(ctx, store.creature(HORSE, 0, race % 3, FRAME.walk + step, 0, LOOK.plain), x, y, scale);
+    }));
+  }
+  return cells;
+}
+
 /** Every kind of boat of every people from all sides, and the life of a fishing boat. */
 export function boatCells(): Cell[] {
   const store = sprites();
   const { boathouse } = store;
-  const cells: Cell[] = [];
+  const cells = roadCells();
   for (let race = 0; race < RACES.length; race++) {
     const people = t(`adjective.${RACES[race].key}`);
-    for (let kind = 0; kind < BOATS.length; kind++) cells.push(afloat(`${people} · ${t(`boat.kind.${BOATS[kind].key}`)}`, kind, race, { heading: turning, sail: fullSail }));
+    for (let kind = 0; kind < SHIPS.length; kind++) cells.push(afloat(`${people} · ${t(`ship.${SHIPS[kind].key}`)}`, kind, race, { heading: turning, sail: fullSail }));
   }
   for (let race = 0; race < RACES.length; race++) {
     const people = t(`adjective.${RACES[race].key}`);

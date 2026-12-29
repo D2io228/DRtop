@@ -42,6 +42,7 @@ export function inherit(s: Sim, family: Family, p: Person): void {
   if (purse + estate.length > 0) s.families.count.estates++;
   heirs.forEach((heir, n) => {
     const to = s.families.of(heir) ?? s.families.begin(s, heir, null, 0);
+    if (n === 0 && family.noble >= 0 && to.noble < 0) to.noble = family.noble;
     to.purse += one ? purse * (n === 0 ? FAMILY.sole : (1 - FAMILY.sole) / (heirs.length - 1)) : purse / heirs.length;
   });
   estate.forEach((id, n) => {

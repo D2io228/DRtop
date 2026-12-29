@@ -68,8 +68,8 @@ export const CARAVAN = {
   hands: 3,
   /** People from which a town can send hands along. */
   town: 24,
-  /** What one animal carries, as a share of the bag of a trader. */
-  beast: 0.6,
+  /** Depth of snow (of 255) in which wheels get stuck. */
+  snowed: 70,
   /** Tiles around the market from which hands are called, seconds they are waited for, and seconds it takes to load. */
   calls: 20,
   waits: 9,
@@ -77,7 +77,7 @@ export const CARAVAN = {
   /** Tiles between two in the row; tiles between two marks of the trail, and how many are kept. */
   gap: 1.2,
   step: 0.25,
-  marks: 40,
+  marks: 48,
   /** Tiles behind the leader at which the others are waited for, and at which nobody waits any more. */
   trails: 5,
   lost: 24,

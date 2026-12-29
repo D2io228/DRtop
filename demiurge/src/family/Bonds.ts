@@ -98,6 +98,7 @@ export function divorce(s: Sim, p: Person, mate: Person): void {
   const [i, j] = [slotOf(s, goes), slotOf(s, stays)];
   if (i >= 0 && j >= 0 && pool.home[i] === pool.home[j]) pool.home[i] = 0;
   // Only houses whose name others know are talked about in other towns.
+  s.clans.between(s, p, mate, 'divorce');
   if (p.house !== 0 || mate.house !== 0) s.events.emit('person.divorced', 1, { person: p.id, name: p.name, other: mate.id, spouse: mate.name, race: p.race, n: children.length }, i < 0 ? 0 : pool.x[i], i < 0 ? 0 : pool.y[i]);
 }
 

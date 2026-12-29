@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING, GOOD, JOB, LOOSE, STAGE, THING, THINGS, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
+import { FIRST_RACE, BUILDING, GOOD, JOB, LOOSE, STAGE, THING, THINGS, TICKS_PER_YEAR, TREE, WATER } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { flotsam } from '../src/physics/Remains';
 import { LIE } from '../src/physics/Loose';
@@ -367,7 +367,7 @@ describe('people and things', () => {
 
   it('go around a boulder that lies in their way', () => {
     const s = flat();
-    const i = s.animals.spawn(s, 6, X - 4, Y + 0.05, 0);
+    const i = s.animals.spawn(s, FIRST_RACE, X - 4, Y + 0.05, 0);
     const rock = put(s, 'boulder', X, Y, { size: 1.6 });
     settle(s, rock);
     const { pool } = s.animals;

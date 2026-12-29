@@ -31,6 +31,7 @@ export const RECIPES = [
   { key: 'broadcloth', job: 'weaver', at: 'manufactory', strokes: 8, takes: { wool: 9 }, makes: { cloth: 11 } },
   { key: 'wares', job: 'potter', at: 'manufactory', strokes: 8, takes: { clay: 9, wood: 1.5 }, makes: { pottery: 13 } },
   { key: 'chairs', job: 'carpenter', at: 'manufactory', strokes: 8, takes: { boards: 8 }, makes: { furniture: 5 } },
+  { key: 'carts', job: 'carpenter', at: 'wainwright', strokes: 11, takes: { boards: 6, tools: 0.4 }, makes: { carts: 1 } },
   { key: 'leather', job: 'tanner', at: 'tannery', strokes: 8, takes: { hides: 4, wood: 0.5 }, makes: { leather: 3.4 } },
 ] as const satisfies readonly RecipeDef[];
 export type RecipeKey = (typeof RECIPES)[number]['key'];
@@ -59,7 +60,7 @@ export const WORKSHOPS: readonly number[] = [...new Set(RECIPE_LIST.map(({ at })
 
 /** What a town likes to keep, per head: finished goods everywhere, raw ones only where somebody works them. */
 export const KEEPS: Partial<Record<GoodKey, number>> = {
-  flour: 0.8, boards: 0.35, furniture: 0.12, wool: 0.35, cloth: 0.4, clay: 0.3, pottery: 0.3, grapes: 0.4, wine: 0.3, hides: 0.2, leather: 0.22,
+  flour: 0.8, boards: 0.35, furniture: 0.12, wool: 0.35, cloth: 0.4, clay: 0.3, pottery: 0.3, grapes: 0.4, wine: 0.3, hides: 0.2, leather: 0.22, carts: 0.05,
 };
 export const KEEP_OF: Float32Array = Float32Array.from(GOODS, ({ key }) => KEEPS[key as GoodKey] ?? 0);
 /** Goods that are only of use to a workshop. */

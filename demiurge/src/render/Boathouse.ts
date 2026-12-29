@@ -1,4 +1,4 @@
-import { BOAT_LOOK, BOATS, RACES } from '../engine/config';
+import { BOAT_LOOK, RACES, SHIP, SHIPS } from '../engine/config';
 import { bakeAscii } from './ascii';
 import { drawCatch, drawFoam, drawHull, drawMirror, drawOars, drawSail, drawSinking, drawSmall, SAILS, SINKING, slipSize } from './art/boats';
 import { BUILT } from './art/boats/hulls';
@@ -9,6 +9,9 @@ import { mirrored } from './art/poses';
 import { HEADINGS, type BoatImage } from './art/shipwright';
 import { clothOf } from './Masonry';
 import type { SpriteAtlas } from './SpriteAtlas';
+
+/** Models without a color of the kingdom on their hull. */
+const SMALL: ReadonlySet<number> = new Set([SHIP.boat, SHIP.raft]);
 
 /** Parts of a boat, each with a number of pictures per heading. */
 const PART = { hull: 0, sail: 1, mirror: 2, foam: 3, oars: 4, sinking: 5, small: 6, load: 7, slip: 8 } as const;
@@ -35,7 +38,7 @@ export class Boathouse {
   constructor(private readonly atlas: SpriteAtlas) {}
 
   private get(part: number, kind: number, race: number, color: number, heading: number, picture: number): number {
-    const first = (((color * RACES.length + race) * BOATS.length + kind) * PARTS + part) * MOST * HEADINGS;
+    const first = (((color * RACES.length + race) * SHIPS.length + kind) * PARTS + part) * MOST * HEADINGS;
     const key = first + picture * HEADINGS + heading;
     const known = this.pictures.get(key);
     if (known !== undefined) return known;
@@ -64,7 +67,7 @@ export class Boathouse {
   }
 
   hull(kind: number, race: number, color: number, heading: number, worn: boolean): number {
-    return this.get(PART.hull, kind, race, kind === 0 ? PLAIN : color, heading, worn ? 1 : 0);
+    return this.get(PART.hull, kind, race, SMALL.has(kind) ? PLAIN : color, heading, worn ? 1 : 0);
   }
 
   /** `sail` as in `drawSail`. */
@@ -100,7 +103,7 @@ export class Boathouse {
 
   /** `built` 0..1; `wet` = there is no beach, and it takes shape beside the planks of the pier. */
   slip(kind: number, race: number, color: number, heading: number, built: number, wet: boolean): number {
-    return this.get(PART.slip, kind, race, kind === 0 ? PLAIN : color, heading, (built < 0.35 ? BUILT.ribs : built < 0.7 ? BUILT.half : BUILT.planked) + (wet ? 3 : 0));
+    return this.get(PART.slip, kind, race, SMALL.has(kind) ? PLAIN : color, heading, (built < 0.35 ? BUILT.ribs : built < 0.7 ? BUILT.half : BUILT.planked) + (wet ? 3 : 0));
   }
 
   /** A net on the water; the corks dance between two frames. */

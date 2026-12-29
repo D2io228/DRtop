@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BUILDING, GOOD, HARBOR, secondsToTicks } from '../engine/config';
+import { BOAT, BUILDING, GOOD, HARBOR, secondsToTicks, MODELS_FOR, RIDING, SHIP, SHIP_DEFS } from '../engine/config';
 import { doorX, doorY, foodOf, take, type City } from '../civ/City';
 import { finish, provide } from '../civ/trades/trade';
 import { WAY, walkTo } from '../civ/Walk';
@@ -47,17 +47,31 @@ export function benchesOf(s: Sim, c: City): number {
   for (const dock of c.buildings) {
     if (dock.type !== BUILDING.dock || dock.stand !== STAND.whole || !harbors.of(s, dock.id)) continue;
     let own = 0;
-    for (let b = 0; b < fleet.count; b++) if (fleet.alive[b] === 1 && fleet.dock[b] === dock.id && fleet.kind[b] === BOAT.fisher && fleet.state[b] !== AFLOAT.sink) own += BOAT_DEFS[BOAT.fisher].crew[1];
+    for (let b = 0; b < fleet.count; b++) if (fleet.alive[b] === 1 && fleet.dock[b] === dock.id && fleet.kind[b] === BOAT.fisher && fleet.state[b] !== AFLOAT.sink) own += SHIP_DEFS[SHIP.boat].crew[1];
     // Without a boat somebody has to build the first one.
     n += Math.max(own, HARBOR.perBoat);
   }
   return n;
 }
 
+/** The best model a town knows how to build for this use, has the yard for, and the wood; without enough wood the simplest one. -1 = none. */
+export function modelFor(c: City, kind: number): number {
+  let simple = -1;
+  const yard = c.buildings.some((b) => b.type === BUILDING.shipyard && b.stand === STAND.whole);
+  for (const model of MODELS_FOR[kind]) {
+    const def = SHIP_DEFS[model];
+    if (c.era < def.era || (def.yard && !yard)) continue;
+    if (c.stock[GOOD.wood] >= def.wood + HARBOR.spare) return model;
+    simple = model;
+  }
+  return simple;
+}
+
 /** Begins a boat on the slip of a dock, with wood from the stores. Returns its slot, or -1. */
-export function layKeel(s: Sim, c: City, dock: Building, kind: number): number {
+export function layKeel(s: Sim, c: City, dock: Building, kind: number, model = modelFor(c, kind)): number {
   const { fleet, harbors } = s.boats;
-  const def = BOAT_DEFS[kind];
+  if (model < 0) return -1;
+  const def = SHIP_DEFS[model];
   const harbor = harbors.of(s, dock.id);
   if (!harbor || c.era < def.era || c.stock[GOOD.wood] < def.wood + HARBOR.spare) return -1;
   const place = freeBerth(s, harbor, kind);
@@ -65,6 +79,7 @@ export function layKeel(s: Sim, c: City, dock: Building, kind: number): number {
   if (b < 0) return -1;
   take(c, GOOD.wood, def.wood);
   fleet.kind[b] = kind;
+  fleet.model[b] = model;
   fleet.race[b] = c.race;
   fleet.color[b] = c.color;
   fleet.city[b] = c.id;
@@ -82,7 +97,8 @@ export function layKeel(s: Sim, c: City, dock: Building, kind: number): number {
 export function hammer(s: Sim, b: number, strokes = 1): boolean {
   const { fleet } = s.boats;
   if (fleet.state[b] !== AFLOAT.slip) return true;
-  fleet.work[b] = Math.min(1, fleet.work[b] + strokes / BOAT_DEFS[fleet.kind[b]].work);
+  const yard = s.cities.get(fleet.city[b])?.buildings.some((one) => one.type === BUILDING.shipyard && one.stand === STAND.whole) ? RIDING.yard : 1;
+  fleet.work[b] = Math.min(1, fleet.work[b] + (strokes * yard) / SHIP_DEFS[fleet.model[b]].work);
   if (fleet.work[b] < 1) return false;
   launch(s, b);
   return true;

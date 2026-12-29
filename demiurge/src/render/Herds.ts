@@ -1,4 +1,5 @@
 import { CREATURE_LOOK, DEAD_WALK, ECOLOGY, FIRST_RACE, HAND, isPerson, JOB, NP_NEAR, SHOW, STEP, THINK_EVERY, TICKS_PER_SECOND, UNDEAD, WATER, yearsToTicks } from '../engine/config';
+import { HORSE } from '../transport/Herd';
 import type { Sim } from '../engine/Sim';
 import { bannerOf } from '../civ/Kingdoms';
 import { TRAINING } from '../civ/trades/soldier';
@@ -14,6 +15,9 @@ import { drawMarkers } from './Markers';
 import type { FrameView } from './Renderer';
 import { LOOK, SPARK, sprites } from './Sprites';
 import { iced } from './Tint';
+
+/** Native pixels from the ground to the feet of a rider. */
+export const SADDLE = 4;
 
 /** Room above and below the view for tall, flying and swimming animals (tiles). */
 const MARGIN = 3;
@@ -179,7 +183,11 @@ export class Herds {
     if (state === STATE.swim) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * CREATURE_LOOK.swimDepth));
     else if (water !== WATER.none) atlas.drawSunk(ctx, view, id, x, y, CREATURE_LOOK.wadeDepth);
     else if (pool.species[i] === UNDEAD && state === STATE.sleep) atlas.drawSunk(ctx, view, id, x, y, Math.round(atlas.h[id] * Math.max(0, (pool.until[i] - sim.tick - view.alpha) / DEAD_WALK.climb)));
-    else if (!isPerson(pool.species[i]) || state === STATE.sleep) atlas.draw(ctx, view, id, x, y);
+    else if (!isPerson(pool.species[i]) || state === STATE.sleep) {
+      // The horse stands beside its rider until the morning.
+      if (pool.mount[i] !== 0) atlas.draw(ctx, view, sprites().creature(HORSE, 0, pool.mount[i] - 1, FRAME.idle, 0, LOOK.plain), x + 1.1, y);
+      atlas.draw(ctx, view, id, x, y);
+    }
     else this.drawPerson(ctx, sim, view, i, x, y, id);
     if (pool.mad[i] > sim.tick) this.drawHaze(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
     if (state === STATE.dizzy) this.drawStars(ctx, view, i, x, y - atlas.h[id] / NP_NEAR);
@@ -195,9 +203,16 @@ export class Herds {
     const metal = metalOn(sim, i);
     // Envoys carry the colors of their kingdom.
     const leads = pool.errand[i] !== 0 || pool.post[i] === 1 || pool.raid[i] !== 0 && sim.raids.get(pool.raid[i])?.leader === pool.handle(i);
+    // Riders sit behind the neck of their horse; its body hides their legs.
+    const rides = pool.mount[i] !== 0;
+    if (rides) y -= SADDLE / NP_NEAR;
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, true, leads);
     atlas.draw(ctx, view, id, x, y);
     gear.draw(ctx, view, pool, i, age, frame, metal, x, y, false, leads);
+    if (!rides) return;
+    const left = (pool.flags[i] & FLAG.left) !== 0 ? 1 : 0;
+    const step = frame >= FRAME.walk && frame < FRAME.eat ? frame : FRAME.idle;
+    atlas.draw(ctx, view, sprites().creature(HORSE, 0, pool.mount[i] - 1, step, left, i === this.halo ? LOOK.halo : LOOK.plain), x, y + SADDLE / NP_NEAR);
   }
 
   /** The picture of a creature at this moment. */

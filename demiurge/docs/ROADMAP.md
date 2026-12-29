@@ -116,8 +116,8 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.2 Families** — a common purse, love and arrangement, divorce, affairs, adoption, inheritance, family trades. *Done when* a family can be followed over generations with what it owns
 - [x] **S.3 Property and economy** — chains of crafts, prices, wages, money from barter to banks, credit, bankruptcy. *Done when* a lost mill makes bread dear
 - [x] **S.4 Towns** — buildings of the chapter, districts, seven ranks, sites weighed by eleven reasons. *Done when* quarters can be told apart by eye
-- [ ] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
-- [ ] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
+- [x] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
+- [x] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
 - [ ] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
 - [ ] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
 - [ ] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
@@ -616,6 +616,20 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.4 | Quarters grow from tastes (`TASTE`), not from zones | Every people and every ground gives another plan, and no two towns look alike |
 | S.4 | Seven ranks at 0, 10, 25, 42, 70, 110 and 200 people | A world holds 3,000 people: with true numbers nothing would ever be a city |
 | S.4 | Towns that care for their people lose fewer of them to sickness, dirty ones more | It gives sewers a reason that can be watched, and big towns a price |
+| S.5 | Horses are a species *and* a good | Wild herds can be watched, hunted and used up; in the stable they are counted like tools, so trade, prices and theft work without new rules |
+| S.5 | `horse` was put before the peoples in `SPECIES` | Animals stay in one block; nothing is saved yet, so no world is lost by it |
+| S.5 | Riders are three fifths faster, not four times | At true speed they would jump from town to town, and nobody could follow them with their eyes |
+| S.5 | Mules carry half as much of bulky goods | Without it a caravan of mules held all a town could need, and carts and bridges had no worth |
+| S.5 | People and horses wade through rivers, carts do not | A lost bridge has to be felt, but it must never cut a town off for good |
+| S.5 | The four kinds of boats became roles, the ten designs models | Orders, crews and war at sea stay as they were; only what is built changes with the age |
+| S.5 | Without a shipyard towns build what they built before | A town that has lost its yard falls back, and does not stand still |
+| S.5 | Inns and posts come with S.9, guns of ships with S.10 | They carry news and fire: both have their own step |
+| S.5 + S.6 | One commit for both steps | The full suite takes twenty minutes: one run for both, and nothing is less tested |
+| S.6 | Class belongs to a family, not to a person | People live from one purse and marry as a house; a child of peasants who learns a trade begins a family of its own class |
+| S.6 | A noble name goes to one child | When all children inherited it, four in ten people were noble after seventy years |
+| S.6 | Scholars are the healers and thinkers there are; officials come with the offices of S.7 | A class nobody can belong to is not shown |
+| S.6 | Clans are lines that have grown, no new kind of being | Surnames, trees and inheritance of S.2 carry on; a clan that shrinks is a family again |
+| S.6 | Feuds need blood, but a hot head may shed it first when a rival is hated enough | Hatred alone would fill every town with feuds, blood alone happened once in seventy years |
 
 ## Known limitations
 

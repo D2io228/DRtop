@@ -1,4 +1,4 @@
-import { ARMY_BANNER, BOAT_DEFS, HIGHLIGHT, INK, NP_NEAR } from '../engine/config';
+import { ARMY_BANNER, SHIP_DEFS, HIGHLIGHT, INK, NP_NEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Army } from '../war/Army';
 import { STATE } from '../sim/Creatures';
@@ -52,7 +52,7 @@ export class ArmyBanners implements RenderLayer {
     const { fleet } = sim.boats;
     // At sea it stands at the stern of the first boat.
     const b = embarked(army) ? flagshipOf(fleet, army) : -1;
-    const stern = b < 0 ? 0 : BOAT_DEFS[fleet.kind[b]].long * 0.42;
+    const stern = b < 0 ? 0 : SHIP_DEFS[fleet.model[b]].long * 0.42;
     const x = view.ox + (b >= 0 ? fleet.prevX[b] + (fleet.x[b] - fleet.prevX[b]) * view.alpha - Math.cos(fleet.dir[b]) * stern : led ? pool.prevX[i] + (pool.x[i] - pool.prevX[i]) * view.alpha : army.x) * view.ppt;
     const y = view.oy + (b >= 0 ? fleet.prevY[b] + (fleet.y[b] - fleet.prevY[b]) * view.alpha - Math.sin(fleet.dir[b]) * stern * SLANT - 0.5 : led ? pool.prevY[i] + (pool.y[i] - pool.prevY[i]) * view.alpha : army.y) * view.ppt;
     if (x < -80 || y < -20 || x > view.width + 80 || y > view.height + 120) return;

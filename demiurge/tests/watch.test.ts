@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { findPlot } from '../src/civ/Layout';
 import type { City } from '../src/civ/City';
 import { planDike } from '../src/civ/Dikes';
-import { BUILDING, BUILDINGS, FLOOD, GOOD, WATER } from '../src/engine/config';
+import { FIRST_RACE, BUILDING, BUILDINGS, FLOOD, GOOD, WATER } from '../src/engine/config';
 import type { EventData } from '../src/engine/EventBus';
 import type { Sim } from '../src/engine/Sim';
 import { describeCity } from '../src/inspect/city';
@@ -54,7 +54,7 @@ describe('a town that has seen the water', () => {
   });
 
   it('loses fewer lives the next time, and its Inspector says why', () => {
-    for (let n = 0; n < first; n++) s.cities.join(s, s.animals.spawn(s, 6, c.x + (n % 5) - 2, c.y + 3, 0), c);
+    for (let n = 0; n < first; n++) s.cities.join(s, s.animals.spawn(s, FIRST_RACE, c.x + (n % 5) - 2, c.y + 3, 0), c);
     for (const i of c.members) s.animals.pool.age[i] = 20;
     const people = c.members.length;
     // Some years later. Hunger and age are not what this is about.

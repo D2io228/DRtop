@@ -1,8 +1,9 @@
 import { WAVE_CAUSES } from '../physics/GreatWaves';
 import { floodSource } from '../physics/Origin';
-import { CAUSES, CHRONICLE, ERAS, NAVY, RACES, RANKS, TITLES } from '../engine/config';
+import { CAUSES, CHRONICLE, CLASS_DEFS, ERAS, NAVY, RACES, RANKS, TITLES } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import type { EventData } from '../engine/EventBus';
+import type { PeerKey } from '../society/Peerage';
 import type { Sim } from '../engine/Sim';
 import { agree, t, type StrKey, type StrParams } from '../engine/strings';
 import type { ToastTone } from '../engine/Toasts';
@@ -63,6 +64,7 @@ export function goneOf(s: Sim, to: SubjectKind, id: number): boolean {
     case 'faith': return (s.faiths.get(id)?.lost ?? 0) >= 0;
     case 'culture': return (s.cultures.get(id)?.lost ?? 0) >= 0;
     case 'plague': return (s.plagues.get(id)?.over ?? 0) >= 0;
+    case 'line': return (s.families.line(id)?.ended ?? 0) >= 0;
     case 'dragon': return !s.dragons.list.some((d) => d.id === id && isAlive(d));
   }
 }
@@ -293,6 +295,16 @@ const TELLERS: Record<FactType, Teller> = {
   'realm.debased': teller('crown', 'warning', 'crown', () => ['tale.realm.debased']),
   'city.defaulted': teller('house', 'warning', 'city', () => ['tale.city.defaulted']),
   'family.ruined': teller('house', 'warning', 'folk', () => ['tale.family.ruined']),
+  'family.ennobled': teller('laurel', 'success', 'folk', (d) => {
+    const why = t(`peer.${d.why as PeerKey}`);
+    const from = CLASS_DEFS[Number(d.from)].key;
+    return from === 'destitute' || from === 'peasants' || from === 'workers' ? ['tale.family.ennobled.from', { why, from: t(`class.${from}`).toLowerCase() }] : ['tale.family.ennobled', { why }];
+  }),
+  'family.disgraced': teller('house', 'warning', 'folk', () => ['tale.family.disgraced']),
+  'clan.head': teller('laurel', 'info', 'folk', () => ['tale.clan.head']),
+  'clan.ended': teller('house', 'warning', 'folk', () => ['tale.clan.ended']),
+  'clan.feud': teller('war', 'warning', 'folk', () => ['tale.clan.feud']),
+  'clan.peace': teller('pact', 'success', 'folk', (d) => [`tale.clan.peace.${d.how as 'time'}`, { years: lasted(Number(d.years)) }]),
   'person.divorced': teller('heart', 'warning', 'folk', () => ['tale.person.divorced']),
   'person.titled': teller('laurel', 'info', 'folk', (d) => ['tale.person.titled', { title: epithetOf(Number(d.title)), why: t(`epithet.${TITLES[Number(d.title)].key}.why`) }, { name: { to: 'person', id: Number(d.person), plain: true } }]),
   'hero.fell': teller('hero', 'warning', 'folk', (d) => [isWild(d) ? 'tale.hero.fell.wild' : 'tale.hero.fell', { n: d.kills }]),

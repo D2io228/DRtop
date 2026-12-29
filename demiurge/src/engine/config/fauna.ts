@@ -85,7 +85,7 @@ export const SPECIES = [
     walk: 1.3, run: 4.6, accel: 10, turn: 7, vision: 10,
     litter: [2, 4], cooldown: 1.5, maturity: 1.5, life: [9, 13], mating: WARM,
     hungerYears: 2.4, stamina: 5, health: 60, bite: 16, meat: 1,
-    diet: { carrion: true, prey: ['rabbit', 'sheep', 'deer'], people: true }, stride: 1.1, mass: 1,
+    diet: { carrion: true, prey: ['rabbit', 'sheep', 'deer', 'horse'], people: true }, stride: 1.1, mass: 1,
   },
   {
     key: 'bear', ramp: 'furBrown', count: 25, group: [1, 1], social: 0,
@@ -102,6 +102,14 @@ export const SPECIES = [
     litter: [3, 8], cooldown: 0.5, maturity: 0.5, life: [3, 6], mating: ANY,
     hungerYears: 1, stamina: 8, health: 6, bite: 0, meat: 0.4,
     diet: {}, stride: 0.6, mass: 0.2,
+  },
+  {
+    key: 'horse', ramp: 'furBrown', count: 100, group: [4, 9], social: 0.9,
+    habitat: ['grassland', 'savanna', 'hills'], aquatic: false,
+    walk: 1.2, run: 4.8, accel: 9, turn: 6, vision: 10,
+    litter: [1, 2], cooldown: 0.9, maturity: 1.5, life: [14, 20], mating: WARM,
+    hungerYears: 1, stamina: 12, health: 70, bite: 4, meat: 3,
+    diet: { grass: 9 }, stride: 1.4, mass: 3,
   },
 ] as const satisfies readonly SpeciesDef[];
 export type SpeciesKey = (typeof SPECIES)[number]['key'];

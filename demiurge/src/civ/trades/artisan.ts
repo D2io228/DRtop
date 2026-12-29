@@ -83,7 +83,7 @@ export const artisan: Trade = {
 const LOOKS: Record<Recipe['key'], readonly [SoundId | '', BurstId]> = {
   flour: ['', 'dust'], bread: ['', 'steam'], boards: ['chop', 'chips'], furniture: ['hammer', 'chips'], wool: ['', 'fur'], cloth: ['', 'fur'],
   broadcloth: ['', 'fur'], wares: ['', 'dust'], chairs: ['hammer', 'chips'],
-  clay: ['dig', 'clods'], pottery: ['', 'dust'], grapes: ['rustle', 'leaves'], wine: ['', 'droplets'], leather: ['', 'dust'],
+  clay: ['dig', 'clods'], pottery: ['', 'dust'], grapes: ['rustle', 'leaves'], wine: ['', 'droplets'], leather: ['', 'dust'], carts: ['hammer', 'chips'],
 };
 
 /** What a stroke looks and sounds like. */

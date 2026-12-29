@@ -1,4 +1,4 @@
-import { BOAT_DEFS, SAILING } from '../engine/config';
+import { SHIP_DEFS, SAILING } from '../engine/config';
 
 /** What a boat is doing. Up to `boarding` it lies at a quay. */
 export const BOAT_STATES = ['slip', 'launch', 'moored', 'boarding', 'sail', 'work', 'adrift', 'sink'] as const;
@@ -12,7 +12,7 @@ export const ORDER = Object.fromEntries(ORDERS.map((key, k) => [key, k])) as Rec
 
 const SLOTS = 512;
 const FLOATS = ['x', 'y', 'prevX', 'prevY', 'dir', 'prevDir', 'speed', 'health', 'load', 'brought', 'work', 'goalX', 'goalY', 'near', 'airX', 'airY', 'swellX', 'swellY', 'streamX', 'streamY', 'roll', 'water', 'helm'] as const;
-const BYTES = ['alive', 'kind', 'state', 'order', 'trip', 'good', 'crew', 'color', 'race', 'berth', 'called', 'tries', 'burning', 'marks', 'mark', 'waits', 'hauls'] as const;
+const BYTES = ['alive', 'kind', 'model', 'state', 'order', 'trip', 'good', 'crew', 'color', 'race', 'berth', 'called', 'tries', 'burning', 'marks', 'mark', 'waits', 'hauls'] as const;
 const INTS = ['city', 'dock', 'seed', 'since', 'until', 'moved', 'calledAt', 'chart', 'left', 'launched', 'trips', 'army', 'foe'] as const;
 
 /**
@@ -57,8 +57,9 @@ export class Fleet {
   readonly goalY = new Float32Array(SAILING.most);
   readonly near = new Float32Array(SAILING.most);
   readonly alive = new Uint8Array(SAILING.most);
-  /** BOATS, AFLOAT, ORDER. */
+  /** BOATS, SHIPS, AFLOAT, ORDER. */
   readonly kind = new Uint8Array(SAILING.most);
+  readonly model = new Uint8Array(SAILING.most);
   readonly state = new Uint8Array(SAILING.most);
   readonly order = new Uint8Array(SAILING.most);
   /** ORDER it left the harbor for, whatever it does right now. */
@@ -154,6 +155,6 @@ export class Fleet {
 
   /** Benches still empty for the crew. */
   benches(b: number): number {
-    return BOAT_DEFS[this.kind[b]].crew[1] - this.crew[b];
+    return SHIP_DEFS[this.model[b]].crew[1] - this.crew[b];
   }
 }

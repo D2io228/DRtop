@@ -40,6 +40,7 @@ function stateRow(s: Sim, route: TradeRoute): InspectorRow {
 function wayRows(s: Sim, route: TradeRoute): InspectorRow[] {
   return [
     { label: t('route.way'), value: route.length === 0 ? t('route.way.unknown') : t('route.tiles', { n: Math.round(route.length) }), why: route.sea ? t('route.way.sea') : t('route.way.land', { n: percent(route.paved) }) },
+    ...(route.fords > 0 ? [{ label: t('route.fords'), value: String(route.fords), tone: 'bad' as const, why: t('route.fords.why') }] : []),
     { label: t('route.age'), value: years(ageOf(route, s.tick)), why: t('route.age.why', { n: yearOf(route.since) }) },
     { label: t('route.trips'), value: whole(route.trips), why: t('route.trips.why', { ago: years(ageOf({ since: route.last }, s.tick)) }) },
     ...(route.robbed.length > 0 ? [{ label: t('route.robbed'), value: String(route.robbed.length), why: t('route.robbed.why') }] : []),

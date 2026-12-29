@@ -117,6 +117,29 @@ export const bear: AsciiFrame = {
   ],
 };
 
+export const horse: AsciiFrame = {
+  primary: 'furBrown',
+  secondary: 'furDark',
+  rows: [
+    '......4..4......',
+    '.....D44.44.....',
+    '....DD444444....',
+    '...DDC44444433..',
+    '...DC4444x44443.',
+    '..DDC4444444444.',
+    '..DC444444444454',
+    '..DC44444444453x',
+    '.DDC444443344444',
+    '.DC44444433.3333',
+    '.DC44444443.....',
+    'DDC44444443.....',
+    'DC444444443.....',
+    'DC4444444443....',
+    'D34444444443....',
+    '333333333333....',
+  ],
+};
+
 export const fish: AsciiFrame = {
   primary: 'scaleBlue',
   secondary: 'bone',

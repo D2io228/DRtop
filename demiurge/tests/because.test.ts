@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { build, city, courts, flat, realmOf, run, town } from './worlds';
 import { take } from '../src/chronicle/Tally';
-import { BUILDING, CAUSES, FEATS_MOST, GOOD, TICKS_PER_YEAR, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_PACE_MS, TOAST_REST_MS } from '../src/engine/config';
+import { FIRST_RACE, BUILDING, CAUSES, FEATS_MOST, GOOD, TICKS_PER_YEAR, TOAST_LEAST_MS, TOAST_LIFE_MS, TOAST_PACE_MS, TOAST_REST_MS } from '../src/engine/config';
 import type { EventData, EventType } from '../src/engine/EventBus';
 import { en } from '../src/engine/strings/en';
 import { roomFor, Toasts, type ToastSpec, type ToastView } from '../src/engine/Toasts';
@@ -143,7 +143,7 @@ describe('counting people', () => {
     const c = city(s, 100, 100, 8);
     build(s, c, BUILDING.hearth, 99, 99);
     c.stock[GOOD.grain] = 200;
-    s.animals.spawn(s, 6, 120, 120, 0);
+    s.animals.spawn(s, FIRST_RACE, 120, 120, 0);
     const { length } = s.folk.all;
     const { tick } = s;
     expect(take(s)).toMatchObject({ tick, people: 9 });

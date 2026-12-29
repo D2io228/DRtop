@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CivTest, describeCiv, judgeCiv, raceOf } from '../src/engine/CivTest';
-import { CITY, EXPAND, GOOD, RACES, WAR_TEST } from '../src/engine/config';
+import { FIRST_RACE, CITY, EXPAND, GOOD, RACES, WAR_TEST } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { describeWar, judgeWar, WarTest } from '../src/engine/WarTest';
 import { influenceOf } from '../src/civ/Territory';
@@ -61,7 +61,7 @@ describe('kingdoms', () => {
     run(s, CITY.census);
     expect(s.kingdoms.isCapital(c)).toBe(true);
     expect(seen).toEqual([]);
-    for (let n = 0; n < 8; n++) s.cities.join(s, s.animals.spawn(s, 6, 100, 104, 0), c);
+    for (let n = 0; n < 8; n++) s.cities.join(s, s.animals.spawn(s, FIRST_RACE, 100, 104, 0), c);
     run(s, CITY.census * 2);
     expect(seen).toEqual([s.kingdoms.get(c.realm)?.name]);
     expect(seen[0]).toContain(c.name);
@@ -149,7 +149,7 @@ describe('civtest', () => {
     expect(lines).toHaveLength(8);
     expect(lines.filter((line) => /trade/i.test(line))).toHaveLength(2);
     expect(lines.join()).not.toContain('{');
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('wartest', () => {

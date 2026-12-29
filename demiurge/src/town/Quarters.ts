@@ -4,7 +4,7 @@ import type { Family } from '../family/Families';
 import type { World } from '../world/World';
 
 const TRADES: Record<number, QuarterKey> = {
-  [JOB.trader]: 'merchant', [JOB.banker]: 'merchant', [JOB.farmer]: 'fields', [JOB.shepherd]: 'fields', [JOB.vintner]: 'fields', [JOB.fisher]: 'harbor', [JOB.soldier]: 'guard', [JOB.priest]: 'temple',
+  [JOB.trader]: 'merchant', [JOB.banker]: 'merchant', [JOB.farmer]: 'fields', [JOB.shepherd]: 'fields', [JOB.groom]: 'fields', [JOB.vintner]: 'fields', [JOB.fisher]: 'harbor', [JOB.soldier]: 'guard', [JOB.priest]: 'temple',
   [JOB.ruler]: 'noble', [JOB.smith]: 'craft', [JOB.miller]: 'craft', [JOB.baker]: 'craft', [JOB.carpenter]: 'craft', [JOB.weaver]: 'craft', [JOB.potter]: 'craft', [JOB.tanner]: 'craft',
 };
 /** How much a quarter keeps away from another: from * QUARTERS.length + to. */

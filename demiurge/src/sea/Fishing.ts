@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, FISHING, GOOD, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
+import { BOAT, SHIP_DEFS, BOAT_HARM, FISHING, GOOD, secondsToTicks, TICKS_PER_SECOND } from '../engine/config';
 import { foodOf, store, type City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import type { Duty } from './Duties';
@@ -70,7 +70,7 @@ function crowded(s: Sim, b: number, x: number, y: number): boolean {
 export function findShoal(s: Sim, b: number, harbor: Harbor, course: Course): { x: number; y: number } | null {
   const { fleet, ways } = s.boats;
   const { rng } = s;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   let best: { x: number; y: number } | null = null;
   let most = 0;
   const turn = rng.range(0, Math.PI * 2);
@@ -85,7 +85,7 @@ export function findShoal(s: Sim, b: number, harbor: Harbor, course: Course): { 
     const way = ways.length(course, x, y);
     if (way > FISHING.reach) continue;
     const haul = haulAt(s, x, y);
-    if (haul < FISHING.poor * 1.4 || crowded(s, b, x, y) || !dares(s, fleet.kind[b], harbor.x, harbor.y, x, y)) continue;
+    if (haul < FISHING.poor * 1.4 || crowded(s, b, x, y) || !dares(s, fleet.model[b], harbor.x, harbor.y, x, y)) continue;
     const seconds = (way * 2) / def.speed + (HAULS + 1.5) * FISHING.haul;
     const worth = Math.min(def.hold, haul * HAULS) / seconds;
     if (worth <= most) continue;
@@ -175,7 +175,7 @@ function netAt(s: Sim, b: number): [number, number] {
 function haul(s: Sim, b: number): void {
   const { fleet, harbors, ways } = s.boats;
   const { rng } = s;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const [x, y] = [fleet.x[b], fleet.y[b]];
   // Two pull faster and lose less than one.
   const hands = 0.7 + 0.3 * Math.min(1, (fleet.crew[b] - 1) / Math.max(1, def.crew[1] - 1));

@@ -53,6 +53,7 @@ export const powers = {
   'power.wolf.desc': 'Hunts in packs. Needs prey to survive.',
   'power.bear.desc': 'Eats berries and fish, sometimes more. Sleeps through cold winters.',
   'power.fish.desc': 'Lives in lakes and the sea.',
+  'power.horse.desc': 'Runs in herds over open grass. People catch it, tame it, and ride.',
 
   'power.human.desc': 'Curious farmers and traders. At home on meadows and in light woods.',
   'power.elf.desc': 'Long-lived archers of the forest. They have few children.',

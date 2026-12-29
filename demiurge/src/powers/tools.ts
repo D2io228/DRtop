@@ -1,4 +1,4 @@
-import { BOAT_DEFS, CREATURE_LOOK, STAGE } from '../engine/config';
+import { SHIP_DEFS, CREATURE_LOOK, STAGE } from '../engine/config';
 import { STATE } from '../sim/Creatures';
 import { clearTree } from '../sim/Trees';
 import { ANY_BRUSH, area, eachTile } from './common';
@@ -31,7 +31,7 @@ export const TOOLS: readonly PowerDef[] = [
         out.tint = 'foam';
         out.x = fleet.x[boat];
         out.y = fleet.y[boat] - 0.6;
-        out.radius = BOAT_DEFS[fleet.kind[boat]].long + 0.3;
+        out.radius = SHIP_DEFS[fleet.model[boat]].long + 0.3;
         return;
       }
       const slot = creatureAt(s, x, y, zoom);

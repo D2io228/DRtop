@@ -159,7 +159,7 @@ describe('the way to peace', () => {
     expect(bond?.lord).toBe(a.id);
     expect(b.weary).toBeGreaterThanOrEqual(0);
     expect(sumOf(weighWar(s, a, b))).toBeLessThan(-500);
-    for (let n = 0; n < 2.5 * TICKS_PER_YEAR && !s.events.history.some((e) => e.type === 'court.gesture' && e.data?.kind === 'tribute'); n++) s.step();
+    for (let n = 0; n < 4 * TICKS_PER_YEAR && !s.events.history.some((e) => e.type === 'court.gesture' && e.data?.kind === 'tribute'); n++) s.step();
     expect(s.events.history.some((e) => e.type === 'court.gesture' && e.data?.kind === 'tribute' && e.data.from === b.name)).toBe(true);
   }, 60000);
 

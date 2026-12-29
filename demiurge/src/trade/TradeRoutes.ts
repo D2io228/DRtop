@@ -10,7 +10,7 @@ import { sumOf } from '../realm/Opinions';
 import { AFLOAT } from '../sea/Fleet';
 import { Caravans } from './Caravans';
 import { haltOf, harborOf, survey } from './Survey';
-import { ageOf, closeBooks, gainOf, newRoute, richFrom, worthOf, type EndKey, type TradeRoute } from './Route';
+import { ageOf, closeBooks, fordsOf, gainOf, newRoute, richFrom, worthOf, type EndKey, type TradeRoute } from './Route';
 import { Merchants } from './Merchants';
 import { whisper } from './Whispers';
 
@@ -106,7 +106,7 @@ export class TradeRoutes implements System {
   caravan(s: Sim, c: City, o: City): Carrier | null {
     const route = this.list.length === 0 ? null : this.between(c.id, o.id);
     if (!route || route.sea || !this.due(s, route, c.id)) return null;
-    return { bag: this.caravans.bagOf(c), toll: s.routes.between(s, c, o) * COMMERCE.perTile, keen: true, habit: this.habit(s, route, c, o) };
+    return { ...this.caravans.roomFor(c, route), toll: s.routes.between(s, c, o) * COMMERCE.perTile, keen: true, habit: this.habit(s, route, c, o) };
   }
 
   /** What draws a trader to a partner of old, in points of worth. */
@@ -227,6 +227,12 @@ export class TradeRoutes implements System {
     }
     if (halt !== null) return s.tick - route.haltedAt > SHUT ? this.close(s, route, halt) : undefined;
     if (s.tick - Math.max(route.last, route.left[0], route.left[1]) > IDLE) return this.close(s, route, route.sea && !(harborOf(s, a) && harborOf(s, b)) ? 'harbor' : 'idle');
+    if (!route.sea) {
+      const fords = fordsOf(s, route.way);
+      // A bridge is gone: is there another one?
+      if (fords > route.fords) route.surveyed = -Infinity;
+      route.fords = fords;
+    }
     if (!survey(s, route, a, b)) this.close(s, route, 'way');
   }
 

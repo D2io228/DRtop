@@ -109,6 +109,12 @@ export const VOICES: Record<SoundId, Voice> = {
     s.hiss(out, at, { color: 'pink', filter: { type: 'bandpass', f: 900 * p, q: 1.2 }, gain: 0.6, rise: 0.02, fall: 0.18 });
     return s.tone(out, at, { wave: 'sawtooth', from: 255 * p, to: 165 * p, gain: 1, rise: 0.03, hold: 0.06, fall: 0.2, filter: { type: 'bandpass', f: 620 * p, q: 1.3 } });
   },
+  // A neigh: it climbs, breaks, and trembles all the way down.
+  horse(s, out, at, p) {
+    s.hiss(out, at + 0.55, { color: 'pink', filter: { type: 'bandpass', f: 760 * p, q: 1.1 }, gain: 0.5, rise: 0.03, fall: 0.22 });
+    s.tone(out, at, { wave: 'sawtooth', from: 420 * p, to: 980 * p, gain: 0.7, rise: 0.04, hold: 0.04, fall: 0.12, vibrato: [11, 60], filter: { type: 'bandpass', f: 1300 * p, q: 0.9 } });
+    return s.tone(out, at + 0.14, { wave: 'sawtooth', from: 960 * p, to: 360 * p, gain: 0.9, rise: 0.03, hold: 0.14, fall: 0.34, tremolo: [13, 0.7], vibrato: [13, 90], filter: { type: 'bandpass', f: 1150 * p, q: 0.9 } });
+  },
   rabbit(s, out, at, p) {
     s.tone(out, at, { wave: 'triangle', from: 1500 * p, to: 2050 * p, gain: 0.8, rise: 0.012, fall: 0.07 });
     return s.tone(out, at + 0.11, { wave: 'triangle', from: 1750 * p, to: 1350 * p, gain: 0.7, rise: 0.012, fall: 0.09 });

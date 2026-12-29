@@ -148,22 +148,22 @@ export const ECOLOGY = {
   /** Grazing animals (in units of a sheep) one chunk of full grass can carry. */
   grazersPerChunk: 130,
   /** Share of the pasture a grazing species can fill, and how much the others count against it. */
-  niche: [0.24, 0.26, 0.22, 1, 1, 1],
+  niche: [0.24, 0.26, 0.22, 1, 1, 1, 0.2],
   rivalry: 0.25,
   /** Bears within three by three chunks before no more are born. */
   lonersPerRange: 14,
   /** Meat a chunk must hold per predator before more of them are born. */
   preyPerPredator: 3,
   fishPerChunk: 60,
-  /** Weight of one animal against the capacity: rabbit, sheep, deer, wolf, bear, fish. */
-  weight: [0.4, 1, 1.1, 1, 2.2, 1],
+  /** Weight of one animal against the capacity: rabbit, sheep, deer, wolf, bear, fish, horse. */
+  weight: [0.4, 1, 1.1, 1, 2.2, 1, 1.6],
   /**
    * No more than this many of a species on 92,000 tiles of land. Rabbits feel their own numbers
    * only seasons later, when sickness has spread in crowded warrens: they boom and bust.
    */
-  delay: [7, 0, 0, 0, 0, 0],
+  delay: [7, 0, 0, 0, 0, 0, 0],
   capLand: 92000,
-  cap: [1250, 1000, 900, 260, 90, 700],
+  cap: [1250, 1000, 900, 260, 90, 700, 420],
   carcassYears: 0.5,
   /** The same for people. */
   graveYears: 0.25,

@@ -17,6 +17,7 @@ import { heroRows, realmFates, type HeroRow } from './hero';
 import { mission, relationsOf, type RelationView } from './relations';
 import { years } from './tile';
 import { pastWars, warViews, type PastWarView, type WarView } from './war';
+import { clansOf } from './society';
 import { reignRows, throneRows } from './house';
 
 /** One line in the list of kingdoms. */
@@ -119,6 +120,7 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
       { label: t('kingdoms.era'), value: t(`era.${ERAS[k.era].key}`) },
       ...cultureRow(s, s.cities.get(k.capital)?.culture ?? 0, t('inspect.culture.realm')),
       ...crownFaithRow(s, k),
+      ...clansOf(s, k),
       { label: t('kingdoms.gold'), value: String(Math.round(gold)) },
       { label: t('kingdoms.stability'), value: t('inspect.city.loyalty.of', { n: Math.round(firm) }), bar: firm / 100, tone: firmness(firm), why: t(`kingdoms.stability.${FIRMNESS[firmness(firm)]}`) },
       ...realmFates(k),

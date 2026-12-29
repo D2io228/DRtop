@@ -1,4 +1,4 @@
-import { ARMY, BOAT, BOAT_DEFS, BOAT_HARM, BUILDING, GOOD, HARBOR, HOSTS, JOB, NAVY, SIEGE, secondsToTicks, yearsToTicks } from '../engine/config';
+import { ARMY, BOAT, BOAT_DEFS, BOAT_HARM, BUILDING, GOOD, HARBOR, HOSTS, JOB, NAVY, SIEGE, secondsToTicks, yearsToTicks, SHIP_DEFS } from '../engine/config';
 import { take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { System } from '../engine/Scheduler';
@@ -14,7 +14,7 @@ import { blockade, captain, idle } from './Guard';
 import { volley } from './Gunnery';
 import type { Lane } from './Lanes';
 import { SeaFights } from './SeaFights';
-import { layKeel } from './Shipyard';
+import { layKeel, modelFor } from './Shipyard';
 import { threatened } from './Waters';
 
 /** The transports a ruler waits for before an army is called up. */
@@ -180,12 +180,14 @@ export class Navy implements System {
     const { fleet } = s.boats;
     this.yards.add(dock.id);
     for (let b = 0; b < fleet.count; b++) if (fleet.alive[b] === 1 && fleet.dock[b] === dock.id && fleet.state[b] <= AFLOAT.launch) return -1;
-    const wood = BOAT_DEFS[kind].wood + HARBOR.spare;
+    const model = modelFor(c, kind);
+    if (model < 0) return -1;
+    const wood = SHIP_DEFS[model].wood + HARBOR.spare;
     if (c.stock[GOOD.wood] < wood) {
       this.timber.set(c.id, wood);
       return -1;
     }
-    return layKeel(s, c, dock, kind);
+    return layKeel(s, c, dock, kind, model);
   }
 }
 

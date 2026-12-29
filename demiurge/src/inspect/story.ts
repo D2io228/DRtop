@@ -22,6 +22,7 @@ import { greatest, relativesOf, type Relative } from './legends';
 import { lifeOf } from './life';
 import type { Arms, InspectorModel } from './model';
 import { epithetOf, fullName } from './names';
+import { describeLine } from './line';
 import { describePlague } from './plague';
 import { goneOf, inOrder, people, tellEntry, type Span, type TaleLine, type Voice } from './tales';
 
@@ -187,6 +188,7 @@ export function storyOf(s: Sim, of: Subject): StoryView {
     case 'faith': { const faith = s.faiths.get(id); return { ...pageStory(s, of, faith && describeFaith(s, faith), name, 'revelation'), curve: curveOf(s, 'faiths', id) }; }
     case 'culture': { const culture = s.cultures.get(id); return { ...pageStory(s, of, culture && describeCulture(s, culture), name, 'culture'), curve: curveOf(s, 'cultures', id) }; }
     case 'plague': { const plague = s.plagues.get(id); return pageStory(s, of, plague && describePlague(s, plague), name, 'plague'); }
+    case 'line': { const line = s.families.line(id); return pageStory(s, of, line && describeLine(s, line), name, 'laurel'); }
     case 'dragon': return { ...empty(to, id, name, 'dragon'), subtitle: t('story.sub.dragon', { from: yearOf(tale?.entries[0]?.tick ?? 0) }), gone: goneOf(s, to, id), page: s.dragons.list.some((d) => d.id === id) };
   }
 }

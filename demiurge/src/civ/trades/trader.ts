@@ -95,7 +95,7 @@ export const trader: Trade = {
       default: {
         if (s.tick < pool.until[i]) return;
         const caravan = caravans.of(s, i);
-        const { back, gold } = haggle(s, i, city, other, pool.carry[i], pool.load[i], caravan ? caravans.bagOf(city) : undefined, caravan !== null);
+        const { back, gold } = haggle(s, i, city, other, pool.carry[i], pool.load[i], caravan ? caravans.roomOf(city, caravan) : undefined, caravan !== null);
         pool.load[i] = 0;
         if (back) bag(s, i, back.good, back.amount);
         if (caravan) {

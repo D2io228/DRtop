@@ -9,6 +9,7 @@ import { keepsPlace, openPlaces, takesPlace } from './Places';
 import { costOf, dueOf, inWork } from './Bill';
 import { goalOf, reapOf, wallLook } from './Supply';
 import { spares } from './Walls';
+import { groomed } from '../transport/Herd';
 import { craftFor } from './trades/artisan';
 import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
@@ -112,6 +113,7 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   if (goods) hire(JOB.miner, more(JOB.miner));
   for (const job of ARTISANS) if (openPlaces(s, c, job) > wanted[job] && craftFor(s, c, job)) hire(job, more(job, 1 + Math.floor(c.members.length / 60)));
   if (openPlaces(s, c, JOB.banker) > wanted[JOB.banker]) hire(JOB.banker, 1);
+  if (openPlaces(s, c, JOB.groom) > wanted[JOB.groom] && groomed(s, c)) hire(JOB.groom, 1);
   // Partners who wait for goods are worth another pair of hands.
   hire(JOB.trader, more(JOB.trader, most + s.trade.hands(s, c)));
   const guards = Math.round(guardsOf(s, c));

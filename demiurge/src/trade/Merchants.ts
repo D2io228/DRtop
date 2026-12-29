@@ -1,11 +1,11 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, BUILDING, JOB, secondsToTicks, VOYAGE } from '../engine/config';
+import { BOAT, BOAT_HARM, BUILDING, JOB, secondsToTicks, SHIP_DEFS, VOYAGE } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { landAtDock, mate } from '../sea/Crews';
 import { AFLOAT, ORDER } from '../sea/Fleet';
 import { threatAt } from '../sea/Harm';
 import { turnTo } from '../sea/Orders';
-import { layKeel } from '../sea/Shipyard';
+import { layKeel, modelFor } from '../sea/Shipyard';
 import { STAND, type Building } from '../world/Building';
 import { bestVoyage } from './Overseas';
 
@@ -55,8 +55,9 @@ export class Merchants {
     const { boats } = s;
     this.offers.delete(c.id);
     if (c.shore < 0 && c.jobs[JOB.fisher] === 0) return;
-    const { era, hold } = BOAT_DEFS[BOAT.trader];
-    if (c.era < era || c.members.length === 0) return;
+    const model = modelFor(c, BOAT.trader);
+    if (model < 0 || c.members.length === 0) return;
+    const { hold } = SHIP_DEFS[model];
     let docked: Building | null = null;
     let slipFree = false;
     let market = false;
@@ -97,7 +98,7 @@ export class Merchants {
     const { fleet } = s.boats;
     for (let b = 0; b < fleet.count; b++) {
       if (fleet.alive[b] === 0 || fleet.city[b] !== c.id || fleet.kind[b] !== BOAT.trader || fleet.state[b] !== AFLOAT.boarding) continue;
-      if (fleet.crew[b] >= BOAT_DEFS[BOAT.trader].crew[0] || s.tick - fleet.since[b] < WAITS) continue;
+      if (fleet.crew[b] >= SHIP_DEFS[fleet.model[b]].crew[0] || s.tick - fleet.since[b] < WAITS) continue;
       landAtDock(s, b);
       turnTo(s, b, AFLOAT.moored, ORDER.none);
     }

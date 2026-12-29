@@ -1,4 +1,4 @@
-import { ARM, BOAT, BOAT_DEFS, NAVY, secondsToTicks, SHOT, SHOTS, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
+import { ARM, BOAT, SHIP_DEFS, NAVY, secondsToTicks, SHOT, SHOTS, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
 import { mightOf, pierce } from '../civ/Combat';
 import type { Sim } from '../engine/Sim';
 import type { Cause } from '../sim/Creatures';
@@ -47,7 +47,7 @@ export function volley(s: Sim, b: number, ticks: number): void {
     const i = mate(s, b, rng.int(0, Math.max(0, fleet.crew[b] - 1)));
     // Soldiers on a transport shoot only if that is their trade; on a warship there are bows for all.
     if (i < 0 || (fleet.kind[b] !== BOAT.warship && (pool.arm[i] & ARM.bow) === 0)) continue;
-    const along = rng.range(-0.35, 0.35) * BOAT_DEFS[fleet.kind[b]].long;
+    const along = rng.range(-0.35, 0.35) * SHIP_DEFS[fleet.model[b]].long;
     shootAt(s, i, foe, { x: fleet.x[b] + Math.cos(fleet.dir[b]) * along, y: fleet.y[b] + Math.sin(fleet.dir[b]) * along, z: fight.deck }, 1);
     s.navy.fights.note(s, b, foe);
   }
@@ -60,7 +60,7 @@ export function shootAt(s: Sim, i: number, foe: number, from: { readonly x: numb
   const d = Math.hypot(fleet.x[foe] - from.x, fleet.y[foe] - from.y);
   const time = d / SHOTS[SHOT.arrow].speed;
   const off = 0.25 + d * fight.astray;
-  const along = rng.range(-0.35, 0.35) * BOAT_DEFS[fleet.kind[foe]].long + fleet.speed[foe] * time;
+  const along = rng.range(-0.35, 0.35) * SHIP_DEFS[fleet.model[foe]].long + fleet.speed[foe] * time;
   const x = fleet.x[foe] + Math.cos(fleet.dir[foe]) * along + rng.range(-off, off);
   const y = fleet.y[foe] + Math.sin(fleet.dir[foe]) * along + rng.range(-off, off) * 0.8;
   s.projectiles.fire(s, SHOT.arrow, i, x, y, -1, SOLDIER.arrow * fight.arrow * force * mightOf(s, i), 'slain', from);
@@ -87,7 +87,7 @@ export function hitDeck(s: Sim, i: number, x: number, y: number, force: number, 
 /** Tiles from a point to the hull of a boat. */
 function toHull(s: Sim, b: number, x: number, y: number): number {
   const { fleet } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const [dx, dy] = [x - fleet.x[b], y - fleet.y[b]];
   const [cos, sin] = [Math.cos(fleet.dir[b]), Math.sin(fleet.dir[b])];
   return Math.hypot(Math.max(0, Math.abs(dx * cos + dy * sin) - def.long * 0.45), Math.max(0, Math.abs(dy * cos - dx * sin) - def.wide * 0.45));
@@ -96,7 +96,7 @@ function toHull(s: Sim, b: number, x: number, y: number): number {
 /** Drives the bow into another ship, if it is there. `fleet.until` = when it can be done again. */
 export function ram(s: Sim, b: number, foe: number): boolean {
   const { fleet } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const [cos, sin] = [Math.cos(fleet.dir[b]), Math.sin(fleet.dir[b])];
   const [bx, by] = [fleet.x[b] + cos * def.long * 0.48, fleet.y[b] + sin * def.long * 0.48];
   if (s.tick < fleet.until[b] || fleet.speed[b] < fight.speed || toHull(s, foe, bx, by) > 0.35) return false;

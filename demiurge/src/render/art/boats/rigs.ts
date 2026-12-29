@@ -1,10 +1,11 @@
+import { BOAT, ROLE_OF } from '../../../engine/config';
 import { hash01 } from '../../../engine/Rng';
 import { ramp, type Ramp } from '../../Palette';
 import type { Model } from '../shipwright';
 import { hullOf, halfWidth, topAt } from './hulls';
 
-/** Mast and sail of a kind of boat, in native pixels. */
-interface Rig {
+/** A mast with its sail, in native pixels. */
+interface Mast {
   /** Where the mast stands along the keel, and its height. */
   readonly at: number;
   readonly mast: number;
@@ -12,17 +13,33 @@ interface Rig {
   readonly head: number;
   readonly foot: number;
   readonly span: number;
-  /** Pairs of oars. */
+}
+
+/** What stands on a boat: the mast the crew sails with, those before and behind it, and pairs of oars. */
+interface Rig extends Mast {
+  readonly more?: readonly Mast[];
   readonly oars: number;
 }
 
-/** Rigs in the order of BOATS. */
+/** Rigs in the order of SHIPS. */
 export const RIGS: readonly Rig[] = [
   { at: 1.4, mast: 19.4, head: 16.4, foot: 7, span: 5.6, oars: 1 },
   { at: 1.8, mast: 31, head: 26.4, foot: 11, span: 9.6, oars: 0 },
   { at: 0.8, mast: 29.5, head: 24.4, foot: 10, span: 9.4, oars: 6 },
   { at: 1.5, mast: 32, head: 27.2, foot: 12.5, span: 11, oars: 0 },
+  { at: 0.8, mast: 13.4, head: 11.6, foot: 4.4, span: 3.8, oars: 1 },
+  { at: 1.6, mast: 37, head: 31.6, foot: 13.6, span: 11.4, oars: 0 },
+  { at: 4.6, mast: 34, head: 29.4, foot: 12, span: 9, oars: 0, more: [{ at: -8.4, mast: 29, head: 25, foot: 13.4, span: 6.6 }] },
+  { at: 1.4, mast: 41, head: 35.6, foot: 15, span: 11.6, oars: 0, more: [{ at: 14, mast: 32, head: 27.4, foot: 16.4, span: 7.4 }, { at: -13.6, mast: 32, head: 28, foot: 19, span: 6 }] },
+  { at: 1, mast: 42, head: 37, foot: 14.6, span: 11.4, oars: 0, more: [{ at: 14.6, mast: 35, head: 30.4, foot: 14.4, span: 8.4 }, { at: -13.8, mast: 33, head: 29, foot: 18.4, span: 6.6 }] },
+  { at: 0.6, mast: 48, head: 42.4, foot: 17, span: 12.6, oars: 0, more: [{ at: 16.4, mast: 41, head: 36, foot: 17, span: 9.8 }, { at: -15.4, mast: 38, head: 33.4, foot: 20, span: 8 }] },
 ];
+const mastsOf = (kind: number): readonly Mast[] => {
+  const rig = RIGS[kind];
+  return rig.more ? [...rig.more, rig] : [rig];
+};
+/** Rafts and boats carry a stick and a rag. */
+const light = (kind: number): boolean => ROLE_OF[kind] === BOAT.fisher;
 
 /** Where the wind blows to, seen from the helm: straight ahead, to starboard, to port. */
 export const BRACES = 3;
@@ -32,21 +49,20 @@ export const RIPPLES = 3;
 
 const mastWood = (race: number): Uint32Array => ramp(race === 1 ? 'livingWood' : race === 3 ? 'bark' : 'timber').pixels;
 
-function mast(m: Model, kind: number, race: number): void {
-  const { at, mast: high } = RIGS[kind];
+function mast(m: Model, kind: number, race: number, { at, mast: high }: Mast): void {
   const wood = mastWood(race);
   const { deck } = hullOf(kind, race);
   for (let z = deck; z <= high; z += 0.45) {
     m.dot(at, 0, z, wood, 3, -0.2);
-    if (kind > 0) m.dot(at + 0.6, 0.6, z, wood, 2, -0.3);
+    if (!light(kind)) m.dot(at + 0.6, 0.6, z, wood, 2, -0.3);
   }
 }
 
 /** A little flag that shows the wind, in the color of the kingdom. */
 function pennant(m: Model, kind: number, blows: number, ripple: number, cloth: Ramp): void {
   const { at, mast: high } = RIGS[kind];
-  const long = kind === 0 ? 5 : 9;
-  const deep = kind === 0 ? 2 : 3;
+  const long = light(kind) ? 5 : 9;
+  const deep = light(kind) ? 2 : 3;
   for (let k = 0; k <= long; k += 0.4) {
     const wave = Math.sin(k * 0.9 + ripple * 2.1) * 0.6 * (k / long);
     for (let z = 0; z <= (1 - k / long) * deep + 0.4; z += 0.4) m.dot(at + Math.cos(blows) * k, Math.sin(blows) * k, high - 0.2 - z + wave, cloth.pixels, z < 0.8 ? 4 : 3, 0.4);
@@ -89,14 +105,19 @@ const SAILS: readonly Cloth[] = [
 
 /** Mast, yard and a sail full of wind. */
 export function laySail(m: Model, kind: number, race: number, cloth: Ramp, brace: number, ripple: number): void {
-  const { at, head, foot, span } = RIGS[kind];
+  for (const one of mastsOf(kind)) hoist(m, kind, race, cloth, brace, ripple, one);
+  pennant(m, kind, BLOWS[brace], ripple, cloth);
+}
+
+function hoist(m: Model, kind: number, race: number, cloth: Ramp, brace: number, ripple: number, one: Mast): void {
+  const { at, head, foot, span } = one;
   const blows = BLOWS[brace];
   // The yard turns halfway into the wind, and a little toward the viewer: a sail seen from its edge is a stick.
   const normal = blows * 0.55 + 0.46 * m.south[1] * Math.abs(m.south[1]) ** 3;
   const [nu, nv] = [Math.cos(normal), Math.sin(normal)];
   const [yu, yv] = [-nv, nu];
   const { cut, hem, dye } = SAILS[race];
-  mast(m, kind, race);
+  mast(m, kind, race, one);
   const wide = span;
   const high = head - foot;
   const belly = wide * (ripple === 0 ? 0.5 : 0.4);
@@ -121,15 +142,19 @@ export function laySail(m: Model, kind: number, race: number, cloth: Ramp, brace
   const wood = mastWood(race);
   const yard = wide * cut(0) + 0.8;
   for (let p = -yard; p <= yard; p += 0.4) m.dot(at + yu * p + nu * 0.4, yv * p + nv * 0.4, head + 0.5, wood, 3, 0.5);
-  pennant(m, kind, blows, ripple, cloth);
 }
 
 /** The sail rolled up under its yard, which is lowered a little. */
 export function layFurled(m: Model, kind: number, race: number, cloth: Ramp, ripple: number, bare = false): void {
-  const { at, head, span } = RIGS[kind];
+  for (const one of mastsOf(kind)) {
+    mast(m, kind, race, one);
+    if (!bare) furl(m, race, cloth, one);
+  }
+  if (!bare) pennant(m, kind, Math.PI * (ripple === 0 ? 0.94 : 1.06), ripple, cloth);
+}
+
+function furl(m: Model, race: number, cloth: Ramp, { at, head, span }: Mast): void {
   const wood = mastWood(race);
-  mast(m, kind, race);
-  if (bare) return;
   const z = head * 0.82;
   const wool = ramp(race === 1 ? 'silverLeaf' : race === 3 ? 'hide' : race === 2 ? 'linen' : 'wool').pixels;
   for (let p = -span; p <= span; p += 0.36) {
@@ -137,7 +162,6 @@ export function layFurled(m: Model, kind: number, race: number, cloth: Ramp, rip
     m.dot(at + 0.4, p, z + 0.9, wood, 3, 0.4);
     for (let d = 0; d <= sag; d += 0.4) m.dot(at + 0.6, p, z - d, Math.floor(p / 2.4 + 40) % 2 === 0 ? wool : cloth.pixels, d < 0.7 ? 4 : 2, 0.5);
   }
-  pennant(m, kind, Math.PI * (ripple === 0 ? 0.94 : 1.06), ripple, cloth);
 }
 
 /** Oars in the water, at one of four moments of a stroke. */
@@ -149,11 +173,11 @@ export function layOars(m: Model, kind: number, race: number, stroke: number): v
   const swing = [-0.5, 0, 0.5, 0][stroke];
   const lift = stroke === 1 ? 2.2 : 0;
   for (let n = 0; n < oars; n++) {
-    const u = kind === 0 ? -0.6 : -h.long * 0.5 + (n * h.long) / (oars - 0.4);
+    const u = light(kind) ? -0.6 : -h.long * 0.5 + (n * h.long) / (oars - 0.4);
     const t = u / h.long;
     for (const side of [-1, 1]) {
       const v = halfWidth(h, t);
-      const far = kind === 0 ? 5 : 6.4;
+      const far = light(kind) ? 5 : 6.4;
       m.line([u, side * v, topAt(h, t) - 0.4], [u - swing * far, side * (v + far), 0.2 + lift], wood, 3, 0.8);
     }
   }

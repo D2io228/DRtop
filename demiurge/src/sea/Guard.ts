@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, NAVY, RELATION, SAILING, secondsToTicks } from '../engine/config';
+import { BOAT, SHIP_DEFS, BOAT_HARM, NAVY, RELATION, SAILING, secondsToTicks } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { swayOf } from '../realm/Rulers';
 import type { Army } from '../war/Army';
@@ -176,7 +176,7 @@ function chase(s: Sim, b: number, foe: number): void {
   }
   if (ram(s, b, foe)) return;
   if (s.tick >= fleet.until[b]) {
-    const time = Math.min(2, d / BOAT_DEFS[fleet.kind[b]].speed) * fleet.speed[foe];
+    const time = Math.min(2, d / SHIP_DEFS[fleet.model[b]].speed) * fleet.speed[foe];
     steer(s, b, x[foe] + Math.cos(fleet.dir[foe]) * time, y[foe] + Math.sin(fleet.dir[foe]) * time);
     return;
   }
@@ -214,7 +214,7 @@ export function captain(s: Sim, b: number): void {
 /** At the quay: is there something to do, and who comes along? */
 export function idle(s: Sim, b: number, war: boolean, rests: number): void {
   const { fleet, harbors, ways } = s.boats;
-  const [least] = BOAT_DEFS[fleet.kind[b]].crew;
+  const [least] = SHIP_DEFS[fleet.model[b]].crew;
   if (fleet.state[b] === AFLOAT.boarding) {
     // Too few have come: another time.
     if (fleet.crew[b] < least && s.tick - fleet.since[b] > CALLS) {

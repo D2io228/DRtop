@@ -4,8 +4,8 @@ import { layFurled, layOars, laySail } from './boats/rigs';
 import { layFoam } from './boats/waters';
 import { mirrorOf, Model, type BoatImage } from './shipwright';
 
-/** Side of the square picture of each kind of BOATS, in native pixels; the water line is below its middle. */
-const SIZES = [46, 74, 84, 84] as const;
+/** Side of the square picture of each of the SHIPS, in native pixels; the water line is below its middle. */
+const SIZES = [46, 74, 84, 84, 40, 84, 84, 102, 106, 122] as const;
 const DEEP = 0.64;
 /** Pictures of a boat going down. */
 export const SINKING = 7;

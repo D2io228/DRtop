@@ -1,5 +1,5 @@
 import { GOODS } from '../engine/config';
-import { BEAST_COATS, BEAST_FRAMES, drawBeast, drawPack, type StableImage } from './art/packs';
+import { BEAST_COATS, BEAST_KINDS, BEAST_FRAMES, drawBeast, drawPack, type StableImage } from './art/packs';
 import { mirrored } from './art/poses';
 import { clothOf } from './Masonry';
 import type { SpriteAtlas } from './SpriteAtlas';
@@ -30,7 +30,7 @@ export class Stable {
 
   /** `good` below 0 = empty packs under a cloth. */
   pack(kind: number, good: number, color: number, left: number): number {
-    const key = color * 4 + kind;
+    const key = color * BEAST_KINDS + kind;
     let first = this.packs.get(key);
     if (first === undefined) {
       first = this.atlas.count;

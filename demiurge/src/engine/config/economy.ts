@@ -32,7 +32,7 @@ export const WAGE = {
   /** Share of what a trip brings in that belongs to the trader. */
   margin: 0.4,
   /** Yearly pay from the chest. */
-  salary: { builder: 7, soldier: 7, scholar: 8, priest: 7, ruler: 18, trader: 9, banker: 10 } as Partial<Record<JobKey, number>>,
+  salary: { builder: 7, soldier: 7, scholar: 8, priest: 7, ruler: 18, trader: 9, banker: 10, groom: 8 } as Partial<Record<JobKey, number>>,
   /** Worth per head in the chest at which wages are paid in full, and the most they rise. */
   full: 4,
   most: 1.25,

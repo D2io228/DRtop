@@ -25,7 +25,8 @@ function pair(seed = 'velmora', race = 0): Sim {
 }
 
 const only = (s: Sim): City => {
-  expect(s.cities.list.length).toBe(1);
+  // Young people may have set out for a place of their own by now: the first town is the one that is meant.
+  expect(s.cities.list.length).toBeGreaterThanOrEqual(1);
   return s.cities.list[0];
 };
 const count = (c: City, type: number): number => c.buildings.filter((b) => b.type === type && b.stand === STAND.whole).length;
@@ -63,7 +64,7 @@ describe('settlements', () => {
     expect(goodsOf(c)).toBeLessThanOrEqual(c.goodsRoom + 1e-3);
 
     // Everybody and everything can explain itself.
-    expect(describeCity(s, c).sections.map(({ label }) => label).filter((label) => label !== 'Faith')).toEqual(['People', 'Stores', 'Craft and trade', 'Prices and money', 'Life in town', 'Culture', 'Knowledge', 'Guard and grudges', 'Work', 'Why people live here']);
+    expect(describeCity(s, c).sections.map(({ label }) => label).filter((label) => label !== 'Faith')).toEqual(['People', 'Society', 'Stores', 'Craft and trade', 'Prices and money', 'Life in town', 'Culture', 'Knowledge', 'Guard and grudges', 'Work', 'Why people live here']);
     const home = describePerson(s, c.members[0], false).sections.flatMap(({ rows }) => rows).find(({ label }) => label === 'Home');
     expect(home?.value).toBe(c.name);
   }, 90_000);

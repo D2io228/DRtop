@@ -49,5 +49,17 @@ const sounds = /export const SOUNDS = \[([^\]]*)\]/.exec(effects)[1].match(/\w+(
 const callers = texts.filter(([file]) => file !== 'engine/Effects.ts' && !/^(render\/icons|engine\/strings)/.test(file)).map(([, text]) => text).join('\n');
 for (const id of sounds) if (!new RegExp(`(?:'|key: ')${id}'`).test(callers)) fail('engine/Effects.ts', 1, `the sound "${id}" is never played`);
 
+// The files of the texts are merged into one table: a key that is used twice would silently replace the other text.
+const said = new Map();
+for (const [file, text] of texts) {
+  if (!/^engine\/strings\//.test(file)) continue;
+  for (const [n, line] of text.split('\n').entries()) {
+    for (const [, key] of line.matchAll(/(?:^\s*|[{,]\s*)'([\w.]+)':/g)) {
+      if (said.has(key)) fail(file, n + 1, `the text "${key}" is already in ${said.get(key)}`);
+      said.set(key, file);
+    }
+  }
+}
+
 console.log(violations === 0 ? `audit: ${files.length} files, no violations` : `audit: ${violations} violations`);
 process.exit(violations === 0 ? 0 : 1);

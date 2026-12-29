@@ -299,6 +299,13 @@ export class Animals implements System {
     return n;
   }
 
+  /** Somebody leads it into a stable: it is not dead, and no longer in the wild. */
+  tame(s: Sim, i: number): void {
+    this.pool.living--;
+    s.ecology.counts[this.pool.species[i]]--;
+    this.pool.release(i);
+  }
+
   /** Death leaves a carcass, except when erased. */
   kill(s: Sim, i: number, cause: Cause): void {
     const { pool } = this;

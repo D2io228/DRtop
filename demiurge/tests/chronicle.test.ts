@@ -76,6 +76,9 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'slide.fell': FALLS.flatMap((kind) => SPARKS.flatMap((spark) => LOST_WOODS.map((wood) => ({ kind, spark, wood, year: 12, dead: 0, ruined: 0, beasts: 0, dam: 0, roads: 0, fields: 0 })))).flatMap((row, k) => [
     { ...row, dead: k % 3, ruined: k % 2, city: k % 4 === 0 ? '' : 'Oakford' }, { ...row, dam: 1 }, { ...row, roads: 1 }, { ...row, fields: 1 }, { ...row, city: '', name: '', place: '' },
   ]),
+  'clan.head': [{ head: 'Alda' }],
+  'family.ennobled': [{ from: 1, why: 'land' }, { from: 4, why: 'bought' }, { from: 7, why: 'deeds' }],
+  'clan.peace': ['wedding', 'gold', 'time'].map((how) => ({ how, years: 12 })),
   'person.titled': TITLES.map((_, title) => ({ title })),
   'route.opened': [{ sea: 0, first: 1, kin: 0 }, { sea: 1, first: 0, kin: 0 }, { sea: 0, first: 0, kin: 1 }, { sea: 1, first: 1, kin: 1 }],
   'route.closed': ['war', 'grudge', 'robbed', 'idle', 'gone', 'way', 'harbor', 'plague', 'siege', 'blockade'].flatMap((why) => [{ why, gone: 'Oakford', sea: 0, years: 12 }, { why, gone: 'Oakford', sea: 1, years: 1 }]),

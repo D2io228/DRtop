@@ -22,6 +22,9 @@ export const WED = {
   /** Tiles to the cities where people also look, and how much of the loveliness the way costs. */
   reach: 70,
   far: 8,
+  /** All the way between two classes, and what it means to come from a house one's own has sworn revenge to. */
+  class: 22,
+  feud: 26,
   /** Points from which somebody says yes if there are others to choose from, and what waiting for a whole life is worth. */
   least: 12,
   choice: 4,

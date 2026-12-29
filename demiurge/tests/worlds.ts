@@ -1,7 +1,7 @@
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
 import { meet } from '../src/civ/Knowledge';
-import { BUILDING, CITY, GOOD, LAWS, TICKS_PER_YEAR, TRAITS, type LawKey, type TraitKey } from '../src/engine/config';
+import { FIRST_RACE, BUILDING, CITY, GOOD, LAWS, TICKS_PER_YEAR, TRAITS, type LawKey, type TraitKey } from '../src/engine/config';
 import { parseSeed } from '../src/engine/Seed';
 import { Sim } from '../src/engine/Sim';
 import type { Person } from '../src/folk/Person';
@@ -79,9 +79,9 @@ export function city(s: Sim, x: number, y: number, people: number, race = 0): Ci
   const { pool } = s.animals;
   const c = s.cities.found(s, race, x, y);
   for (let n = 0; n < people; n++) {
-    const spot = s.animals.spawn(s, 6 + race, x + (n % 7) - 3, y + 3 + Math.floor(n / 7), 0);
+    const spot = s.animals.spawn(s, FIRST_RACE + race, x + (n % 7) - 3, y + 3 + Math.floor(n / 7), 0);
     // Nobody can stand in a brook.
-    const i = spot < 0 ? s.animals.spawn(s, 6 + race, x, y + 3, 0) : spot;
+    const i = spot < 0 ? s.animals.spawn(s, FIRST_RACE + race, x, y + 3, 0) : spot;
     pool.age[i] = 20;
     pool.flags[i] = n % 2 === 0 ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
     s.cities.join(s, i, c);

@@ -15,7 +15,7 @@ const SIZE = 18;
 const HARVEST: Record<JobKey, GoodKey | null> = {
   none: null, gatherer: 'berries', farmer: 'grain', woodcutter: 'wood', builder: 'stone', hunter: 'meat', fisher: 'fish',
   miner: 'ore', smith: 'tools', trader: 'gold', scholar: null, priest: null, soldier: null, ruler: null,
-  miller: 'flour', baker: 'bread', carpenter: 'boards', shepherd: 'wool', weaver: 'cloth', potter: 'pottery', vintner: 'wine', tanner: 'leather', banker: null,
+  miller: 'flour', baker: 'bread', carpenter: 'boards', shepherd: 'wool', weaver: 'cloth', potter: 'pottery', vintner: 'wine', tanner: 'leather', banker: null, groom: 'grain',
 };
 
 /** Somebody at work, who carries the harvest home every few seconds. */

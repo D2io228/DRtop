@@ -1,4 +1,5 @@
 import { ADULT, AIM, AIM_ZEAL, BEARS, JOB, MARKET, NEED, NEED_DEFS, NEED_KEYS, TEMPER, TOWN, WED, WISH, type AimKey, type NeedKey, type TemperKey } from '../engine/config';
+import { weightOfClass } from '../society/Honor';
 import type { Sim } from '../engine/Sim';
 import { foodOf, hungerOf, type City } from '../civ/City';
 import { spouseOf } from '../folk/Kin';
@@ -33,7 +34,7 @@ export function feel(s: Sim, i: number, p: Person, c: City | null): void {
 /** What others think of somebody, 0..1. */
 export function standing(s: Sim, i: number, p: Person): number {
   const { pool } = s.animals;
-  const office = pool.job[i] === JOB.ruler ? 1 : pool.hero[i] !== 0 ? 0.8 : p.house !== 0 ? 0.35 : pool.job[i] === JOB.priest || pool.job[i] === JOB.scholar ? 0.2 : 0.1;
+  const office = pool.job[i] === JOB.ruler ? 1 : pool.hero[i] !== 0 ? 0.8 : weightOfClass(s, p) * 0.45 + 0.02;
   return clamp(office + Math.min(0.5, p.renown / 120) + p.skills[pool.job[i]] * 0.2);
 }
 

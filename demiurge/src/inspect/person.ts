@@ -35,6 +35,7 @@ import { heroSection, madnessRows } from './hero';
 import { birthRow, natureSection } from './nature';
 import { illnessRows } from './plague';
 import { sailorsThought } from './boat';
+import { mountRows } from './transport';
 import type { InspectorModel, InspectorRow } from './model';
 import { fullName, nameById } from './names';
 import { thingName } from './thing';
@@ -77,7 +78,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           temperSection(person),
           skillSection(person, pool.job[i], teacherOf(s, i, s.cities.get(pool.city[i]))),
           ...familySections(s, person),
-          { label: t('inspect.life'), rows: lifeRows(s, i) },
+          { label: t('inspect.life'), rows: [...mountRows(s, i), ...lifeRows(s, i)] },
         ],
     actions: followActions(following),
   };

@@ -1,12 +1,13 @@
-import { AIM_TRADES, ARTISANS, BENT, CALLING, FAMILY, FIRST_RACE, JOB, MIND_OF, SKILL } from '../engine/config';
+import { AIM_TRADES, ARTISANS, BENT, CALLING, FAMILY, FIRST_RACE, JOB, MIND_OF, PEERAGE, SKILL } from '../engine/config';
 import type { Sim } from '../engine/Sim';
+import { beneath } from '../society/Peerage';
 import { MATURITY } from '../sim/Kinds';
 import type { City } from './City';
 import { takesPlace } from './Places';
 import { dropWork } from './Work';
 
 /** The most urgent trades first. */
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.miller, JOB.baker, JOB.potter, JOB.weaver, JOB.shepherd, JOB.carpenter, JOB.tanner, JOB.vintner, JOB.banker, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.miller, JOB.baker, JOB.potter, JOB.weaver, JOB.shepherd, JOB.carpenter, JOB.tanner, JOB.vintner, JOB.groom, JOB.banker, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
 
 /** How urgent each of them is: 0 first. All workshops are one step after the smithy. */
 const LINE = ORDER.map((job, n) => ORDER.slice(0, n).filter((one) => !ARTISANS.includes(one) && one !== JOB.banker).length - (ARTISANS.includes(job) ? 1 : 0));
@@ -19,8 +20,10 @@ function pull(s: Sim, i: number, skills: Float32Array, line: number): number {
   const p = s.folk.get(s.animals.pool.who[i]);
   if (!p) return sum;
   for (const [n, share] of CALLING[job]) sum += (p.temper[n] - 0.5) * share * MIND_OF.calling;
-  // What the family has always done.
-  if (s.families.of(p)?.trade === job) sum += FAMILY.trade;
+  const family = s.families.of(p);
+  // What the family has always done, and what is below it.
+  if (family?.trade === job) sum += FAMILY.trade;
+  if (family && family.noble >= 0 && beneath(job)) sum -= PEERAGE.pride;
   return sum + (AIM_TRADES[p.aim].get(job) ?? 0) * MIND_OF.wish;
 }
 

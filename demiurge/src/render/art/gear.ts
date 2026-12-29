@@ -95,5 +95,7 @@ export const LOAD_ART: Partial<Record<GoodKey, LoadArt>> = {
   grapes: { wrap: 'thatch', rows: ['.4.34.', '343434', '434343', 'CDCDCD', 'BCDCDC', '.BCBC.'] },
   wine: { wrap: 'iron', rows: ['.3443.', 'CDDDDC', '234432', '234432', 'BCCCCB', '.1221.'] },
   hides: { wrap: 'bark', rows: ['4.44.4', '344443', '3B33B3', '233332', '2.22.2'] },
+  horses: { wrap: 'timber', rows: ['.3443.', '4C..C4', '3C..C3', '.3CC3.', '..22..'] },
+  carts: { wrap: 'timber', rows: ['.4444.', '4C33C4', '43CC34', '4C33C4', '.2222.'] },
   leather: { wrap: 'plank', rows: ['.4444.', '4B33B4', '3B22B3', '233332', '.1111.'] },
 };

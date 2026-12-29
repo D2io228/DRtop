@@ -1,4 +1,4 @@
-import { BOAT_DEFS, BOAT_HARM, LIGHTNING, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_YEAR } from '../engine/config';
+import { SHIP_DEFS, BOAT_HARM, LIGHTNING, SAILING, secondsToTicks, SWELL, THINK_EVERY, TICKS_PER_YEAR } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Rect, System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -152,7 +152,7 @@ export class Boats implements System {
       default:
         chafe(s, b, SWELL.smash);
         // Nobody bails out the water any more.
-        if (fleet.alive[b] === 1 && fleet.state[b] !== AFLOAT.sink) hurtBoat(s, b, ROT * BOAT_DEFS[fleet.kind[b]].strong, 'age');
+        if (fleet.alive[b] === 1 && fleet.state[b] !== AFLOAT.sink) hurtBoat(s, b, ROT * SHIP_DEFS[fleet.model[b]].strong, 'age');
     }
   }
 
@@ -171,7 +171,7 @@ export class Boats implements System {
     const { fleet } = this;
     if (!city) {
       if (fleet.crew[b] > 0) landOnBeach(s, b, 8);
-      hurtBoat(s, b, ROT * BOAT_DEFS[fleet.kind[b]].strong, 'age');
+      hurtBoat(s, b, ROT * SHIP_DEFS[fleet.model[b]].strong, 'age');
       return;
     }
     if (fleet.burning[b] === 0) fleet.health[b] = Math.min(1, fleet.health[b] + MEND);
@@ -184,7 +184,7 @@ export class Boats implements System {
       if (fleet.state[b] === AFLOAT.boarding) turnTo(s, b, AFLOAT.moored, ORDER.none);
       return;
     }
-    const [least] = BOAT_DEFS[fleet.kind[b]].crew;
+    const [least] = SHIP_DEFS[fleet.model[b]].crew;
     if (fleet.crew[b] < least || (fleet.benches(b) > 0 && fleet.called[b] > 0 && s.tick - fleet.since[b] < WAIT)) return;
     const { until } = fleet;
     if (s.tick < until[b]) return;
@@ -310,7 +310,7 @@ export class Boats implements System {
     let least = Infinity;
     for (let b = 0; b < fleet.count; b++) {
       if (fleet.alive[b] === 0) continue;
-      const def = BOAT_DEFS[fleet.kind[b]];
+      const def = SHIP_DEFS[fleet.model[b]];
       const [dx, dy] = [x - fleet.x[b], y - fleet.y[b]];
       const [cos, sin] = [Math.cos(fleet.dir[b]), Math.sin(fleet.dir[b])];
       // Along the keel and across it; the mast stands above the hull.

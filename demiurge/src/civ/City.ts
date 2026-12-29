@@ -62,6 +62,9 @@ export interface City {
   clean: number;
   care: number;
   joy: number;
+  /** Young horses nobody can ride yet, and how well the horses are kept, 0..1. */
+  foals: number;
+  mettle: number;
   pride: number;
   /** Why people settled here. */
   site: ReadonlyArray<Reason<SiteKey>>;
@@ -150,7 +153,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     prices: Float32Array.from(COMMERCE.price), level: 1, coffer: 0, wealth: 0, richest: 0, poorest: 0, comfort: 0.5, debts: 0, trust: 1,
-    clean: 1, care: 0, joy: 0, pride: 0, site: [],
+    clean: 1, care: 0, joy: 0, pride: 0, foals: 0, mettle: 1, site: [],
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, starving: 0, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };

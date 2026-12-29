@@ -8,6 +8,7 @@ import { lives, slotOf, type Person } from '../folk/Person';
 import { familyTree } from './house';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { incomeRows, sumIn } from './money';
+import { clanSections } from './society';
 import { fullName, personLinks } from './names';
 
 export const lineLink = ({ id, name, ended }: Line): PersonLink => ({ id, name: t('line.name', { name }), gone: ended >= 0, to: 'line' });
@@ -67,7 +68,7 @@ export function describeLine(s: Sim, line: Line): InspectorModel {
     title: t('line.title', { name: line.name }),
     subtitle: line.since <= 0 ? t('line.subtitle.old', { race }) : t('line.subtitle', { race, n: yearOf(line.since) }),
     arms: { seed: line.arms, race: line.race },
-    sections: [{ label: t('line.about'), rows }, { label: t('line.tree'), rows: [], tree: familyTree(s, { members: line.members, reigns: [] }) }],
+    sections: [...clanSections(s, line.id), { label: t('line.about'), rows }, { label: t('line.tree'), rows: [], tree: familyTree(s, { members: line.members, reigns: [] }) }],
     actions: [],
   };
 }

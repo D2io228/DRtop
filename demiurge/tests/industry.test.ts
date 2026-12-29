@@ -7,6 +7,7 @@ import { nextBuilding } from '../src/civ/Planner';
 import { goalOf, lackOf, quarryYield, reasonOf, spareOf, veinNear, wear } from '../src/civ/Supply';
 import { describeBuilding } from '../src/inspect/building';
 import { describeCity } from '../src/inspect/city';
+import type { InspectorRow } from '../src/inspect/model';
 import { lack } from '../src/inspect/stores';
 import { LOAD_ART } from '../src/render/art/gear';
 import { build, flat, run, town } from './worlds';
@@ -31,6 +32,9 @@ function until(s: Sim, c: City, years: number, done: () => boolean): boolean {
   }
   return false;
 }
+
+/** The rows about what is in the stores. */
+const storesOf = (s: Sim, c: City): readonly InspectorRow[] => describeCity(s, c).sections.find(({ label }) => label === 'Stores')?.rows ?? [];
 
 describe('quarries and mines', () => {
   it('give more stone on bare rock than on a meadow', () => {
@@ -201,7 +205,7 @@ describe('shortages', () => {
     build(s, c, BUILDING.smithy, 104, 92);
     expect(reasonOf(world, c, GOOD.tools)).toBe('input');
     for (let g = FOODS; g < GOODS.length; g++) expect(lack(s, c, g)).not.toMatch(/[{}]/);
-    const stores = describeCity(s, c).sections[1].rows;
+    const stores = storesOf(s, c);
     for (const good of ['Stone', 'Tools', 'Weapons', 'Wood']) expect(stores.find((r) => r.label === good)?.why, good).toBeTruthy();
   });
 
@@ -237,7 +241,7 @@ describe('shortages', () => {
       s.step();
     }
     expect(seen).toEqual([c.name]);
-    expect(describeCity(s, c).sections[1].rows[0].label).toBe('Famine');
+    expect(storesOf(s, c)[0].label).toBe('Famine');
     c.stock[GOOD.grain] = 100;
     for (const i of c.members) s.animals.pool.hunger[i] = 0;
     run(s, 80);

@@ -11,7 +11,7 @@ export type EventType =
   | 'siege.begun' | 'siege.lifted' | 'wall.breached' | 'city.captured' | 'city.razed' | 'city.freed' | 'refugees.fled'
   | 'war.declared' | 'war.joined' | 'war.refused' | 'war.ended' | 'peace.refused' | 'city.ceded'
   | 'city.murmurs' | 'city.revolted' | 'city.returned' | 'ruler.deposed' | 'kingdom.split' | 'kingdom.united'
-  | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.slew' | 'person.divorced' | 'family.ruined' | 'city.defaulted' | 'realm.coined' | 'realm.debased' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
+  | 'family.ennobled' | 'family.disgraced' | 'clan.head' | 'clan.ended' | 'clan.feud' | 'clan.peace' | 'faith.founded' | 'faith.split' | 'faith.lost' | 'city.faith' | 'crown.faith' | 'mission.sent' | 'house.ended' | 'house.wed' | 'culture.born' | 'culture.lost' | 'city.culture' | 'person.wed' | 'person.slew' | 'person.divorced' | 'family.ruined' | 'city.defaulted' | 'realm.coined' | 'realm.debased' | 'person.titled' | 'person.mastered' | 'ruler.maddened' | 'hero.fell'
   | 'plague.begun' | 'plague.reached' | 'plague.over' | 'city.locked' | 'city.unlocked' | 'trader.refused'
   | 'age.begun'
   | 'shock.over' | 'veil.began' | 'veil.over' | 'bridge.fell' | 'ice.broke' | 'dust.began' | 'smoke.over' | 'firewhirl' | 'dust.over' | 'hail.fell' | 'climate.turned' | 'climate.over' | 'drought.began' | 'river.flood' | 'river.cutoff' | 'river.captured' | 'sea.risen' | 'sea.fallen' | 'city.left'

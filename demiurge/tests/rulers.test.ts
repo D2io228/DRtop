@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Kingdom } from '../src/civ/Kingdoms';
 import { fromPeople } from '../src/civ/Knowledge';
-import { CITY, JOB, PERSON, RACES, RULER, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
+import { FIRST_RACE, CITY, JOB, PERSON, RACES, RULER, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { describeCity } from '../src/inspect/city';
@@ -25,7 +25,7 @@ describe('character', () => {
     const s = flat();
     for (let race = 0; race < RACES.length; race++) {
       for (let n = 0; n < 60; n++) {
-        const i = s.animals.spawn(s, 6 + race, 60 + n, 60 + race, 0);
+        const i = s.animals.spawn(s, FIRST_RACE + race, 60 + n, 60 + race, 0);
         const traits = traitsOf(s, i);
         expect(traitsOf(s, i)).toEqual(traits);
         expect(traits.length).toBeGreaterThanOrEqual(PERSON.traits);
@@ -39,7 +39,7 @@ describe('character', () => {
     const count = (race: number, key: string): number => {
       let n = 0;
       for (let k = 0; k < 300; k++) {
-        const i = s.animals.spawn(s, 6 + race, 40 + (k % 100), 40 + race * 4, 0);
+        const i = s.animals.spawn(s, FIRST_RACE + race, 40 + (k % 100), 40 + race * 4, 0);
         if (traitsOf(s, i).some((trait) => TRAITS[trait].key === key)) n++;
       }
       return n;
@@ -57,7 +57,7 @@ describe('rulers', () => {
     const c = city(s, 100, 100, 6);
     run(s, CITY.census * 2);
     expect(realmOf(s, c).ruler).toBeNull();
-    for (let n = 0; n < 6; n++) s.cities.join(s, s.animals.spawn(s, 6, 100, 104, 0), c);
+    for (let n = 0; n < 6; n++) s.cities.join(s, s.animals.spawn(s, FIRST_RACE, 100, 104, 0), c);
     run(s, CITY.census * 3);
     const i = rulerOf(s, realmOf(s, c));
     expect(i).toBeGreaterThanOrEqual(0);

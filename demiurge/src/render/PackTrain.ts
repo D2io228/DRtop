@@ -95,7 +95,7 @@ export class PackTrain {
     for (let n = 0; n < drawn; n++) {
       if (Math.floor(py[n] * 2) !== half) continue;
       const caravan = trains[n];
-      const kind = beastOf(RACES[caravan.race].key);
+      const kind = beastOf(RACES[caravan.race].key, caravan.vehicle);
       const walks = caravan.gone !== caravan.before;
       const phase = (caravan.before + (caravan.gone - caravan.before) * view.alpha) * STRIDES + nth[n] * 1.7;
       const breath = Math.floor((sim.tick + view.alpha) / 17 + nth[n] * 0.6 + caravan.id) & 1;

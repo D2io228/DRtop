@@ -10,6 +10,7 @@ import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { houseRow } from './house';
 import { householdRows } from './line';
+import { classRows } from './society';
 
 /** Names in one row at most; the rest is counted. */
 const NAMES = 12;
@@ -55,6 +56,7 @@ function family(s: Sim, p: Person): InspectorRow[] {
   const only = brothers.length === 1 ? s.folk.get(brothers[0]) : null;
   const rows = [
     ...houseRow(s, p),
+    ...classRows(s, p),
     ...householdRows(s, p),
     ...alone(s, p),
     ...marriages(s, p),

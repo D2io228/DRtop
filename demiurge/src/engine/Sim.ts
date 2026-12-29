@@ -15,6 +15,8 @@ import { Cultures } from '../culture/Cultures';
 import { Faiths } from '../faith/Faiths';
 import { Plagues } from '../plague/Plagues';
 import { Market } from '../economy/Market';
+import { Clans } from '../society/Clans';
+import { Transport } from '../transport/Transport';
 import { Families } from '../family/Families';
 import { Minds } from '../mind/Minds';
 import { Folk } from '../folk/Folk';
@@ -136,6 +138,8 @@ export class Sim {
   readonly families = new Families();
   /** Prices, wages, money and debts of all towns. */
   readonly market = new Market();
+  readonly transport = new Transport();
+  readonly clans = new Clans();
   /** What they have in common, and what sets them apart. */
   readonly cultures = new Cultures();
   /** The families that rule, or did. */
@@ -213,7 +217,7 @@ export class Sim {
       this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.planet.pressure, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, this.loads, this.shocks, ...this.planet.systems,
       // The age of peoples comes last, so that the hours of everything older stay as they were.
-      this.minds, this.families, this.market,
+      this.minds, this.families, this.market, this.transport, this.clans,
     ]) {
       this.scheduler.add(system);
     }

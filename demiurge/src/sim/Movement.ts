@@ -1,4 +1,4 @@
-import { BODY, FIRST_RACE, GALE, HERD, isPerson, PATHS, ROADS, TICKS_PER_SECOND, WAYS } from '../engine/config';
+import { BODY, FIRST_RACE, GALE, HERD, isPerson, PATHS, RIDING, ROADS, TICKS_PER_SECOND, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { System } from '../engine/Scheduler';
 import { invites } from '../civ/Traffic';
@@ -81,7 +81,7 @@ export class Movement implements System {
     }
     const kind = pool.species[i];
     const wet = pool.state[i] === STATE.swim;
-    let speed = pool.pace[i] * (wet ? BODY.swimSpeed : paceAt(s.world, s.world.at(x[i], y[i]), kind));
+    let speed = pool.pace[i] * (wet ? BODY.swimSpeed : paceAt(s.world, s.world.at(x[i], y[i]), kind) * (pool.mount[i] !== 0 ? RIDING.pace : 1));
     if (last && !chasing && d < SLOW_AT) speed *= Math.max(0.35, d / SLOW_AT);
     dx /= d;
     dy /= d;

@@ -6,7 +6,7 @@ import { paceOf, practise, pastOf, gradeOf, levelOf, tradesOf } from '../src/fol
 import { felled, honor, fameOf } from '../src/folk/Deeds';
 import { EARNED } from '../src/folk/Titles';
 import { countOf, type Person } from '../src/folk/Person';
-import { AIM, BUILDING, FAME, FEATS, FEATS_MOST, GRADES, JOB, JOBS, MASTER, RENOWN, STEP, TICKS_PER_YEAR, TITLES, TRAITS, yearsToTicks, type TitleKey } from '../src/engine/config';
+import { FIRST_RACE, AIM, BUILDING, FAME, FEATS, FEATS_MOST, GRADES, JOB, JOBS, MASTER, RENOWN, STEP, TICKS_PER_YEAR, TITLES, TRAITS, yearsToTicks, type TitleKey } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { en } from '../src/engine/strings/en';
@@ -82,7 +82,7 @@ describe('skills', () => {
     const child = new Float32Array(JOBS.length);
     pastOf(child, 77, 0, 3);
     expect(Math.max(...child)).toBe(0);
-    const elder = s.animals.spawn(s, 6, c.x + 4, c.y + 4);
+    const elder = s.animals.spawn(s, FIRST_RACE, c.x + 4, c.y + 4);
     s.animals.pool.age[elder] = 24;
     expect(tradesOf(person(s, elder)).length).toBeGreaterThan(0);
     level(s, c.members, 0);

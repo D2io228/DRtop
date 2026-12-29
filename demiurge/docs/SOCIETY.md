@@ -90,3 +90,35 @@ it), `joy` and `pride` (reasons in `Loyalty`, belonging in `Needs`). `publicWork
 families, who live on what is spent there; manors are built by families with money (`Ventures.manorFor`), never before bread, wood and a roof.
 A place for a town is weighed for eleven reasons (`town/Sites.weighSite`: soil, air, water, wood, ore, relief, danger of floods, shelter, ways, likeness to home, custom); the sum decides where
 settlers go, and the reasons are kept in `City.site` and shown under "Why people live here".
+
+### Horses, carts, ships (S.5)
+
+**Horses** are a seventh species (`SPECIE.horse`, before the peoples): herds of the plains, prey of wolves. A `stable` has stalls for eight. A groom (`civ/trades/groom.ts`) ropes a wild one, rides it
+home (`City.foals`) and walks it on a long rope until it is a good like any other (`stock[GOOD.horses]`); the last eight of a world are left alone. `transport/Herd.keep` feeds the herd four times a
+year (little in summer, much in winter), lets foals come in spring, and counts `City.mettle`; people eat first, and in a famine they eat the horses. `transport/Transport` gives a horse to everybody
+who travels far alone (traders, envoys: `pool.mount`), and takes it back at home; the horse of the dead runs free. On horseback a way takes three fifths of the time (`RIDING.pace`).
+
+**Vehicles** (`VEHICLES`): mules, pack horses, carts. A wainwright builds carts of boards and iron. `Herd.vehicleOf` picks the best a town has two of. A cart carries four times as much as a mule, but
+it is slow without a road, slower in mud, and gets through no river: `Route.fordsOf` counts the crossings without a bridge, and with one of them the caravan has to leave the carts at home. Goods in
+`BULKY` (grain, wood, stone …) fill a mule with half of what a cart takes. So a lost bridge halves what grain a hungry town gets, and its price goes up (`tests/transport.test.ts`).
+
+**Ships** (`SHIPS`): `fleet.kind` is what a boat is for (fishing, trade, war, ferry), `fleet.model` how it is built. `Shipyard.modelFor` takes the best design that the age, the wood and the cloth of a
+town allow; cogs, caravels, carracks, galleons and ships of the line need a whole `shipyard`, and without wood fishermen go out on a raft. Hulls, decks, masts and seats of the ten are painted from
+tables in `render/art/boats/`. A `lighthouse` shines 36 tiles: ships near it take on half the water in a storm and leave port in rougher weather.
+
+### Classes and clans (S.6)
+
+**Class.** Every family has a `rank` (number of `CLASS_DEFS`, from the destitute to the ruling family) and an `honor`, 0..1. `society/Honor.weighHonor` adds up ten reasons (trade, skill, money compared
+with the town, buildings, fame, a noble name, royal blood, a crown, hunger, the clan); twice a year honor moves a part of the way there. The class follows from trade, estate and name; two workshops make
+a merchant of a smith, hunger without a house makes anybody destitute. `Family.past` remembers every step, and a new family takes it along. Class counts in needs (respect), in weddings, in the choice
+of a trade (nobles take up few) and in claims to a throne.
+
+**Nobility** (`society/Peerage.ts`). Now and then a ruler raises one family with enough honor and a house of its own: for its land, its deeds, as a friend, or for money, which greedy rulers like. The
+more nobles there are, the fewer are added. A noble family draws rents from the chest of its town, hands its name to one child, and loses it after five years without house and money.
+
+**Clans** (`s.clans`). A line of three families and nine people (five, if it is noble) becomes a clan: with a head (the most honored of the elders, another one when they die), a seat, a common chest fed by
+the rich and open to the poor, a power of 0..100, and a domain, the part of town life of which most belongs to them. Between two clans of one realm lies a `Pact`: what is there all the time (weddings, faith,
+rivalry in one trade, common enemies, the tempers of their heads) and what has happened (`roots`: fraud, blows, blood, a refused hand), which fades. Twice a year the head weighs what to do (`plans`):
+keep, gather wealth, propose a match, reach for the throne (their claim counts more in `Succession`), take revenge, or pay for peace. Blood and a warmth below −30 are a feud; it ends with a wedding, with gold,
+or with time. `line.ts` shows all of it on the card of the family.
+

@@ -1,4 +1,4 @@
-import { ARMY, BOAT_DEFS, NAVY } from '../engine/config';
+import { ARMY, SHIP_DEFS, NAVY } from '../engine/config';
 import { doorX, doorY, foodOf, type City } from '../civ/City';
 import { provide } from '../civ/trades/trade';
 import { WAY, walkTo } from '../civ/Walk';
@@ -22,7 +22,7 @@ import { turnTo } from './Orders';
 export function summon(s: Sim, b: number, c: City): number {
   const { fleet } = s.boats;
   const { pool } = s.animals;
-  const [least, most] = BOAT_DEFS[fleet.kind[b]].crew;
+  const [least, most] = SHIP_DEFS[fleet.model[b]].crew;
   const wanted = Math.min(most, Math.floor(c.adults * NAVY.ships.crew));
   const all = callUp(s, c);
   if (wanted < least || all.length < least) return 0;

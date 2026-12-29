@@ -1,4 +1,4 @@
-import { CARAVAN } from '../engine/config';
+import { CARAVAN, VEHICLE } from '../engine/config';
 import { passable } from '../sim/Ground';
 import type { World } from '../world/World';
 
@@ -17,8 +17,9 @@ export interface Caravan {
   /** Handles of the one in front and of the others. */
   leader: number;
   readonly hands: number[];
-  /** Pack animals; none are left after a robbery. */
+  /** Animals that carry or pull; none are left after a robbery. VEHICLES they go by. */
   beasts: number;
+  readonly vehicle: number;
   stage: number;
   /** Tick at which it was called together, and since which it does what it does. */
   readonly born: number;
@@ -40,14 +41,18 @@ export interface Caravan {
 const { marks: MARKS, step: STEP, gap: GAP } = CARAVAN;
 const DIRS = [[1, 0], [-1, 0], [0.8, 0.6], [-0.8, 0.6], [0, 1], [0, -1]] as const;
 
+/** Room one takes in the row: a horse with a cart is as long as two. */
+const longOf = (caravan: Caravan): number => (caravan.vehicle === VEHICLE.cart ? 2 : 1);
+
 /** Slots in the row behind the leader: animals and people take turns, an animal first. */
 export function slotOf(caravan: Caravan, n: number, beast: boolean): number {
-  const [own, others] = beast ? [n, Math.min(n, caravan.hands.length)] : [n, Math.min(n + 1, caravan.beasts)];
-  return (own + others + 1) * GAP;
+  const [beasts, people] = beast ? [n, Math.min(n, caravan.hands.length)] : [Math.min(n + 1, caravan.beasts), n];
+  const long = longOf(caravan);
+  return (beasts * long + people + (beast ? (long + 1) / 2 : 1)) * GAP;
 }
 
 /** Tiles from the first to the last. */
-export const trainOf = (caravan: Caravan): number => (caravan.beasts + caravan.hands.length) * GAP;
+export const trainOf = (caravan: Caravan): number => (caravan.beasts * longOf(caravan) + caravan.hands.length) * GAP;
 
 /** They line up beside the market: the trail begins with a free strip of ground. */
 export function lineUp(world: World, caravan: Caravan, x: number, y: number): void {

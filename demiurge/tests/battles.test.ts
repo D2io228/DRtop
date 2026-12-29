@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE, HOSTS, JOB, SHOT, SHOTS } from '../src/engine/config';
+import { FIRST_RACE, BATTLE, HOSTS, JOB, SHOT, SHOTS } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import type { GameEvent } from '../src/engine/EventBus';
 import { moraleView } from '../src/inspect/army';
@@ -36,7 +36,7 @@ describe('an arrow', () => {
   const shot = (dx: number, miss = 0): { s: Sim; i: number; foe: number; high: number; ticks: number } => {
     const s = flat();
     const { pool } = s.animals;
-    const i = s.animals.spawn(s, 7, 100, 100, 0);
+    const i = s.animals.spawn(s, FIRST_RACE + 1, 100, 100, 0);
     const foe = s.animals.spawn(s, 0, 100 + dx, 100, 0);
     pool.state[foe] = STATE.dizzy;
     pool.until[foe] = 1e6;
@@ -73,7 +73,7 @@ describe('an arrow', () => {
   it('flies on when the one who shot it is gone, and never leaves gaps in the list', () => {
     const s = flat();
     const { pool } = s.animals;
-    const i = s.animals.spawn(s, 7, 100, 100, 0);
+    const i = s.animals.spawn(s, FIRST_RACE + 1, 100, 100, 0);
     for (let n = 0; n < 5; n++) s.projectiles.fire(s, SHOT.arrow, i, 104 + n, 100, NONE, 1, 'slain');
     s.animals.kill(s, i, 'erased');
     pool.alive[i] = 0;
@@ -118,8 +118,9 @@ describe('a battle', () => {
         const crowd = [...pool.state.slice(0, pool.count).keys()].filter((i) => pool.army[i] === army.id && pool.post[i] > 0);
         const from = crowd.map((i) => [pool.x[i], pool.y[i]]);
         run(s, 60);
-        ran = crowd.filter((i, k) => pool.alive[i] === 1 && Math.hypot(pool.x[i] - from[k][0], pool.y[i] - from[k][1]) > 4).length;
-        expect(ran).toBeGreaterThan(crowd.length * 0.6);
+        ran = crowd.filter((i, k) => pool.alive[i] === 1 && pool.state[i] !== STATE.dead && Math.hypot(pool.x[i] - from[k][0], pool.y[i] - from[k][1]) > 4).length;
+        // Those who were struck down on the way ran as well, but not far.
+        expect(ran).toBeGreaterThan(crowd.filter((i) => pool.state[i] !== STATE.dead).length * 0.6);
         break;
       }
     }

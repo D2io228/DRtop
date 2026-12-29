@@ -264,7 +264,7 @@ describe('the dead', () => {
     }
     openGraves(s, c.x + 16, c.y, 3, 4);
     const plague = s.plagues.all.at(-1) as Plague;
-    for (let k = 0; k < 24 && plague.over < 0; k++) run(s, TICKS_PER_SEASON);
+    for (let k = 0; k < 60 && plague.over < 0; k++) run(s, TICKS_PER_SEASON); // The last one may have wandered far away.
     expect(plague.over).toBeGreaterThan(0);
     expect(plague.felled).toBeGreaterThan(0);
     expect(c.members.length).toBeGreaterThan(0);

@@ -1,7 +1,8 @@
 import { hash01 } from '../../../engine/Rng';
-import type { RampId } from '../../../engine/config';
+import { BOAT, ROLE_OF, SHIP, type RampId } from '../../../engine/config';
 import { ramp, type Ramp } from '../../Palette';
 import type { Model } from '../shipwright';
+import { TALL } from './decks';
 
 /** Shape of a hull in native pixels. */
 export interface Hull {
@@ -18,13 +19,21 @@ export interface Hull {
   readonly deck: number;
 }
 
-/** Hulls in the order of BOATS. */
+/** Hulls in the order of SHIPS. */
 export const HULLS: readonly Hull[] = [
   { long: 10.6, wide: 4.3, high: 4.2, bow: 3, stern: 1.8, sharp: 2, blunt: 2.8, deck: 1.6 },
   { long: 16.5, wide: 7, high: 6.6, bow: 3.4, stern: 3, sharp: 2.4, blunt: 4.2, deck: 4.2 },
   { long: 21, wide: 5.4, high: 4.8, bow: 5, stern: 4.4, sharp: 1.9, blunt: 2, deck: 2.4 },
   { long: 19.5, wide: 8.2, high: 7.2, bow: 1.6, stern: 2.2, sharp: 3.4, blunt: 5, deck: 5 },
+  { long: 8.6, wide: 4.4, high: 1.9, bow: 0.2, stern: 0.2, sharp: 9, blunt: 9, deck: 2 },
+  { long: 16.8, wide: 7.7, high: 8.4, bow: 2.8, stern: 3.2, sharp: 3, blunt: 4.6, deck: 5.2 },
+  { long: 18.6, wide: 6.4, high: 7, bow: 3.4, stern: 5.2, sharp: 2, blunt: 3.6, deck: 4.4 },
+  { long: 21.8, wide: 8.6, high: 9.2, bow: 5.4, stern: 6.6, sharp: 2.6, blunt: 4.8, deck: 6 },
+  { long: 23.4, wide: 7.8, high: 9, bow: 3.2, stern: 7.6, sharp: 1.9, blunt: 4, deck: 6 },
+  { long: 25.8, wide: 8.6, high: 12, bow: 2.6, stern: 6, sharp: 2.1, blunt: 4.4, deck: 8.4 },
 ];
+
+export type Fitting = (m: Model, h: Hull, wood: Uint32Array, cloth: Ramp) => void;
 
 /** How a people builds: its wood, the light edge of a board, and its own idea of a hull. */
 export interface Yard {
@@ -35,7 +44,9 @@ export interface Yard {
   readonly trim: (m: Model, hull: Hull, kind: number, cloth: Ramp) => void;
 }
 
-const WARSHIP = 2;
+/** Rafts and boats are small things without a deck; warships carry the signs of war. */
+const small = (kind: number): boolean => ROLE_OF[kind] === BOAT.fisher;
+const fights = (kind: number): boolean => ROLE_OF[kind] === BOAT.warship;
 
 export const halfWidth = (h: Hull, t: number): number => h.wide * (1 - Math.abs(t) ** (t > 0 ? h.sharp : h.blunt)) ** 0.75;
 export const topAt = (h: Hull, t: number): number => h.high + (t > 0 ? h.bow : h.stern) * Math.abs(t) ** 3.2;
@@ -59,7 +70,7 @@ const human: Yard = {
     const wood = ramp('timber').pixels;
     m.line([h.long, 0, topAt(h, 1) - 1], [h.long + 0.8, 0, topAt(h, 1) + 2], wood, 3, 0.5);
     m.line([-h.long, 0, topAt(h, -1) - 1], [-h.long - 0.4, 0, topAt(h, -1) + 1.4], wood, 3, 0.5);
-    if (kind === WARSHIP) dragonHead(m, h);
+    if (fights(kind)) dragonHead(m, h);
   },
 };
 
@@ -79,11 +90,11 @@ const elf: Yard = {
   wood: 'birchBark', edge: 'livingWood', slim: 0.86, rise: 1.7,
   trim(m, h, kind) {
     const { pixels } = ramp('birchBark');
-    curl(m, h, 1, kind === 0 ? 4.5 : 8, 2.6, pixels, kind === 0 ? 0 : 0.5);
-    curl(m, h, -1, kind === 0 ? 3 : 6, 2.2, pixels, kind === 0 ? 0 : 0.5);
+    curl(m, h, 1, small(kind) ? 4.5 : 8, 2.6, pixels, small(kind) ? 0 : 0.5);
+    curl(m, h, -1, small(kind) ? 3 : 6, 2.2, pixels, small(kind) ? 0 : 0.5);
     // A line of silver leaves below the gunwale.
     const leaf = ramp('silverLeaf').pixels;
-    for (let t = -0.8; t <= 0.8; t += kind === 0 ? 0.32 : 0.2) for (const side of [-1, 1]) m.dot(t * h.long, side * (halfWidth(h, t) * 0.93 + 0.3), topAt(h, t) * 0.62, leaf, 3, 1);
+    for (let t = -0.8; t <= 0.8; t += small(kind) ? 0.32 : 0.2) for (const side of [-1, 1]) m.dot(t * h.long, side * (halfWidth(h, t) * 0.93 + 0.3), topAt(h, t) * 0.62, leaf, 3, 1);
   },
 };
 
@@ -92,11 +103,11 @@ const dwarf: Yard = {
   trim(m, h, kind) {
     const iron = ramp('iron').pixels;
     // Iron bands around the hull, and a plate over the bow.
-    for (const t of kind === 0 ? [-0.55, 0.45] : [-0.72, -0.3, 0.2, 0.62]) {
+    for (const t of small(kind) ? [-0.55, 0.45] : [-0.72, -0.3, 0.2, 0.62]) {
       for (let q = 0; q <= 1; q += 0.12) for (const side of [-1, 1]) m.dot(t * h.long, side * (halfWidth(h, t) * (0.66 + 0.34 * q ** 0.7) + 0.2), topAt(h, t) * q, iron, m.light(0, side, 0) + 1, 0.8);
     }
     for (let z = 0; z <= topAt(h, 1) + 0.6; z += 0.4) for (const v of [-0.6, 0, 0.6]) m.dot(h.long * (0.9 + 0.1 * (z / topAt(h, 1))), v, z, iron, z > topAt(h, 1) - 0.6 ? 4 : 3, 1);
-    if (kind === WARSHIP) m.line([h.long * 0.9, 0, 0.6], [h.long + 5, 0, 1.6], iron, 3, 1);
+    if (fights(kind)) m.line([h.long * 0.9, 0, 0.6], [h.long + 5, 0, 1.6], iron, 3, 1);
   },
 };
 
@@ -108,12 +119,12 @@ const orc: Yard = {
     for (const side of [-1, 1]) {
       for (let k = 0; k <= 8; k++) {
         const a = k / 8;
-        m.dot(h.long * 0.86 + a * (kind === 0 ? 3.4 : 5.4), side * (1.9 - a * a * 1.1), topAt(h, 0.9) - 0.6 + a * a * (kind === 0 ? 3 : 5), bone, a > 0.6 ? 4 : 3, 1.2);
+        m.dot(h.long * 0.86 + a * (small(kind) ? 3.4 : 5.4), side * (1.9 - a * a * 1.1), topAt(h, 0.9) - 0.6 + a * a * (small(kind) ? 3 : 5), bone, a > 0.6 ? 4 : 3, 1.2);
       }
-      if (kind < WARSHIP) continue;
+      if (ROLE_OF[kind] < BOAT.warship) continue;
       for (let t = -0.7; t <= 0.75; t += 0.24) m.line([t * h.long, side * halfWidth(h, t), topAt(h, t) - 1], [t * h.long, side * (halfWidth(h, t) + 1.8), topAt(h, t) + 1.8], bone, 3, 0.6);
     }
-    if (kind !== WARSHIP) return;
+    if (!fights(kind)) return;
     const u = h.long + 0.6;
     m.box(u - 1.4, u + 1.2, -1.2, 1.2, topAt(h, 1), topAt(h, 1) + 2.4, bone, 4);
     for (const side of [-0.8, 0.8]) m.dot(u + 1.6, side, topAt(h, 1) + 1.4, ramp('skinDark').pixels, 0, 2);
@@ -195,17 +206,17 @@ export function layHull(m: Model, kind: number, race: number, cloth: Ramp, built
     for (const side of [-1, 1]) {
       if (built === BUILT.worn && hash01(Math.floor((t * h.long) / 2.6 + side * 9), kind, 31) < 0.3) continue;
       m.dot(t * h.long, side * width, top + jag, edge, side > 0 ? 4 : 3, 0.3);
-      if (kind > 0) m.dot(t * h.long, side * (width - 0.7), top + jag, edge, 3, 0.2);
+      if (!small(kind)) m.dot(t * h.long, side * (width - 0.7), top + jag, edge, 3, 0.2);
     }
   }
   if (built < BUILT.whole) return;
-  if (kind === 0) for (const t of [-0.52, 0.02, 0.5]) for (let v = -halfWidth(h, t) + 0.8; v <= halfWidth(h, t) - 0.8; v += 0.5) for (const du of [0, 0.7]) m.dot(t * h.long + du, v, h.high - 1.2, edge, 4 - (du > 0 ? 1 : 0));
-  FITTINGS[kind](m, h, edge, cloth);
-  yard.trim(m, h, kind, cloth);
+  if (small(kind)) for (const t of [-0.52, 0.02, 0.5]) for (let v = -halfWidth(h, t) + 0.8; v <= halfWidth(h, t) - 0.8; v += 0.5) for (const du of [0, 0.7]) m.dot(t * h.long + du, v, h.high - 1.2, edge, 4 - (du > 0 ? 1 : 0));
+  (FITTINGS[kind] ?? TALL[kind - FITTINGS.length])(m, h, edge, cloth);
+  if (kind !== SHIP.raft) yard.trim(m, h, kind, cloth);
 }
 
 /** What each kind carries besides its sail. */
-const FITTINGS: ReadonlyArray<(m: Model, h: Hull, wood: Uint32Array, cloth: Ramp) => void> = [
+const FITTINGS: readonly Fitting[] = [
   // A steering oar over the stern.
   (m, h, wood) => m.line([-h.long * 0.8, 1.2, h.high + 1.4], [-h.long - 2.4, 2.6, 0], wood, 2, 0.4),
   // A castle for the helmsman, a hatch, and goods in the open hold.

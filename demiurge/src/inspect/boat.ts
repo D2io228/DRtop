@@ -1,4 +1,4 @@
-import { BOAT, BOAT_DEFS, BOAT_HARM, BOATS, BUILDING, GOOD, GOODS, RACES, TICKS_PER_YEAR } from '../engine/config';
+import { BOAT, BOAT_DEFS, SHIP_DEFS, BOAT_HARM, SHIPS, BUILDING, GOOD, GOODS, RACES, TICKS_PER_YEAR } from '../engine/config';
 import { foodOf, type City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -37,7 +37,7 @@ function idle(s: Sim, b: number, city: City | null): string {
 
 function homeward(s: Sim, b: number): string {
   const { fleet } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   if (fleet.health[b] < BOAT_HARM.retreat || fleet.burning[b] !== 0) return t('boat.home.hurt');
   if (threatAt(s, fleet.x[b], fleet.y[b]) > BOAT_HARM.rough) return t('boat.home.storm');
   if (fleet.load[b] >= def.hold * 0.9) return t('boat.home.full');
@@ -47,7 +47,7 @@ function homeward(s: Sim, b: number): string {
 /** What it is doing, and why. */
 function doing(s: Sim, b: number): Doing {
   const { fleet, harbors } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const city = s.cities.get(fleet.city[b]);
   const voyage = fleet.kind[b] === BOAT.trader && city && fleet.health[b] >= BOAT_HARM.worn && !s.sieges.of(city.id) ? voyageDoing(s, b) : null;
   if (voyage) return voyage;
@@ -81,7 +81,7 @@ function windRow(s: Sim, b: number): InspectorRow {
   const { fleet } = s.boats;
   const push = windOn(fleet.kind[b], fleet.dir[b], { x: fleet.airX[b], y: fleet.airY[b] });
   const from = push > 1.06 ? 'astern' : push < 0.94 ? 'ahead' : 'abeam';
-  return { label: t('inspect.boat.wind'), value: t(`inspect.boat.wind.${from}`), why: t('inspect.boat.wind.why', { speed: fleet.speed[b].toFixed(1), fair: (BOAT_DEFS[fleet.kind[b]].speed * push).toFixed(1) }) };
+  return { label: t('inspect.boat.wind'), value: t(`inspect.boat.wind.${from}`), why: t('inspect.boat.wind.why', { speed: fleet.speed[b].toFixed(1), fair: (SHIP_DEFS[fleet.model[b]].speed * push).toFixed(1) }) };
 }
 
 function crewRow(s: Sim, b: number): InspectorRow {
@@ -99,7 +99,7 @@ function crewRow(s: Sim, b: number): InspectorRow {
 /** Everything there is to know about one boat. */
 export function describeBoat(s: Sim, b: number, following: boolean): InspectorModel {
   const { fleet } = s.boats;
-  const def = BOAT_DEFS[fleet.kind[b]];
+  const def = SHIP_DEFS[fleet.model[b]];
   const city = s.cities.get(fleet.city[b]);
   const health = fleet.health[b];
   const load = Math.round(fleet.load[b]);
@@ -136,7 +136,7 @@ export function describeBoat(s: Sim, b: number, following: boolean): InspectorMo
   }
   return {
     key: `boat ${fleet.handle(b)}`, title: boatName(fleet.race[b], fleet.seed[b]),
-    subtitle: t('inspect.boat.subtitle', { race: t(`adjective.${RACES[fleet.race[b]].key}`), kind: t(`boat.kind.${BOATS[fleet.kind[b]].key}`).toLowerCase() }),
+    subtitle: t('inspect.boat.subtitle', { race: t(`adjective.${RACES[fleet.race[b]].key}`), kind: t(`ship.${SHIPS[fleet.model[b]].key}`).toLowerCase() }),
     icon: 'boat', sections, actions: followActions(following),
   };
 }

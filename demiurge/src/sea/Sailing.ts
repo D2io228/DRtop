@@ -1,4 +1,4 @@
-import { BOAT_DEFS, CURRENTS, SAILING, secondsToTicks, TICKS_PER_SECOND, MIST } from '../engine/config';
+import { SHIP_DEFS, CURRENTS, SAILING, secondsToTicks, TICKS_PER_SECOND, MIST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { AFLOAT, type Fleet } from './Fleet';
 import { openWater, type Harbor } from './Harbors';
@@ -44,7 +44,9 @@ export function plan(s: Sim, b: number, harbor: Harbor | null): boolean {
   fleet.moved[b] = s.tick;
   fleet.near[b] = Infinity;
   // Between the berths and the gate there are no cells, only what the eye can see.
-  const inside = harbor !== null && Math.hypot(sx - harbor.x, sy - harbor.y) < 12 && (ways.roomAt(start) === 0 || !ways.clear(sx, sy, harbor.x, harbor.y) || start === harbor.gate);
+  // The pier itself lies on no map of the sea: whoever comes along the shore goes around its end.
+  const pier = harbor !== null && Math.hypot(ex - harbor.x, ey - harbor.y) < 12 && !openWater(s.world, sx, sy, ex, ey);
+  const inside = harbor !== null && Math.hypot(sx - harbor.x, sy - harbor.y) < 12 && (pier || ways.roomAt(start) === 0 || !ways.clear(sx, sy, harbor.x, harbor.y) || start === harbor.gate);
   if (harbor && inside && openWater(s.world, sx, sy, harbor.x, harbor.y)) {
     if (Math.hypot(sx - harbor.x, sy - harbor.y) > 1) add(harbor.x, harbor.y);
     [sx, sy] = [harbor.x, harbor.y];
@@ -94,12 +96,12 @@ function lost(fleet: Fleet, b: number): boolean {
 /** One tick of sailing along the marks. */
 export function sail(s: Sim, b: number): number {
   const { fleet } = s.boats;
-  const { x, y, dir, speed, way, marks, mark, waits, moved, near, kind } = fleet;
+  const { x, y, dir, speed, way, marks, mark, waits, moved, near, model } = fleet;
   if (waits[b] !== 0 || marks[b] === 0) {
     speed[b] *= 0.94;
     return fleet.tries[b] >= SAILING.tries ? WAY_ON.lost : WAY_ON.sailing;
   }
-  const def = BOAT_DEFS[kind[b]];
+  const def = SHIP_DEFS[model[b]];
   const at = (b * SAILING.marks + mark[b]) * 2;
   const last = mark[b] === marks[b] - 1;
   const dx = way[at] - x[b];
@@ -160,8 +162,8 @@ function move(s: Sim, b: number, mx: number, my: number, tx: number, ty: number,
 /** Boats give way to each other, and to those at anchor. */
 function keepApart(s: Sim, b: number): void {
   const { fleet } = s.boats;
-  const { x, y, alive, state, count, kind } = fleet;
-  const mine = BOAT_DEFS[kind[b]].long;
+  const { x, y, alive, state, count, model } = fleet;
+  const mine = SHIP_DEFS[model[b]].long;
   let px = 0;
   let py = 0;
   for (let k = 0; k < count; k++) {
@@ -169,7 +171,7 @@ function keepApart(s: Sim, b: number): void {
     const dx = x[b] - x[k];
     const dy = y[b] - y[k];
     if (dx > 6 || dx < -6 || dy > 6 || dy < -6) continue;
-    const need = (mine + BOAT_DEFS[kind[k]].long) / 2 + SAILING.apart;
+    const need = (mine + SHIP_DEFS[model[k]].long) / 2 + SAILING.apart;
     const d = Math.hypot(dx, dy);
     if (d >= need) continue;
     // In the narrow harbor they pass close by those who lie still.

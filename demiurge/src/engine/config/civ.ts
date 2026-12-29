@@ -24,6 +24,8 @@ export const GOODS = [
   { key: 'wine', ramp: 'danger' },
   { key: 'hides', ramp: 'hide' },
   { key: 'leather', ramp: 'furFawn' },
+  { key: 'horses', ramp: 'furBrown' },
+  { key: 'carts', ramp: 'plank' },
 ] as const satisfies ReadonlyArray<{ key: string; ramp: RampId }>;
 export type GoodKey = (typeof GOODS)[number]['key'];
 export const GOOD = Object.fromEntries(GOODS.map((g, i) => [g.key, i])) as Record<GoodKey, number>;
@@ -31,7 +33,7 @@ export const FOODS = 5;
 
 /** Trades. Order is part of the save format: only append. */
 export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier', 'ruler', 'priest',
-  'miller', 'baker', 'carpenter', 'shepherd', 'weaver', 'potter', 'vintner', 'tanner', 'banker'] as const;
+  'miller', 'baker', 'carpenter', 'shepherd', 'weaver', 'potter', 'vintner', 'tanner', 'banker', 'groom'] as const;
 export type JobKey = (typeof JOBS)[number];
 export const JOB = Object.fromEntries(JOBS.map((k, i) => [k, i])) as Record<JobKey, number>;
 
@@ -106,7 +108,7 @@ export const SETTLE = {
 /** What one pair of hands gets done. Times are strokes of half a second. */
 export const TRADE = {
   /** Most a person carries, by trade. */
-  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1, priest: 1, miller: 1, baker: 1, carpenter: 1, shepherd: 1, weaver: 1, potter: 1, vintner: 1, tanner: 1, banker: 1 },
+  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1, priest: 1, miller: 1, baker: 1, carpenter: 1, shepherd: 1, weaver: 1, potter: 1, vintner: 1, tanner: 1, banker: 1, groom: 1 },
   /** Food one of each brings home per year, for planning. */
   yields: { farmer: 26, fisher: 13, hunter: 13, gatherer: 9 },
   chop: { strokes: 5, mature: 5, old: 7, sapling: 1 },

@@ -1,7 +1,8 @@
-import { AMENITY_OF, BUILDING, BUILDING_DEFS, TOWN } from '../engine/config';
+import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { demandOf } from '../civ/Supply';
+import { wildNear } from '../transport/Herd';
 import { STAND } from '../world/Building';
 
 const clamp = (n: number): number => Math.max(0, Math.min(1, n));
@@ -25,6 +26,14 @@ export function tend(c: City): void {
   c.care = clamp(care);
   c.joy = clamp(joy);
   c.pride = clamp(pride);
+}
+
+/** What makes the ways shorter: horses, and a harbor worth its name. Or -1. */
+export function wayWork(s: Sim, c: City, counts: Uint16Array): number {
+  if (counts[BUILDING.stable] < demandOf(c, 'stable') && (c.stock[GOOD.horses] + c.foals >= 1 || wildNear(s, c) || counts[BUILDING.market] > 0)) return BUILDING.stable;
+  if (counts[BUILDING.dock] === 0) return -1;
+  if (counts[BUILDING.shipyard] < demandOf(c, 'shipyard')) return BUILDING.shipyard;
+  return counts[BUILDING.lighthouse] < demandOf(c, 'lighthouse') ? BUILDING.lighthouse : -1;
 }
 
 /** The next public building, or -1. */

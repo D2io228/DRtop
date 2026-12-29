@@ -1,9 +1,9 @@
-import { CARAVAN, CITY, COMMERCE, GOOD, JOB, RAID, secondsToTicks, STEP, THINK_EVERY } from '../engine/config';
+import { BULKY, CARAVAN, CITY, COMMERCE, GOOD, JOB, RAID, RIDING, ROAD, secondsToTicks, STEP, THINK_EVERY, VEHICLES } from '../engine/config';
 import { radiusOf, store, type City } from '../civ/City';
 import { wrong } from '../civ/Grudges';
 import { worthOfLoad } from '../civ/Plunder';
 import { MARCH, PART } from '../civ/Raids';
-import { bagOf } from '../civ/Commerce';
+import { bagOf, type Room } from '../civ/Commerce';
 import { finish, provide } from '../civ/trades/trade';
 import type { Sim } from '../engine/Sim';
 import { free } from '../faith/Persuasion';
@@ -14,6 +14,7 @@ import { go, idle, stay } from '../sim/Travel';
 import { inField } from '../war/Army';
 import { lineUp, newTrail, placeAt, slotOf, tread, TREK, type Caravan } from './Caravan';
 import type { TradeRoute } from './Route';
+import { HORSE, vehicleOf } from '../transport/Herd';
 
 const LOADS = secondsToTicks(CARAVAN.loads);
 const WAITS = secondsToTicks(CARAVAN.waits);
@@ -39,8 +40,25 @@ export class Caravans {
   }
 
   /** What fits on all the animals a town can send along. */
-  bagOf(c: City): number {
-    return bagOf(c) * (1 + CARAVAN.beast * (CARAVAN.size[1] - 2));
+  roomFor(c: City, route: TradeRoute): Room {
+    const vehicle = vehicleOf(c, 2, route.fords === 0);
+    return this.room(c, vehicle, this.most(c, vehicle));
+  }
+
+  /** What fits on the animals of one that is under way. */
+  roomOf(c: City, { vehicle, beasts }: Caravan): Room {
+    return this.room(c, vehicle, beasts);
+  }
+
+  private room(c: City, vehicle: number, n: number): Room {
+    const { holds, bulk } = VEHICLES[vehicle];
+    return { bag: bagOf(c) * (1 + holds * n), bulk };
+  }
+
+  /** The most animals of a kind that can go along. */
+  private most(c: City, vehicle: number): number {
+    const { horses, carts } = VEHICLES[vehicle];
+    return Math.min(CARAVAN.size[1] - 2, horses > 0 ? Math.floor(c.stock[GOOD.horses]) : Infinity, carts > 0 ? Math.floor(c.stock[GOOD.carts]) : Infinity);
   }
 
   /** The caravan somebody travels with, or null. */
@@ -59,9 +77,14 @@ export class Caravans {
   /** A trader stands at the market with a load for a town they always trade with: animals are led out, and others come along. */
   form(s: Sim, i: number, c: City, o: City, route: TradeRoute): Caravan {
     const { pool } = s.animals;
-    const beasts = Math.max(1, Math.min(CARAVAN.size[1] - 2, Math.ceil((pool.load[i] / bagOf(c) - 1) / CARAVAN.beast)));
+    const vehicle = vehicleOf(c, 2, route.fords === 0);
+    const { holds, bulk, horses, carts } = VEHICLES[vehicle];
+    const beasts = Math.max(1, Math.min(this.most(c, vehicle), Math.ceil((pool.load[i] / (BULKY.has(pool.carry[i]) ? bulk : 1) / bagOf(c) - 1) / holds)));
+    c.stock[GOOD.horses] -= beasts * horses;
+    c.stock[GOOD.carts] -= beasts * carts;
+    if (carts > 0) s.transport.carted++;
     const caravan: Caravan = {
-      id: ++this.count, route: route.id, from: c.id, to: o.id, race: c.race, color: c.color, leader: pool.handle(i), hands: [], beasts, stage: TREK.load, born: s.tick, since: s.tick,
+      id: ++this.count, route: route.id, from: c.id, to: o.id, race: c.race, color: c.color, leader: pool.handle(i), hands: [], beasts, vehicle, stage: TREK.load, born: s.tick, since: s.tick,
       good: pool.load[i] > 0 ? pool.carry[i] : -1, amount: pool.load[i], purse: 0, at: 0, trail: newTrail(), head: 0, steps: 0, gone: 0, before: 0,
     };
     lineUp(s.world, caravan, pool.x[i], pool.y[i]);
@@ -169,7 +192,7 @@ export class Caravans {
     }
     const m = mark(caravan.at);
     const d = Math.hypot(way[m] - pool.x[i], way[m + 1] - pool.y[i]);
-    const pace = WALK[pool.species[i]] * CARAVAN.pace;
+    const pace = WALK[pool.species[i]] * this.pace(s, caravan, pool.x[i], pool.y[i]);
     if (go(s, i, way[m], way[m + 1], pace, 4 + (d * 2) / pace)) {
       pool.tries[i] = 0;
       return true;
@@ -178,6 +201,16 @@ export class Caravans {
     pool.tries[i] = 0;
     caravan.at = -1;
     return false;
+  }
+
+  /** How fast they get on here, as a share of a walk: wheels like roads, and hate mud and snow. */
+  private pace(s: Sim, { vehicle, beasts }: Caravan, x: number, y: number): number {
+    if (beasts === 0) return CARAVAN.pace;
+    const { pace, rough, soft } = VEHICLES[vehicle];
+    const tile = s.world.at(x, y);
+    const road = tile >= 0 && s.world.road[tile] !== ROAD.none;
+    const deep = tile >= 0 && (s.world.mud[tile] !== 0 || s.world.drift[tile] > CARAVAN.snowed);
+    return CARAVAN.pace * pace * (road ? 1 : rough) * (deep ? soft : 1);
   }
 
   /** One thought of somebody who walks along. */
@@ -191,7 +224,7 @@ export class Caravans {
     pool.state[i] = STATE.wander;
     const n = caravan.hands.indexOf(pool.handle(i));
     const stands = caravan.gone === caravan.before;
-    const walk = WALK[pool.species[i]] * CARAVAN.pace;
+    const walk = WALK[pool.species[i]] * this.pace(s, caravan, pool.x[i], pool.y[i]);
     // While they walk, everybody heads for where their place will be a thought later: so the row stays a row.
     const slot = slotOf(caravan, n, false);
     placeAt(caravan, stands ? slot : slot - Math.min(slot - 0.5, walk * AHEAD), 1, place);
@@ -214,6 +247,11 @@ export class Caravans {
   dissolve(s: Sim, caravan: Caravan, home: City | null): void {
     const { pool } = s.animals;
     if (home && caravan.purse > 0) store(home, GOOD.gold, caravan.purse);
+    if (home) {
+      const { horses, carts } = VEHICLES[caravan.vehicle];
+      home.stock[GOOD.horses] += caravan.beasts * horses;
+      home.stock[GOOD.carts] += caravan.beasts * carts * (1 - RIDING.wear);
+    }
     caravan.purse = 0;
     for (const handle of caravan.hands) {
       const i = pool.resolve(handle);
@@ -318,6 +356,8 @@ export class Caravans {
     pool.load[robber] = gold > goods ? purse : amount - left;
     spill(s, x, y, s.cities.get(caravan.from)?.name ?? '', good, left);
     pool.load[i] = 0;
+    // The horses go with whoever has the reins; one tears itself loose.
+    if (VEHICLES[caravan.vehicle].horses > 0 && caravan.beasts > 0) s.animals.spawn(s, HORSE, x, y);
     caravan.amount = caravan.purse = caravan.beasts = 0;
     caravan.good = -1;
     pool.strokes[i] = TRIP.back;

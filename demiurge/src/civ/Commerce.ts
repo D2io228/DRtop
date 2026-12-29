@@ -1,5 +1,5 @@
 import { gapOf } from '../economy/Market';
-import { CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
+import { BULKY, CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, goodsOf, hungerOf, isFood, store, take, wayOf, type City } from './City';
 import { remember } from '../realm/Memory';
@@ -21,9 +21,14 @@ export interface Deal {
 }
 
 /** How goods travel. */
-export interface Carrier {
-  /** What fits in, and the worth the way costs. */
+/** What fits in, and the share of it that is left for bulky goods (all, if nothing is said). */
+export interface Room {
   readonly bag: number;
+  readonly bulk?: number;
+}
+
+export interface Carrier extends Room {
+  /** The worth the way costs. */
   readonly toll: number;
   /** A standing route: there people also buy what they do not need, and somebody waits for them. */
   readonly keen: boolean;
@@ -50,11 +55,11 @@ interface Load {
 }
 
 /** The most valuable load that `from` can spare and `to` lacks, or null if there is none. `not` = what comes the other way. */
-function bestLoad(from: City, to: City, credit: number, bag: number, keen = false, not = -1): Load | null {
+function bestLoad(from: City, to: City, credit: number, { bag, bulk = 1 }: Room, keen = false, not = -1): Load | null {
   let best: Load | null = null;
   for (let g = 0; g < GOODS.length; g++) {
     if (g === GOOD.gold || (keen && g === not)) continue;
-    const amount = Math.min(spareOf(from, g), keen ? Math.max(lackOf(to, g), fancyOf(from, to, g)) : lackOf(to, g), bag, credit / price[g]);
+    const amount = Math.min(spareOf(from, g), keen ? Math.max(lackOf(to, g), fancyOf(from, to, g)) : lackOf(to, g), BULKY.has(g) ? bag * bulk : bag, credit / price[g]);
     if (amount < LEAST * Math.min(1, 2 / price[g])) continue;
     const worth = amount * price[g] * (g < FOODS && to.famine ? COMMERCE.mercy : 1);
     // Cheap here and dear there: that is what traders live on.
@@ -74,13 +79,13 @@ const purseOf = (c: City): number => (wayOf(c).hoards ? 0 : c.stock[GOOD.gold]);
 /** A trip to one other city. Kin share what they have; strangers pay with goods or gold. */
 export function dealWith(s: Sim, c: City, o: City, how = onFoot(s, c, o)): Deal | null {
   const kin = c.realm === o.realm;
-  const { bag: load, keen } = how;
-  const back = bestLoad(o, c, Infinity, load, keen);
-  let out = bestLoad(c, o, kin ? Infinity : (back?.worth ?? 0) + purseOf(o) * COIN, load, keen, back?.good);
+  const { keen } = how;
+  const back = bestLoad(o, c, Infinity, how, keen);
+  let out = bestLoad(c, o, kin ? Infinity : (back?.worth ?? 0) + purseOf(o) * COIN, how, keen, back?.good);
   let gain = back?.gain ?? 0;
   if (!out && back && !kin) {
     // Nothing to barter with: then gold must do.
-    const coins = Math.min(purseOf(c), back.worth / COIN, load);
+    const coins = Math.min(purseOf(c), back.worth / COIN, how.bag);
     if (coins < 1) return null;
     out = { good: GOOD.gold, amount: coins, worth: 0, gain: 0 };
     gain = Math.min(gain, coins * COIN);
@@ -116,7 +121,7 @@ export function bestDeal(s: Sim, c: City): Deal | null {
 }
 
 /** Hands over a load at the market of `o` and picks what goes home; `wit` = what a good or a poor trader makes of its price. Both sides learn from it. `room` = what fits in on the way back; `keen` = a standing route. Returns it, or null for empty hands. */
-export function bargain(s: Sim, c: City, o: City, good: number, amount: number, wit = 0, room = bagOf(c), keen = false): { good: number; amount: number } | null {
+export function bargain(s: Sim, c: City, o: City, good: number, amount: number, wit = 0, room: Room = { bag: bagOf(c) }, keen = false): { good: number; amount: number } | null {
   if (amount > 0) store(o, good, amount);
   c.visits++;
   o.visits++;
@@ -130,6 +135,6 @@ export function bargain(s: Sim, c: City, o: City, good: number, amount: number, 
   const back = bestLoad(o, c, credit, room, keen, amount > 0 ? good : -1);
   if (back) return { good: back.good, amount: take(o, back.good, back.amount) };
   if (kin || good === GOOD.gold) return null;
-  const coins = take(o, GOOD.gold, Math.min(credit / COIN, room, purseOf(o)));
+  const coins = take(o, GOOD.gold, Math.min(credit / COIN, room.bag, purseOf(o)));
   return coins > 0 ? { good: GOOD.gold, amount: coins } : null;
 }

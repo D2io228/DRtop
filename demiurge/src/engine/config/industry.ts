@@ -72,6 +72,10 @@ export const DEMAND = {
   sewer: { from: 80, each: 90 },
   aqueduct: { from: 90, each: 300 },
   manufactory: { from: 70, each: 160 },
+  stable: { from: 26, each: 110 },
+  wainwright: { from: 36, each: 160 },
+  shipyard: { from: 44, each: 300 },
+  lighthouse: { from: 50, each: 500 },
   /** A city of one faith wants a temple earlier. */
   altar: { from: 20, each: 90 },
 } as const;
@@ -98,7 +102,7 @@ export const COMMERCE = {
   /** Food a trader takes along, as a share of what the way will cost. */
   ration: 1.4,
   /** Worth of one unit of each good, in the order of GOODS; one piece of gold is worth `coin`. */
-  price: [1, 1.2, 1, 0.8, 1.2, 1, 1.5, 2.5, 4, 5, 6, 1.1, 1.5, 7, 1.6, 3.2, 0.7, 2.4, 1, 3, 1.6, 3.4],
+  price: [1, 1.2, 1, 0.8, 1.2, 1, 1.5, 2.5, 4, 5, 6, 1.1, 1.5, 7, 1.6, 3.2, 0.7, 2.4, 1, 3, 1.6, 3.4, 26, 14],
   /** A store above its goal by this share can sell; the worth a tile of the way costs. */
   spare: 1.25,
   perTile: 0.12,

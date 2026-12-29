@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
-import { CITY, FATES, HOSTS, JOB, RELATION, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
+import { FIRST_RACE, CITY, FATES, HOSTS, JOB, RELATION, TICKS_PER_YEAR, TRAITS, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { kingdomView } from '../src/inspect/kingdom';
 import { describePerson } from '../src/inspect/person';
@@ -169,7 +169,7 @@ describe('Heroes', () => {
     run(s, CITY.census * 2);
     for (const i of heroes) {
       expect(pool.job[i]).toBe(JOB.soldier);
-      expect(pool.species[i]).toBe(7);
+      expect(pool.species[i]).toBe(FIRST_RACE + 1);
       expect(from.members).toContain(i);
       expect(describePerson(s, i, false).title).toMatch(/, Hero$/);
       expect(traitsOf(s, i).map((n) => TRAITS[n].key)).toContain('heroic');

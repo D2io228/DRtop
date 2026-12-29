@@ -13,7 +13,7 @@ import { countOf, rockiness } from './Supply';
 import { invites } from './Traffic';
 
 /** Tiles beyond the last houses where some buildings go. */
-const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : key === 'pasture' || key === 'vineyard' ? 5 : key === 'tannery' || key === 'mill' || key === 'aqueduct' || key === 'granary' ? 2 : 0));
+const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : key === 'pasture' || key === 'vineyard' ? 5 : key === 'tannery' || key === 'mill' || key === 'aqueduct' || key === 'granary' || key === 'stable' ? 2 : 0));
 /** What it is worth to live behind the city wall, in tiles of way. */
 const SAFE = 4;
 /** Places compared for one building. */

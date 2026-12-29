@@ -272,6 +272,7 @@ export class Selection {
     const { culture, house, faith, plague, city, dragon, person } = this;
     if (culture) return { to: 'culture', id: culture.id };
     if (house) return { to: 'house', id: house.id };
+    if (this.line) return { to: 'line', id: this.line.id };
     if (faith) return { to: 'faith', id: faith.id };
     if (plague) return { to: 'plague', id: plague.id };
     if (city) return { to: 'city', id: city.id };

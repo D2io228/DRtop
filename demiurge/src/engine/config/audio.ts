@@ -75,6 +75,7 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   howl: rule(0.34, 2, 5000, 4, 14, 0.6),
   bear: rule(0.42, 2, 900, 7, 18, 0.15),
   fish: rule(0.2, 2, 500, 8, 18, 0.1),
+  horse: rule(0.32, 2, 1100, 7, 18, 0.14),
   hurt: rule(0.24, 2, 800, 7, 20, 0.1),
   hiss: rule(0.22, 3, 90, 1, 12, 0.08),
   chime: rule(0.34, 4, 70, 0, 6, 0.6),

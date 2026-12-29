@@ -15,4 +15,4 @@ export const SOCIAL = Float32Array.from(DEFS, (d) => d.social);
 export const MATURITY = Float32Array.from(DEFS, (d) => d.maturity);
 export const MASS = Float32Array.from(DEFS, (d) => d.mass);
 /** Its call. */
-export const VOICE: readonly SoundId[] = ['rabbit', 'sheep', 'deer', 'wolf', 'bear', 'fish', 'human', 'elf', 'dwarf', 'orc', 'groan'];
+export const VOICE: readonly SoundId[] = ['rabbit', 'sheep', 'deer', 'wolf', 'bear', 'fish', 'horse', 'human', 'elf', 'dwarf', 'orc', 'groan'];

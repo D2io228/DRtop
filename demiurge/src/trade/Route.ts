@@ -1,5 +1,6 @@
-import { GOODS, RELATION, ROAD, TICKS_PER_YEAR, TRADE_GAIN, TRADE_ROUTE } from '../engine/config';
+import { GOODS, ICE, RELATION, ROAD, TICKS_PER_YEAR, TRADE_GAIN, TRADE_ROUTE, WATER } from '../engine/config';
 import type { City } from '../civ/City';
+import { onBridge } from '../physics/Wading';
 import type { Sim } from '../engine/Sim';
 import type { Reason } from '../realm/Opinions';
 import { worthOfLoad } from '../civ/Plunder';
@@ -49,6 +50,8 @@ export interface TradeRoute {
   way: Float32Array;
   length: number;
   paved: number;
+  /** Rivers on it that no cart gets across, because there is no bridge. */
+  fords: number;
   surveyed: number;
   /** The map of the seas it was drawn from. */
   chart: number;
@@ -61,7 +64,7 @@ const flow = (): Flow => ({ now: new Float32Array(GOODS.length), pace: new Float
 export function newRoute(id: number, a: City, b: City, sea: boolean, tick: number): TradeRoute {
   return {
     id, a: a.id, b: b.id, names: [a.name, b.name], sea, since: tick, there: flow(), back: flow(), now: 0, pace: 0, years: 0, trips: 0, last: tick, left: [-TICKS_PER_YEAR * 9, -TICKS_PER_YEAR * 9],
-    gold: 0, lessons: 0, souls: 0, ills: [], robbed: [], halt: null, haltedAt: 0, way: new Float32Array(0), length: 0, paved: 0, surveyed: -Infinity, chart: -1, version: 0,
+    gold: 0, lessons: 0, souls: 0, ills: [], robbed: [], halt: null, haltedAt: 0, way: new Float32Array(0), length: 0, paved: 0, fords: 0, surveyed: -Infinity, chart: -1, version: 0,
   };
 }
 
@@ -146,6 +149,20 @@ export function pavedOf(s: Sim, way: Float32Array): number {
     if (tile >= 0) sum += world.road[tile] === ROAD.none ? 0 : world.road[tile] === ROAD.path ? 0.5 : 1;
   }
   return way.length === 0 ? 0 : sum / (way.length / 2);
+}
+
+/** Rivers a way leads through without a bridge, or ice that would carry a cart. */
+export function fordsOf(s: Sim, way: Float32Array): number {
+  const { world } = s;
+  let n = 0;
+  let wet = false;
+  for (let k = 0; k < way.length; k += 2) {
+    const tile = world.at(way[k], way[k + 1]);
+    const ford = tile >= 0 && world.water[tile] === WATER.river && world.ice[tile] < ICE.bears && !onBridge(world, tile);
+    if (ford && !wet) n++;
+    wet = ford;
+  }
+  return n;
 }
 
 /** Length of a line in tiles. */

@@ -2,7 +2,7 @@ import { CHRONICLE, LOADS, TITLES, TRADE_ROUTE } from '../engine/config';
 import type { EventData, EventType, Importance } from '../engine/EventBus';
 
 /** Whatever has a story of its own. */
-export type SubjectKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague' | 'dragon';
+export type SubjectKind = 'person' | 'city' | 'culture' | 'house' | 'realm' | 'faith' | 'plague' | 'dragon' | 'line';
 
 export interface Subject {
   readonly to: SubjectKind;
@@ -27,6 +27,7 @@ const TOWNS = { from: ['city', 'fromId'], to: ['city', 'toId'] } as const satisf
 const CITY = ['city', 'city'] as const;
 const REALM = ['realm', 'kingdom'] as const;
 const PERSON = ['person', 'person'] as const;
+const CLANS = { name: ['line', 'line'], other: ['line', 'otherLine'], city: ['city', 'at'] } as const satisfies Refs;
 
 const bySize = (key: string, [small, large]: readonly [number, number]) => (d: EventData): Importance => (Number(d[key]) >= large ? 3 : Number(d[key]) >= small ? 2 : 1);
 
@@ -129,6 +130,12 @@ export const FACTS = {
   'realm.debased': { refs: { name: REALM, ruler: PERSON }, weight: 1 },
   'city.defaulted': { refs: { name: CITY }, weight: 2 },
   'family.ruined': { refs: { city: ['city', 'at'] }, weight: 0 },
+  'family.ennobled': { refs: { name: ['line', 'line'], city: ['city', 'at'], ruler: ['person', 'crown'], head: PERSON }, weight: 1 },
+  'family.disgraced': { refs: { name: ['line', 'line'], city: ['city', 'at'] }, weight: 1 },
+  'clan.head': { refs: { name: ['line', 'line'], head: PERSON }, weight: 1 },
+  'clan.ended': { refs: { name: ['line', 'line'], city: ['city', 'at'] }, weight: 1 },
+  'clan.feud': { refs: CLANS, weight: 2 },
+  'clan.peace': { refs: CLANS, weight: 1 },
   'person.divorced': { refs: { name: PERSON, spouse: ['person', 'other'] }, weight: 1 },
   // Who founds a kingdom or a faith earns a name by it, and is spoken of already.
   'person.titled': { refs: { name: PERSON }, weight: (d, importance) => (importance >= 2 && !SPOKEN.has(TITLES[Number(d.title)].key) ? 1 : 0) },

@@ -1,4 +1,4 @@
-import { ADULT, BUILDING, FAMILY, isPerson, JOB, JOBS, LAWS, TICKS_PER_YEAR } from '../engine/config';
+import { ADULT, BUILDING, CLASS, FAMILY, isPerson, JOB, JOBS, LAWS, TICKS_PER_YEAR } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -10,6 +10,8 @@ import { repay } from '../economy/Credit';
 import { spend } from '../economy/Household';
 import { live } from './Bonds';
 import { inherit } from './Estate';
+import { place } from '../society/Honor';
+import { keepPeer } from '../society/Peerage';
 import { shelter } from './Orphans';
 
 /** People who live from one purse: a couple with the children who still need them, or somebody alone. */
@@ -35,6 +37,13 @@ export interface Family {
   income: number;
   poor: number;
   comfort: number;
+  /** Number of CLASS_DEFS; what people think of them, 0..1; tick at which they became noble, or -1; since when a noble family has had nothing, or -1. */
+  rank: number;
+  honor: number;
+  noble: number;
+  lean: number;
+  /** Every class they belonged to, and since when. */
+  readonly past: Array<{ readonly tick: number; readonly rank: number }>;
   /** Tick at which nobody was left, or -1. */
   ended: number;
 }
@@ -149,7 +158,7 @@ export class Families implements System {
   /** A new family around one, or two. */
   begin(s: Sim, head: Person, mate: Person | null, purse: number): Family {
     const from = this.of(head)?.id ?? 0;
-    const family: Family = { id: this.all.length, line: head.line, from, since: s.tick, head: head.id, members: [], purse, trade: tradeOf(head), estate: [], city: this.of(head)?.city ?? 0, earned: 0, income: 0, poor: 0, comfort: 0.5, ended: -1 };
+    const family: Family = { id: this.all.length, line: head.line, from, since: s.tick, head: head.id, members: [], purse, trade: tradeOf(head), estate: [], city: this.of(head)?.city ?? 0, earned: 0, income: 0, poor: 0, comfort: 0.5, rank: CLASS.peasants, honor: 0, noble: -1, lean: -1, past: [], ended: -1 };
     this.all.push(family);
     this.enter(family, head);
     if (mate) this.enter(family, mate);
@@ -196,7 +205,19 @@ export class Families implements System {
       } else if (family.head === p.id) this.succeed(s, family);
     }
     this.count[arranged ? 'arranged' : 'love']++;
+    const from = old.find(({ p }) => p.id === next.head)?.family ?? old.find(({ family }) => family !== null)?.family;
+    if (from) {
+      next.past.push(...from.past.slice(-6));
+      [next.rank, next.honor] = [from.rank, from.honor];
+      if (this.titled(from, next)) next.noble = from.noble;
+    }
+    s.clans.wedding(s, a, b);
     return next;
+  }
+
+  /** A noble name goes to one child: to the first who begins a family. */
+  private titled(from: Family, next: Family): boolean {
+    return from.noble >= 0 && (from.ended >= 0 || !this.all.some((f) => f !== null && f !== next && f.from === from.id && f.noble >= 0 && f.ended < 0));
   }
 
   /** One of them has died. */
@@ -253,6 +274,8 @@ export class Families implements System {
     // Whoever keeps house in a building nobody else calls theirs owns it one day.
     if (home && home.owner === 0 && home.type === BUILDING.house && f.members.length > 1) this.own(f, home.id, s);
     this.teach(s, f);
+    place(s, f, PAUSE);
+    keepPeer(s, f, PAUSE);
   }
 
   own(f: Family, id: number, s: Sim): void {

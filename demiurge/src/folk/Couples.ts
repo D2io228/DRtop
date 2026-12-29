@@ -1,5 +1,7 @@
 import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
+import { atFeud } from '../society/Clan';
+import { weightOfClass } from '../society/Honor';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import { BLOCKER, blockersOf } from '../civ/Growth';
@@ -14,7 +16,7 @@ import { related, spouseOf } from './Kin';
 import { ORIGIN, slotOf, type Person } from './Person';
 import { tieOf, warm } from './Ties';
 
-export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far' | 'house' | 'wealth';
+export type MatchKey = 'spark' | 'friend' | 'alike' | 'unlike' | 'charm' | 'age' | 'fame' | 'late' | 'far' | 'house' | 'wealth' | 'class' | 'feud';
 
 const MOURNING = yearsToTicks(WED.mourning);
 const PAUSE = yearsToTicks(STRANGERS.every);
@@ -26,7 +28,7 @@ export function settled(s: Sim, i: number): boolean {
 }
 
 /** Would this one marry at all right now? */
-function single(s: Sim, c: City, i: number): boolean {
+export function single(s: Sim, c: City, i: number): boolean {
   const { pool } = s.animals;
   if (pool.alive[i] === 0 || pool.state[i] === STATE.dead || pool.city[i] !== c.id || pool.species[i] !== c.race + FIRST_RACE) return false;
   if (pool.age[i] < ADULT[c.race] || pool.age[i] > BEARS[c.race] * WED.until || pool.resolve(pool.mate[i]) >= 0) return false;
@@ -60,6 +62,8 @@ export function weighMatch(s: Sim, i: number, j: number, arranged = false): Arra
     // Whoever has been alone for long is less particular. The same for all races, however long they live.
     { key: 'late', points: waiting * WED.late },
     { key: 'house', points: allied(s, a, b) ? HOUSE.match : 0 },
+    { key: 'class', points: -Math.abs(weightOfClass(s, a) - weightOfClass(s, b)) * WED.class * (arranged ? 1 : 0.4 + leansTo(a, 'tradition')) },
+    { key: 'feud', points: atFeud(s.clans.pact(s.clans.ofPerson(a)?.id ?? 0, s.clans.ofPerson(b)?.id ?? 0)) ? -WED.feud : 0 },
     { key: 'far', points: pool.city[i] === pool.city[j] ? 0 : -WED.far },
   ] as const).filter(({ points }) => Math.abs(points) >= 0.5);
 }

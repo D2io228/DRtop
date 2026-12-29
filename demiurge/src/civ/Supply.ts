@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, CRAFT, KEEP_OF, RAW, RECIPE_LIST, SOURCE_OF, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, CRAFT, KEEP_OF, RAW, RECIPE_LIST, SOURCE_OF, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HORSES, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
@@ -57,7 +57,11 @@ export function demandOf(c: City, kind: Exclude<keyof typeof DEMAND, 'altar'> | 
 }
 
 /** What a city would like to have in store of a good: a reserve, and what its builders are waiting for. */
+/** Room in the stables of a town. */
+export const stallsOf = (c: City): number => countOf(c, BUILDING.stable) * HORSES.stalls;
+
 export function goalOf(c: City, good: number): number {
+  if (good === GOOD.horses) return Math.min(stallsOf(c), c.members.length * HORSES.keep);
   if (good !== GOOD.stone && good !== GOOD.wood) return keepOf(c, good);
   return Math.min(c.goodsRoom * GOALS.building, keepOf(c, good) + c.due[good]);
 }

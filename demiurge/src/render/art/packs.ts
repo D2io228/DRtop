@@ -5,7 +5,7 @@ import { squash } from './poses';
 
 type Rows = readonly string[];
 
-/** An animal that carries: '1'-'5' its coat, 'A'-'E' mane, tail, muzzle and horns. */
+/** An animal that carries: '1'-'5' its coat, 'A'-'E' mane, tail, muzzle and horns, 'n'-'p' the wood of a cart. */
 interface Beast {
   readonly secondary: RampId;
   readonly coats: readonly [RampId, RampId, RampId];
@@ -17,7 +17,7 @@ interface Beast {
 }
 
 /** Mules for people who like to get there, oxen for people who like to get there with everything. */
-export const BEAST = { mule: 0, ox: 1 } as const;
+export const BEAST = { mule: 0, ox: 1, horse: 2, cart: 3 } as const;
 const BEASTS: readonly Beast[] = [
   {
     secondary: 'skinDark',
@@ -40,7 +40,7 @@ const BEASTS: readonly Beast[] = [
       ['...31.....31..', '...21.....21..', '...CB.....CB..'],
       ['..1..3...1..3.', '..1..2...1..2.', '.B...C..B...C.'],
     ],
-    back: [2, 5],
+    back: [2, 2],
   },
   {
     secondary: 'bone',
@@ -63,6 +63,36 @@ const BEASTS: readonly Beast[] = [
       ['..1..3...1..3..', '.1....2.1....2.'],
     ],
     back: [2, 3],
+  },
+  {
+    secondary: 'furDark',
+    coats: ['furBrown', 'furGrey', 'furFawn'],
+    body: ['..........4..4.', '.........D4444.', '........DD44x44', '........DC44.33', '.34444444444...', 'D3444444443....', 'D3333444433....', 'D.23333332.....'],
+    stand: ['..3.1....3.1...', '..2.1....2.1...', '..B.A....B.A...'],
+    walk: [
+      ['..3..1...3..1..', '.2...1..2...1..', 'B....A.B....A..'],
+      ['..3.1....3.1...', '..2.1....2.1...', '..B..A...B..A..'],
+      ['...31.....31...', '...21.....21...', '...BA.....BA...'],
+      ['..1..3...1..3..', '..1..2...1..2..', '.A...B..A...B..'],
+    ],
+    back: [2, 4],
+  },
+  // A horse between the shafts of a cart; the load lies on the cart.
+  {
+    secondary: 'furDark',
+    coats: ['furBrown', 'furGrey', 'furFawn'],
+    body: [
+      '.......................4..4.', '......................D4444.', '.....................DD44x44', '.....................DC44.33', '..............34444444444...',
+      'oo..........oD3444444443....', 'ooooooooooooooooooooooo3....', 'npppppppppppn.23333332......',
+    ],
+    stand: ['.nnon...nnon...3.1....3.1...', '.onno...onno...2.1....2.1...', '..nn.....nn....B.A....B.A...'],
+    walk: [
+      ['.nonn...nonn...3..1...3..1..', '.nnon...nnon..2...1..2...1..', '..nn.....nn..B....A.B....A..'],
+      ['.nnon...nnon...3.1....3.1...', '.onno...onno...2.1....2.1...', '..nn.....nn....B..A...B..A..'],
+      ['.nonn...nonn....31.....31...', '.nnon...nnon....21.....21...', '..nn.....nn.....BA.....BA...'],
+      ['.nnon...nnon...1..3...1..3..', '.onno...onno...1..2...1..2..', '..nn.....nn...A...B..A...B..'],
+    ],
+    back: [2, 2],
   },
 ];
 
@@ -87,9 +117,11 @@ export interface StableImage extends PixelImage {
 
 function dabs(primary: Ramp, secondary: Ramp, cloth: Ramp): (char: string) => Dab | null {
   const rope = ramp('thatch').pixels;
+  const wagon = ramp('plank').pixels;
   return (char) => {
     if (char === '.') return null;
     if (char === 'x') return { color: INK_PIXEL, outline: primary.pixels[0] };
+    if (char === 'n' || char === 'o' || char === 'p') return { color: wagon[char === 'n' ? 1 : char === 'o' ? 3 : 2], outline: wagon[0] };
     if (char === 'r' || char === 's') return { color: rope[char === 'r' ? 1 : 2], outline: rope[0] };
     for (const [chars, { pixels }] of [['12345', primary], ['ABCDE', secondary]] as const) {
       const step = chars.indexOf(char);
@@ -120,7 +152,7 @@ export function drawPack(kind: number, good: number, cloth: Ramp): StableImage {
   return { ...image, ax: (width >> 1) - x, ay: body.length + stand.length + 1 - (y - 3) };
 }
 
-/** Which animal goes with which people, and in which coat. */
-export const beastOf = (raceKey: string): number => (raceKey === 'orc' || raceKey === 'dwarf' ? BEAST.ox : BEAST.mule);
+/** Which animal goes with which people, or with a VEHICLE. */
+export const beastOf = (raceKey: string, vehicle = 0): number => (vehicle > 0 ? BEAST.ox + vehicle : raceKey === 'orc' || raceKey === 'dwarf' ? BEAST.ox : BEAST.mule);
 export const BEAST_KINDS = BEASTS.length;
 export const BEAST_COATS = 3;
