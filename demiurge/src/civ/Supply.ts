@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, CRAFT, KEEP_OF, RAW, RECIPE_LIST, SOURCE_OF, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
@@ -78,8 +78,16 @@ export function keepOf(c: City, good: number): number {
     case GOOD.weapons:
       return people < GOALS.craft ? 0 : c.hands * GOALS.weapons * arms;
     default:
-      return 0;
+      return craftGoal(c, good);
   }
+}
+
+/** Finished goods are wanted everywhere, raw ones only where somebody works them. */
+function craftGoal(c: City, good: number): number {
+  const { [good]: perHead } = KEEP_OF;
+  if (perHead === 0 || c.members.length < CRAFT.wantsFrom) return 0;
+  if (RAW[good] === 1 && !RECIPE_LIST.some(({ takes, at }) => takes.some(([g]) => g === good) && countOf(c, at) > 0)) return 0;
+  return c.members.length * perHead;
 }
 
 /** What can leave the city. All food counts together. */
@@ -104,7 +112,20 @@ export function lackOf(c: City, good: number): number {
 /** Why a good is missing. The order goes from what must come first to what only takes time. */
 export type Reason = 'era' | 'young' | 'vein' | 'planned' | 'site' | 'input' | 'hands' | 'soon';
 
+function craftReason(c: City, good: number): Reason {
+  const { [good]: one } = SOURCE_OF;
+  if (!one) return 'soon';
+  if (!knows(c, one.at)) return 'era';
+  if (countOf(c, one.at) === 0) return countOf(c, one.at, true) > 0 ? 'site' : c.members.length < demandFrom(one.at) ? 'young' : 'planned';
+  if (one.takes.some(([g, n]) => c.stock[g] < n)) return 'input';
+  return c.jobs[one.job] > 0 ? 'soon' : 'hands';
+}
+
+/** People from which a town wants a workshop of this kind. */
+export const demandFrom = (type: number): number => (DEMAND as Record<string, { from: number }>)[BUILDING_DEFS[type].key]?.from ?? 0;
+
 export function reasonOf(world: World, c: City, good: number): Reason {
+  if (SOURCE_OF[good]) return craftReason(c, good);
   const source = good === GOOD.stone ? BUILDING.quarry : good === GOOD.ore || good === GOOD.gold ? BUILDING.mine : BUILDING.smithy;
   if (good === GOOD.wood) return c.jobs[JOB.woodcutter] > 0 ? 'soon' : 'hands';
   if (!knows(c, source)) return 'era';

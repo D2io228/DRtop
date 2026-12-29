@@ -65,7 +65,7 @@ export const RENEW = {
 /** Walls follow the edge of a town. Lengths in tiles. */
 export const WALLS = {
   /** Rank of a city that builds one. */
-  rank: 2,
+  rank: 3,
   /** Between the houses and the wall, and how much its corners are rounded. */
   margin: 3,
   round: 3,

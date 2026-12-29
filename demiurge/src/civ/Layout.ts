@@ -1,9 +1,10 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, ROAD, STAGE, STRUCTURE, TRADE, WATER, WATCH } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, CITY, INDUSTRY, QUARTER_OF, ROAD, STAGE, STRUCTURE, TRADE, WATER, WATCH } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import { HIGH_TIDE } from '../planet/Hydrosphere';
 import { pierPlot } from '../sea/Piers';
 import { passable, unsafe } from '../sim/Ground';
+import { suits } from '../town/Quarters';
 import type { Building } from '../world/Building';
 import type { World } from '../world/World';
 import { radiusOf, type City } from './City';
@@ -12,7 +13,7 @@ import { countOf, rockiness } from './Supply';
 import { invites } from './Traffic';
 
 /** Tiles beyond the last houses where some buildings go. */
-const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : 0));
+const OUTSKIRTS = Uint8Array.from(BUILDING_DEFS, ({ key }) => (key === 'farm' || key === 'lumber' ? 6 : key === 'quarry' ? 11 : key === 'pasture' || key === 'vineyard' ? 5 : key === 'tannery' || key === 'mill' || key === 'aqueduct' || key === 'granary' ? 2 : 0));
 /** What it is worth to live behind the city wall, in tiles of way. */
 const SAFE = 4;
 /** Places compared for one building. */
@@ -50,7 +51,7 @@ function worn(world: World, x: number, y: number, n: number): number {
 }
 
 /** How much a building likes a place; the plaza is where the paths meet. */
-function appeal(s: Sim, city: City, type: number, x: number, y: number): number {
+function appeal(s: Sim, city: City, type: number, quarter: number, x: number, y: number): number {
   const { world } = s;
   const { w, h } = BUILDING_DEFS[type];
   const cx = x + w / 2;
@@ -81,13 +82,13 @@ function appeal(s: Sim, city: City, type: number, x: number, y: number): number 
       // Close to the plaza and to the neighbors, but not all in one line.
       const kin = Math.min(5, count(world, x, y, 4, (i) => world.building[i] !== 0));
       const safe = city.ring && within(city.ring, cx, cy) ? SAFE : 0;
-      return taste + ways + kin * 0.16 + safe - away * 0.55 - trees;
+      return taste + ways + kin * 0.16 + safe - away * 0.55 - trees + suits(world, city, quarter, cx, cy, away);
     }
   }
 }
 
 /** The best of many places for a new building of a city, or null. */
-export function findPlot(s: Sim, city: City, type: number): { x: number; y: number } | null {
+export function findPlot(s: Sim, city: City, type: number, quarter = QUARTER_OF[type]): { x: number; y: number } | null {
   const { world, rng } = s;
   const { w, h } = BUILDING_DEFS[type];
   // A pier begins at the shore the people have found.
@@ -113,7 +114,7 @@ export function findPlot(s: Sim, city: City, type: number): { x: number; y: numb
     if (city.ring && inTheWay(city.ring, x, y, w, h)) continue;
     const height = world.height[y * world.w + x];
     const low = height < HIGH_TIDE || (city.high && type !== BUILDING.farm && height < city.high.mark);
-    const worth = appeal(s, city, type, x, y) - (low ? WATCH.low : 0);
+    const worth = appeal(s, city, type, quarter, x, y) - (low ? WATCH.low : 0);
     if (worth <= most) continue;
     most = worth;
     best = { x, y };

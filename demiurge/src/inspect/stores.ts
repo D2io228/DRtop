@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY } from '../engine/config';
+import { BUILDING, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY, SOURCE_OF } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, goodsOf, hungerOf, usedFood, wayOf, wonFood, type City } from '../civ/City';
@@ -66,7 +66,9 @@ function ledger(c: City): string {
 /** Why there is so little of a good. */
 export function lack(s: Sim, c: City, good: number): string {
   if (goodsOf(c) > c.goodsRoom * 0.95) return t('lack.room');
-  const source = SOURCE[good];
+  const { [good]: recipe } = SOURCE_OF;
+  if (recipe && reasonOf(s.world, c, good) === 'input') return t('lack.input.of', { building: t(`building.${BUILDINGS[recipe.at].key}`).toLowerCase(), what: recipe.takes.map(([g]) => t(`good.${GOODS[g].key}`).toLowerCase()).join(', ') });
+  const source = recipe ? (BUILDINGS[recipe.at].key as 'mill') : SOURCE[good];
   const building = source ? t(`building.${source}`).toLowerCase() : '';
   return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? Math.ceil(DEMAND[source].from / wayOf(c).earth) : 0, era: source ? t(`era.${ERAS[eraFor(c.race, BUILDING[source])].key}`) : '' });
 }

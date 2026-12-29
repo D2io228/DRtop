@@ -45,7 +45,7 @@ const FLOATS = [
 ] as const;
 const BYTES = [
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
-  'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm', 'hero',
+  'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm', 'hero', 'craft',
 ] as const;
 const INTS = [
   'target', 'group', 'mate', 'mother', 'father', 'cooldown', 'until', 'hurtAt', 'kills', 'breathAt', 'barrenUntil',
@@ -124,6 +124,8 @@ export class Creatures {
   task = new Uint8Array(0);
   step = new Uint8Array(0);
   strokes = new Uint8Array(0);
+  /** Which of the recipes of their trade somebody works at. */
+  craft = new Uint8Array(0);
   tries = new Uint8Array(0);
   /** What is in their hands: GOOD. */
   carry = new Uint8Array(0);

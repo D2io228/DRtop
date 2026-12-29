@@ -1,24 +1,37 @@
 import type { RampId } from './palette';
 
-/** What cities store. The first four can be eaten. Order is part of the save format: only append. */
+/** What cities store. The first five can be eaten. Order is part of the save format: only append. */
 export const GOODS = [
   { key: 'grain', ramp: 'thatch' },
   { key: 'meat', ramp: 'danger' },
   { key: 'fish', ramp: 'scaleBlue' },
   { key: 'berries', ramp: 'berry' },
+  { key: 'bread', ramp: 'plank' },
   { key: 'wood', ramp: 'bark' },
   { key: 'stone', ramp: 'masonry' },
   { key: 'ore', ramp: 'ironOre' },
   { key: 'gold', ramp: 'gold' },
   { key: 'tools', ramp: 'iron' },
   { key: 'weapons', ramp: 'slate' },
+  { key: 'flour', ramp: 'linen' },
+  { key: 'boards', ramp: 'timber' },
+  { key: 'furniture', ramp: 'plank' },
+  { key: 'wool', ramp: 'plaster' },
+  { key: 'cloth', ramp: 'linen' },
+  { key: 'clay', ramp: 'soil' },
+  { key: 'pottery', ramp: 'roofRed' },
+  { key: 'grapes', ramp: 'berry' },
+  { key: 'wine', ramp: 'danger' },
+  { key: 'hides', ramp: 'hide' },
+  { key: 'leather', ramp: 'furFawn' },
 ] as const satisfies ReadonlyArray<{ key: string; ramp: RampId }>;
 export type GoodKey = (typeof GOODS)[number]['key'];
 export const GOOD = Object.fromEntries(GOODS.map((g, i) => [g.key, i])) as Record<GoodKey, number>;
-export const FOODS = 4;
+export const FOODS = 5;
 
 /** Trades. Order is part of the save format: only append. */
-export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier', 'ruler', 'priest'] as const;
+export const JOBS = ['none', 'gatherer', 'farmer', 'woodcutter', 'builder', 'hunter', 'fisher', 'miner', 'smith', 'trader', 'scholar', 'soldier', 'ruler', 'priest',
+  'miller', 'baker', 'carpenter', 'shepherd', 'weaver', 'potter', 'vintner', 'tanner', 'banker'] as const;
 export type JobKey = (typeof JOBS)[number];
 export const JOB = Object.fromEntries(JOBS.map((k, i) => [k, i])) as Record<JobKey, number>;
 
@@ -29,8 +42,10 @@ export const STEP = { none: 0, labor: 1, haul: 2 } as const;
 export const RANKS = [
   { key: 'camp', people: 0 },
   { key: 'village', people: 10 },
-  { key: 'town', people: 45 },
-  { key: 'city', people: 100 },
+  { key: 'bigVillage', people: 25 },
+  { key: 'smallTown', people: 42 },
+  { key: 'town', people: 70 },
+  { key: 'city', people: 110 },
   { key: 'metropolis', people: 200 },
 ] as const;
 
@@ -91,7 +106,7 @@ export const SETTLE = {
 /** What one pair of hands gets done. Times are strokes of half a second. */
 export const TRADE = {
   /** Most a person carries, by trade. */
-  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1, priest: 1 },
+  bags: { none: 0, gatherer: 8, farmer: 70, woodcutter: 8, builder: 8, hunter: 9, fisher: 8, miner: 3, smith: 1, trader: 1, scholar: 1, soldier: 1, ruler: 1, priest: 1, miller: 1, baker: 1, carpenter: 1, shepherd: 1, weaver: 1, potter: 1, vintner: 1, tanner: 1, banker: 1 },
   /** Food one of each brings home per year, for planning. */
   yields: { farmer: 26, fisher: 13, hunter: 13, gatherer: 9 },
   chop: { strokes: 5, mature: 5, old: 7, sapling: 1 },

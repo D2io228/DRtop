@@ -114,8 +114,8 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 
 - [x] **S.1 Minds** — eleven characteristics, seven needs, aims, the memory of a life. *Done when* two people in the same place decide differently, and the Inspector says why
 - [x] **S.2 Families** — a common purse, love and arrangement, divorce, affairs, adoption, inheritance, family trades. *Done when* a family can be followed over generations with what it owns
-- [ ] **S.3 Property and economy** — chains of crafts, prices, wages, money from barter to banks, credit, bankruptcy. *Done when* a lost mill makes bread dear
-- [ ] **S.4 Towns** — buildings of the chapter, districts, seven ranks, sites weighed by eleven reasons. *Done when* quarters can be told apart by eye
+- [x] **S.3 Property and economy** — chains of crafts, prices, wages, money from barter to banks, credit, bankruptcy. *Done when* a lost mill makes bread dear
+- [x] **S.4 Towns** — buildings of the chapter, districts, seven ranks, sites weighed by eleven reasons. *Done when* quarters can be told apart by eye
 - [ ] **S.5 Horses, carts, ships** — a species that is bred and trained, vehicles, ten kinds of ships, loads that move. *Done when* a lost bridge changes prices
 - [ ] **S.6 Classes and clans** — eleven classes, rise and fall, clans with domains, alliances and feuds. *Done when* a peasant family has become a noble one by itself
 - [ ] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
@@ -606,6 +606,16 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.2 | Property is divided by the law that hands on the crown: one heir where one child rules, equal shares where the best or the elected rule | Customs of one people fit together, and no second list of laws is needed before S.7 |
 | S.2 | Purses are counted in worth of grain and only move between people until S.3 brings wages and prices | Nothing shown is made up: dowries, estates and halves add up already |
 | S.2 | S.1 and S.2 are one commit | S.2 began while the checks of S.1 ran; both touch the same records |
+| S.3 | Money is counted in worth of grain everywhere, only its names and rules change with the age (`MONEY`) | One number can be compared over centuries; the Inspector writes it in the money of the place |
+| S.3 | Private are houses, workshops, smithies, farms, markets and banks; hall, temple, stores, mines, walls belong to the town | Families need something to win and lose, a town something nobody can sell |
+| S.3 | The new buildings stand before the wall in the list, bread behind the other food | Ranges stay ranges; there are no saves yet that could break |
+| S.3 | Hungry towns get no workshops | The first runs built weaving houses while people starved |
+| S.3 | Trading companies come with S.9 | They need treaties and news between states |
+| S.3 + S.4 | One commit for both steps | Prices need shops and quarters need purses: apart, both would have been half a thing |
+| S.4 | Of the forty buildings of the wish, those that serve town life come now; stables, ports and inns with S.5, courts and treasuries with S.7, schools and abbeys with S.8, castles and arsenals with S.10 | A building without its work would be scenery |
+| S.4 | Quarters grow from tastes (`TASTE`), not from zones | Every people and every ground gives another plan, and no two towns look alike |
+| S.4 | Seven ranks at 0, 10, 25, 42, 70, 110 and 200 people | A world holds 3,000 people: with true numbers nothing would ever be a city |
+| S.4 | Towns that care for their people lose fewer of them to sickness, dirty ones more | It gives sewers a reason that can be watched, and big towns a price |
 
 ## Known limitations
 

@@ -1,5 +1,6 @@
 import type { HighWater } from './WaterWatch';
-import { BUILDING_DEFS, CITY, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, RANKS, WAYS, type Way } from '../engine/config';
+import type { Reason } from '../realm/Opinions';
+import { BUILDING_DEFS, CITY, COMMERCE, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, RANKS, WAYS, type SiteKey, type Way } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -44,6 +45,26 @@ export interface City {
   /** Index into RANKS. */
   rank: number;
   readonly stock: Float32Array;
+  /** What a unit of each good costs here, in worth and without the price level; and that level: how dear everything has become. */
+  readonly prices: Float32Array;
+  level: number;
+  /** Money in the chest of the town; what all its families own, and the richest and the poorest tenth of them on average. */
+  coffer: number;
+  wealth: number;
+  richest: number;
+  poorest: number;
+  /** Share of the goods people want beside food that they could buy last. */
+  comfort: number;
+  /** What the town owes, and how far it is trusted to pay, 0..1. */
+  debts: number;
+  trust: number;
+  /** Clean streets and water, care for the sick, joy and pride, 0..1: what public buildings do. */
+  clean: number;
+  care: number;
+  joy: number;
+  pride: number;
+  /** Why people settled here. */
+  site: ReadonlyArray<Reason<SiteKey>>;
   /** Goods won and used in the last four seasons, and what this season has added so far. */
   readonly won: Float32Array;
   readonly used: Float32Array;
@@ -128,6 +149,8 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
     past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
+    prices: Float32Array.from(COMMERCE.price), level: 1, coffer: 0, wealth: 0, richest: 0, poorest: 0, comfort: 0.5, debts: 0, trust: 1,
+    clean: 1, care: 0, joy: 0, pride: 0, site: [],
     jobs: new Uint16Array(JOBS.length), masters: new Uint16Array(JOBS.length), wanted: new Uint16Array(JOBS.length),
     beds: 0, foodRoom: 0, goodsRoom: 0, births: 0, deaths: 0, equipped: 0, armed: 0, drill: 0, alarm: 0, nextRaid: 0, ore: -1, gold: -1, shore: -1, famine: false, starving: 0, sick: 0, plague: 0, locked: 0, visits: 0, flames: [], emptySince: 0, strangers: 0, nextStranger: 0,
   };

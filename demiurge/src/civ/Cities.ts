@@ -6,6 +6,8 @@ import { MATURITY } from '../sim/Kinds';
 import { leave } from '../sim/Shelter';
 import { clearTree } from '../sim/Trees';
 import { STAND, type Building } from '../world/Building';
+import { tend } from '../town/Amenities';
+import { weighSite } from '../town/Sites';
 import { newCity, rankFor, type City } from './City';
 import { birth } from './Births';
 import { house } from './Households';
@@ -86,6 +88,7 @@ export class Cities implements System {
     const id = this.byId.length;
     const culture = s.cultures.get(customs) ?? s.cultures.at(s, race, x, y);
     const c = newCity(id, race, cityName(s, culture, this.list), x, y, s.tick);
+    c.site = weighSite(s.world, race, x, y, s) ?? [];
     s.cultures.adopt(s, c, culture);
     this.byId.push(c);
     this.list.push(c);
@@ -184,6 +187,7 @@ export class Cities implements System {
       prospect(s, c);
     }
     if (famine(s, c) > 0) s.events.emit('city.famine', 2, { city: c.id, name: c.name, why: hardshipOf(s, c) }, c.x, c.y);
+    tend(c);
     if (exodus(s, c, hardshipOf(s, c))) return;
     this.promote(s, c);
     assign(s, c);

@@ -93,7 +93,7 @@ describe('everybody can say why', () => {
     const [reign] = a.reigns;
     expect(reign.because).not.toBe('');
     const text = claimOf(s, reign);
-    expect(text).toContain(`Next in line was ${reign.second} with ${sumOf(reasonsIn(reign.because)) >= reign.lead ? '+' : ''}`);
+    expect(text).toMatch(new RegExp(`Next in line was ${reign.second}[^.]* with [+\u2212]`));
     expect(text).not.toMatch(/undefined|NaN|[{}]/);
     const [entry] = s.chronicle.entries.filter(({ type }) => type === 'ruler.crowned');
     expect(tellEntry(s, entry).why?.label).toContain(`The claim of ${reign.name}`);

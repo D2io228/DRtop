@@ -1,5 +1,5 @@
 import { dikeWork } from './Dikes';
-import { DIKES, ARM, BUILDING, BUILDING_DEFS, CITY, FISHING, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
+import { DIKES, ARM, ARTISANS, BUILDING, BUILDING_DEFS, CITY, FISHING, GOALS, GOOD, JOB, MASTER, PRIESTS, SOLDIER, TRADE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { benchesOf } from '../sea/Shipyard';
 import { MATURITY } from '../sim/Kinds';
@@ -9,6 +9,7 @@ import { keepsPlace, openPlaces, takesPlace } from './Places';
 import { costOf, dueOf, inWork } from './Bill';
 import { goalOf, reapOf, wallLook } from './Supply';
 import { spares } from './Walls';
+import { craftFor } from './trades/artisan';
 import { findGame } from './trades/hunter';
 import { findShore } from './trades/fisher';
 import { choose, callBack } from './Vocation';
@@ -109,6 +110,8 @@ function industry(s: Sim, c: City, hire: (job: number, n: number) => number, mos
   const goods = goodsOf(c) < c.goodsRoom * 0.95;
   if (goods && (stock[GOOD.tools] < goalOf(c, GOOD.tools) * GOALS.export || stock[GOOD.weapons] < goalOf(c, GOOD.weapons) * GOALS.export)) hire(JOB.smith, more(JOB.smith));
   if (goods) hire(JOB.miner, more(JOB.miner));
+  for (const job of ARTISANS) if (openPlaces(s, c, job) > wanted[job] && craftFor(s, c, job)) hire(job, more(job, 1 + Math.floor(c.members.length / 60)));
+  if (openPlaces(s, c, JOB.banker) > wanted[JOB.banker]) hire(JOB.banker, 1);
   // Partners who wait for goods are worth another pair of hands.
   hire(JOB.trader, more(JOB.trader, most + s.trade.hands(s, c)));
   const guards = Math.round(guardsOf(s, c));

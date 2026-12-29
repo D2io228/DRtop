@@ -6,7 +6,7 @@ import { paceOf, practise, pastOf, gradeOf, levelOf, tradesOf } from '../src/fol
 import { felled, honor, fameOf } from '../src/folk/Deeds';
 import { EARNED } from '../src/folk/Titles';
 import { countOf, type Person } from '../src/folk/Person';
-import { BUILDING, FAME, FEATS, FEATS_MOST, GRADES, JOB, JOBS, MASTER, RENOWN, STEP, TICKS_PER_YEAR, TITLES, TRAITS, yearsToTicks, type TitleKey } from '../src/engine/config';
+import { AIM, BUILDING, FAME, FEATS, FEATS_MOST, GRADES, JOB, JOBS, MASTER, RENOWN, STEP, TICKS_PER_YEAR, TITLES, TRAITS, yearsToTicks, type TitleKey } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { en } from '../src/engine/strings/en';
@@ -89,6 +89,10 @@ describe('skills', () => {
     const [i] = c.members;
     person(s, i).skills[JOB.hunter] = 0.9;
     s.animals.pool.job[i] = JOB.none;
+    person(s, i).temper.fill(0.5);
+    person(s, i).aim = AIM.content;
+    const family = s.families.of(person(s, i));
+    if (family) family.trade = JOB.none;
     const left = new Int16Array(JOBS.length).fill(3);
     expect(JOBS[choose(s, c, i, left)]).toBe('hunter');
     left[JOB.hunter] = 0;

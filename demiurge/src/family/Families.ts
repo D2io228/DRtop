@@ -6,6 +6,8 @@ import { lineName } from '../civ/Naming';
 import { MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { lives, slotOf, type Person } from '../folk/Person';
+import { repay } from '../economy/Credit';
+import { spend } from '../economy/Household';
 import { live } from './Bonds';
 import { inherit } from './Estate';
 import { shelter } from './Orphans';
@@ -26,6 +28,13 @@ export interface Family {
   trade: number;
   /** Numbers of the buildings they own. */
   readonly estate: number[];
+  /** Number of the town where they live, counted once per season. */
+  city: number;
+  /** Money that came in since the last look, and in a usual year; share of their bread they could not pay for; share of their wishes they could. */
+  earned: number;
+  income: number;
+  poor: number;
+  comfort: number;
   /** Tick at which nobody was left, or -1. */
   ended: number;
 }
@@ -80,6 +89,11 @@ export class Families implements System {
     return this.all[p.family] ?? null;
   }
 
+  /** All families that live in a town. */
+  *living(city: number): Generator<Family> {
+    for (const f of this.all) if (f && f.ended < 0 && f.city === city) yield f;
+  }
+
   line(id: number): Line | null {
     return this.lines[id] ?? null;
   }
@@ -91,7 +105,10 @@ export class Families implements System {
       const { [id]: f } = this.all;
       if (!f || f.ended >= 0) continue;
       this.look(s, f);
-      if (f.ended < 0) live(s, f, PAUSE);
+      if (f.ended >= 0) continue;
+      live(s, f, PAUSE);
+      spend(s, f, PAUSE);
+      repay(s, f, PAUSE);
     }
   }
 
@@ -132,7 +149,7 @@ export class Families implements System {
   /** A new family around one, or two. */
   begin(s: Sim, head: Person, mate: Person | null, purse: number): Family {
     const from = this.of(head)?.id ?? 0;
-    const family: Family = { id: this.all.length, line: head.line, from, since: s.tick, head: head.id, members: [], purse, trade: tradeOf(head), estate: [], ended: -1 };
+    const family: Family = { id: this.all.length, line: head.line, from, since: s.tick, head: head.id, members: [], purse, trade: tradeOf(head), estate: [], city: this.of(head)?.city ?? 0, earned: 0, income: 0, poor: 0, comfort: 0.5, ended: -1 };
     this.all.push(family);
     this.enter(family, head);
     if (mate) this.enter(family, mate);

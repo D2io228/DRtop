@@ -3,7 +3,7 @@ import type { City } from '../src/civ/City';
 import { isAlive, MOOD, type Dragon } from '../src/dragon/Dragon';
 import { hoardSize, lairNear } from '../src/dragon/Lair';
 import { wound } from '../src/dragon/Wounds';
-import { BIOME, DRAGON, GOOD, HIDES, SPECIE, STAGE, TICKS_PER_YEAR, yearsToTicks } from '../src/engine/config';
+import { BUILDING, BIOME, DRAGON, GOOD, HIDES, SPECIE, STAGE, TICKS_PER_YEAR, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { describeDragon } from '../src/inspect/dragon';
 import { describePerson } from '../src/inspect/person';
@@ -275,7 +275,7 @@ describe('Gods and dragons', () => {
     raid(s, d);
     const before = d.health;
     for (const [x, y] of [[92, 100], [108, 100], [100, 92], [100, 112]]) {
-      const b = build(s, c, 15, x, y);
+      const b = build(s, c, BUILDING.tower, x, y);
       c.walls.push(b);
     }
     run(s, 220);

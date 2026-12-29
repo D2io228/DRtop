@@ -1,9 +1,10 @@
-import { FATE, GOODS, JOB, JOBS, PERSON, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
+import { CRAFT, FATE, GOOD, GOODS, JOB, JOBS, PERSON, secondsToTicks, STEP, TOGETHER, TRADE, type JobKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { zestOf } from '../realm/Touched';
 import { STATE } from '../sim/Creatures';
 import { stay } from '../sim/Travel';
 import { doorX, doorY, storageFor, store, type City } from './City';
+import { earn } from '../economy/Wages';
 import { loiter } from './Home';
 import { builder } from './trades/builder';
 import { farmer } from './trades/farmer';
@@ -17,6 +18,7 @@ import { seek } from './trades/salvage';
 import { scholar } from './trades/scholar';
 import { smith } from './trades/smith';
 import { soldier } from './trades/soldier';
+import { artisan, banker } from './trades/artisan';
 import { trader } from './trades/trader';
 import { craftOf } from './Supply';
 import { ZEAL_BY_AIM } from '../mind/Needs';
@@ -25,7 +27,9 @@ import type { Trade } from './trades/trade';
 import { woodcutter } from './trades/woodcutter';
 import { WAY, walkTo } from './Walk';
 
-const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar, soldier, ruler, priest };
+const TRADES: Record<Exclude<JobKey, 'none'>, Trade> = { gatherer, farmer, woodcutter, builder, hunter, fisher, miner, smith, trader, scholar, soldier, ruler, priest,
+  miller: artisan, baker: artisan, carpenter: artisan, shepherd: artisan, weaver: artisan, potter: artisan, vintner: artisan, tanner: artisan, banker,
+};
 const BY_JOB = JOBS.map((key) => (key === 'none' ? null : TRADES[key]));
 const BAGS = Float32Array.from(JOBS, (key) => TRADE.bags[key]);
 /** What somebody lends a hand with when there is nothing to do in their own trade. */
@@ -119,6 +123,9 @@ function haul(s: Sim, i: number, city: City): void {
   if (way === WAY.going) return;
   if (way === WAY.there) {
     store(city, pool.carry[i], pool.load[i]);
+    // Whoever brings home a deer also brings its skin.
+    if (pool.task[i] === JOB.hunter && pool.carry[i] === GOOD.meat) store(city, GOOD.hides, pool.load[i] * CRAFT.hides);
+    earn(s, i, city, pool.carry[i], pool.load[i]);
     s.effects.sound('stow', x, y, 0.8, WEIGHT[pool.carry[i]]);
   }
   pool.load[i] = 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING, BUILDING_DEFS, ERAS, GOOD, JOB, KNOWLEDGE, LESSON, STEP, TICKS_PER_SEASON, TICKS_PER_YEAR } from '../src/engine/config';
+import { BUILDING, BUILDING_DEFS, ERAS, GOOD, JOB, KNOWLEDGE, LESSON, STEP, TICKS_PER_SEASON, TICKS_PER_YEAR, WALLS } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { costOf, dueOf, inWork } from '../src/civ/Bill';
 import type { City } from '../src/civ/City';
@@ -35,7 +35,7 @@ function feed(c: City): void {
 /** A town with a wall that is drawn and built at once. */
 function walled(s: Sim, era: number, race = 0): City {
   const c = town(s, 30, 100, 100, race, era);
-  c.rank = 2;
+  c.rank = WALLS.rank;
   for (let n = 0; n < 200; n++) {
     fortify(s, c);
     for (const b of c.walls) if (inWork(b)) s.buildings.build(s, b, 1);
@@ -176,7 +176,7 @@ describe('a city wall', () => {
     c.era = 2;
     c.rank = 1;
     expect(walllessOf(c)).toBe('rank');
-    c.rank = 2;
+    c.rank = WALLS.rank;
     fortify(s, c);
     expect(walllessOf(c)).toBe(null);
     expect(c.walls.length).toBeGreaterThan(0);
@@ -197,7 +197,7 @@ describe('a city wall', () => {
   it('never stands on a doorstep, nor a house where the wall will run', { timeout: 30000 }, () => {
     const s = flat();
     const c = town(s, 60, 100, 100, 0, 2);
-    c.rank = 2;
+    c.rank = WALLS.rank;
     for (let n = 0; n < TICKS_PER_YEAR * 5; n++) {
       if (n % 50 === 0) feed(c);
       s.step();
@@ -277,7 +277,7 @@ describe('pictures of the ages', () => {
     for (const [k, type] of [BUILDING.hall, BUILDING.farm, BUILDING.lumber, BUILDING.quarry, BUILDING.smithy, BUILDING.mine, BUILDING.market].entries()) build(s, c, type, 84 + (k % 4) * 6, 80 + (k >> 2) * 5);
     const asked: number[] = [];
     for (let n = 0; n < 6; n++) {
-      const type = nextBuilding(c, true);
+      const type = nextBuilding(s, c, true);
       if (type < 0) break;
       asked.push(type);
       build(s, c, type, 70 + n * 5, 60);

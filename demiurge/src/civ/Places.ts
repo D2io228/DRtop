@@ -1,15 +1,17 @@
-import { BUILDING, BUILDING_DEFS, GOOD, JOB, PRIESTS } from '../engine/config';
+import { ARTISANS, BUILDING, BUILDING_DEFS, GOOD, JOB, PRIESTS, RECIPE_LIST } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import type { City } from './City';
 import { goalOf, veinNear } from './Supply';
 
 /** Trades that need a place to work at, and the buildings that offer it. */
-const PLACES: ReadonlyMap<number, readonly number[]> = new Map([
+const PLACES: ReadonlyMap<number, readonly number[]> = new Map<number, readonly number[]>([
   [JOB.farmer, [BUILDING.farm]],
   [JOB.miner, [BUILDING.quarry, BUILDING.mine]],
   [JOB.smith, [BUILDING.smithy]],
   [JOB.trader, [BUILDING.market]],
+  [JOB.banker, [BUILDING.bank]],
+  ...ARTISANS.map((job) => [job, [...new Set(RECIPE_LIST.filter((one) => one.job === job).map(({ at }) => at))]] as const),
   [JOB.scholar, [BUILDING.temple]],
   [JOB.priest, [BUILDING.temple]],
   [JOB.fisher, [BUILDING.dock]],

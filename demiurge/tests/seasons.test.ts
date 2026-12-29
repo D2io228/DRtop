@@ -3,7 +3,7 @@ import { bountyOf } from '../src/civ/Fields';
 import type { City } from '../src/civ/City';
 import { layField } from '../src/civ/Layout';
 import { wildFood } from '../src/civ/Nomads';
-import { worthOf } from '../src/civ/Settling';
+import { worthOf } from '../src/town/Sites';
 import { BUILDING, CROP, CROP_AIR, GOOD, HARVEST, SEASONS, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE, TREE, VEGETATION, YEAR } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { describeCity } from '../src/inspect/city';

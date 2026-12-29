@@ -68,3 +68,25 @@ the ruler who let it starve (`City.remembers` → reason `memory` in `Loyalty`).
 Birth (`greet`), wedding (`wed`: one purse, dowry, children of both), death (`bury`) and divorce go through it, never around it. `Estate.inherit` divides by the law of the culture (one heir, or equal shares; who gets
 little keeps a grudge, root `estate`). `Orphans.shelter` finds relatives, friends, or a couple with an empty cradle. `Bonds.live` moves the warmth of a marriage; coldness leads to affairs, discovery, divorce, unless custom, faith or loyalty hold it.
 `Couples.arranges` decides whether the parents choose; then love counts a third and money three times. Children learn the trade of the household. `inspect/line` shows a household in the card of a person, and a line with its tree.
+
+### Property and economy (S.3)
+
+Goods, buildings and trades of the crafts stand in `config/crafts` (`RECIPES`: grain → flour → bread, wood → boards → furniture, wool → cloth, clay → pots, grapes → wine, hides →
+leather); one trade, `civ/trades/artisan`, works all of them. `Supply` wants finished goods per head (`KEEP_OF`) and raw ones only where a workshop needs them; `Planner.craftHouse` puts up the
+workshop whose goods are dearest, as soon as there is bread enough (`CRAFT.fed`).
+`economy/Market` (`s.market`, every 50 ticks): prices follow want and plenty (`quote`), the level of all prices follows the money per head. Money only moves: `Wages.earn` when something reaches the
+stores (worker, owner, town), `payday` for those who carry nothing, `profit` for traders, `Household.spend` for food, comforts and dues. It is made in `Mint` alone: goods in kind while people
+barter, gold as soon as they count coins, worse coins under a greedy or desperate ruler (`Kingdom.debased` → reason `coin` in `Loyalty`). `Ventures.sponsor`: when a building is staked out, a family
+with money and spirit may pay for it and own it. `Credit`: loans of families and towns, interest by `City.trust`, ruin (the workshop goes to the lender) and default. Traders weigh a load by the
+gap between two markets (`gapOf`). `inspect/money` shows prices, wages, comfort, debts, owners and income; sums are written in the money of the place (`sumIn`).
+
+### Towns (S.4)
+
+`config/towns` holds quarters, tastes and what public buildings give. Nobody draws a plan: `civ/Layout.findPlot` adds the points of `town/Quarters.standing` to those of the ground, and so like
+settles beside like, workshops keep away from manors, the rich near the plaza and on the higher ground, the poor at the edge. A house takes the quarter that suits the purse of whoever builds it
+(`quarterFor`); a building keeps its quarter (`Building.quarter`). Seven ranks (`RANKS`, camp to metropolis) open walls, paving and grand buildings.
+`town/Amenities.tend` (in the census) counts what baths, sewers, wells, hospitals, taverns, theatres and palaces do for the people there are: `City.clean` (catching a sickness), `care` (dying of
+it), `joy` and `pride` (reasons in `Loyalty`, belonging in `Needs`). `publicWork` names what is missed most, and `Planner` puts it up in turn with the workshops. Shops and taverns belong to
+families, who live on what is spent there; manors are built by families with money (`Ventures.manorFor`), never before bread, wood and a roof.
+A place for a town is weighed for eleven reasons (`town/Sites.weighSite`: soil, air, water, wood, ore, relief, danger of floods, shelter, ways, likeness to home, custom); the sum decides where
+settlers go, and the reasons are kept in `City.site` and shown under "Why people live here".

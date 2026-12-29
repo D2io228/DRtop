@@ -30,6 +30,8 @@ export interface Building {
   city: number;
   /** Number of the family that owns it; 0 = the whole town. */
   owner: number;
+  /** Part of the town it belongs to: number of QUARTERS. */
+  quarter: number;
   stand: number;
   /** The look it is being rebuilt to, or -1. */
   next: number;

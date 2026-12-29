@@ -22,6 +22,8 @@ import { because } from './because';
 import { houses } from './houses';
 import { toasts } from './toasts';
 import { deeds } from './deeds';
+import { economy } from './economy';
+import { towns } from './towns';
 import { families } from './families';
 import { minds } from './minds';
 import { war } from './war';
@@ -57,7 +59,7 @@ export const en = {
   ...persons,
   ...toasts,
   ...deeds,
-  ...minds, ...families,
+  ...minds, ...families, ...economy, ...towns,
   ...cultures,
   ...faiths,
   ...plague, ...chronicle, ...tales, ...legends, ...stats, ...because,

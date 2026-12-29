@@ -68,8 +68,8 @@ export const BORDERS = {
 
 /** Names of settlements: size in CSS pixels by rank, zoom below which small ones are left out. */
 export const CITY_NAMES = {
-  size: [11, 12, 14, 17, 20],
-  leastZoom: [3.2, 2, 0, 0, 0],
+  size: [11, 12, 12, 14, 15, 17, 20],
+  leastZoom: [3.2, 2, 1.2, 0, 0, 0, 0],
   /** Tiles above the plaza, and pixels between two names. */
   above: 5,
   apart: 3,

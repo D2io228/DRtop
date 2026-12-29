@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, BUILDING_DEFS, CROP, ERAS, RACES, RESOURCES, STRUCTURE, TICKS_PER_YEAR, TRADE, isRampart } from '../engine/config';
+import { BUILDING, BUILDINGS, BUILDING_DEFS, CROP, ERAS, RACES, RESOURCES, STRUCTURE, TICKS_PER_YEAR, QUARTERS, TRADE, WORKSHOPS, isRampart } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { billOf } from '../civ/Bill';
@@ -10,6 +10,7 @@ import { shortage } from './city';
 import { faithLink, sealOf } from './faith';
 import { eraName } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
+import { ownerRows } from './money';
 import { percent, tone, years } from './tile';
 
 /** One building: what it is for, how it stands, who is inside. */
@@ -62,6 +63,8 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   const faith = b.type === BUILDING.temple ? s.faiths.get(city?.faith ?? 0) : null;
   if (faith) list.push({ label: t('inspect.building.faith'), value: '', links: [faithLink(faith)], arms: sealOf(faith) });
   if (b.land.length > 0) list.push(fields(s, b));
+  if (city && !isRampart(b.type)) list.push({ label: t('inspect.quarter'), value: t(`quarter.${QUARTERS[b.quarter]}`) });
+  list.push(...ownerRows(s, b, city));
   if (b.type === BUILDING.dock) list.push(...dockRows(s, b, city));
   if (b.type === BUILDING.mine) list.push(veins(s, b));
   if (b.type === BUILDING.quarry) {
@@ -79,7 +82,7 @@ function materials(b: Building): InspectorRow {
 }
 
 /** Buildings whose workers are counted. */
-const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock, BUILDING.temple]);
+const STAFFED: ReadonlySet<number> = new Set([BUILDING.farm, BUILDING.quarry, BUILDING.mine, BUILDING.smithy, BUILDING.market, BUILDING.dock, BUILDING.temple, BUILDING.bank, ...WORKSHOPS]);
 const left = new Float32Array(RESOURCES.length);
 
 /** What is left to dig for, by kind. */

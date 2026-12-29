@@ -1,4 +1,4 @@
-import { AIM_TRADES, BENT, CALLING, FAMILY, FIRST_RACE, JOB, MIND_OF, SKILL } from '../engine/config';
+import { AIM_TRADES, ARTISANS, BENT, CALLING, FAMILY, FIRST_RACE, JOB, MIND_OF, SKILL } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { MATURITY } from '../sim/Kinds';
 import type { City } from './City';
@@ -6,12 +6,15 @@ import { takesPlace } from './Places';
 import { dropWork } from './Work';
 
 /** The most urgent trades first. */
-const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+const ORDER = [JOB.builder, JOB.woodcutter, JOB.farmer, JOB.smith, JOB.miner, JOB.miller, JOB.baker, JOB.potter, JOB.weaver, JOB.shepherd, JOB.carpenter, JOB.tanner, JOB.vintner, JOB.banker, JOB.trader, JOB.soldier, JOB.priest, JOB.scholar, JOB.fisher, JOB.hunter, JOB.gatherer];
+
+/** How urgent each of them is: 0 first. All workshops are one step after the smithy. */
+const LINE = ORDER.map((job, n) => ORDER.slice(0, n).filter((one) => !ARTISANS.includes(one) && one !== JOB.banker).length - (ARTISANS.includes(job) ? 1 : 0));
 
 /** What draws somebody to a trade: how urgent it is, what they know about it, and what they are like. */
 function pull(s: Sim, i: number, skills: Float32Array, line: number): number {
   const job = ORDER[line];
-  let sum = skills[job] * SKILL.known - line * SKILL.line;
+  let sum = skills[job] * SKILL.known - LINE[line] * SKILL.line;
   for (const [gift, share] of BENT[job]) sum += s.animals.pool[gift][i] * share * SKILL.bent;
   const p = s.folk.get(s.animals.pool.who[i]);
   if (!p) return sum;

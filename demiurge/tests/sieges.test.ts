@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fortify } from '../src/civ/Walls';
 import type { City } from '../src/civ/City';
-import { BUILDING, ENGINE, JOB, SIEGE } from '../src/engine/config';
+import { BUILDING, ENGINE, JOB, SIEGE, WALLS } from '../src/engine/config';
 import type { GameEvent } from '../src/engine/EventBus';
 import type { Sim } from '../src/engine/Sim';
 import { describeCity } from '../src/inspect/city';
@@ -31,7 +31,7 @@ function war(attackers = 90, defenders = 40, era = 2, one = HUMAN, two = HUMAN):
   }
   a.era = b.era = era;
   run(s, 1);
-  to.rank = 2;
+  to.rank = WALLS.rank;
   if (era > 1) for (let n = 0; n < 60; n++) {
     fortify(s, to);
     for (const piece of [...to.walls]) if (piece.stand === STAND.site) s.buildings.finish(s, piece);

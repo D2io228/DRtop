@@ -52,6 +52,26 @@ export const DEMAND = {
   dock: { from: 13, each: 90 },
   market: { from: 34, each: 160 },
   temple: { from: 30, each: 120 },
+  mill: { from: 26, each: 90 },
+  bakery: { from: 34, each: 90 },
+  sawmill: { from: 30, each: 110 },
+  pasture: { from: 24, each: 80 },
+  weaver: { from: 32, each: 90 },
+  pottery: { from: 22, each: 90 },
+  vineyard: { from: 44, each: 110 },
+  tannery: { from: 38, each: 120 },
+  bank: { from: 70, each: 400 },
+  well: { from: 12, each: 45 },
+  granary: { from: 36, each: 90 },
+  warehouse: { from: 52, each: 110 },
+  tavern: { from: 28, each: 90 },
+  shop: { from: 40, each: 50 },
+  bath: { from: 60, each: 150 },
+  hospital: { from: 66, each: 160 },
+  theatre: { from: 84, each: 260 },
+  sewer: { from: 80, each: 90 },
+  aqueduct: { from: 90, each: 300 },
+  manufactory: { from: 70, each: 160 },
   /** A city of one faith wants a temple earlier. */
   altar: { from: 20, each: 90 },
 } as const;
@@ -78,7 +98,7 @@ export const COMMERCE = {
   /** Food a trader takes along, as a share of what the way will cost. */
   ration: 1.4,
   /** Worth of one unit of each good, in the order of GOODS; one piece of gold is worth `coin`. */
-  price: [1, 1.2, 1, 0.8, 1, 1.5, 2.5, 4, 5, 6],
+  price: [1, 1.2, 1, 0.8, 1.2, 1, 1.5, 2.5, 4, 5, 6, 1.1, 1.5, 7, 1.6, 3.2, 0.7, 2.4, 1, 3, 1.6, 3.4],
   /** A store above its goal by this share can sell; the worth a tile of the way costs. */
   spare: 1.25,
   perTile: 0.12,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bladeOf, softness } from '../src/civ/Combat';
-import { BUILDING, FIRST_RACE, GOOD, INBORN, JOB, PERSON, RACES, SPECIE, TICKS_PER_YEAR, TRAITS, TRAIT_GIFTS, type TraitKey } from '../src/engine/config';
+import { BUILDING, FIRST_RACE, INBORN, JOB, PERSON, RACES, SPECIE, TICKS_PER_YEAR, TRAITS, TRAIT_GIFTS, type TraitKey } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { bestow, edgeOf, natureOf } from '../src/folk/Nature';
 import { ageOf, lives, ROOT, slotOf, type Person } from '../src/folk/Person';
@@ -157,17 +157,23 @@ describe('traits', () => {
   });
 
   it('show in the stores of a town: the diligent bring home more than the lazy', () => {
+    // One town alone has its luck with fires and sites: three of each.
     const [much, little] = (['diligent', 'lazy'] as const).map((key) => {
-      const s = flat();
-      const c = town(s, 24);
-      build(s, c, BUILDING.store, 110, 92);
-      for (const i of c.members) make(s, i, key);
-      c.won.fill(0);
-      run(s, TICKS_PER_YEAR * 3);
-      return c.won[GOOD.wood] + c.won[GOOD.grain] + c.won[GOOD.meat] + c.won[GOOD.fish];
+      let won = 0;
+      for (const seed of ['a', 'b', 'c']) {
+        const s = flat(seed);
+        const c = town(s, 24);
+        build(s, c, BUILDING.store, 110, 92);
+        for (const i of c.members) make(s, i, key);
+        for (let year = 0; year < 3; year++) {
+          run(s, TICKS_PER_YEAR);
+          won += c.won.reduce((sum, n) => sum + n, 0);
+        }
+      }
+      return won;
     });
-    expect(much).toBeGreaterThan(little * 1.1);
-  }, 20_000);
+    expect([much, little, much > little * 1.1]).toEqual([much, little, true]);
+  }, 90_000);
 
   it('let the lucky get away from what kills others', () => {
     const s = flat();

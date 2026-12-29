@@ -18,6 +18,9 @@ export interface Kingdom {
   readonly founded: number;
   /** Number of the city it is ruled from. */
   capital: number;
+  /** What its own coins are called, '' = it has none, and the tick when they were last made worse. */
+  coin: string;
+  debased: number;
   /** Counted anew with every census. */
   readonly cities: City[];
   people: number;
@@ -112,7 +115,7 @@ export class Kingdoms implements System {
   found(s: Sim, city: City, from: Kingdom | null = null): Kingdom {
     const id = this.byId.length;
     const k: Kingdom = {
-      id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name, this.names), color: id, founded: s.tick, capital: city.id, cities: [city], people: city.members.length, tiles: 0,
+      id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name, this.names), color: id, founded: s.tick, capital: city.id, coin: '', debased: -1e9, cities: [city], people: city.members.length, tiles: 0,
       era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
       met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, reigns: [], vacant: 0, calm: s.tick, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
     };

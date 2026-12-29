@@ -1,4 +1,4 @@
-import { ADULT, AIM, AIM_ZEAL, BEARS, JOB, NEED, NEED_DEFS, NEED_KEYS, TEMPER, WED, WISH, type AimKey, type NeedKey, type TemperKey } from '../engine/config';
+import { ADULT, AIM, AIM_ZEAL, BEARS, JOB, MARKET, NEED, NEED_DEFS, NEED_KEYS, TEMPER, TOWN, WED, WISH, type AimKey, type NeedKey, type TemperKey } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, hungerOf, type City } from '../civ/City';
 import { spouseOf } from '../folk/Kin';
@@ -27,7 +27,7 @@ export function feel(s: Sim, i: number, p: Person, c: City | null): void {
   needs[NEED.purpose] = clamp((pool.job[i] === JOB.none ? 0.1 : 0.3 + p.skills[pool.job[i]] * 0.7) + (p.children.length > 0 ? 0.15 : 0) - p.temper[TEMPER.intellect] * 0.2);
   const altar = p.faith === 0 ? 0.5 : c && c.faith === p.faith ? 1 : 0.1;
   const custom = c && c.culture !== p.culture ? 0 : 1;
-  needs[NEED.belonging] = c ? clamp(0.4 * altar + 0.35 * custom + 0.25 * (c.name === p.birthplace || p.birthplace === '' ? 1 : 0.4)) : 0.3;
+  needs[NEED.belonging] = c ? clamp(0.4 * altar + 0.35 * custom + 0.25 * (c.name === p.birthplace || p.birthplace === '' ? 1 : 0.4) + c.joy * TOWN.cheer) : 0.3;
 }
 
 /** What others think of somebody, 0..1. */
@@ -37,10 +37,13 @@ export function standing(s: Sim, i: number, p: Person): number {
   return clamp(office + Math.min(0.5, p.renown / 120) + p.skills[pool.job[i]] * 0.2);
 }
 
-/** What somebody has, 0..1: a share in the stores of the town, and a roof of one's own. */
-export function meansOf(s: Sim, i: number, _p: Person, c: City | null): number {
-  if (!c) return 0.05;
-  return clamp((s.animals.pool.home[i] === 0 ? 0 : 0.2) + 0.25 * c.equipped + Math.min(0.35, (c.stock[7] / Math.max(1, c.members.length)) * 0.5));
+/** What somebody has, 0..1: their share of the purse compared with what people here have, a house of their own, and the comforts they can buy. */
+export function meansOf(s: Sim, i: number, p: Person, c: City | null): number {
+  const f = s.families.of(p);
+  if (!c || !f) return 0.05;
+  const heads = Math.max(1, f.members.length);
+  const usual = Math.max(MARKET.norm * c.level * 0.5, c.wealth / Math.max(1, c.members.length));
+  return clamp((s.animals.pool.home[i] === 0 ? 0 : 0.1) + Math.min(0.1, f.estate.length * 0.05) + 0.35 * f.comfort + Math.min(0.55, (f.purse / heads / usual) * 0.22) - f.poor * 0.2);
 }
 
 /** How much a need counts for somebody. */

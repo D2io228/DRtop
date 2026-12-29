@@ -1,5 +1,5 @@
 import { SITE_MAP, WATER } from '../engine/config';
-import { worthOf } from '../civ/Settling';
+import { worthOf } from '../town/Sites';
 import type { World } from '../world/World';
 import type { Pixel } from './Palette';
 

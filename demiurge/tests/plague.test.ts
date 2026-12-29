@@ -257,7 +257,12 @@ describe('the dead', () => {
   });
 
   it('lose against a city that stands together', () => {
-    openGraves(s, c.x + 16, c.y, 3, 7);
+    // Grown and well: earlier graves have taken many.
+    for (const i of c.members) {
+      s.animals.pool.age[i] = 25;
+      s.animals.pool.health[i] = 1;
+    }
+    openGraves(s, c.x + 16, c.y, 3, 4);
     const plague = s.plagues.all.at(-1) as Plague;
     for (let k = 0; k < 24 && plague.over < 0; k++) run(s, TICKS_PER_SEASON);
     expect(plague.over).toBeGreaterThan(0);

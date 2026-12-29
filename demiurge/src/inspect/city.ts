@@ -16,6 +16,8 @@ import { loyaltyRow } from './kingdom';
 import { loreRows } from './lore';
 import { fleetRow } from './boat';
 import type { InspectorModel, InspectorRow } from './model';
+import { marketRows } from './money';
+import { lifeRows, placeRows } from './town';
 import { craftRows, signed, storeRows } from './stores';
 import { percent } from './tile';
 import { customRows } from './culture';
@@ -45,12 +47,15 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       ...cityFate(s, c),
       { label: t('inspect.city.stores'), rows: storeRows(s, c) },
       { label: t('inspect.city.craft'), rows: craftRows(s, c) },
+      { label: t('inspect.market'), rows: marketRows(s, c) },
+      { label: t('inspect.town.life'), rows: lifeRows(c) },
       ...routeSection(s, c),
       { label: t('inspect.culture'), rows: customRows(s, c) },
       ...(s.faiths.all.length > 1 ? [{ label: t('inspect.faith'), rows: creedRows(s, c) }] : []),
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: [...workRows(c), ...fleetRow(s, c), ...masterRow(s, c)] },
+      { label: t('inspect.site'), rows: placeRows(c) },
     ],
     actions: [
       { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },

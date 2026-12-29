@@ -18,7 +18,7 @@ export const ROADS = {
   /** Grass lost under every footstep. */
   trample: 5,
   /** Paving: only a settlement of this rank and age does it, within its reach, with stone from its own store. */
-  paver: 2,
+  paver: 3,
   era: 2,
   stone: 1,
   spare: 12,

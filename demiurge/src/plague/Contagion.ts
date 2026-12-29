@@ -1,4 +1,4 @@
-import { AURA_KIND, isPerson, PLAGUES, SICKNESS, TICKS_PER_YEAR, yearsToTicks } from '../engine/config';
+import { AURA_KIND, isPerson, PLAGUES, SICKNESS, TICKS_PER_YEAR, TOWN, yearsToTicks } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Sim } from '../engine/Sim';
 import { STATE } from '../sim/Creatures';
@@ -59,7 +59,8 @@ export function spread(s: Sim, i: number, plague: Plague): void {
   const { rng } = s;
   const { pool, hash } = s.animals;
   const def = PLAGUES[plague.kind];
-  const force = vigor(plague, s.tick);
+  // Filthy streets carry it from house to house, clean water keeps it away.
+  const force = vigor(plague, s.tick) * (1 + (TOWN.usual - (s.cities.get(pool.city[i])?.clean ?? TOWN.usual)) * TOWN.shield);
   const { [i]: roof } = pool.inside;
   const { [i]: who } = pool.who;
   if (roof !== 0) {

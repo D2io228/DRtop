@@ -28,7 +28,7 @@ const texts = (s: Sim, entries: readonly Entry[]): string[] => entries.map((entr
 const WORDS: EventData = {
   name: 'Oakford', from: 'Westmoor', to: 'Eastmoor', realm: 'Kingdom of Oakford', seat: 'Oakford', town: 'Oakford', place: 'Oakford', prophet: 'Alda', by: 'Horde of Gruk', after: 'Bertram', other: 'Westmoor', one: 'Eastmoor', side: 'Westmoor', foe: 'Eastmoor',
   winner: 'Westmoor', loser: 'Eastmoor', general: 'Alda', goal: 'Oakford', creed: '', spouse: 'Edda', first: 1, plague: 'Grey Cough', slayer: 'Alda', cities: 'Oakford', city: 'Oakford', person: 'Alda', why: 'time', cause: 0,
-  tiles: 1300, species: 0, killed: 2, rank: 2, people: 60, fallen: 1, years: 12, age: 40, dead: 8, well: 9, risen: 7, felled: 6, kills: 5, rulers: 3, era: 1, title: 0, kind: 0, sworn: 1, claim: 'heir', line: 1, relation: 'trade', prey: 0, tribute: 0, vassal: 0, throne: 0,
+  tiles: 1300, species: 0, killed: 2, rank: 2, people: 60, fallen: 1, years: 12, age: 40, dead: 8, well: 9, risen: 7, felled: 6, kills: 5, rulers: 3, era: 1, title: 0, kind: 0, sworn: 1, claim: 'heir', coin: 'florin', ruler: 'Alda', sum: 40, at: 1, line: 1, relation: 'trade', prey: 0, tribute: 0, vassal: 0, throne: 0,
 };
 /** Where the same word means something else. */
 const OWN: Partial<Record<FactType, readonly EventData[]>> = {
@@ -39,7 +39,7 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'war.ended': [{}, { cities: 'Eastmoor' }, { cities: '' }, { cities: '', vassal: 1 }, { cities: '', tribute: 1 }, { throne: 1 }, { creed: 'Way of the Oak' }, { loser: '' }, { loser: '', winner: '' }],
   'army.marches': [{}, { own: 1 }, { prey: 4 }],
   'city.ceded': [{}, { from: '' }, { from: 'Oakford' }],
-  'city.grown': [0, 1, 2, 3, 4].map((rank) => ({ rank })),
+  'city.grown': [0, 1, 2, 3, 4, 5, 6].map((rank) => ({ rank })),
   'city.founded': [{}, { from: '' }],
   'city.revolted': [{ why: 'famine', cities: 1 }, { why: 'foreign', cities: 3 }, { why: 'habit', cities: 1, to: 'Oakford' }],
   'faith.founded': [{ why: 'voice' }, { why: 'war', place: '' }],

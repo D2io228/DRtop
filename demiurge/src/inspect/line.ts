@@ -7,6 +7,7 @@ import type { Family, Line } from '../family/Families';
 import { lives, slotOf, type Person } from '../folk/Person';
 import { familyTree } from './house';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
+import { incomeRows, sumIn } from './money';
 import { fullName, personLinks } from './names';
 
 export const lineLink = ({ id, name, ended }: Line): PersonLink => ({ id, name: t('line.name', { name }), gone: ended >= 0, to: 'line' });
@@ -31,7 +32,8 @@ export function householdRows(s: Sim, p: Person): InspectorRow[] {
   const n = f.members.length;
   rows.push(
     { label: t('family.home'), value: n === 1 ? t('family.home.one') : t('family.home.many', { n }), why: t('family.home.why', { head: head?.name ?? p.name, trade: t(`job.${JOBS[f.trade]}`) }) },
-    { label: t('family.purse'), value: t('family.purse.value', { n: Math.round(f.purse) }), why: t('family.purse.why', { custom: t(toOne(s, p) ? 'family.custom.one' : 'family.custom.all') }) },
+    { label: t('family.purse'), value: sumIn(s, s.cities.get(f.city), f.purse), why: t('family.purse.why', { custom: t(toOne(s, p) ? 'family.custom.one' : 'family.custom.all') }) },
+    ...incomeRows(s, f),
     { label: t('family.owns'), value: owned(s, [f]) || t('family.owns.none') },
   );
   if (p.affair) rows.push({ label: t('family.affair'), value: '', links: personLinks(s, p.affair.with), why: t('family.affair.why', { name: s.folk.get(p.affair.with)?.name ?? '' }) });
@@ -54,7 +56,7 @@ export function describeLine(s: Sim, line: Line): InspectorModel {
   const rows: InspectorRow[] = [
     { label: t('line.founder'), value: '', links: personLinks(s, line.founder) },
     { label: t('line.living'), value: String(alive.length), why: line.ended >= 0 ? t('line.ended', { n: yearOf(line.ended) }) : t('line.living.why', { all: line.members.length }) },
-    { label: t('line.wealth'), value: t('family.purse.value', { n: Math.round(homes.reduce((sum, f) => sum + f.purse, 0)) }), why: t('line.wealth.why', { n: homes.length }) },
+    { label: t('line.wealth'), value: sumIn(s, s.cities.get(homes[0]?.city ?? 0), homes.reduce((sum, f) => sum + f.purse, 0)), why: t('line.wealth.why', { n: homes.length }) },
     { label: t('line.estate'), value: owned(s, homes) || t('family.owns.none') },
   ];
   if (trades.size > 0) rows.push({ label: t('line.trades'), value: [...trades].sort((a, b) => b[1] - a[1]).map(([job, n]) => `${t(`job.${JOBS[job]}`)}${n > 1 ? ` × ${n}` : ''}`).join(', ') });

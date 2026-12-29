@@ -1,4 +1,4 @@
-import { BUILDING, CITY, MIND, secondsToTicks, THINK_EVERY, TICKS_PER_SECOND, TOGETHER } from '../engine/config';
+import { BUILDING, CITY, MIND, secondsToTicks, THINK_EVERY, TICKS_PER_SECOND, TOGETHER, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { FLAG, STATE } from '../sim/Creatures';
 import { WALK } from '../sim/Kinds';
@@ -76,7 +76,10 @@ export function chat(s: Sim, i: number, city: City): void {
   pool.state[i] = STATE.wander;
   const angle = (i * 2.4) % (Math.PI * 2);
   const reach = 0.6 + ((i * 7) % 10) * 0.12;
-  if (walkTo(s, i, city.x + Math.cos(angle) * (1.6 + reach), city.y + Math.sin(angle) * (1.3 + reach * 0.7), 0.7) === WAY.going) return;
+  // Some always sit before the tavern.
+  const inn = city.joy > 0 && i % TOWN.taproom === 0 ? city.buildings.find((b) => b.type === BUILDING.tavern && b.stand === STAND.whole) : undefined;
+  const [mx, my] = inn ? [inn.x + inn.w / 2, inn.y + inn.h + 1.4] : [city.x, city.y];
+  if (walkTo(s, i, mx + Math.cos(angle) * (inn ? reach : 1.6 + reach), my + Math.sin(angle) * (inn ? reach * 0.5 : 1.3 + reach * 0.7), 0.7) === WAY.going) return;
   const row = hash.low(pool.y[i], 0) * hash.cols;
   const cell = row + hash.low(pool.x[i], 0);
   const alone = hash.start[cell + 1] - hash.start[cell] < 2;

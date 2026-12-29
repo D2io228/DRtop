@@ -4,6 +4,8 @@ import { PHASE } from '../../../world/Building';
 import { ramp, type Ramp } from '../../Palette';
 import { halls } from './halls';
 import { Mason, type BuildingImage } from './Mason';
+import { civic } from './civic';
+import { crafts } from './crafts';
 import { dock } from './pier';
 import {
   anvil, banner, barrel, crate, forge, hay, lantern, logPile, pole, sack, skull, stakes, stall, stones, target, weapons,
@@ -307,6 +309,9 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
   },
 
   dock: (c, variant) => dock(c, variant),
+
+  ...crafts,
+  ...civic,
 
   tower(c) {
     c.flag = tower(c.m, c.race, c.look, c.cloth);

@@ -1,4 +1,4 @@
-import { DEAD_WALK, FAMINE, ORIGIN_OF_PLAGUE, PLAGUE_KINDS, QUARANTINE, SICKNESS, SLOW_TICK, THINK_EVERY, TICKS_PER_SEASON, TICKS_PER_YEAR, UNDEAD, yearsToTicks, type PlagueKind } from '../engine/config';
+import { DEAD_WALK, FAMINE, ORIGIN_OF_PLAGUE, PLAGUE_KINDS, QUARANTINE, SICKNESS, SLOW_TICK, THINK_EVERY, TICKS_PER_SEASON, TICKS_PER_YEAR, UNDEAD, yearsToTicks, type PlagueKind, TOWN } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -84,7 +84,8 @@ export class Plagues implements System {
       return;
     }
     if (s.tick >= ill.from) {
-      pool.health[i] -= (tollOf(s, i, plague, ill) / 100) * (THINK_EVERY / Math.max(THINK_EVERY, ill.until - ill.from));
+      const care = 1 - (s.cities.get(pool.city[i])?.care ?? 0) * TOWN.heal;
+      pool.health[i] -= care * (tollOf(s, i, plague, ill) / 100) * (THINK_EVERY / Math.max(THINK_EVERY, ill.until - ill.from));
       if (pool.health[i] <= 0) return s.animals.kill(s, i, plague.kind === 0 ? 'plague' : 'undead');
       if (s.tick >= ill.until) {
         ill.end = s.tick;

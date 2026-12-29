@@ -1,3 +1,4 @@
+import { gapOf } from '../economy/Market';
 import { CITY, COMMERCE, FOODS, GOOD, GOODS, KNOWLEDGE, LESSON, PACTS, RELATION, TRADE_ROUTE } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { foodOf, goodsOf, hungerOf, isFood, store, take, wayOf, type City } from './City';
@@ -40,15 +41,25 @@ function fancyOf(from: City, to: City, good: number): number {
   return Math.max(0, Math.min(evenly, to.goodsRoom * 0.95 - goodsOf(to), goalOf(to, good) * fill + more - to.stock[good]));
 }
 
+interface Load {
+  good: number;
+  amount: number;
+  /** By usual prices, and by what it brings in this trip. */
+  worth: number;
+  gain: number;
+}
+
 /** The most valuable load that `from` can spare and `to` lacks, or null if there is none. `not` = what comes the other way. */
-function bestLoad(from: City, to: City, credit: number, bag: number, keen = false, not = -1): { good: number; amount: number; worth: number } | null {
-  let best: { good: number; amount: number; worth: number } | null = null;
+function bestLoad(from: City, to: City, credit: number, bag: number, keen = false, not = -1): Load | null {
+  let best: Load | null = null;
   for (let g = 0; g < GOODS.length; g++) {
     if (g === GOOD.gold || (keen && g === not)) continue;
     const amount = Math.min(spareOf(from, g), keen ? Math.max(lackOf(to, g), fancyOf(from, to, g)) : lackOf(to, g), bag, credit / price[g]);
     if (amount < LEAST * Math.min(1, 2 / price[g])) continue;
     const worth = amount * price[g] * (g < FOODS && to.famine ? COMMERCE.mercy : 1);
-    if (!best || worth > best.worth) best = { good: g, amount, worth };
+    // Cheap here and dear there: that is what traders live on.
+    const gain = worth * gapOf(from, to, g);
+    if (!best || gain > best.gain) best = { good: g, amount, worth, gain };
   }
   return best;
 }
@@ -66,19 +77,19 @@ export function dealWith(s: Sim, c: City, o: City, how = onFoot(s, c, o)): Deal 
   const { bag: load, keen } = how;
   const back = bestLoad(o, c, Infinity, load, keen);
   let out = bestLoad(c, o, kin ? Infinity : (back?.worth ?? 0) + purseOf(o) * COIN, load, keen, back?.good);
-  let gain = back?.worth ?? 0;
+  let gain = back?.gain ?? 0;
   if (!out && back && !kin) {
     // Nothing to barter with: then gold must do.
     const coins = Math.min(purseOf(c), back.worth / COIN, load);
     if (coins < 1) return null;
-    out = { good: GOOD.gold, amount: coins, worth: 0 };
+    out = { good: GOOD.gold, amount: coins, worth: 0, gain: 0 };
     gain = Math.min(gain, coins * COIN);
   }
   if (!out && !back) return null;
   const bond = kin ? RELATION.peace : s.diplomacy.relation(c.realm, o.realm);
   // Among friends there are no tolls.
   const favor = bond === RELATION.trade || bond === RELATION.alliance || bond === RELATION.vassal ? PACTS.bonus : 1;
-  const worth = ((out?.worth ?? 0) + gain) * favor + how.habit - how.toll;
+  const worth = ((out?.gain ?? 0) + gain) * favor + how.habit - how.toll;
   return worth <= 0 ? null : { city: o.id, good: out?.good ?? -1, amount: out?.amount ?? 0, worth };
 }
 

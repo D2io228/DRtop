@@ -15,6 +15,7 @@ import { t } from './strings';
 import { reportFates } from './FateNews';
 import { reportPlagues } from './PlagueNews';
 import { reportSeas } from './SeaNews';
+import { reportMoney } from './MoneyNews';
 import { reportTrade } from './TradeNews';
 import { reportUnrest } from './UnrestNews';
 import { reportWars } from './WarNews';
@@ -38,6 +39,7 @@ export function reportNews(g: Game, sim: Sim): void {
   reportSlides(g, sim);
   reportSeas(g, sim);
   reportTrade(g, sim);
+  reportMoney(g, sim);
   reportAges(g, sim);
   reportClimate(g, sim);
   reportStorms(g, sim);

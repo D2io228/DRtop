@@ -63,7 +63,7 @@ describe('settlements', () => {
     expect(goodsOf(c)).toBeLessThanOrEqual(c.goodsRoom + 1e-3);
 
     // Everybody and everything can explain itself.
-    expect(describeCity(s, c).sections.map(({ label }) => label).filter((label) => label !== 'Faith')).toEqual(['People', 'Stores', 'Craft and trade', 'Culture', 'Knowledge', 'Guard and grudges', 'Work']);
+    expect(describeCity(s, c).sections.map(({ label }) => label).filter((label) => label !== 'Faith')).toEqual(['People', 'Stores', 'Craft and trade', 'Prices and money', 'Life in town', 'Culture', 'Knowledge', 'Guard and grudges', 'Work', 'Why people live here']);
     const home = describePerson(s, c.members[0], false).sections.flatMap(({ rows }) => rows).find(({ label }) => label === 'Home');
     expect(home?.value).toBe(c.name);
   }, 90_000);
