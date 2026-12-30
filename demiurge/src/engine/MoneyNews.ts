@@ -14,7 +14,7 @@ export function reportMoney(g: Game, sim: Sim): void {
   sim.events.on('state.broke', ({ data, x, y }) => {
     if (quiet()) return;
     const name = String(data?.name ?? '');
-    g.toasts.push({ key: `broke ${name}`, icon: 'crown', tone: 'danger', text: () => t('toast.state.broke', { name }), action: x === undefined || y === undefined ? undefined : { x, y } });
+    g.toasts.push({ key: `broke ${name}`, icon: 'crown', tone: 'danger', light: true, text: () => t('toast.state.broke', { name }), action: x === undefined || y === undefined ? undefined : { x, y } });
   });
   sim.events.on('city.defaulted', ({ data }) => {
     if (quiet()) return;

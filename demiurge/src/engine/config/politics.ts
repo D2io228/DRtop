@@ -199,8 +199,8 @@ export const CROWN_DEBT = {
   risk: 0.25,
   /** Rates missed in a row until it is bankrupt, what is left of its name, what it regains in a year, and years of shame. */
   missed: 4,
-  broken: 0.35,
-  heals: 0.035,
+  broken: 0.25,
+  heals: 0.03,
   shame: 12,
   /** What a broken promise does to authority (0..1), and to merchants and nobles (points). */
   weak: 0.14,

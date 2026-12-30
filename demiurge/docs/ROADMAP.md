@@ -696,6 +696,12 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
   at 5× 38.6 FPS near by and 38.0 for the whole world (before: 35.1 and 34.2), with 3,000 beings at 1× 53.8 (before: 52.2). So the chapter costs
   nothing that can be seen, but the goal of 55 at 5× is still missed on such a machine. A tick costs about 1 ms more than before.
 - The world has become harsher: over 21 years on three worlds with three throws of the dice each, towns have 224 ± 10 people where they had 247 ± 10 before the chapter.
+- The age of peoples, measured in turns with the build before it, same machine without a graphics card, 512², 1280×720: with 2,500 beings at 5×
+  39.3 FPS near by and 31.8 for the whole world (before: 36.9 and 31.7), with 3,000 beings at 1× 54.7 and 47.4 (before: 55.0 and 48.0). The chapter
+  costs nothing that can be seen; the goal of 55 at 5× is still missed on such a machine.
+- Two worlds lived for 300 years without a fault (about 3,000 people in 60 towns, 20–24 kingdoms, 130 MB). Nobody limits the number of people, so old
+  worlds outgrow the 2,500 beings of the frame budget: a tick costs 7 ms at 3,800 beings and 10–11 ms after 300 years here, and high speeds then
+  run slower than their number says. A thousand years were not tried in one go.
 - Ages: the towns, peoples and stories of the old world end; a leap cannot be undone. Continents break along straight seams now and then,
   because plates are large and few; a million years on a large world take about ten seconds here.
 - Towns on different islands seldom trade by ship before year 60 on a default world, because most of its peoples share one land;
