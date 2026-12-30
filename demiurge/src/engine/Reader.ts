@@ -1,3 +1,4 @@
+import { atlasOf } from '../inspect/atlas';
 import { legendRow, notable, type Lives } from '../inspect/legends';
 import { statsOf } from '../inspect/stats';
 import { realmStories, storyLines, storyOf, worldStory } from '../inspect/story';
@@ -28,6 +29,9 @@ export class Reader {
   private split: SplitKey = 'realms';
   private span = 0;
   private shown = 1;
+  /** The moment the atlas is opened at, null = today; and does it turn its pages by itself? */
+  private moment: number | null = null;
+  private playing = false;
   /** Stories that lie on top of each other, the open one last. */
   private path: readonly Subject[] = [];
   /** What was read last, and what it was read from. */
@@ -40,6 +44,8 @@ export class Reader {
     this.path = [];
     this.shown = 1;
     this.page = null;
+    this.moment = null;
+    this.playing = false;
   }
 
   toggle(): void {
@@ -107,6 +113,33 @@ export class Reader {
     this.turn({});
   }
 
+  /** Opens a page of the atlas by its number. */
+  leaf(at: number): void {
+    this.playing = false;
+    this.browse(at);
+    this.turn({});
+  }
+
+  /** Lets the atlas turn its pages, from the first one if it is at the end. */
+  togglePlay(): void {
+    this.playing = !this.playing;
+    if (this.playing && this.moment === null) this.browse(0);
+    this.turn({});
+  }
+
+  private browse(at: number): void {
+    const plates = this.g.sim?.chronicle.atlas.plates ?? [];
+    this.moment = at >= plates.length - 1 ? null : plates[Math.max(0, at)].tick;
+  }
+
+  /** The next page, as long as the atlas is being played. */
+  private advance(s: Sim): void {
+    if (!this.playing) return;
+    if (this.tab !== 'atlas' || this.path.length > 0 || this.moment === null) this.playing = false;
+    else this.browse(s.chronicle.atlas.at(this.moment) + 1);
+    if (this.moment === null) this.playing = false;
+  }
+
   toggleOrder(): void {
     const { world, story } = this.latest;
     this.latest = this.path.length > 0 ? { world, story: !story } : { world: !world, story };
@@ -132,10 +165,11 @@ export class Reader {
   }
 
   slice(s: Sim): ChronicleSlice {
+    this.advance(s);
     const { chronicle, tick } = s;
     // Numbers are read off the living world, so they grow old faster than stories.
     const every = this.tab === 'stats' && this.path.length === 0 ? SLOW_TICK : CHRONICLE.every;
-    const stamp = [chronicle.version, Math.floor(tick / every), s.ecology.people, this.split, this.span, this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.lives, this.callings.join(), this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
+    const stamp = [this.moment, this.playing, chronicle.version, Math.floor(tick / every), s.ecology.people, this.split, this.span, this.tab, this.weight.world, this.weight.story, this.topics.join(), this.latest.world, this.latest.story, this.lives, this.callings.join(), this.shown, ...this.path.map(({ to, id }) => to + id)].join('|');
     if (this.page?.stamp === stamp) return this.page.slice;
     const slice = this.read(s);
     this.page = { stamp, slice };
@@ -155,7 +189,7 @@ export class Reader {
     const weight = of ? this.weight.story : this.weight.world;
     const latest = of ? this.latest.story : this.latest.world;
     const { now } = s.chronicle.ages;
-    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], legends: [], lives, callings, stats: null, left: 0 };
+    const base = { tab, age: t('chronicle.age.now', { name: now.name, n: yearOf(now.since) }), weight, topics, latest, depth: path.length, story: null, lines: [], groups: [], realms: [], legends: [], lives, callings, stats: null, atlas: null, left: 0 };
     const cut = <T>(list: readonly T[]): T[] => (latest ? list.toReversed() : list).slice(0, shown);
     if (of) {
       const lines: readonly TaleLine[] = storyLines(s, of).filter((line) => line.weight >= weight);
@@ -167,6 +201,7 @@ export class Reader {
       const most = this.shown * LEGENDS.page;
       return { ...base, legends: people.slice(0, most).map((p) => legendRow(s, p)), left: Math.max(0, people.length - most) };
     }
+    if (tab === 'atlas') return { ...base, atlas: atlasOf(s, this.split, this.moment, this.playing) };
     if (tab === 'stats') return { ...base, stats: statsOf(s, this.split, this.span) };
     const entries = inOrder(s.chronicle.entries.filter((entry) => entry.type !== 'age.begun' && entry.weight >= weight && topics.includes(topicOf(entry.type))));
     return { ...base, groups: worldStory(s, cut(entries)), left: Math.max(0, entries.length - shown) };

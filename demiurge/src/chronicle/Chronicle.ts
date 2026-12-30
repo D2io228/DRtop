@@ -5,6 +5,7 @@ import type { Sim } from '../engine/Sim';
 import { slotOf } from '../folk/Person';
 import { Ages } from './Ages';
 import { Annals } from './Annals';
+import { Atlas } from './Atlas';
 import { Tally } from './Tally';
 import { FACT_TYPES, factOf, subjectsOf, type FactType, type Subject, type SubjectKind } from './Subjects';
 
@@ -47,6 +48,7 @@ export class Chronicle implements System {
   readonly annals = new Annals();
   readonly ages = new Ages();
   readonly tally = new Tally();
+  readonly atlas = new Atlas();
   /** Grows with everything that is written down or forgotten. */
   version = 0;
   private count = 0;
@@ -65,11 +67,13 @@ export class Chronicle implements System {
     for (const type of FACT_TYPES) s.events.on(type, (event) => this.record(s, type, event));
     this.ages.begin(s);
     this.tally.init(s);
+    this.atlas.init(s);
   }
 
   tick(s: Sim): void {
     this.annals.look(s);
     this.tally.look(s);
+    this.atlas.look(s);
     this.ages.look(s, this.entries);
   }
 

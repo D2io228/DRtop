@@ -14,7 +14,7 @@ import type { Clan } from '../src/society/Clan';
 import { act } from '../src/society/ClanAims';
 import { place, rankOf } from '../src/society/Honor';
 import { keepPeer, raisePeer } from '../src/society/Peerage';
-import { build, flat, realmOf, town } from './worlds';
+import { build, flat, realmOf, run, town } from './worlds';
 
 const texts = (model: InspectorModel | null): string => (model?.sections ?? []).flatMap(({ label, rows }) => [label, ...rows.map((r) => `${r.label}: ${r.value} ${(r.links ?? []).map((l) => l.name).join(', ')} ${r.why ?? ''}`)]).join('\n');
 
@@ -199,6 +199,30 @@ describe('clans', () => {
     expect(pact?.feud).toBe(-1);
     s.events.flush();
     expect(seen[1]).toBe('clan.peace wedding');
+  });
+
+  it('whoever is the hottest of them goes for the others, and strikes', { timeout: 40000 }, () => {
+    const { s, a, b, p, o } = two();
+    s.clans.between(s, p, o, 'blood');
+    round(s);
+    const pact = s.clans.pact(a.id, b.id);
+    if (!pact) throw new Error('no pact');
+    expect(pact.feud).toBeGreaterThanOrEqual(0);
+    for (const { members } of s.clans.homesOf(a)) for (const id of members) {
+      const one = s.folk.get(id);
+      if (one) [one.temper[TEMPER.aggression], one.temper[TEMPER.courage], one.temper[TEMPER.empathy]] = [1, 1, 0];
+    }
+    const chance = vi.spyOn(s.rng, 'chance').mockReturnValue(true);
+    act(s, a, 0.5);
+    chance.mockRestore();
+    expect(a.aim).toBe('revenge');
+    expect(s.clans.hunts.length).toBeGreaterThan(0);
+    const { by, prey } = s.clans.hunts[s.clans.hunts.length - 1];
+    const roots = pact.roots.length;
+    for (let t = 0; t < CLANS.hunt && s.clans.hunts.some((one) => one.by === by && one.prey === prey); t += 10) run(s, 10);
+    expect(s.clans.hunts.some((one) => one.by === by && one.prey === prey)).toBe(false);
+    // They have not simply given up: there is a new entry in the book of the two names.
+    expect(pact.roots.slice(roots).some(({ key }) => key === 'blow' || key === 'blood')).toBe(true);
   });
 
   it('those who are tired of it pay gold for peace', () => {

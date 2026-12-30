@@ -7,6 +7,7 @@ import { isRival, tieOf, warm } from '../folk/Ties';
 import type { Person } from '../folk/Person';
 import { bladeOf } from '../civ/Combat';
 import { knob } from '../politics/State';
+import { wrong } from '../society/Order';
 
 /** Two have met. Now and then one helps the other, takes them in, or raises a hand against them: it depends on what they are like. */
 export function deal(s: Sim, i: number, j: number, a: Person, b: Person): void {
@@ -25,6 +26,7 @@ export function deal(s: Sim, i: number, j: number, a: Person, b: Person): void {
   if (guile > 0.1 && s.rng.float() < MIND_OF.fraud * guile * 3 * orderAt(s, i)) {
     recall(s, b, 'cheated', a.name, a.id);
     s.clans.between(s, a, b, 'fraud');
+    wrong(s, s.cities.get(pool.city[i]), 'fraud');
     warm(s, a, b, REMEMBER.cheated, 'fraud');
   }
 }
@@ -52,6 +54,7 @@ export function strike(s: Sim, i: number, j: number, a: Person, b: Person): void
   recall(s, b, 'struck', a.name, a.id);
   warm(s, a, b, MIND_OF.struck, 'blood');
   s.animals.hurt(s, j, MIND_OF.blow * s.rng.range(0.5, 1.5) * Math.min(2, bladeOf(s, i) / Math.max(0.01, bladeOf(s, j))), 'slain');
+  wrong(s, s.cities.get(pool.city[i]), b.died < 0 ? 'blow' : 'killing');
   if (b.died < 0) return s.clans.between(s, a, b, 'blow');
   blame(s, b, a);
   s.clans.between(s, a, b, 'blood');

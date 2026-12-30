@@ -6,7 +6,7 @@ import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { lives, type Person } from '../folk/Person';
 import { governorOf, handOf, officeOf } from '../politics/Bodies';
-import { weighMood, type MoodKey } from '../politics/Estates';
+import { estateOf, weighMood, type MoodKey } from '../politics/Estates';
 import { factsOf, weighForm } from '../politics/Forms';
 import { authorityOf, loveOf, rightOf, weighAuthority, weighLove, weighRight, type StandingKey } from '../politics/Standing';
 import { formOf, type State, type Vote } from '../politics/State';
@@ -15,7 +15,7 @@ import { billOf, hides, weighRate } from '../politics/Treasury';
 import type { Reason } from '../realm/Opinions';
 import { breakdown, type Breakdown } from './breakdown';
 import { formName } from './laws';
-import type { InspectorRow, PersonLink, Tone } from './model';
+import type { InspectorRow, PersonLink } from './model';
 import { sumIn } from './money';
 import { personLinks } from './names';
 import { courtRows } from './court';
@@ -103,6 +103,7 @@ function lawRows(st: State): InspectorRow[] {
   });
 }
 
+const feelingOf = (mood: number): 'good' | 'fair' | 'bad' => (mood >= 10 ? 'good' : mood > -15 ? 'fair' : 'bad');
 const moodWord = (key: MoodKey): StrKey => (key.startsWith('law.') ? key : `mood.${key}`) as StrKey;
 
 function voteRow(v: Vote): InspectorRow {
@@ -137,7 +138,7 @@ export function governmentView(s: Sim, k: Kingdom): GovernmentView | null {
     standing: standingOf(s, k, st),
     estates: ESTATES.map((_, e) => {
       const mood = Math.round(st.mood[e]);
-      const feeling: Tone = mood >= 10 ? 'good' : mood > -15 ? 'fair' : 'bad';
+      const feeling = feelingOf(mood);
       return { row: { label: estate(e), value: t('state.estate.value', { power: Math.round(st.power[e] * 100) }), bar: st.power[e], tone: feeling }, mood: breakdown(t('state.estate.mood'), weighMood(s, k, st, e), moodWord) };
     }).filter((_, e) => e > 0 && st.power[e] >= 0.005),
     laws: lawRows(st),
@@ -155,6 +156,19 @@ export function governorRows(s: Sim, c: City): InspectorRow[] {
 }
 
 /** The office somebody holds. */
+/** Which estate somebody belongs to, and what it thinks of the crown. */
+export function standsRow(s: Sim, p: Person): InspectorRow[] {
+  const f = s.families.of(p);
+  const k = s.kingdoms.get(s.cities.get(f?.city ?? 0)?.realm ?? 0);
+  const st = k?.proclaimed ? s.states.of(k.id) : null;
+  if (!k || !st) return [];
+  const e = estateOf(s, p.id);
+  const feeling = feelingOf(st.mood[e]);
+  const [most] = weighMood(s, k, st, e).sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+  const why = t('person.stands.why', { who: estate(e), mood: t(`person.stands.${feeling}`) });
+  return [{ label: t('person.stands'), value: estate(e), tone: feeling, why: e === 0 ? undefined : most ? `${why} ${t('person.stands.reason', { reason: t(moodWord(most.key)).toLowerCase() })}` : why }];
+}
+
 export function officeRow(s: Sim, p: Person): InspectorRow[] {
   const held = officeOf(s, p);
   const k = held ? s.kingdoms.get(held.state.id) : null;

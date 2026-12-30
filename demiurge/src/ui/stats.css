@@ -284,3 +284,51 @@
 .chronicle-curve dd {
   justify-self: end;
 }
+
+/* The atlas: a plate of 160 cells, two CSS px each, with a line of time below it. */
+.atlas-plate {
+  display: block;
+  width: 320px;
+  height: 320px;
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.atlas-time {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 322px;
+  padding: 8px 0;
+}
+
+.atlas-line {
+  position: relative;
+}
+
+.atlas-line input {
+  width: 100%;
+}
+
+.atlas-marks {
+  position: absolute;
+  inset: auto 6px -2px;
+  height: 4px;
+  pointer-events: none;
+}
+
+.atlas-marks span {
+  position: absolute;
+  width: 1px;
+  height: 4px;
+  background: var(--gold);
+}
+
+.atlas-keys li {
+  grid-template-columns: 12px minmax(0, 1fr) 6ch auto;
+}
+
+.atlas-keys .stats-share {
+  min-width: 17ch;
+}

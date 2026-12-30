@@ -12,6 +12,8 @@ import { Button, IconButton, Keycap } from './Button';
 import { useEngine, useSlice } from './engine';
 import { Scale, Swatch } from './Legend';
 import { PlanetLegend } from './PlanetLegends';
+import { SocietyLegend } from './SocietyLegend';
+import { tipProps } from './Tooltip';
 import { usePresence } from './usePresence';
 
 export function MapModeMenu() {
@@ -45,9 +47,9 @@ function Menu({ closing }: { closing: boolean }) {
                 className="map-menu-item"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => cmd.setMapMode(mode)}
+                {...tipProps({ title: t(`mode.${mode}`), desc: t(`mode.${mode}.desc`) })}
               >
-                <span className="map-menu-name">{t(`mode.${mode}`)}</span>
-                <span className="map-menu-desc">{t(`mode.${mode}.desc`)}</span>
+                {t(`mode.${mode}`)}
               </button>
             ))}
           </div>
@@ -128,6 +130,16 @@ function LegendBody({ mode }: { mode: MapModeId }) {
     case 'firm':
     case 'hazards':
       return <PlanetLegend mode={mode} />;
+    case 'wealth':
+    case 'density':
+    case 'tongues':
+    case 'loyalty':
+    case 'sickness':
+    case 'letters':
+    case 'hunger':
+    case 'houses':
+    case 'lore':
+      return <SocietyLegend mode={mode} />;
     case 'life':
       return <Scale id={mode} marks={[0, 0.5, 1]} format={(v) => t(v === 0 ? 'legend.life.none' : v === 1 ? 'legend.life.many' : 'legend.life.some')} />;
     default:

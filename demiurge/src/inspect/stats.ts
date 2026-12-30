@@ -115,7 +115,8 @@ function columnsOf(counts: readonly Count[]): Count[] {
   });
 }
 
-function known(s: Sim, split: SplitKey, id: number): Pick<Band, 'name' | 'color' | 'to'> | null {
+/** Name, color and story of a group. */
+export function groupOf(s: Sim, split: SplitKey, id: number): Pick<Band, 'name' | 'color' | 'to'> | null {
   switch (split) {
     case 'realms': {
       const realm = s.chronicle.annals.realms.get(id)?.of ?? s.kingdoms.get(id);
@@ -135,12 +136,12 @@ export function bandsOf(s: Sim, split: SplitKey, columns: readonly Count[]): Ban
     if (!list) values.set(id, (list = new Array<number>(columns.length).fill(0)));
     list[column] += n;
   };
-  const names = new Map<number, ReturnType<typeof known>>();
+  const names = new Map<number, ReturnType<typeof groupOf>>();
   for (const [column, { parts }] of columns.entries()) {
     const list = parts[split];
     for (let k = 0; k < list.length; k += 2) {
       const [id, n] = [list[k], list[k + 1]];
-      if (!names.has(id)) names.set(id, id === NONE ? null : known(s, split, id));
+      if (!names.has(id)) names.set(id, id === NONE ? null : groupOf(s, split, id));
       put(names.get(id) ? id : NONE, column, n);
     }
   }

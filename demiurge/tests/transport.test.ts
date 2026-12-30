@@ -47,6 +47,8 @@ describe('horses', () => {
     }
     expect(c.stock[GOOD.grain]).toBeLessThan(before - 4);
     expect(c.foals).toBeGreaterThan(0.4);
+    expect(c.stock[GOOD.horses] % 1).toBe(0);
+    c.stock[GOOD.horses] = 40;
     const fed = c.stock[GOOD.horses] + c.foals;
     for (let n = 0; n < 8; n++) {
       s.tick += TICKS_PER_SEASON;
@@ -125,23 +127,44 @@ describe('carts', () => {
     return { s, a, b, route, at };
   }
 
+  it('are built by whoever saws the boards, once there are boards enough', { timeout: 40000 }, () => {
+    const s = flat();
+    const c = town(s, 40);
+    build(s, c, BUILDING.sawmill, c.x + 6, c.y + 4);
+    const yard = build(s, c, BUILDING.wainwright, c.x - 9, c.y + 4);
+    const { pool } = s.animals;
+    let there = 0;
+    for (let t = 0; t < 6 * TICKS_PER_YEAR && c.stock[GOOD.carts] < 1; t += 25) {
+      c.stock[GOOD.grain] = c.foodRoom * 0.8;
+      c.stock[GOOD.wood] = Math.max(c.stock[GOOD.wood], 40);
+      c.stock[GOOD.tools] = Math.max(c.stock[GOOD.tools], 6);
+      run(s, 25);
+      if (c.members.some((i) => pool.job[i] === JOB.carpenter && pool.work[i] === yard.id)) there++;
+      // Without boards nobody stands before an empty bench.
+      else if (c.stock[GOOD.boards] < 8) expect(yard.people).toBe(0);
+    }
+    expect(there).toBeGreaterThan(0);
+    expect(c.stock[GOOD.carts]).toBeGreaterThanOrEqual(1);
+  });
+
   it('a lost bridge changes prices', { timeout: 60000 }, () => {
     const prices = [false, true].map((lost) => {
       const { s, a, b, route, at } = banks();
-      if (lost) s.traffic.lay(s, at, ROAD.none);
       let carts = 0;
       const seen = new Set<number>();
-      for (let t = 0; t < 3.5 * TICKS_PER_YEAR; t += 50) {
+      for (let t = 0; t < 7 * TICKS_PER_YEAR; t += 50) {
         a.stock[GOOD.grain] = a.foodRoom * 0.95;
         a.stock[GOOD.wood] = 0;
         b.stock[GOOD.wood] = b.goodsRoom * 0.8;
         b.stock[GOOD.grain] *= 0.85;
         for (const c of [a, b]) for (const good of [GOOD.horses, GOOD.carts]) c.stock[good] = Math.max(c.stock[good], 4);
-        // Somebody keeps the bridge in repair.
-        if (!lost && s.world.road[at] < ROAD.road) s.traffic.lay(s, at, ROAD.road);
+        // Somebody keeps the road and its bridge in repair, or takes the bridge away again as soon as the towns have built a new one.
+        if (lost && s.world.road[at] !== ROAD.none) s.traffic.lay(s, at, ROAD.none);
+        for (let k = at - 16; k < at + 22; k++) if ((k !== at || !lost) && s.world.road[k] < ROAD.road) s.traffic.lay(s, k, ROAD.road);
         run(s, 50);
         for (const caravan of s.trade.caravans.list) {
-          if (seen.has(caravan.id) || caravan.stage === TREK.load) continue;
+          // Sooner or later there is a third town, on this side of the river.
+          if (seen.has(caravan.id) || caravan.stage === TREK.load || caravan.route !== route.id) continue;
           seen.add(caravan.id);
           if (caravan.vehicle === VEHICLE.cart) carts++;
         }

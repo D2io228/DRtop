@@ -10,7 +10,7 @@ import { listOf } from './grounds';
 import type { InspectorModel, InspectorRow, PersonLink } from './model';
 import { houseRow } from './house';
 import { householdRows } from './line';
-import { officeRow } from './politics';
+import { officeRow, standsRow } from './politics';
 import { classRows } from './society';
 
 /** Names in one row at most; the rest is counted. */
@@ -59,6 +59,7 @@ function family(s: Sim, p: Person): InspectorRow[] {
     ...houseRow(s, p),
     ...classRows(s, p),
     ...officeRow(s, p),
+    ...standsRow(s, p),
     ...householdRows(s, p),
     ...alone(s, p),
     ...marriages(s, p),

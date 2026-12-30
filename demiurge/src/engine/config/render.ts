@@ -121,15 +121,21 @@ export const CAMERA = {
 
 export const MINIMAP = { size: 180, refreshMs: 100 } as const;
 
-export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'air', 'ground', 'pressure', 'wind', 'waters', 'currents', 'plates', 'wells', 'wear', 'firm', 'dangers', 'hazards'] as const;
+export const MAP_MODE_IDS = ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'tongues', 'trade', 'density', 'wealth', 'hunger', 'sickness', 'letters', 'lore', 'loyalty', 'houses', 'air', 'ground', 'pressure', 'wind', 'waters', 'currents', 'plates', 'wells', 'wear', 'firm', 'dangers', 'hazards'] as const;
 export type MapModeId = (typeof MAP_MODE_IDS)[number];
 /** The same as groups of the menu, in the same order. */
 export const MAP_GROUPS = [
   { key: 'land', modes: ['terrain', 'biomes', 'elevation', 'temperature', 'moisture', 'fertility', 'resources', 'life'] },
-  { key: 'peoples', modes: ['sites', 'political', 'relations', 'cultures', 'faiths', 'trade'] },
+  { key: 'peoples', modes: ['sites', 'political', 'relations', 'cultures', 'faiths', 'tongues', 'trade'] },
+  { key: 'towns', modes: ['density', 'wealth', 'hunger', 'sickness', 'letters', 'lore', 'loyalty', 'houses'] },
   { key: 'air', modes: ['air', 'ground', 'pressure', 'wind', 'waters', 'currents'] },
   { key: 'crust', modes: ['plates', 'wells', 'wear', 'firm', 'dangers', 'hazards'] },
 ] as const satisfies ReadonlyArray<{ key: string; modes: readonly MapModeId[] }>;
+/** Maps that show what towns are like, by one number each or by the family they belong to. They are read anew every so many ticks. */
+export const SOCIETY_MODES = ['wealth', 'density', 'tongues', 'loyalty', 'sickness', 'letters', 'hunger', 'houses', 'lore'] as const satisfies readonly MapModeId[];
+export type SocietyMode = (typeof SOCIETY_MODES)[number];
+export const SOCIETY_MAP = { ticks: 60, veil: 0.84, deep: 0.45, named: 8 } as const;
+
 export const MAP_MODES = {
   fadeMs: 200,
   /** Rows of the map repainted per frame after a change. */
@@ -162,6 +168,13 @@ export const SCALES = {
   life: [[0, '#1d2238'], [0.25, '#4a4a94'], [0.5, '#a8458c'], [0.75, '#ef7d4f'], [1, '#ffe596']],
   sites: [[0, '#4b4560'], [0.25, '#8c6a5c'], [0.45, '#d0a65c'], [0.65, '#a9c25a'], [1, '#3f9a5b']],
   wind: [[0, '#232a47'], [0.25, '#35658f'], [0.5, '#5fb0a0'], [0.75, '#d8cf6a'], [1.05, '#ee8a45'], [1.6, '#c23a55']],
+  wealth: [[0, '#2a2638'], [6, '#5e4630'], [20, '#a3762f'], [45, '#dcae45'], [90, '#ffeaa8']],
+  density: [[0, '#1f2a3c'], [2, '#2f5570'], [6, '#4b8f9b'], [14, '#93cdb4'], [30, '#f1f7d8']],
+  loyalty: [[0, '#b8323c'], [25, '#d9785a'], [50, '#b9b3ab'], [75, '#6fa0c0'], [100, '#2c6ea6']],
+  sickness: [[0, '#263238'], [0.04, '#4f5b3a'], [0.12, '#8d8b35'], [0.25, '#c9c23c'], [0.45, '#f4f7a0']],
+  letters: [[0, '#262338'], [0.1, '#443a6b'], [0.3, '#7560a8'], [0.6, '#ae98d6'], [1, '#f1e8ff']],
+  hunger: [[0, '#8e1f2b'], [1, '#c65a3c'], [2.5, '#caa268'], [5, '#8aa15a'], [10, '#3f8a4d']],
+  lore: [[0, '#1d2a33'], [2, '#285a5e'], [4, '#3f9487'], [6, '#8fcfb0'], [8, '#f0fbdc']],
   soak: [[0, '#b08a5e'], [0.35, '#8d9a5f'], [0.7, '#4c8f7c'], [1, '#2b6a86']],
   waves: [[0, '#1b2f55'], [0.4, '#2f6296'], [0.9, '#6fb7d0'], [1.5, '#e8f4f2']],
   ground: [[-45, '#6f62b8'], [-5, '#5b8fd9'], [5, '#74c0c9'], [18, '#8cc56e'], [30, '#eec458'], [45, '#e0563f'], [60, '#8c1f2e']],

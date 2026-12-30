@@ -136,6 +136,9 @@ function Detail({ view }: { view: KingdomView }) {
           </dl>
         </section>
         {view.government && <Government view={view.government} />}
+        <Part title="realm.folk" rows={view.folk} />
+        <Part title="realm.economy" rows={view.economy} />
+        <Part title="realm.order" rows={view.order} />
         <Part title="inspect.science" rows={view.science} />
         {view.reigns.length > 0 && (
           <section>

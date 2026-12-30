@@ -98,7 +98,7 @@ home (`City.foals`) and walks it on a long rope until it is a good like any othe
 year (little in summer, much in winter), lets foals come in spring, and counts `City.mettle`; people eat first, and in a famine they eat the horses. `transport/Transport` gives a horse to everybody
 who travels far alone (traders, envoys: `pool.mount`), and takes it back at home; the horse of the dead runs free. On horseback a way takes three fifths of the time (`RIDING.pace`).
 
-**Vehicles** (`VEHICLES`): mules, pack horses, carts. A wainwright builds carts of boards and iron. `Herd.vehicleOf` picks the best a town has two of. A cart carries four times as much as a mule, but
+**Vehicles** (`VEHICLES`): mules, pack horses, carts. A wainwright builds carts of boards and wooden pins, two at a time; the same carpenters saw the boards and go over when there are enough (`Places.bestPlace`). `Herd.vehicleOf` picks the best a town has two of. A cart carries four times as much as a mule, but
 it is slow without a road, slower in mud, and gets through no river: `Route.fordsOf` counts the crossings without a bridge, and with one of them the caravan has to leave the carts at home. Goods in
 `BULKY` (grain, wood, stone …) fill a mule with half of what a cart takes. So a lost bridge halves what grain a hungry town gets, and its price goes up (`tests/transport.test.ts`).
 
@@ -181,3 +181,16 @@ or with time. `line.ts` shows all of it on the card of the family.
 - **Schools on demand**: when a discovery waits for a school, the capital builds one, whatever the law says.
 - **Printing house**: from the printing press on (philosophy, seventh age) in towns where many read. More children learn to read, talk travels faster, hardly anything is forgotten, and its card shows the paper of the town with the latest news.
 - **To look at**: "What they know" on the panel of a kingdom (every field, who found it, where it came from, what is missing for the next step), "Next age" on the card of a town, discoveries and losses in the Chronicle.
+
+### World History (S.12)
+
+- **Atlas** (`chronicle/Atlas.ts`, `config/atlas.ts`): every half year the Chronicle draws a plate: 160 × 160 cells with the number of the town that holds them, as runs, and for every town its kingdom, culture,
+  faith, people and place. So one plate answers for all four splits. After 360 plates every second one of the older half goes; the first one always stays.
+- **To leaf through it**: tab "Atlas" of the Chronicle (`inspect/atlas.ts`, `ui/Atlas.tsx`, painted by `render/AtlasMap.ts`): a map, a line of time with notches at historic moments, who held how much, and what happened then.
+  Play turns one page with every publication (`Reader.advance`), so there is no timer. Coasts and mountains are those of today.
+- **Maps of society** (`render/SocietyMap.ts`, numbers in `society/Measures.ts`, legends in `inspect/townMaps.ts`): density, wealth, bread, illness, reading, knowledge, loyalty, ruling houses, languages. A town is one color, read anew
+  every 60 ticks; the legend names the first and the last three towns, or the families that share the land. Languages are colored by the oldest mother of a culture, the lighter, the more steps away from her.
+- **Card of a kingdom** (`inspect/realmLife.ts`): *Its people* (classes, cultures, faiths, readers, ill), *Economy* (property, what it lives on, trade balance with other kingdoms, fleet), *Land and order* (land and its change in ten years,
+  from the atlas; crime; danger of revolt with the town and its weightiest reason). Government, laws, chest, court, votes, knowledge, throne, wars, armies and relations stood there already.
+- **Crime** (`society/Order.ts`): frauds, brawls and killings are counted in `City.wrongs` where they happen (`mind/Dealings`) and fade within about a year.
+- **Card of a person** also says which estate they stand with, and what it thinks of the crown and why (`standsRow`).

@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, CRAFT, ERAS, LORE, RENEW, TRADE, VENTURE, WORKSHOPS } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, CRAFT, ERAS, GOOD, LORE, RENEW, TRADE, VENTURE, WORKSHOPS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
@@ -73,7 +73,10 @@ function craftHouse(c: City): number {
   for (const type of WORKSHOPS) {
     const wanted = demandOf(c, BUILDING_DEFS[type].key as 'mill');
     if (wanted === 0 || (type === BUILDING.vineyard && c.climate < CRAFT.vines) || (type === BUILDING.pottery && c.shore < 0)) continue;
-    const dear = dearness(c, type);
+    // Nobody builds carts where there is nobody to saw the boards.
+    if (type === BUILDING.wainwright && counts[BUILDING.sawmill] === 0) continue;
+    // Horses in the stable, and nothing for them to draw.
+    const dear = dearness(c, type) + (type === BUILDING.wainwright && c.stock[GOOD.horses] >= 1 ? CRAFT.wheels : 0);
     const want = counts[type] < wanted ? 1 + dear : counts[type] === wanted && dear > VENTURE.dear ? dear - 1 : 0;
     // One after the other: a town builds what lacks most, not everything twice.
     if (want / (1 + counts[type]) <= most) continue;

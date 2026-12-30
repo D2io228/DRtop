@@ -6,6 +6,7 @@ import type { AgeGroup, Fact, RealmStoryRow, StoryView } from '../inspect/story'
 import { TOPICS, type TopicId } from '../inspect/tales';
 import type { IconId } from '../render/icons';
 import { Arms } from './Arms';
+import { Atlas, AtlasFilters } from './Atlas';
 import { Banner } from './Banner';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
@@ -39,6 +40,7 @@ export function ChroniclePanel() {
         {(story || tab === 'world') && <Filters of={shown} />}
         {!story && tab === 'legends' && <LegendFilters of={shown} />}
         {!story && shown.stats && <StatFilters of={shown.stats} />}
+        {!story && shown.atlas && <AtlasFilters of={shown.atlas} />}
       </div>
       <Body of={shown} />
     </aside>
@@ -46,9 +48,10 @@ export function ChroniclePanel() {
 }
 
 function Body({ of }: { of: ChronicleSlice }) {
-  const { story, tab, realms, stats } = of;
+  const { story, tab, realms, stats, atlas } = of;
   if (story) return <Story of={of} story={story} />;
   if (stats) return <Statistics of={stats} />;
+  if (atlas) return <Atlas of={atlas} />;
   return tab === 'realms' ? <Realms rows={realms} /> : tab === 'legends' ? <Legends of={of} /> : <World of={of} />;
 }
 
@@ -94,7 +97,7 @@ function Tabs({ tab }: { tab: ChronicleSlice['tab'] }) {
   const { cmd } = useEngine();
   return (
     <div className="chronicle-tabs" role="tablist" aria-label={t('chronicle.title')}>
-      {(['world', 'realms', 'legends', 'stats'] as const).map((id) => (
+      {(['world', 'realms', 'legends', 'stats', 'atlas'] as const).map((id) => (
         <Button key={id} tab className="chronicle-choice" selected={tab === id} tip={{ title: t(`chronicle.${id}`), desc: t(`chronicle.${id}.desc`) }} onClick={() => cmd.reader.setTab(id)}>
           {t(`chronicle.${id}`)}
         </Button>

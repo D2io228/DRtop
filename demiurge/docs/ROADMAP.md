@@ -123,7 +123,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
 - [x] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
 - [x] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
-- [ ] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
+- [x] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -657,6 +657,13 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.11 | What is learned from others is a line in the records, not an event | Hundreds of them in a century would bury what matters |
 | S.11 | The numbers of ages in all configs moved from five to nine (0, 3, 4, 6, 8) | No save exists yet; old and new ages begin at about the same time |
 | S.11 | A capital builds a school when a discovery waits for it, even where learning is a matter of the family | Otherwise the law would stop a whole people at the fifth step for good |
+| S.12 | Plates hold towns, not kingdoms, and each town its kingdom, culture and faith | One plate serves all four maps, and nothing has to be drawn twice |
+| S.12 | The atlas shows the coast of today under the borders of the past | Land moves little; a second picture of every coast would cost ten times the memory |
+| S.12 | The atlas is played by publications of the interface, five pages a second | No timer is needed, and the world may go on meanwhile |
+| S.12 | One map of illness instead of one of plagues only | A cough and a plague look the same to a town that has to feed them |
+| S.12 | Horses die one by one, by chance, instead of by shares of the herd | A town with one or two of them lost a tenth of a horse every season and never owned a whole one |
+| S.12 | One trade with several roofs goes where its hands are wanted most (`bestPlace`) | A carpenter sat at the saw or before an empty bench for life; now they build carts once there are boards |
+| S.12 | Markets from 26 people on, wainwrights from 30 and only beside a sawmill, sooner where there are horses; a sawmill gives 12 boards for 7 logs, a wainwright two carts at a time, without iron, which most towns lack | Trade began around year 30 and carts were hardly seen within the first century |
 
 ## Known limitations
 

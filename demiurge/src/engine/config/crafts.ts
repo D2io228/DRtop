@@ -20,7 +20,7 @@ interface RecipeDef {
 export const RECIPES = [
   { key: 'flour', job: 'miller', at: 'mill', strokes: 5, takes: { grain: 22 }, makes: { flour: 22 } },
   { key: 'bread', job: 'baker', at: 'bakery', strokes: 6, takes: { flour: 18, wood: 0.8 }, makes: { bread: 27 } },
-  { key: 'boards', job: 'carpenter', at: 'sawmill', strokes: 6, takes: { wood: 5 }, makes: { boards: 7 } },
+  { key: 'boards', job: 'carpenter', at: 'sawmill', strokes: 6, takes: { wood: 7 }, makes: { boards: 12 } },
   { key: 'furniture', job: 'carpenter', at: 'sawmill', strokes: 9, takes: { boards: 4 }, makes: { furniture: 1.8 } },
   { key: 'wool', job: 'shepherd', at: 'pasture', strokes: 8, makes: { wool: 5, meat: 2.5, hides: 0.8 }, season: [1.4, 1.1, 1, 0.5] },
   { key: 'cloth', job: 'weaver', at: 'weaver', strokes: 8, takes: { wool: 5 }, makes: { cloth: 4.5 } },
@@ -31,7 +31,7 @@ export const RECIPES = [
   { key: 'broadcloth', job: 'weaver', at: 'manufactory', strokes: 8, takes: { wool: 9 }, makes: { cloth: 11 } },
   { key: 'wares', job: 'potter', at: 'manufactory', strokes: 8, takes: { clay: 9, wood: 1.5 }, makes: { pottery: 13 } },
   { key: 'chairs', job: 'carpenter', at: 'manufactory', strokes: 8, takes: { boards: 8 }, makes: { furniture: 5 } },
-  { key: 'carts', job: 'carpenter', at: 'wainwright', strokes: 11, takes: { boards: 6, tools: 0.4 }, makes: { carts: 1 } },
+  { key: 'carts', job: 'carpenter', at: 'wainwright', strokes: 10, takes: { boards: 8 }, makes: { carts: 2 } },
   { key: 'leather', job: 'tanner', at: 'tannery', strokes: 8, takes: { hides: 4, wood: 0.5 }, makes: { leather: 3.4 } },
 ] as const satisfies readonly RecipeDef[];
 export type RecipeKey = (typeof RECIPES)[number]['key'];
@@ -60,13 +60,15 @@ export const WORKSHOPS: readonly number[] = [...new Set(RECIPE_LIST.map(({ at })
 
 /** What a town likes to keep, per head: finished goods everywhere, raw ones only where somebody works them. */
 export const KEEPS: Partial<Record<GoodKey, number>> = {
-  flour: 0.8, boards: 0.35, furniture: 0.12, wool: 0.35, cloth: 0.4, clay: 0.3, pottery: 0.3, grapes: 0.4, wine: 0.3, hides: 0.2, leather: 0.22, carts: 0.05,
+  flour: 0.8, boards: 0.35, furniture: 0.12, wool: 0.35, cloth: 0.4, clay: 0.3, pottery: 0.3, grapes: 0.4, wine: 0.3, hides: 0.2, leather: 0.22, carts: 0.08,
 };
 export const KEEP_OF: Float32Array = Float32Array.from(GOODS, ({ key }) => KEEPS[key as GoodKey] ?? 0);
 /** Goods that are only of use to a workshop. */
 export const RAW: Uint8Array = Uint8Array.from(GOODS, ({ key }) => (['flour', 'boards', 'wool', 'clay', 'grapes', 'hides'].includes(key) ? 1 : 0));
 
 export const CRAFT = {
+  /** How much more a town wants a wainwright once it has horses. */
+  wheels: 0.6,
   /** Years of food a town must have before grain goes to the mill, and people from which it wants finished goods. */
   millFrom: 0.25,
   wantsFrom: 18,

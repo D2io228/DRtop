@@ -31,6 +31,12 @@ export const wildNear = (s: Sim, c: City): boolean => findWild(s, c, c.x, c.y) >
 /** Is there work for a groom: a young horse to break in, or a free stall and a wild one to fill it? */
 export const groomed = (s: Sim, c: City): boolean => c.foals >= 1 || (herdOf(c) < stallsOf(c) && wildNear(s, c));
 
+/** Horses die one by one: nobody rides nine tenths of a horse. */
+function dead(s: Sim, herd: number, share: number): number {
+  const n = herd * share;
+  return Math.min(Math.floor(herd), Math.floor(n) + (s.rng.chance(n % 1) ? 1 : 0));
+}
+
 /** A quarter of a year in the stables: fodder, foals in spring, and those that do not live. */
 export function keep(s: Sim, c: City): void {
   const herd = herdOf(c);
@@ -51,8 +57,8 @@ export function keep(s: Sim, c: City): void {
     if (eaten > 0) store(c, GOOD.meat, eaten * HORSES.meat);
   }
   const lost = (HORSES.dies + Math.max(0, 0.5 - c.mettle) * 2 * HORSES.starves) / 4;
-  take(c, GOOD.horses, c.stock[GOOD.horses] * lost);
-  c.foals *= 1 - lost;
+  take(c, GOOD.horses, dead(s, c.stock[GOOD.horses], lost));
+  c.foals -= dead(s, c.foals, lost);
   const room = stallsOf(c) - herdOf(c);
   if (season === 0 && room > 0) c.foals += Math.min(room, (c.stock[GOOD.horses] / 2) * HORSES.foals * c.mettle);
 }

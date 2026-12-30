@@ -19,6 +19,7 @@ import { years } from './tile';
 import { pastWars, warViews, type PastWarView, type WarView } from './war';
 import { governmentView, type GovernmentView } from './politics';
 import { scienceRows } from './science';
+import { economyRows, folkRows, orderRows } from './realmLife';
 import { clansOf } from './society';
 import { reignRows, throneRows } from './house';
 
@@ -61,6 +62,10 @@ export interface KingdomView {
   readonly might: Breakdown;
   readonly stability: Breakdown;
   readonly government: GovernmentView | null;
+  /** Classes, customs and faiths; property, crafts and trade; land, crime and unrest. */
+  readonly folk: readonly InspectorRow[];
+  readonly economy: readonly InspectorRow[];
+  readonly order: readonly InspectorRow[];
   /** What its people know, by field. */
   readonly science: readonly InspectorRow[];
   readonly ruler: readonly InspectorRow[];
@@ -132,6 +137,9 @@ export function kingdomView(s: Sim, k: Kingdom): KingdomView {
       ...(errand ? [{ label: t('kingdoms.envoy'), value: '', why: mission(errand) }] : []),
     ],
     government: governmentView(s, k),
+    folk: folkRows(s, k),
+    economy: economyRows(s, k),
+    order: orderRows(s, k),
     science: scienceRows(s, k),
     ruler: [rulerRow(s, k), ...(k.proclaimed ? throneRows(s, k) : []), ...(crowned ? traitRows(ruler) : [])],
     reigns: reignRows(s, k),

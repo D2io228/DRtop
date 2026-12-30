@@ -5,6 +5,7 @@ import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
 import type { Ring } from './Ring';
+import { newLedger, type Ledger } from '../society/Order';
 
 /** One settlement, from the first fire to a metropolis. */
 export interface City {
@@ -50,6 +51,8 @@ export interface City {
   /** What a unit of each good costs here, in worth and without the price level; and that level: how dear everything has become. */
   readonly prices: Float32Array;
   level: number;
+  /** Tiles of dry land it holds, from the last survey. */
+  tiles: number;
   /** Money in the chest of the town; what all its families own, and the richest and the poorest tenth of them on average. */
   coffer: number;
   /** Taxes gathered since the state last sent for them; what the laws of the state change here; what people think of it, -100..100. */
@@ -150,6 +153,8 @@ export interface City {
   locked: number;
   /** Visits of traders from other cities so far. */
   visits: number;
+  /** What people do to each other here. */
+  readonly wrongs: Ledger;
   /** Burning tiles close to home. */
   readonly flames: number[];
   /** Tick since which nobody lives here; 0 = somebody does. */
@@ -161,7 +166,7 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, grief: '', taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], era: 0, ages: new Uint8Array(LORES.length), nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, grief: '', taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], tiles: 0, wrongs: newLedger(), era: 0, ages: new Uint8Array(LORES.length), nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),

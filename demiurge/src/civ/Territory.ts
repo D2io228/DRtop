@@ -113,6 +113,7 @@ export class Territory implements System {
     let moved = false;
     const borders = new Map<number, number>();
     for (const k of s.kingdoms.list) k.tiles = 0;
+    for (const c of s.cities.list) c.tiles = 0;
     for (let i = 0; i < world.size; i++) {
       const now = stamp[i] === round ? claim[i] : 0;
       if (owner[i] !== now) {
@@ -125,7 +126,9 @@ export class Territory implements System {
         if (owner[i - w] !== now && owner[i - w] !== 0) touch(s, borders, now, owner[i - w]);
       }
       if (now !== 0 && world.landmass[i] > 0) {
-        const k = realmOf(s, now);
+        const c = s.cities.get(now);
+        const k = c && s.kingdoms.get(c.realm);
+        if (c) c.tiles++;
         if (k) k.tiles++;
       }
       if ((i & SLICE) === SLICE) yield;

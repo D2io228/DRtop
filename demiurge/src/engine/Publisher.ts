@@ -1,6 +1,6 @@
 import { DEFS } from '../sim/Kinds';
 import { seasonOf, seasonProgress, yearOf } from './Calendar';
-import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SPEEDS, STAGES, type MapModeId } from './config';
+import { ECOLOGY, QUALITY, SEASONS, SNAPSHOT_INTERVAL_MS, SOCIETY_MODES, SPEEDS, STAGES, type MapModeId } from './config';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import { shallowEqual } from './Store';
@@ -8,6 +8,7 @@ import { t } from './strings';
 import { bestGood, worthOf } from '../trade/Route';
 import { kingdomRows, kingdomView } from '../inspect/kingdom';
 import { stanceTo } from '../inspect/relations';
+import { townMapRows, type SocietyRow } from '../inspect/townMaps';
 import { pastWars, warViews } from '../inspect/war';
 import type { FlowSlice, KingdomsSlice, LifeSlice, PerfSlice, PopulationSlice, PowerSlice, RealmRow, CultureRow, FaithRow, RouteRow, TimeSlice, UiSnapshot } from './snapshot';
 
@@ -16,6 +17,7 @@ const PROGRESS_STEPS = 60;
 const NOBODY: readonly RealmRow[] = [];
 const NONE: readonly CultureRow[] = [];
 const NO_FAITH: readonly FaithRow[] = [];
+const NO_TOWN: readonly SocietyRow[] = [];
 const NO_ROUTE: readonly RouteRow[] = [];
 /** Maps whose legend names kingdoms. */
 const REALM_MAPS: ReadonlySet<MapModeId> = new Set(['political', 'relations']);
@@ -51,6 +53,7 @@ export class Publisher {
       cultures: g.sim && g.stage.mapModes.mode === 'cultures' ? this.cultures(g.sim) : NONE,
       faiths: g.sim && g.stage.mapModes.mode === 'faiths' ? this.faiths(g.sim) : NO_FAITH,
       routes: g.sim && g.stage.mapModes.mode === 'trade' ? this.routes(g.sim) : NO_ROUTE,
+      society: g.sim ? this.society(g.sim) : NO_TOWN,
       life: this.life(),
       power: this.power(),
       inspector: g.sim && !g.forward.active ? g.selection.model(g.sim) : null,
@@ -75,6 +78,7 @@ export class Publisher {
       cultures: NONE,
       faiths: NO_FAITH,
       routes: NO_ROUTE,
+      society: NO_TOWN,
       life: this.life(),
       power: this.power(),
       inspector: null,
@@ -157,6 +161,17 @@ export class Publisher {
       rows.push(old && shallowEqual(old, row) ? old : row);
     }
     return rows.sort((a, b) => b.people - a.people || a.id - b.id);
+  }
+
+  private society(sim: Sim): readonly SocietyRow[] {
+    const mode = SOCIETY_MODES.find((id) => id === this.g.stage.mapModes.mode);
+    if (!mode) return NO_TOWN;
+    const former = this.g.store.get().society;
+    const rows = townMapRows(sim, mode).map((row) => {
+      const old = former.find((r) => r.key === row.key);
+      return old && shallowEqual(old, row) ? old : row;
+    });
+    return shallowEqual(former, rows) ? former : rows;
   }
 
   private faiths(sim: Sim): readonly FaithRow[] {

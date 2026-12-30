@@ -47,7 +47,7 @@ src/sim/                [built] Wind, Vegetation, Grass, Fire, Rain, Storms (lig
   Animals, Creatures    [built] owns pool, hash, groups, paths, brain; spawn / hurt / kill / conceive
   Brain, Senses         [built] utility scores, side effect free; Behavior, Travel, Forage, Hunting, Courtship act
   Movement, Herding, Bodies, Pathfinding, Ecology, Scent, Crossing [built] steering; falls; A*; counts; food; swimming. Terraform, Landslide: the only way to change the land of a living world (section 4)
-src/chronicle/          [built] section 6: Chronicle (entries), Subjects (whom an event is about), Annals (kingdoms and cities at their height), Times (headlines), Ages (named eras), Tally (everybody counted once per season, and every war)
+src/chronicle/          [built] section 6: Chronicle (entries), Subjects (whom an event is about), Annals (kingdoms and cities at their height), Times (headlines), Ages (named eras), Atlas (plates of old borders), Tally (everybody counted once per season, and every war)
 src/folk/, culture/, faith/, plague/ [built] section 4: Plagues, Illness, Contagion, Quarantine, Risen (the walking dead); Folk (records), Person, Nature (traits), Kin, Ties (friends, rivals), Couples, Skill, Deeds, Titles, Guise (how somebody looks, kept after death); Cultures (who lives by which), Culture (values, way of life), Tongues (languages), Drift, Habits
 src/mind/, src/family/  [built] SOCIETY.md: characteristics, needs, aims, memories (`s.minds`); households, surnames, marriages, estates (`s.families`)
 src/society/, src/politics/ [built] SOCIETY.md: classes, honor, clans (`s.clans`); forms of rule, laws, estates, councils, treasury, plots (`s.states`)
@@ -66,7 +66,7 @@ src/render/
   Snapshot, Borders, Outline, CityNames, SiteMap, PixelText [built] costly drawing kept as a picture; smooth border curves from the owner layer; name plates; good places; Signs (small marks), WarMarks
   Terrain               [built] picks and crossfades the tiers (TierBlend): FarTerrain (1 px per tile), ChunkTier ×2 (LRU)
   ChunkBaker            [built] one chunk → color codes (section 13): ChunkWindow (tiles around it), GroundTextures, GroundPalette, RiverPainter, Roads, Decals, Crops. No DOM
-  Backdrop (the void), Water, MapModes (with RelationMap, MindMap for cultures and faiths: colors worked out city by city), ForceMaps + PlanetMaps (maps of the forces), CrossSection (cut through the world), Minimap, WorldPreview, CreatorBackdrop   [built]
+  Backdrop (the void), Water, MapModes (with RelationMap, SocietyMap, MindMap for cultures and faiths: colors worked out city by city), ForceMaps + PlanetMaps (maps of the forces), CrossSection (cut through the world), Minimap, WorldPreview, CreatorBackdrop   [built]
   art/                  [built] creatures, poses, trees (Easel, boughs), rocks, clouds, cursors, snowfall: pixels without DOM
   SpriteAtlas, Sprites  [built] everything baked once (≈50 ms); Wardrobe bakes a person's outfit (race, age, sex, hair, kingdom) when first worn; Portraits puts a face together from the same art
   Masonry, Structures, art/buildings/ [built] buildings drawn when first seen: Mason (painter), styles per race, plans per type, works

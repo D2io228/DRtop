@@ -29,6 +29,7 @@ import { society } from './society';
 import { politics } from './politics';
 import { campaign } from './campaign';
 import { science } from './science';
+import { history } from './history';
 import { court } from './court';
 import { customs } from './customs';
 import { families } from './families';
@@ -66,7 +67,7 @@ export const en = {
   ...persons,
   ...toasts,
   ...deeds,
-  ...minds, ...families, ...economy, ...towns, ...transport, ...society, ...politics, ...customs, ...court, ...campaign, ...science,
+  ...minds, ...families, ...economy, ...towns, ...transport, ...society, ...politics, ...customs, ...court, ...campaign, ...science, ...history,
   ...cultures,
   ...faiths,
   ...plague, ...chronicle, ...tales, ...legends, ...stats, ...because,

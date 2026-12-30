@@ -2,6 +2,8 @@ import type { Calling, MapModeId, PresetId, Season, SliderId, StageId } from './
 import type { Settings } from './Settings';
 import type { ToastView } from './Toasts';
 import type { KingdomRow, KingdomView } from '../inspect/kingdom';
+import type { AtlasView } from '../inspect/atlas';
+import type { SocietyRow } from '../inspect/townMaps';
 import type { InspectorModel } from '../inspect/model';
 import type { LegendRow, Lives } from '../inspect/legends';
 import type { StatsView } from '../inspect/stats';
@@ -30,6 +32,8 @@ export interface UiSnapshot {
   faiths: readonly FaithRow[];
   /** Standing trade routes, the richest first; empty while their map is closed. */
   routes: readonly RouteRow[];
+  /** What a map of society says about towns or families; empty while none is open. */
+  society: readonly SocietyRow[];
   /** null while the Population popover is closed. */
   population: PopulationSlice | null;
   /** null while the Kingdoms panel is closed. */
@@ -157,7 +161,7 @@ export interface KingdomsSlice {
 
 /** The open page of the Chronicle. */
 export interface ChronicleSlice {
-  readonly tab: 'world' | 'realms' | 'legends' | 'stats';
+  readonly tab: 'world' | 'realms' | 'legends' | 'stats' | 'atlas';
   /** "The Quiet Years, since year 31". */
   readonly age: string;
   /** The least weight that is shown, and the topics. */
@@ -177,6 +181,8 @@ export interface ChronicleSlice {
   readonly callings: readonly Calling[];
   /** The numbers, while they are being looked at. */
   readonly stats: StatsView | null;
+  /** The open page of the atlas. */
+  readonly atlas: AtlasView | null;
   /** Lines or people that are not shown yet. */
   readonly left: number;
 }

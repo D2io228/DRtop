@@ -1,5 +1,5 @@
 import {
-  BIOME, BIOMES, CULTURE_MAP, FORCE_MAPS, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, TRADE_MAP, WATER, type MapModeId, type ScaleId,
+  BIOME, BIOMES, CULTURE_MAP, FORCE_MAPS, LIFE_MAP, MAP_MODES, RESOURCES, SCALES, SITE_MAP, SOCIETY_MAP, SOCIETY_MODES, TRADE_MAP, WATER, type MapModeId, type ScaleId, type SocietyMode,
 } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -10,6 +10,7 @@ import { forceColor, isForce } from './ForceMaps';
 import { LifeMap } from './LifeMap';
 import { RelationMap } from './RelationMap';
 import { SiteMap } from './SiteMap';
+import { SocietyMap } from './SocietyMap';
 import type { FrameView, RenderLayer } from './Renderer';
 import { Streaks } from './Streaks';
 
@@ -68,6 +69,7 @@ interface Maps {
   readonly relations: RelationMap;
   readonly cultures: MindMap;
   readonly faiths: MindMap;
+  readonly society: SocietyMap;
 }
 
 function minds(world: World, i: number, map: MindMap): Pixel {
@@ -75,10 +77,21 @@ function minds(world: World, i: number, map: MindMap): Pixel {
   return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : alpha(pixel, world.isDeep(i) ? CULTURE_MAP.deep : CULTURE_MAP.veil);
 }
 
-const byCity = (mode: MapModeId): mode is keyof Maps => mode === 'relations' || mode === 'cultures' || mode === 'faiths';
+const byCity = (mode: MapModeId): mode is 'relations' | 'cultures' | 'faiths' => mode === 'relations' || mode === 'cultures' || mode === 'faiths';
+
+type Paint = (world: World, i: number, sim: Sim, maps: Maps) => Pixel;
+const SOCIETY: ReadonlySet<MapModeId> = new Set(SOCIETY_MODES);
+const ofSociety = (mode: MapModeId): mode is SocietyMode => SOCIETY.has(mode);
+
+/** Every town in one color: what it is like in the matter that is asked about. */
+const town: Paint = (world, i, _, { society }) => {
+  const pixel = society.color(world.owner[i]);
+  return pixel === 0 ? (world.isDeep(i) ? 0 : DIM) : alpha(pixel, world.isDeep(i) ? SOCIETY_MAP.deep : SOCIETY_MAP.veil);
+};
+const SOCIETY_PAINT = Object.fromEntries(SOCIETY_MODES.map((mode) => [mode, town])) as Record<SocietyMode, Paint>;
 
 /** Color of one tile per mode; 0 = transparent. */
-const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, sim: Sim, maps: Maps) => Pixel> = {
+const PAINT: Record<Exclude<MapModeId, CoarseMode>, Paint> = {
   biomes: (world, i) => BIOME_PIXELS[world.water[i] === WATER.lake ? BIOME.lake : world.biome[i]],
   elevation: (world, i) => shade(LUTS.elevation, toMeters(world.height[i])),
   temperature: (world, i) => shade(LUTS.temperature, world.temperature[i]),
@@ -114,6 +127,7 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
   wear: (world, i, sim) => forceColor('wear', sim, world, i, onScale),
   firm: (world, i, sim) => forceColor('firm', sim, world, i, onScale),
   hazards: (world, i, sim) => forceColor('hazards', sim, world, i, onScale),
+  ...SOCIETY_PAINT,
   political: (world, i, { cities }) => {
     const c = cities.get(world.owner[i]);
     if (!c) return world.isDeep(i) ? 0 : DIM;
@@ -124,10 +138,11 @@ const PAINT: Record<Exclude<MapModeId, CoarseMode>, (world: World, i: number, si
 
 const SMOOTH: Record<MapModeId, boolean> = {
   terrain: false, biomes: false, elevation: true, temperature: true, moisture: true, fertility: true, resources: false, life: true, sites: true, political: false, relations: false, cultures: false, faiths: false, trade: false, wind: true, waters: true, dangers: false, air: true, ground: true, pressure: true, currents: true, plates: false, wells: true, wear: true, firm: false, hazards: true,
+  wealth: false, density: false, tongues: false, loyalty: false, sickness: false, letters: false, hunger: false, houses: false, lore: false,
 };
 
 /** Maps whose colors already let the land shine through. */
-const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'dangers']);
+const OWN_VEIL: ReadonlySet<MapModeId> = new Set(['resources', 'life', 'sites', 'political', 'relations', 'cultures', 'faiths', 'trade', 'dangers', ...SOCIETY_MODES]);
 
 /** One pixel per tile, painted a few rows per frame. */
 class ModeMap {
@@ -160,9 +175,10 @@ class ModeMap {
     if (coarse(this.mode)) return;
     const { world } = sim;
     if (this.row === 0) {
-      const now = this.mode === 'political' || this.mode === 'trade' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : isForce(this.mode) ? Math.floor(sim.tick / FORCE_MAPS.ticks[this.mode]) : world.version;
+      const now = this.mode === 'political' || this.mode === 'trade' ? sim.territory.version : byCity(this.mode) ? maps[this.mode].version(sim) : ofSociety(this.mode) ? maps.society.version(sim) : isForce(this.mode) ? Math.floor(sim.tick / FORCE_MAPS.ticks[this.mode]) : world.version;
       if (this.seen === now) return;
       if (byCity(this.mode)) maps[this.mode].read(sim);
+      else if (ofSociety(this.mode)) maps.society.read(sim, this.mode);
       this.target = now;
     }
     const color = PAINT[this.mode];
@@ -195,7 +211,7 @@ export class MapModes implements RenderLayer {
     return alpha(pixel, claimed ? SITE_MAP.claimed : 0.88);
   });
   private readonly relations = new RelationMap();
-  private readonly maps: Maps = { relations: this.relations, cultures: new MindMap(CULTURES), faiths: new MindMap(FAITHS) };
+  private readonly maps: Maps = { relations: this.relations, cultures: new MindMap(CULTURES), faiths: new MindMap(FAITHS), society: new SocietyMap(onScale) };
   private readonly streaks = new Streaks();
   /** The people whose taste the settlement map shows. */
   race = 0;
