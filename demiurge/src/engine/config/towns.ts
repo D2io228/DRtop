@@ -8,7 +8,7 @@ export const QUARTER = Object.fromEntries(QUARTERS.map((key, n) => [key, n])) as
 const PLACES: Partial<Record<BuildingKey, QuarterKey>> = {
   hearth: 'plaza', hall: 'plaza', well: 'plaza', palace: 'noble', manor: 'noble', theatre: 'noble', bath: 'noble', house: 'poor', farm: 'fields', pasture: 'fields', vineyard: 'fields',
   market: 'merchant', shop: 'merchant', bank: 'merchant', tavern: 'merchant', inn: 'merchant', post: 'merchant', warehouse: 'merchant', store: 'merchant', granary: 'fields', dock: 'harbor', temple: 'temple', hospital: 'temple',
-  barracks: 'guard', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', school: 'craft', library: 'noble', academy: 'noble', university: 'noble', shrine: 'temple', monastery: 'fields', cathedral: 'temple', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
+  barracks: 'guard', arsenal: 'guard', castle: 'noble', fortress: 'fields', lumber: 'craft', sewer: 'poor', aqueduct: 'fields', stable: 'fields', school: 'craft', library: 'noble', academy: 'noble', university: 'noble', shrine: 'temple', monastery: 'fields', cathedral: 'temple', court: 'noble', treasury: 'noble', governor: 'noble', shipyard: 'harbor', lighthouse: 'harbor',
 };
 /** Where a kind of building belongs. */
 export const QUARTER_OF: Uint8Array = Uint8Array.from(BUILDING_DEFS, ({ key }) => QUARTER[PLACES[key as BuildingKey] ?? 'craft']);

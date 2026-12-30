@@ -1,8 +1,8 @@
-import { ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
+import { ARM, ERAS, FIRST_RACE, GOODS, JOB, JOBS, NP_NEAR, RACES, type RampId } from '../engine/config';
 import { GOLDEN, hasBow, wearsHelmet } from '../folk/Guise';
 import { ACTION, FLAG, STATE, type Creatures } from '../sim/Creatures';
 import { bakeAscii } from './ascii';
-import { CAPE_ART, CROWN_ART, HELMET_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
+import { CAPE_ART, CROWN_ART, GUN_ART, HELMET_ART, PIKE_ART, STANDARD_ART, WEAPON_ART } from './art/arms';
 import { HOLD, LOAD_ART, TOOL_ART, type Grip, type ToolArt } from './art/gear';
 import { AGES, jointsOf, PERSON_FRAMES, WORK } from './art/people';
 import { mirrored } from './art/poses';
@@ -17,10 +17,13 @@ const SPOTS = 6;
 /** What people hold: the tool of their trade, a bucket when it burns, the weapon of their people, or its banner. */
 const TOOLS: ReadonlyArray<ToolArt | undefined> = [
   ...[...JOBS, 'bucket' as const].map((key) => TOOL_ART[key]), ...RACES.map(({ key }) => WEAPON_ART[key]), ...RACES.map(({ key }) => STANDARD_ART[key]),
+  PIKE_ART, GUN_ART,
 ];
 const BUCKET = JOBS.length;
 const WEAPONS = BUCKET + 1;
 const STANDARDS = WEAPONS + RACES.length;
+const PIKES = STANDARDS + RACES.length;
+const GUNS = PIKES + 1;
 /** The people whose own weapon is a bow. */
 const ARCHERS = FIRST_RACE + RACES.findIndex(({ key }) => key === 'elf');
 /** Trades that hold their tool out instead of swinging it. */
@@ -98,6 +101,8 @@ export class Gear {
     const state = pool.state[i];
     if (pool.action[i] === ACTION.quench) return BUCKET;
     if (state === STATE.dine || state === STATE.eat) return JOB.none;
+    if ((pool.arm[i] & ARM.gun) !== 0) return GUNS;
+    if ((pool.arm[i] & (ARM.pike | ARM.horse)) !== 0) return PIKES;
     if (hasBow(pool, i) && pool.species[i] !== ARCHERS) return JOB.hunter;
     if (pool.job[i] === JOB.soldier || (pool.job[i] === JOB.ruler && state === STATE.fight)) return WEAPONS + pool.species[i] - FIRST_RACE;
     if (pool.job[i] === JOB.ruler && state !== STATE.sleep) return JOB.ruler;
@@ -146,6 +151,11 @@ export class Gear {
 
   weapon(race: number): number {
     return WEAPONS + race;
+  }
+
+  /** A pike and a gun, for the gallery. */
+  get drilled(): readonly [pike: number, gun: number] {
+    return [PIKES, GUNS];
   }
 
   helmet(race: number, metal: number): number {

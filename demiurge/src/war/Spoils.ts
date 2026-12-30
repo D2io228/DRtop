@@ -87,7 +87,7 @@ function escape(s: Sim, war: War, c: City, share: number): void {
   const { pool } = s.animals;
   const party = c.members.filter(
     (i) =>
-      pool.alive[i] === 1 && pool.city[i] === c.id && isPerson(pool.species[i]) && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 &&
+      pool.alive[i] === 1 && pool.city[i] === c.id && isPerson(pool.species[i]) && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.captive[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 &&
       pool.trek[i] === 0 && pool.job[i] !== JOB.ruler && hash01(pool.home[i] || i, c.id, 7001) < share,
   );
   if (party.length === 0) return;

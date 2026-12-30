@@ -35,7 +35,7 @@ export const FLAG = {
   bound: 64,
 } as const;
 
-export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon', 'plague', 'undead', 'quake', 'lava', 'cold', 'crushed', 'buried', 'judged'] as const;
+export const CAUSES = ['age', 'hunger', 'hunted', 'fire', 'drowned', 'fall', 'meteor', 'lightning', 'erased', 'slain', 'dragon', 'plague', 'undead', 'quake', 'lava', 'cold', 'crushed', 'buried', 'judged', 'fever'] as const;
 export type Cause = (typeof CAUSES)[number];
 
 const FLOATS = [
@@ -44,7 +44,7 @@ const FLOATS = [
   'force', 'toil', 'frail', 'heart', 'wits', 'social', 'luck',
 ] as const;
 const BYTES = [
-  'mount',
+  'mount', 'captive', 'powder',
   'alive', 'species', 'state', 'action', 'flags', 'variant', 'pathLength', 'pathAt',
   'job', 'task', 'step', 'strokes', 'tries', 'carry', 'arm', 'hero', 'craft',
 ] as const;
@@ -170,6 +170,10 @@ export class Creatures {
   /** Word they carry to another throne; 0 = none. */
   /** 0 = on foot, otherwise the coat of the horse below them + 1. */
   mount = new Uint8Array(0);
+  /** Led away after a battle: `s.captives` knows by whom. */
+  captive = new Uint8Array(0);
+  /** Shots left in the bag of somebody with a gun. */
+  powder = new Uint8Array(0);
   errand = new Int32Array(0);
   /** Tick until which somebody is out of their mind; 0 = never was. */
   mad = new Int32Array(0);

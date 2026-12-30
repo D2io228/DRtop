@@ -10,15 +10,15 @@ export const restless = (s: Sim): boolean => s.raids.list.length > 0 || s.kingdo
 
 /** Do these two fight when they meet: raiders and those they march against, guards and trespassers? */
 export function hostile(s: Sim, i: number, j: number): boolean {
-  const { city, raid, errand, job } = s.animals.pool;
+  const { city, raid, captive, errand, job } = s.animals.pool;
   // Whoever is out of their mind knows neither friend nor foe.
   if (s.fates.frenzy && (raves(s.animals.pool, i, s.tick) || raves(s.animals.pool, j, s.tick))) return true;
   if (city[i] === city[j]) return false;
   const a = s.cities.get(city[i]);
   const b = s.cities.get(city[j]);
   if (!a || !b || a.realm === b.realm) return false;
-  // Nobody lays hands on an envoy.
-  if (errand[i] !== 0 || errand[j] !== 0) return false;
+  // Nobody lays hands on an envoy, nor on those who have laid down their weapons.
+  if (errand[i] !== 0 || errand[j] !== 0 || captive[i] !== 0 || captive[j] !== 0) return false;
   // At war everybody with a weapon is an enemy.
   if (s.wars.list.length > 0 && (job[i] === JOB.soldier || job[j] === JOB.soldier) && s.diplomacy.relation(a.realm, b.realm) === RELATION.war) return true;
   if (raid[i] !== 0 && s.raids.get(raid[i])?.realm === b.realm) return true;

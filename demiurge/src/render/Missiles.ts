@@ -9,6 +9,9 @@ const SHAFT = [['steel', 4], ['timber', 3], ['timber', 4], ['timber', 3], ['wool
 /** Rows of a stone, as steps of its ramp; 0 = nothing there. */
 const STONE = [[0, 4, 4, 0], [4, 4, 3, 2], [3, 3, 2, 1], [0, 2, 1, 0]] as const;
 const SHADOW = 'rgba(10, 8, 24, 0.32)';
+/** A ball of lead or iron, and dots of the shadow, by SHOT. */
+const LEAD = ramp('iron').hex[1];
+const WIDTH = [3, 5, 2, 4] as const;
 
 function drawStone(ctx: CanvasRenderingContext2D, x: number, y: number, dot: number): void {
   const { hex } = ramp('rock');
@@ -44,7 +47,7 @@ export class ArrowsInGround implements RenderLayer {
       if (left[n] <= 0 || !inView(view, x[n], y[n])) continue;
       const sx = view.ox + Math.round((prevX[n] + (x[n] - prevX[n]) * view.alpha) * view.ppt);
       const sy = view.oy + Math.round((prevY[n] + (y[n] - prevY[n]) * view.alpha) * view.ppt);
-      const wide = kind[n] === SHOT.stone ? 5 : 3;
+      const wide = WIDTH[kind[n]];
       ctx.fillRect(sx - (wide >> 1) * dot, sy, dot * wide, dot * (wide >> 1));
     }
     for (let n = 0; n < p.count; n++) {
@@ -83,6 +86,12 @@ export class ArrowsInFlight implements RenderLayer {
       const sy = view.oy + (prevY[n] + (y[n] - prevY[n]) * view.alpha - (prevZ[n] + (z[n] - prevZ[n]) * view.alpha)) * view.ppt;
       if (kind[n] === SHOT.stone) {
         drawStone(ctx, Math.round(sx) - dot * 2, Math.round(sy) - dot * 2, dot);
+        continue;
+      }
+      if (kind[n] === SHOT.ball || kind[n] === SHOT.iron) {
+        const size = dot * (kind[n] === SHOT.iron ? 3 : 1);
+        ctx.fillStyle = LEAD;
+        ctx.fillRect(Math.round(sx) - (size >> 1), Math.round(sy) - (size >> 1), size, size);
         continue;
       }
       // On the screen, height is a way up.

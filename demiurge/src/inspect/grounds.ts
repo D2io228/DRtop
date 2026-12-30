@@ -64,6 +64,7 @@ const GROUNDS: Partial<Record<EventType, Ground>> = {
   'faith.split': { ask: asks('apart'), words: 'schism.', fine: true },
   'crown.faith': { ask: (d, s) => t('because.sermon', { name: person(s, d, 'name', 'person') }), words: 'plea.', note: howOf },
   'city.faith': { ask: () => '', words: '', note: (d) => t('because.believers', { n: d.n, all: d.all, name: d.name }) },
+  'army.melted': { ask: () => t('because.melted'), words: 'desert.', against: true },
   'city.bought': { ask: () => t('because.sale'), words: 'sale.' },
   'league.founded': { ask: (d) => t('because.league', { name: String(d.name) }), words: 'league.reason.' },
   'league.joined': { ask: (d) => t('because.league', { name: String(d.name) }), words: 'league.reason.' },

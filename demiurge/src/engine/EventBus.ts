@@ -12,6 +12,7 @@ export type EventType =
   | 'war.declared' | 'war.joined' | 'war.refused' | 'war.ended' | 'peace.refused' | 'city.ceded'
   | 'city.murmurs' | 'city.revolted' | 'city.returned' | 'ruler.deposed' | 'kingdom.split' | 'kingdom.united'
   | 'state.formed' | 'law.passed' | 'law.refused' | 'war.blocked' | 'plot.found' | 'plot.failed' | 'crown.laid' | 'regent.named' | 'realm.divided'
+  | 'army.melted' | 'captives.taken' | 'captives.exchanged' | 'captive.ransomed'
   | 'news.heard' | 'news.caught' | 'spy.caught' | 'spy.done' | 'coalition.formed' | 'coalition.ended' | 'city.bought' | 'crown.inherited' | 'crown.fed'
   | 'league.founded' | 'league.joined' | 'league.shuns' | 'league.ended' | 'company.founded' | 'company.post' | 'company.ended'
   | 'culture.custom' | 'culture.mixed' | 'city.feast' | 'city.rescued' | 'faith.reformed'

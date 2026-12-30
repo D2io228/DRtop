@@ -34,6 +34,10 @@ const WORDS: EventData = {
 const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'pact.signed': ['trade', 'alliance', 'vassal', 'pact', 'defense', 'guarantee', 'embargo'].map((kind) => ({ kind })),
   'pact.ended': ['trade', 'alliance', 'vassal', 'truce', 'pact', 'defense', 'guarantee', 'embargo', 'crowns'].map((relation) => ({ relation })),
+  'captives.taken': [{ n: 1 }, { n: 7 }],
+  'captives.exchanged': [{ a: 'Mira', b: 'Oren' }],
+  'captive.ransomed': [{ price: 12 }],
+  'army.melted': ['hunger', 'pay', 'winter', 'sick', 'desertion'].map((why) => ({ why, left: 4, dead: 3, people: 12 })),
   'news.heard': TIDINGS.flatMap((news) => ['rider', 'rumor', 'ship', 'letters'].map((by) => ({ news, by, late: 150, lost: by === 'rumor' ? 1 : 0 }))),
   'news.caught': TIDINGS.map((news) => ({ news, by: 'the host of Westmoor' })),
   'spy.caught': MISSIONS.flatMap((mission) => [{ mission, hangs: 1 }, { mission, hangs: 0 }]),

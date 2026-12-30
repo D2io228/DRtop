@@ -121,7 +121,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.7 Politics** — forms of rule, estates, institutions, laws, treasury and taxes, thrones and plots. *Done when* states change their form without a script
 - [x] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
 - [x] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
-- [ ] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
+- [x] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
 - [ ] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
 - [ ] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
 
@@ -648,6 +648,10 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.9 | Peace congress = the peace of a coalition: towns taken by force go back to whom they belonged | It follows from what happened, and nobody has to be moved to a table |
 | S.9 | Printed news comes with the printing press in S.11 | Without a press there are no newspapers |
 | S.9 | The player reads what spies did, crowns do not | A god sees everything; the crowns only learn what they find out |
+| S.10 | Bread and shots travel as a stream with an openness, not as single carts with drivers | Every army would need a dozen more people on the roads; the line can be cut all the same, and the card says by whom |
+| S.10 | Rulers and heroes are never taken captive | A crown in a cell would need regencies and a second kind of war; they have the best horses |
+| S.10 | Powder is part of the weapons in store, not a good of its own | One more good in every store and on every route for one age only |
+| S.10 | Elves and orcs get pikes, lances and guns that look the same as everywhere | What an age gives belongs to all; their own weapons stay in the hands of everybody else |
 
 ## Known limitations
 

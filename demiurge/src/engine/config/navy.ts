@@ -99,6 +99,8 @@ export const NAVY = {
     range: 7.5,
     reload: 2.6,
     arrow: 1.15,
+    /** Guns on a warship from this age on: tiles, seconds between two shots of one ship, what an iron ball does to a hull, and how often it finds somebody. */
+    guns: { era: 4, range: 11, every: 3.2, harm: 0.11, finds: 0.35 },
     /** Height of a deck, and tiles by which a shot misses, for each tile of the way. */
     deck: 0.9,
     astray: 0.13,

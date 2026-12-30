@@ -2,13 +2,18 @@ import type { MissionKey, TidingKey } from '../engine/config';
 import type { EventData, EventType } from '../engine/EventBus';
 import { t } from '../engine/strings';
 import type { WordKey } from '../court/Tidings';
-import { lasted, teller, timeOf, type Teller } from './teller';
+import type { EndOfMarch } from '../war/Campaigns';
+import { lasted, people, teller, timeOf, type Teller } from './teller';
 
 const newsOf = (d: EventData): Record<string, string> => ({ news: t(`news.${d.news as TidingKey}`), late: timeOf(Number(d.late ?? 0)), by: d.by === undefined ? '' : t(`news.by.${d.by as WordKey}`) });
 const mission = (d: EventData): string => t(`mission.${d.mission as MissionKey}`);
 
 /** What is told about courts, leagues and companies. */
 export const COURT_TELLERS = {
+  'army.melted': teller('swords', 'warning', 'war', (d) => [`tale.army.melted.${d.why as EndOfMarch}`, { left: people(Number(d.left)), dead: people(Number(d.dead)), people: people(Number(d.people)) }]),
+  'captives.taken': teller('swords', 'warning', 'war', (d) => ['tale.captives.taken', { people: people(Number(d.n)), place: d.place }]),
+  'captives.exchanged': teller('peace', 'success', 'war', (d) => ['tale.captives.exchanged', { a: d.a, b: d.b }]),
+  'captive.ransomed': teller('coins', 'success', 'folk', (d) => ['tale.captive.ransomed', { price: d.price }]),
   'news.heard': teller('envoy', 'info', 'crown', (d) => [d.lost === 1 ? 'tale.news.heard.lost' : 'tale.news.heard', newsOf(d)]),
   'news.caught': teller('envoy', 'warning', 'war', (d) => ['tale.news.caught', { news: t(`news.${d.news as TidingKey}`), by: d.by }]),
   'spy.caught': teller('eye', 'warning', 'crown', (d) => [d.hangs === 1 ? 'tale.spy.caught.hangs' : 'tale.spy.caught', { mission: mission(d) }]),

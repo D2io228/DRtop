@@ -96,6 +96,8 @@ export const SOUND_RULES: Record<SoundId, SoundRule> = {
   anvil: rule(0.2, 3, 90, 5, 18, 0.24),
   coin: rule(0.22, 2, 200, 7, 20, 0.12),
   horn: rule(0.42, 2, 900, 0, 9, 0.5, { carry: 2 }),
+  musket: rule(0.42, 3, 70, 3, 14, 0.4, { carry: 2 }),
+  cannon: rule(0.8, 3, 120, 0, 8, 0.5, { carry: 3 }),
   clash: rule(0.3, 3, 100, 4, 16, 0.18),
   bless: rule(0.4, 2, 120, 0, 5, 0.75),
   curse: rule(0.5, 2, 120, 0, 5, 0.6),

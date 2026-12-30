@@ -1,12 +1,14 @@
-import { ARMY, NAVY, SIEGE, WAR } from '../engine/config';
+import { ARMY, CAMPAIGN, NAVY, SIEGE, WAR } from '../engine/config';
 import type { Dragon } from '../dragon/Dragon';
 import { huntOf } from '../dragon/Hunt';
+import { seasonOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { fightersOf } from '../realm/Causes';
 import { lengthOfLane, type Lane } from '../sea/Lanes';
 import { sumOf } from '../realm/Opinions';
+import { swayOf } from '../realm/Rulers';
 import { weariness } from '../realm/Peace';
 import type { War } from '../realm/Wars';
 import { STAGE, type Army } from './Army';
@@ -90,6 +92,8 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
   const bases = basesOf(s, k);
   const relief = rescue(s, k, bases);
   if (relief) return relief;
+  // Nobody but a bold ruler sets out for a far goal when snow lies on the way.
+  const cold = seasonOf(s.tick) === 'winter' && swayOf(k, 'war') < CAMPAIGN.bold;
   let best = null as Plan | null;
   let least = Infinity;
   /** The best target across the water, and what it costs to get there. */
@@ -105,7 +109,7 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
     const aim = (goal: City, share: number): void => {
       for (const { base, far } of bases) {
         const cost = (far + s.routes.between(s, base, goal)) * share;
-        if (cost >= least) continue;
+        if (cost >= least || (cold && cost > CAMPAIGN.close)) continue;
         least = cost;
         best = { war, base, goal, foe: null, prey: null };
       }
@@ -113,7 +117,7 @@ export function planOf(s: Sim, k: Kingdom): Plan | null {
       const port = lane && bases.find(({ base }) => base.id === lane.port);
       if (!port) return;
       const cost = (port.far + lengthOfLane(lane) + NAVY.detour) * share;
-      if (cost >= farther) return;
+      if (cost >= farther || cold) return;
       farther = cost;
       over = { war, base: port.base, goal, foe: null, prey: null, lane };
     };

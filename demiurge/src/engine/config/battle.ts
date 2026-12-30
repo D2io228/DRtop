@@ -1,5 +1,5 @@
 /** Things that are shot. Order is part of the save format: only append. */
-export const SHOT = { arrow: 0, stone: 1 } as const;
+export const SHOT = { arrow: 0, stone: 1, ball: 2, iron: 3 } as const;
 interface Shot {
   /** Tiles per second over the ground. */
   speed: number;
@@ -16,6 +16,8 @@ interface Shot {
 export const SHOTS: readonly Shot[] = [
   { speed: 12, from: 0.7, to: 0.4, meant: 0.95, reach: 0.45, sticks: 9 },
   { speed: 7.5, from: 1.4, to: 0.4, meant: 0, reach: 0, sticks: 0 },
+  { speed: 26, from: 0.7, to: 0.5, meant: 0.8, reach: 0.4, sticks: 0 },
+  { speed: 17, from: 0.8, to: 0.4, meant: 0, reach: 0, sticks: 0 },
 ];
 export const FLYING = {
   /** Most things in the air or in the ground at the same time. */

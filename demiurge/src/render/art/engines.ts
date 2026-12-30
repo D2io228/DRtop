@@ -1,4 +1,3 @@
-import { ENGINE } from '../../engine/config';
 import { bakeChars, type Dab, type PixelImage } from '../ascii';
 import { ramp, type Ramp } from '../Palette';
 
@@ -137,6 +136,85 @@ function catapult(sheet: Sheet, frame: number): void {
   }
 }
 
+/** A long arm with a chest of stones at its short end, higher than any house. */
+function trebuchet(sheet: Sheet, frame: number): void {
+  if (frame === ENGINE_FRAME.beams) {
+    sheet.rect(6, GROUND - 1, 16, 1, '4');
+    sheet.rect(5, GROUND, 18, 1, '2');
+    sheet.line(8, GROUND - 5, 20, GROUND - 2, '3');
+    sheet.rect(21, GROUND - 3, 4, 3, 'k');
+    return;
+  }
+  const [px, py] = [15, 7];
+  sheet.rect(4, 17, 22, 1, '4');
+  sheet.rect(4, 18, 22, 1, '2');
+  for (const x of [7, 14, 22]) sheet.dot(x, 17, 'D');
+  sheet.line(8, 16, px, py, '1');
+  sheet.line(22, 16, px, py, '1');
+  if (frame !== ENGINE_FRAME.frame) {
+    // The end with the sling, and the end with the weight: down and up, on their way, and the other way round.
+    const [ex, ey, wx, wy] = frame === ENGINE_FRAME.rest ? [3, 15, 20, 3] : frame === ENGINE_FRAME.back ? [3, 5, 20, 8] : [11, 0, 18, 12];
+    sheet.line(px, py, ex, ey, '4');
+    sheet.line(px, py + 1, ex, ey + 1, '2');
+    sheet.line(px, py, wx, wy, '4', 2);
+    sheet.rect(wx - 1, wy + 1, 5, 4, '2');
+    sheet.rect(wx - 1, wy + 1, 5, 1, '4');
+    sheet.rect(wx, wy, 3, 1, 't');
+    if (frame === ENGINE_FRAME.rest) {
+      sheet.line(ex, ey, 9, 16, 'r');
+      sheet.rect(9, 15, 2, 2, 't');
+    } else sheet.line(ex, ey, ex + (frame === ENGINE_FRAME.back ? -2 : 4), Math.max(0, ey - 2), 'r');
+  }
+  sheet.line(9, 16, px, py - 1, '4');
+  sheet.line(21, 16, px + 1, py - 1, '3');
+  sheet.rect(px - 1, py - 1, 3, 3, 'C');
+  sheet.dot(px, py, 'E');
+  if (frame !== ENGINE_FRAME.frame) {
+    sheet.rect(24, 9, 1, 8, '3');
+    sheet.rect(25, 9, 4, 1, 'm');
+    sheet.rect(25, 10, 4, 2, 'l');
+    sheet.rect(25, 12, 2, 1, 'k');
+  }
+}
+
+/** A barrel of bronze between two wheels, with its trail on the ground. */
+function cannon(sheet: Sheet, frame: number): void {
+  if (frame === ENGINE_FRAME.beams) {
+    sheet.rect(8, GROUND - 1, 12, 1, '4');
+    sheet.rect(10, GROUND - 3, 9, 2, 'B');
+    sheet.rect(10, GROUND - 3, 9, 1, 'D');
+    return;
+  }
+  // It jumps back when it speaks.
+  const shift = frame === ENGINE_FRAME.back ? -3 : frame === ENGINE_FRAME.blow ? -1 : 0;
+  sheet.line(3 + shift, GROUND - 1, 13 + shift, 12, '3', 2);
+  sheet.line(3 + shift, GROUND - 1, 8 + shift, 15, '4');
+  if (frame !== ENGINE_FRAME.frame) {
+    for (let k = 0; k < 17; k++) {
+      const y = 12 - Math.round(k * 0.18);
+      sheet.dot(9 + k + shift, y - 2, 'E');
+      sheet.dot(9 + k + shift, y - 1, 'D');
+      sheet.dot(9 + k + shift, y, 'C');
+      if (k < 13) sheet.dot(9 + k + shift, y + 1, 'A');
+    }
+    for (const x of [9, 15, 24]) sheet.rect(x + shift, 8 - Math.round((x - 9) * 0.18) + 1, 1, 5, 'B');
+    sheet.rect(7 + shift, 11, 2, 2, 'C');
+    sheet.rect(25 + shift, 7, 2, 4, 'D');
+  }
+  sheet.rect(13 + shift, 11, 5, 5, '1');
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    sheet.dot(15 + shift + Math.cos(a) * 4, GROUND - 4 + Math.sin(a) * 4, k % 3 === 0 ? '5' : '3');
+    if (k % 2 === 0) for (let r = 1; r < 4; r++) sheet.dot(15 + shift + Math.cos(a) * r, GROUND - 4 + Math.sin(a) * r, '4');
+  }
+  sheet.rect(14 + shift, GROUND - 5, 2, 2, 'D');
+  if (frame !== ENGINE_FRAME.frame) {
+    sheet.rect(5 + shift, 8, 1, 9, '3');
+    sheet.rect(1 + shift, 8, 4, 1, 'm');
+    sheet.rect(0 + shift, 9, 5, 2, 'l');
+  }
+}
+
 const RAMPS: ReadonlyArray<readonly [chars: string, ramp: Ramp]> = [
   ['12345', ramp('timber')], ['ABCDE', ramp('steel')], ['abcde', ramp('hide')], [' r', ramp('linen')], ['  ts', ramp('rock')],
 ];
@@ -154,10 +232,12 @@ function dabOf(cloth: Ramp): (char: string) => Dab | null {
   };
 }
 
+/** By ENGINE. */
+const PAINT = [ram, catapult, trebuchet, cannon] as const;
+
 /** One picture of an engine that looks to the right, with the pixel that stands on the ground in its middle. */
 export function drawEngine(kind: number, frame: number, cloth: Ramp): PixelImage & { readonly ax: number; readonly ay: number } {
   const sheet = new Sheet();
-  if (kind === ENGINE.ram) ram(sheet, frame);
-  else catapult(sheet, frame);
+  PAINT[kind](sheet, frame);
   return { ...bakeChars(sheet.rows.map((row) => row.join('')), 1, dabOf(cloth)), ax: MIDDLE + 1, ay: GROUND + 1 };
 }

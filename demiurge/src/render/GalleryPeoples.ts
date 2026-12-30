@@ -19,12 +19,12 @@ const HARVEST: Record<JobKey, GoodKey | null> = {
 };
 
 /** Somebody at work, who carries the harvest home every few seconds. */
-function trade(kind: number, job: number, metal = 0, label = t(`job.${JOBS[job]}`)): Cell {
+function trade(kind: number, job: number, metal = 0, label = t(`job.${JOBS[job]}`), drilled = -1): Cell {
   const { wardrobe, gear, atlas } = sprites();
   const key = JOBS[job];
   const race = RACES[kind - FIRST_RACE].key;
   const armed = key === 'soldier';
-  const held = armed ? gear.weapon(kind - FIRST_RACE) : job;
+  const held = drilled >= 0 ? gear.drilled[drilled] : armed ? gear.weapon(kind - FIRST_RACE) : job;
   const aims = gear.holdsOut(held);
   return {
     w: SIZE + 6, h: SIZE + 4, label,
@@ -69,6 +69,7 @@ export function peopleCells(): Cell[] {
     cells.push(sprite(t('gallery.aim'), SIZE, SIZE, () => wardrobe.person(kind, 0, 0, 0, 0, WORK.aim, 0, LOOK.plain)));
     for (let job = 1; job < JOBS.length; job++) cells.push(trade(kind, job));
     for (const job of [JOB.builder, JOB.soldier]) for (const [metal, { key }] of ERAS.entries()) cells.push(trade(kind, job, metal, t(`era.${key}`)));
+    cells.push(trade(kind, JOB.soldier, 3, t('gallery.pike'), 0), trade(kind, JOB.soldier, 4, t('gallery.gun'), 1));
     for (let female = 0; female < 2; female++) {
       for (let age = 0; age < AGES; age++) {
         walk(age === 0 ? t(female === 1 ? 'gallery.female' : 'gallery.male') : t(age === 1 ? 'gallery.young' : 'gallery.grey'), age, female, 0, 0);

@@ -4,7 +4,7 @@ import { waterThought } from './water';
 import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, BURIAL, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
-import { foodOf, type City } from '../civ/City';
+import { foodOf, radiusOf, type City } from '../civ/City';
 import { homeOf } from '../civ/Home';
 import { nearestFlame } from '../civ/Quench';
 import { STUDY } from '../civ/trades/scholar';
@@ -19,6 +19,7 @@ import { DREAD } from '../sim/Heat';
 import { DEFS, MATURITY } from '../sim/Kinds';
 import { STAND } from '../world/Building';
 import { armySection, marching } from './army';
+import { captiveSection } from './campaign';
 import { weighLoyalty } from '../realm/Loyalty';
 import { rulerOf } from '../realm/Rulers';
 import { raves } from '../realm/Touched';
@@ -70,6 +71,7 @@ export function describePerson(s: Sim, i: number, following: boolean): Inspector
           ...crownSection(s, i),
           ...heroSection(s, i),
           ...armySection(s, i),
+          ...captiveSection(s, i),
           ...fateSection(s, pool.x[i], pool.y[i], madnessRows(s, i)),
           { label: t('inspect.mind'), rows: mindRows(s, i) },
           wishSection(s, person),
@@ -170,6 +172,8 @@ function thought(s: Sim, i: number, action: number): string {
     case ACTION.ail:
       return t(inside ? 'mind.ail.now' : 'mind.ail');
     case ACTION.errand: {
+      const held = pool.captive[i] !== 0 ? s.cities.get(s.captives.of(s, i)?.town ?? 0) : null;
+      if (held) return t(Math.hypot(held.x - pool.x[i], held.y - pool.y[i]) > radiusOf(held) + 4 ? 'mind.captive.way' : 'mind.captive.works', { name: held.name });
       const errand = s.envoys.get(pool.errand[i]);
       return errand ? mission(errand) : t('mind.wander');
     }

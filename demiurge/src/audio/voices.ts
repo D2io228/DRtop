@@ -192,6 +192,17 @@ export const VOICES: Record<SoundId, Voice> = {
     s.hiss(out, at, { filter: { type: 'highpass', f: 3200 * p }, gain: 0.5, rise: 0.02, fall: 0.08 });
     return s.hiss(out, at + 0.07, { filter: { type: 'bandpass', f: 4200 * p, q: 0.8 }, gain: 0.6, rise: 0.02, fall: 0.12 });
   },
+  musket(s, out, at, p) {
+    // A dry crack, and the hiss of the pan before it.
+    s.hiss(out, at, { filter: { type: 'highpass', f: 3800 * p }, gain: 0.25, rise: 0.004, fall: 0.05 });
+    s.tone(out, at + 0.03, { from: 260 * p, to: 70 * p, glide: 0.04, gain: 0.8, rise: 0.001, fall: 0.12 });
+    return s.hiss(out, at + 0.03, { filter: { type: 'lowpass', f: 6200 * p, to: 500 }, gain: 1, rise: 0.001, fall: 0.22 });
+  },
+  cannon(s, out, at, p) {
+    s.tone(out, at, { from: 120 * p, to: 38 * p, glide: 0.12, gain: 1.1, rise: 0.001, fall: 0.6 });
+    s.hiss(out, at, { filter: { type: 'lowpass', f: 4200 * p, to: 200 }, gain: 1, rise: 0.001, fall: 0.35 });
+    return s.hiss(out, at + 0.08, { color: 'brown', filter: { type: 'lowpass', f: 320 * p, to: 80 }, gain: 1.2, rise: 0.08, hold: 0.15, fall: 1.4 });
+  },
   bow(s, out, at, p) {
     s.tone(out, at, { wave: 'triangle', from: 330 * p, to: 250 * p, gain: 0.7, rise: 0.001, fall: 0.09, vibrato: [38, 60] });
     return s.hiss(out, at + 0.02, { color: 'pink', filter: { type: 'bandpass', f: 1200 * p, to: 2600 * p, q: 1.4 }, gain: 0.7, rise: 0.03, fall: 0.12 });

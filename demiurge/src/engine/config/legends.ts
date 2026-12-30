@@ -7,7 +7,7 @@ export type Calling = (typeof CALLINGS)[number];
 /** Which deeds belong to which calling. */
 export const CALLING_OF: Record<FeatKey, Calling> = {
   crown: 'crown', throne: 'crown', reign: 'crown', peace: 'crown', war: 'crown', pact: 'crown',
-  dragon: 'sword', stood: 'sword', champion: 'sword', foe: 'sword', beast: 'sword', battle: 'sword', defeat: 'sword', fought: 'sword', city: 'sword', freed: 'sword', raid: 'sword', escape: 'sword', undead: 'sword',
+  dragon: 'sword', stood: 'sword', champion: 'sword', foe: 'sword', beast: 'sword', battle: 'sword', defeat: 'sword', deserter: 'sword', fought: 'sword', city: 'sword', freed: 'sword', raid: 'sword', escape: 'sword', undead: 'sword',
   faith: 'faith', convert: 'faith',
   settler: 'craft', master: 'craft', age: 'craft', built: 'craft', journey: 'craft',
 };

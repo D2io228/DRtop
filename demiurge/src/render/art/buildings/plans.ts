@@ -7,6 +7,7 @@ import { ramp, type Ramp } from '../../Palette';
 import { halls } from './halls';
 import { Mason, type BuildingImage } from './Mason';
 import { civic } from './civic';
+import { keeps } from './keeps';
 import { travel } from './travel';
 import { state } from './state';
 import { crafts } from './crafts';
@@ -317,6 +318,7 @@ const PLANS: Record<Exclude<BuildingKey, 'wall' | 'gate'>, Plan> = {
   ...crafts,
   ...civic,
   ...travel,
+  ...keeps,
   ...state,
   ...learning,
 

@@ -1,4 +1,4 @@
-import { ARM, ARMY, BATTLE, COURAGE, FATE, FATES, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SKILL, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { ARM, ARMY, BATTLE, COURAGE, FATE, FATES, FIRST_RACE, FLYING, isPerson, JOB, MIND, secondsToTicks, SHOT, SHOTS, SKILL, SOLDIER, TRADE, WAYS, WEAPONS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { NONE, STATE, type Cause, type Creatures } from '../sim/Creatures';
 import { DEFS, RUN } from '../sim/Kinds';
@@ -7,6 +7,7 @@ import { zestOf } from '../realm/Touched';
 import { forceOf } from './Supply';
 import { felled } from '../folk/Deeds';
 import { edgeIn, practise, prowess } from '../folk/Skill';
+import { armorOf, bowOf, clashOf, LOAD_TICKS, loaded, shootGun } from '../war/Arms';
 
 const BLOW_TICKS = secondsToTicks(COURAGE.blowEvery);
 const ARROW_TICKS = secondsToTicks(SOLDIER.arrowEvery);
@@ -14,6 +15,8 @@ const ARROW_TICKS = secondsToTicks(SOLDIER.arrowEvery);
 /** How far the arrows of a person fly; 0 = they have no bow. */
 export function reachOf(s: Sim, i: number): number {
   const { job, species, arm, army } = s.animals.pool;
+  // Wet powder or an empty bag: nothing is left but the butt of the gun.
+  if ((arm[i] & ARM.gun) !== 0) return loaded(s, i) ? WEAPONS.gun.range : 0;
   const volley = army[i] !== 0 && !s.armies.marching(army[i]) ? BATTLE.volley : 1;
   return (arm[i] & ARM.bow) !== 0 ? Math.max(ARMY.range, WAYS[species[i] - FIRST_RACE].bow) * volley : job[i] === JOB.hunter ? TRADE.hunt.range : job[i] === JOB.soldier ? WAYS[species[i] - FIRST_RACE].bow : 0;
 }
@@ -34,14 +37,16 @@ export function fight(s: Sim, i: number, foe: number): void {
   stay(s, i);
   face(s, i, pool.x[foe]);
   if (s.tick < pool.breathAt[i]) return;
+  practise(s, i, JOB.soldier, SKILL.blow);
   if (shoots) {
-    pool.breathAt[i] = s.tick + ARROW_TICKS;
-    practise(s, i, JOB.soldier, SKILL.blow);
-    shoot(s, i, foe, SOLDIER.arrow * mightOf(s, i), 'slain');
+    const gun = (pool.arm[i] & ARM.gun) !== 0;
+    pool.breathAt[i] = s.tick + (gun ? LOAD_TICKS : ARROW_TICKS);
+    if (gun) shootGun(s, i, foe, SOLDIER.arrow * mightOf(s, i));
+    else shoot(s, i, foe, SOLDIER.arrow * mightOf(s, i) * bowOf(s, i), 'slain');
   } else {
+    const force = bladeOf(s, i) * clashOf(s, i, foe);
     pool.breathAt[i] = s.tick + BLOW_TICKS;
-    practise(s, i, JOB.soldier, SKILL.blow);
-    strike(s, i, foe, bladeOf(s, i));
+    strike(s, i, foe, force);
   }
 }
 
@@ -64,7 +69,7 @@ export function softness(s: Sim, i: number): number {
   const { species, job, arm, army } = s.animals.pool;
   if (!isPerson(species[i])) return 1;
   const shield = army[i] !== 0 && !s.armies.marching(army[i]) ? BATTLE.parry : 1;
-  return shield * (job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.armor : SOLDIER.armor);
+  return shield * (job[i] !== JOB.soldier ? 1 : (arm[i] & ARM.levy) !== 0 ? ARMY.levy.armor : SOLDIER.armor) * armorOf(s, i);
 }
 
 /** A mark in the record of `i`, and in that of the war. */

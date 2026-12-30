@@ -1,7 +1,7 @@
 import { leanOf } from '../culture/Culture';
 import { lawIn } from '../politics/State';
 import { customIn, manner } from '../culture/Customs';
-import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, INN, LEARNING, POST, TICKS_PER_YEAR, TOWN } from '../engine/config';
+import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, INN, KEEP, LEARNING, POST, TICKS_PER_YEAR, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -76,6 +76,15 @@ function ruleWork(s: Sim, k: Kingdom, c: City, counts: Uint16Array): number {
   return far >= governor.far && c.members.length >= governor.people && may(BUILDING.governor) ? BUILDING.governor : -1;
 }
 
+/** Castles, arsenals and fortresses: where the crown lives, where soldiers are, and where a neighbor is not to be trusted. */
+function warWork(s: Sim, k: Kingdom, c: City, counts: Uint16Array): number {
+  if (c.held !== 0) return -1;
+  if (counts[BUILDING.barracks] > 0 && counts[BUILDING.arsenal] < demandOf(c, 'arsenal')) return BUILDING.arsenal;
+  if (counts[BUILDING.fortress] < demandOf(c, 'fortress') && k.capital !== c.id && s.cities.list.some((o) => o.realm !== k.id && o.realm !== 0 && Math.hypot(o.x - c.x, o.y - c.y) < KEEP.border && s.diplomacy.relation(k.id, o.realm) < KEEP.trusts)) return BUILDING.fortress;
+  const lord = k.capital === c.id || s.clans.all.some((clan) => clan !== null && clan.seat === c.id && clan.noble);
+  return lord && counts[BUILDING.castle] < demandOf(c, 'castle') ? BUILDING.castle : -1;
+}
+
 /** Houses of prayer and of books, by what the town believes and what its law says about learning. */
 function higherWork(s: Sim, k: Kingdom | null, c: City, counts: Uint16Array): number {
   const faith = s.faiths.get(c.faith);
@@ -108,6 +117,8 @@ export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
   if (higher >= 0) return higher;
   const rule = k && k.proclaimed ? ruleWork(s, k, c, counts) : -1;
   if (rule >= 0) return rule;
+  const arms = k && k.proclaimed ? warWork(s, k, c, counts) : -1;
+  if (arms >= 0) return arms;
   // Only the capital of a realm that is worth it gets a palace.
   if (k && k.proclaimed && k.capital === c.id && k.people >= TOWN.palace && c.era >= BUILDING_DEFS[BUILDING.palace].era && counts[BUILDING.palace] === 0) return BUILDING.palace;
   return -1;

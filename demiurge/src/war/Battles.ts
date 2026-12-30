@@ -289,6 +289,7 @@ export class Battles implements System {
     battle.sides[side].splice(battle.sides[side].indexOf(army.id), 1);
     s.events.emit('army.routed', 2, { army: army.id, kingdom: army.kingdom, name: army.name, place: battle.place }, army.midX, army.midY);
     release(s, army, false, battle.place);
+    s.captives.take(s, army, battle);
     s.armies.scatter(s, army, battle);
   }
 

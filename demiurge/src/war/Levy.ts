@@ -1,9 +1,10 @@
-import { ARM, ARMY, FATES, HOSTS, JOB, RENOWN, SIEGE } from '../engine/config';
+import { ARM, ARMY, FATES, HOSTS, JOB, RENOWN, SIEGE, WEAPONS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { leaning, traitsOf } from '../realm/Character';
 import { rulerOf, swayOf } from '../realm/Rulers';
+import { arsenalIn } from './Arms';
 import { STATE } from '../sim/Creatures';
 import { MATURITY } from '../sim/Kinds';
 import { edgeIn } from '../folk/Skill';
@@ -19,7 +20,7 @@ export interface Fighter {
 /** Can this person take up arms now? At home, before the own door, many more can. */
 function free(s: Sim, i: number, home: boolean): boolean {
   const { pool } = s.animals;
-  return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0 && pool.boat[i] === 0
+  return pool.alive[i] === 1 && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.captive[i] === 0 && pool.raid[i] === 0 && pool.errand[i] === 0 && pool.trek[i] === 0 && pool.boat[i] === 0
     && pool.mad[i] <= s.tick && pool.health[i] > (home ? 0.4 : 0.7) && pool.hunger[i] < (home ? 0.9 : 0.7) && pool.job[i] !== JOB.ruler;
 }
 
@@ -41,7 +42,7 @@ export function callUp(s: Sim, c: City, home = false): Fighter[] {
   // The young ones go first; traders and scholars, smiths and masons are the last to be sent.
   const worth = ({ i }: Fighter): number => pool.age[i] / pool.life[i] + (pool.job[i] >= JOB.smith ? 1 : 0);
   others.sort((a, b) => worth(a) - worth(b) || a.i - b.i);
-  others.length = Math.min(others.length, Math.floor(c.adults * host.levy * (home ? SIEGE.arms : knob(c, 'levy'))));
+  others.length = Math.min(others.length, Math.floor(c.adults * host.levy * (home ? SIEGE.arms : knob(c, 'levy')) * (arsenalIn(c) ? 1 + WEAPONS.arsenal.levy : 1)));
   return [...soldiers, ...others];
 }
 

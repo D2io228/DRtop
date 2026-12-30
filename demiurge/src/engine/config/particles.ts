@@ -142,6 +142,7 @@ export const BURST_PARTS = {
   hail: [part('hail', 5, [0.2, 1.6], [2.4, 5], 1.3)],
   catch: [part('silver', 5, [0.2, 0.9], [1.6, 3], 0.3), part('droplet', 3, [0.3, 1], [1.4, 3], 0.3)],
   fireball: [part('fire', 46, [0.8, 7], [1, 8], 0.8), part('smoke', 16, [0.4, 3], [0.8, 4], 1), part('spark', 26, [3, 11], [5, 14], 0.4)],
+  muzzle: [part('fire', 2, [0.4, 1.2], [0.1, 0.4], 0.1), part('spark', 3, [1.2, 3.2], [0.2, 1], 0.1), part('hearthSmoke', 5, [0.3, 1.1], [0.1, 0.5], 0.3)],
 } as const satisfies Record<string, readonly BurstPart[]>;
 export type BurstId = keyof typeof BURST_PARTS;
 

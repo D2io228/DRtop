@@ -20,10 +20,11 @@ function inRange(s: Sim, b: number): number {
   const { fleet } = s.boats;
   const { x, y } = fleet;
   const own = realmOf(s, b);
+  const reach = armed(s, b) ? fight.guns.range : fight.range;
   const chosen = fleet.resolve(fleet.foe[b]);
-  if (chosen >= 0 && fleet.state[chosen] !== AFLOAT.sink && Math.hypot(x[chosen] - x[b], y[chosen] - y[b]) <= fight.range) return chosen;
+  if (chosen >= 0 && fleet.state[chosen] !== AFLOAT.sink && Math.hypot(x[chosen] - x[b], y[chosen] - y[b]) <= reach) return chosen;
   let best = -1;
-  let least: number = fight.range;
+  let least: number = reach;
   for (let o = 0; o < fleet.count; o++) {
     if (o === b || !underWay(s, o)) continue;
     const d = Math.hypot(x[o] - x[b], y[o] - y[b]);
@@ -34,11 +35,52 @@ function inRange(s: Sim, b: number): number {
   return best;
 }
 
+/** Does this ship carry guns? Only those that were built for war. */
+export const armed = (s: Sim, b: number): boolean => s.boats.fleet.kind[b] === BOAT.warship && (s.cities.get(s.boats.fleet.city[b])?.era ?? 0) >= fight.guns.era;
+
+/** A shot from the side of a ship. Returns whether its guns speak at all. */
+function broadside(s: Sim, b: number, foe: number, ticks: number): boolean {
+  if (!armed(s, b)) return false;
+  const { fleet } = s.boats;
+  const { rng, effects } = s;
+  if (rng.float() >= (ticks / TICKS_PER_SECOND / fight.guns.every) * Math.min(1.5, fleet.crew[b] / 6)) return true;
+  const i = mate(s, b, rng.int(0, Math.max(0, fleet.crew[b] - 1)));
+  if (i < 0) return true;
+  const along = rng.range(-0.35, 0.35) * SHIP_DEFS[fleet.model[b]].long;
+  const from = { x: fleet.x[b] + Math.cos(fleet.dir[b]) * along, y: fleet.y[b] + Math.sin(fleet.dir[b]) * along, z: fight.deck };
+  const d = Math.max(0.5, Math.hypot(fleet.x[foe] - from.x, fleet.y[foe] - from.y));
+  const off = 0.2 + d * fight.astray * 0.9;
+  const lead = (fleet.speed[foe] * d) / SHOTS[SHOT.iron].speed;
+  s.projectiles.fire(s, SHOT.iron, i, fleet.x[foe] + Math.cos(fleet.dir[foe]) * lead + rng.range(-off, off), fleet.y[foe] + Math.sin(fleet.dir[foe]) * lead + rng.range(-off, off) * 0.8, -1, fight.guns.harm, 'slain', from);
+  const [dx, dy] = [(fleet.x[foe] - from.x) / d, (fleet.y[foe] - from.y) / d];
+  effects.burst('muzzle', from.x + dx * 0.4, from.y + dy * 0.4, 1.4, 0.9, dx * 2, dy * 2);
+  effects.sound('cannon', from.x, from.y, 0.9, rng.range(0.95, 1.12));
+  s.navy.fights.note(s, b, foe);
+  return true;
+}
+
+/** An iron ball comes down on the water: planks fly if there is a hull. */
+export function holed(s: Sim, i: number, x: number, y: number, harm: number): boolean {
+  if (s.boats.fleet.living === 0) return false;
+  const { fleet } = s.boats;
+  const b = s.boats.at(x, y, HULL * 1.4);
+  if (b < 0 || fleet.state[b] === AFLOAT.sink || fleet.state[b] <= AFLOAT.launch) return false;
+  s.effects.burst('planks', x, y, 0.8, 0.6);
+  s.effects.sound('crumble', x, y, 0.6, 1.1);
+  if (fleet.crew[b] > 0 && s.rng.float() < fight.guns.finds) {
+    const target = mate(s, b, s.rng.int(0, fleet.crew[b] - 1));
+    if (target >= 0) pierce(s, i, target, SOLDIER.arrow * 2, 'slain');
+  }
+  hurtBoat(s, b, harm, 'war');
+  return true;
+}
+
 /** Everybody on deck who has a bow lets fly, each in their own time. `ticks` = since the last look. */
 export function volley(s: Sim, b: number, ticks: number): void {
   const { fleet } = s.boats;
   const foe = inRange(s, b);
   if (foe < 0) return;
+  if (broadside(s, b, foe, ticks)) return;
   const { rng } = s;
   const { pool } = s.animals;
   let due = (fleet.crew[b] * ticks) / TICKS_PER_SECOND / fight.reload;

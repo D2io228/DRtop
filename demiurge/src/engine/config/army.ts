@@ -32,7 +32,7 @@ const HOST: Record<RaceKey, Host> = {
 export const HOSTS: readonly Host[] = RACES.map(({ key }) => HOST[key]);
 
 /** What somebody in an army carries: bits of `arm`. */
-export const ARM = { bow: 1, levy: 2 } as const;
+export const ARM = { bow: 1, levy: 2, horse: 4, pike: 8, gun: 16 } as const;
 
 export const ARMY = {
   /** Seconds between two beats of the drum on the march, and people from which it is at full loudness. */

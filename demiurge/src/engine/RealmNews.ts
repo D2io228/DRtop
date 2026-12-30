@@ -2,6 +2,7 @@ import type { TidingKey } from './config';
 import type { EventData } from './EventBus';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
+import type { EndOfMarch } from '../war/Campaigns';
 import { t } from './strings';
 import { gistOf } from '../inspect/grounds';
 import { timeOf } from '../inspect/teller';
@@ -17,6 +18,14 @@ export function reportTidings(g: Game, sim: Sim): void {
     if (data?.news !== 'revolt' && data?.news !== 'fallen') return;
     const [news, name, realm, late] = [t(`news.${data.news as TidingKey}`), word(data, 'name'), word(data, 'realm'), timeOf(Number(data.late))];
     g.toasts.push({ key: `news ${name}`, icon: 'envoy', tone: 'info', text: () => t('toast.news.heard', { news, name, realm, late }), action: { x, y } });
+  });
+  sim.events.on('army.melted', ({ data, x = 0, y = 0 }) => {
+    if (quiet()) return;
+    labels.add(t('label.army.melted'), x, y - 1.8, 'wool');
+    g.toasts.push({ key: `melted ${word(data, 'name')}`, icon: 'swords', tone: 'warning', text: () => t(`toast.army.melted.${data?.why as EndOfMarch}`, { name: word(data, 'name') }), action: { x, y } });
+  });
+  sim.events.on('captives.taken', ({ data, x = 0, y = 0 }) => {
+    if (!quiet()) labels.add(t('label.captives', { n: Number(data?.n) }), x, y - 1.8, 'wool');
   });
   sim.events.on('news.caught', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

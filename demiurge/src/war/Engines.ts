@@ -1,12 +1,13 @@
-import { ENGINE, ENGINES, FIRST_RACE, HOSTS, isRampart, secondsToTicks, SHOT, SIEGE, TICKS_PER_SECOND } from '../engine/config';
+import { ENGINE, ENGINES, FIRST_RACE, HOSTS, isRampart, KEEP, secondsToTicks, SHOT, SIEGE, TICKS_PER_SECOND } from '../engine/config';
 import type { Sim } from '../engine/Sim';
-import type { City } from '../civ/City';
+import { radiusOf, type City } from '../civ/City';
 import { pierce } from '../civ/Combat';
 import { STATE } from '../sim/Creatures';
 import { WALK } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import { markAt, type Army } from './Army';
 import { footing } from './Scout';
+import { keepIn } from './Arms';
 import { crewOf, served, type Engine, type Siege } from './Siege';
 
 const spot = { x: 0, y: 0 };
@@ -15,7 +16,12 @@ const spot = { x: 0, y: 0 };
 export function assemble(s: Sim, siege: Siege, army: Army, era: number): Engine[] {
   const wanted = HOSTS[army.race].engines;
   const kinds: number[] = [];
-  for (let n = 0; n < Math.max(...wanted); n++) for (const kind of [ENGINE.ram, ENGINE.catapult]) if (n < wanted[kind] && era >= ENGINES[kind].era) kinds.push(kind);
+  // The best thing that throws which this age knows.
+  const throws = era >= ENGINES[ENGINE.cannon].era ? ENGINE.cannon : era >= ENGINES[ENGINE.trebuchet].era ? ENGINE.trebuchet : ENGINE.catapult;
+  for (let n = 0; n < Math.max(...wanted); n++) {
+    if (n < wanted[ENGINE.ram]) kinds.push(ENGINE.ram);
+    if (n < wanted[ENGINE.catapult] && era >= ENGINES[throws].era) kinds.push(throws);
+  }
   let hands = Math.floor((army.people - 1) * SIEGE.crews);
   const list: Engine[] = [];
   for (const kind of kinds) {
@@ -87,12 +93,18 @@ export function run(s: Sim, siege: Siege, engine: Engine, c: City, race: number)
   else hurl(s, siege, engine, c);
 }
 
+/** Walls in the shelter of a castle or a fortress feel less of every blow. */
+function shelter(s: Sim, x: number, y: number): number {
+  for (const c of s.cities.list) if (Math.hypot(c.x - x, c.y - y) < radiusOf(c) + 4) return keepIn(c) ? KEEP.soft : 1;
+  return 1;
+}
+
 /** The ram swings against the gate. */
 function knock(s: Sim, siege: Siege, engine: Engine): void {
   const b = s.world.buildings[siege.goal];
   if (!b || b.stand === STAND.ruin) return;
   const [x, y] = [b.x + 0.5, b.y + 0.6];
-  s.buildings.damage(s, b, ENGINES[engine.kind].harm * SIEGE.soft[b.look], 'blast');
+  s.buildings.damage(s, b, ENGINES[engine.kind].harm * SIEGE.soft[b.look] * shelter(s, x, y), 'blast');
   s.effects.burst('chips', x, y, 1.2, 0.7);
   s.effects.burst('dust', x, y, 0.6);
   s.effects.sound('thud', x, y, 1, 0.7);
@@ -123,8 +135,15 @@ function hurl(s: Sim, siege: Siege, engine: Engine, c: City): void {
   const angle = rng.range(0, Math.PI * 2);
   const x = (mark ? mark.x + 0.5 : siege.gx) + Math.cos(angle) * off;
   const y = (mark ? mark.y + 0.5 : siege.gy) + Math.sin(angle) * off;
-  s.projectiles.fire(s, SHOT.stone, hand, x, y, -1, ENGINES[ENGINE.catapult].harm, 'slain', engine);
-  s.effects.sound('whoosh', engine.x, engine.y, 0.8, 0.7);
+  const cannon = engine.kind === ENGINE.cannon;
+  s.projectiles.fire(s, cannon ? SHOT.iron : SHOT.stone, hand, x, y, -1, ENGINES[engine.kind].harm, 'slain', engine);
+  if (cannon) {
+    s.effects.burst('muzzle', engine.x + engine.dx, engine.y + engine.dy, 1.8, 1, engine.dx * 2.4, engine.dy * 2.4);
+    s.effects.sound('cannon', engine.x, engine.y, 1, rng.range(0.92, 1.05));
+    s.effects.shake(0.05, engine.x, engine.y);
+    return;
+  }
+  s.effects.sound('whoosh', engine.x, engine.y, 0.8, engine.kind === ENGINE.trebuchet ? 0.55 : 0.7);
   s.effects.burst('dust', engine.x, engine.y, 0.6);
 }
 
@@ -134,7 +153,7 @@ export function crash(s: Sim, i: number, x: number, y: number, force: number): v
   const { pool, hash } = s.animals;
   const { splash, hurt, push, lift } = SIEGE.stone;
   const b = s.buildings.at(world, world.at(x, y));
-  if (b && b.stand !== STAND.ruin) s.buildings.damage(s, b, force * (isRampart(b.type) ? SIEGE.soft[b.look] : 0.5), 'blast');
+  if (b && b.stand !== STAND.ruin) s.buildings.damage(s, b, force * (isRampart(b.type) ? SIEGE.soft[b.look] * shelter(s, x, y) : 0.5), 'blast');
   for (let k = 0; k < 4; k++) {
     const a = rng.range(0, Math.PI * 2);
     const v = rng.range(1.5, 4);

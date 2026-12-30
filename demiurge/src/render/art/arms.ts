@@ -18,6 +18,14 @@ export const WEAPON_ART: Record<RaceKey, ToolArt> = {
   orc: { handle: 'bark', holds: [CLUB, CLUB, SMASH, CLUB] },
 };
 
+const PIKE = grip(0, 9, '5', '4', '4', 'D', 'C', 'D', 'C', 'C', 'C', 'C', 'B', 'B', 'B');
+const THRUST = grip(4, 0, 'BBCCCCDCDC445');
+const GUN = grip(1, 6, '.4', '.3', '.3', '.4', '.3', 'C3', 'CD', 'BC', 'B.');
+const LEVEL = grip(2, 1, '......1...', '.CD3343345', 'BBC.......');
+/** What the ages give to everybody alike: a long pike, or a lance for those who ride; and a gun. */
+export const PIKE_ART: ToolArt = { handle: 'timber', holds: [PIKE, PIKE, THRUST, PIKE] };
+export const GUN_ART: ToolArt = { handle: 'timber', holds: [GUN, GUN, GUN, LEVEL] };
+
 /** Banner on the back of the one who leads a band. */
 const TOTEM = grip(2, 10, '3...3', '.454.', '.x4x.', '..4..', 'CD2DC', '.D2C.', '.C2D.', '..2..', '..2..', '..2..', '..1..');
 const DISC = grip(2, 10, '.343.', '34543', '.343.', 'CD2DC', 'CD2DC', 'BC2CB', '.B2B.', '..2..', '..2..', '..2..', '..1..');

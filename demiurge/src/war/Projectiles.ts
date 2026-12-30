@@ -7,7 +7,7 @@ import { pierced } from '../dragon/Wounds';
 import { hostile } from '../civ/Foes';
 import { NONE, STATE, type Cause } from '../sim/Creatures';
 import { DEAD } from '../sim/SpatialHash';
-import { hitDeck } from '../sea/Gunnery';
+import { hitDeck, holed } from '../sea/Gunnery';
 import { crash } from './Engines';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -95,7 +95,11 @@ export class Projectiles implements System {
     const { x, y, z } = this;
     const shot = SHOTS[this.kind[n]];
     const owner = pool.resolve(this.owner[n]);
-    if (this.kind[n] === SHOT.stone) {
+    if (this.kind[n] === SHOT.iron && s.world.water[s.world.at(x[n], y[n])] !== 0) {
+      if (!holed(s, owner, x[n], y[n], this.force[n])) s.effects.burst('splash', x[n], y[n], 0.7);
+      return this.remove(n);
+    }
+    if (this.kind[n] === SHOT.stone || this.kind[n] === SHOT.iron) {
       crash(s, owner, x[n], y[n], this.force[n]);
       return this.remove(n);
     }

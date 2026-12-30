@@ -1,4 +1,4 @@
-import { BUILDING, GOOD, JOB, RIDING, STEP, TICKS_PER_SEASON } from '../engine/config';
+import { ARM, BUILDING, GOOD, JOB, RIDING, STEP, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { radiusOf } from '../civ/City';
@@ -46,7 +46,7 @@ export class Transport implements System {
     this.riders = 0;
     for (let i = 0; i < pool.count; i++) {
       if (pool.alive[i] === 0) continue;
-      const far = pool.errand[i] !== 0 || (pool.task[i] === JOB.trader && pool.step[i] === STEP.labor && (pool.strokes[i] === TRIP.away || pool.strokes[i] === TRIP.back) && !s.trade.caravans.of(s, i));
+      const far = pool.errand[i] !== 0 || (pool.army[i] !== 0 && (pool.arm[i] & ARM.horse) !== 0) || (pool.task[i] === JOB.trader && pool.step[i] === STEP.labor && (pool.strokes[i] === TRIP.away || pool.strokes[i] === TRIP.back) && !s.trade.caravans.of(s, i));
       if (far) s.tidings.lodge(s, i);
       if (pool.mount[i] === 0 && !far) continue;
       if (pool.state[i] === STATE.dead || pool.boat[i] !== 0) {

@@ -29,6 +29,7 @@ export const FEATS = [
   { key: 'faith', points: 45 },
   { key: 'convert', points: 0.4 },
   { key: 'undead', points: 1.4 },
+  { key: 'deserter', points: -2 },
 ] as const;
 export type FeatKey = (typeof FEATS)[number]['key'];
 export const FEAT = Object.fromEntries(FEATS.map(({ key }, n) => [key, n])) as Record<FeatKey, number>;

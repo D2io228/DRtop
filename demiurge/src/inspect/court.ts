@@ -8,6 +8,7 @@ import { guessOf, sureOf } from '../court/Interests';
 import type { Tiding } from '../court/Tidings';
 import type { Family } from '../family/Families';
 import { mightOf } from '../realm/Might';
+import { captiveRows } from './campaign';
 import type { InspectorRow } from './model';
 import { timeOf } from './teller';
 import { percent } from './tile';
@@ -41,6 +42,7 @@ export function courtRows(s: Sim, k: Kingdom): InspectorRow[] {
     if (errand.kind !== 'spy' || !errand.mission || errand.from !== k.id) continue;
     rows.push({ label: t('inspect.court.spies'), value: s.kingdoms.get(errand.to)?.name ?? '', why: t('inspect.court.spies.why', { name: s.kingdoms.get(errand.to)?.name ?? '', what: t(`mission.${errand.mission}`) }) });
   }
+  rows.push(...captiveRows(s, k));
   const [menace, bar] = [s.coalitions.menaceOf(s, k), s.coalitions.barOf(s)];
   if (menace >= bar * COALITION.over && s.kingdoms.list.filter(({ proclaimed }) => proclaimed).length >= COALITION.realms) rows.push({ label: t('inspect.court.menace'), value: percent(Math.min(1, menace)), bar: Math.min(1, menace), tone: menace >= bar ? 'bad' : 'fair', why: t('inspect.court.menace.why', { n: percent(bar) }) });
   const names = (ids: readonly number[]): string => ids.map((id) => s.kingdoms.get(id)?.name ?? '').filter((name) => name !== '').join(', ');

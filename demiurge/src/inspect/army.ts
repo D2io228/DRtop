@@ -8,6 +8,7 @@ import { moraleOf } from '../war/Morale';
 import { seatOf, SIEGE_PHASE, type Siege } from '../war/Siege';
 import { fateOf } from '../war/Spoils';
 import { breakdown, type Breakdown } from './breakdown';
+import { campaignRows, weaponOf } from './campaign';
 import type { InspectorModel, InspectorRow, Tone } from './model';
 import { nameById } from './names';
 import { boatsRow, crossing, seaward } from './voyage';
@@ -78,8 +79,10 @@ export function armySection(s: Sim, i: number): InspectorModel['sections'] {
   const siege = s.sieges.laidBy(army);
   if (siege && siege.phase < SIEGE_PHASE.sack) {
     const count = (kind: number): number => siege.engines.filter((engine) => engine.kind === kind && engine.built >= 1).length;
-    const [rams, catapults] = [count(ENGINE.ram), count(ENGINE.catapult)];
-    rows.push({ label: t('inspect.siege.engines'), value: `${rams + catapults}`, why: rams + catapults === 0 ? t('inspect.siege.engines.none') : t('inspect.siege.engines.why', { rams, catapults }) });
+    const [rams, catapults, trebuchets, cannons] = [count(ENGINE.ram), count(ENGINE.catapult), count(ENGINE.trebuchet), count(ENGINE.cannon)];
+    const all = rams + catapults + trebuchets + cannons;
+    const more = trebuchets + cannons > 0 ? ` ${t('inspect.siege.engines.more', { trebuchets, cannons })}` : '';
+    rows.push({ label: t('inspect.siege.engines'), value: String(all), why: all === 0 ? t('inspect.siege.engines.none') : t('inspect.siege.engines.why', { rams, catapults }) + more });
     const c = s.cities.get(siege.city);
     if (c && c.realm !== army.kingdom) {
       const fate = breakdown('', fateOf(s, army, c), (key) => `fate.${key}`);
@@ -88,10 +91,11 @@ export function armySection(s: Sim, i: number): InspectorModel['sections'] {
     }
   }
   if (pool.job[i] !== JOB.ruler) {
-    rows.push({ label: t('inspect.army.rank'), value: t((pool.arm[i] & ARM.bow) !== 0 ? 'inspect.army.bow' : 'inspect.army.blade'), why: t((pool.arm[i] & ARM.levy) !== 0 ? 'inspect.army.levy' : 'inspect.army.drilled') });
+    rows.push({ label: t('inspect.army.rank'), value: t(weaponOf(s, i)), why: t((pool.arm[i] & ARM.levy) !== 0 ? 'inspect.army.levy' : 'inspect.army.drilled') });
   }
   rows.push({ label: t('inspect.army.food'), value: pool.rations[i].toFixed(1) });
-  return [{ label: t('inspect.army'), rows }];
+  const supplies = campaignRows(s, army);
+  return [{ label: t('inspect.army'), rows }, ...(supplies.length > 0 ? [{ label: t('inspect.campaign'), rows: supplies }] : [])];
 }
 
 /** The reason to follow the banner, in the words of the one who does. */

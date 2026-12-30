@@ -1,7 +1,7 @@
 import { COURT_TELLERS } from './talesOfCourts';
-import { lasted, teller, type Said, type Teller } from './teller';
+import { lasted, people, teller, type Said, type Teller } from './teller';
 
-export { lasted };
+export { lasted, people };
 import { customWords } from './customs';
 import { WAVE_CAUSES } from '../physics/GreatWaves';
 import { floodSource } from '../physics/Origin';
@@ -120,8 +120,6 @@ export const plain = (spans: readonly Span[]): string => spans.map(textOf).join(
 
 const STORIES = ['burned', 'felled', 'died', 'full'] as const;
 
-/** "nobody", "1 person", "12 people". */
-export const people = (n: number): string => (n === 0 ? t('tale.nobody') : n === 1 ? t('legend.political.person') : t('legend.political.people', { n: n.toLocaleString('en') }));
 const isWild = (d: EventData): boolean => d.place === '' || d.place === undefined;
 const beast = (d: EventData): string => t(`species.${DEFS[Number(d.species)].key}.many`).toLowerCase();
 /** What the valley above a flood has to do with it. */

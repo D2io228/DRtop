@@ -142,6 +142,7 @@ export function assign(s: Sim, c: City): void {
       continue;
     }
     // Whoever is on the march stays a soldier until they are home.
+    if (pool.captive[i] !== 0) continue;
     if (pool.raid[i] !== 0 || pool.army[i] !== 0) {
       keepsPlace(s, c, i);
       // Those who were called from the fields do not replace a guard.
@@ -186,7 +187,7 @@ export function assign(s: Sim, c: City): void {
   }
   callBack(s, c, left);
   for (const i of members) {
-    if (pool.job[i] !== JOB.none || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
+    if (pool.job[i] !== JOB.none || pool.captive[i] !== 0 || pool.raid[i] !== 0 || pool.army[i] !== 0 || pool.age[i] < MATURITY[pool.species[i]] * CITY.worksFrom) continue;
     const job = choose(s, c, i, left);
     if (job === JOB.none) continue;
     left[job]--;

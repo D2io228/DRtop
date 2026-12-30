@@ -25,7 +25,7 @@ const PAUSE = yearsToTicks(STRANGERS.every);
 /** Free to go where they like: no crown, no war, no journey. */
 export function settled(s: Sim, i: number): boolean {
   const { pool } = s.animals;
-  return pool.army[i] === 0 && pool.raid[i] === 0 && pool.trek[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 && pool.state[i] <= STATE.indoors;
+  return pool.army[i] === 0 && pool.captive[i] === 0 && pool.raid[i] === 0 && pool.trek[i] === 0 && pool.errand[i] === 0 && pool.boat[i] === 0 && pool.state[i] <= STATE.indoors;
 }
 
 /** Would this one marry at all right now? */

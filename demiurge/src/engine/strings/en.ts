@@ -27,6 +27,7 @@ import { towns } from './towns';
 import { transport } from './transport';
 import { society } from './society';
 import { politics } from './politics';
+import { campaign } from './campaign';
 import { court } from './court';
 import { customs } from './customs';
 import { families } from './families';
@@ -64,7 +65,7 @@ export const en = {
   ...persons,
   ...toasts,
   ...deeds,
-  ...minds, ...families, ...economy, ...towns, ...transport, ...society, ...politics, ...customs, ...court,
+  ...minds, ...families, ...economy, ...towns, ...transport, ...society, ...politics, ...customs, ...court, ...campaign,
   ...cultures,
   ...faiths,
   ...plague, ...chronicle, ...tales, ...legends, ...stats, ...because,

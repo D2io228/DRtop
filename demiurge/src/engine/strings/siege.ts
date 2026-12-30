@@ -2,12 +2,18 @@
 export const siege = {
   'engine.ram': 'Battering ram',
   'engine.catapult': 'Catapult',
+  'engine.trebuchet': 'Trebuchet',
+  'engine.cannon': 'Cannon',
 
   'action.hide': 'Stay behind closed doors',
   'mind.hide': 'The enemy is at the gates of {city}. Nobody goes out.',
   'mind.hide.now': 'Sits behind a barred door and listens.',
   'mind.siege.build.ram': 'Builds a battering ram for the gate of {city}.',
   'mind.siege.build.catapult': 'Builds a catapult against the walls of {city}.',
+  'mind.siege.build.trebuchet': 'Builds a trebuchet against the walls of {city}.',
+  'mind.siege.build.cannon': 'Brings a cannon into place before {city}.',
+  'mind.siege.serve.trebuchet': 'Hauls down the arm of a trebuchet before {city}.',
+  'mind.siege.serve.cannon': 'Loads a cannon that points at {city}.',
   'mind.siege.serve.ram': 'Swings the ram against the gate of {city}.',
   'mind.siege.serve.catapult': 'Hurls stones at the walls of {city}.',
   'mind.siege.wait': 'Waits before {city} for a gap in the wall.',

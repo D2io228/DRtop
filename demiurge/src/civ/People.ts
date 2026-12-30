@@ -76,7 +76,7 @@ export class People {
       case ACTION.raid:
         return s.raids.march(s, i, city);
       case ACTION.errand:
-        return s.envoys.walk(s, i, city);
+        return pool.captive[i] !== 0 ? s.captives.walk(s, i) : s.envoys.walk(s, i, city);
       case ACTION.march:
         return s.armies.follow(s, i, city);
       case ACTION.protest:

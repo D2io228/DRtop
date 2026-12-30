@@ -104,7 +104,7 @@ export class Mind {
       scores[ACTION.march] = s.armies.wish(s, i);
       return;
     }
-    if (pool.errand[i] !== 0) {
+    if (pool.errand[i] !== 0 || pool.captive[i] !== 0) {
       scores[ACTION.errand] = ENVOY.wish;
       return;
     }

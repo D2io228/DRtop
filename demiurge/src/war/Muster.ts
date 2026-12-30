@@ -1,3 +1,4 @@
+import { equip } from './Arms';
 import { ARM, ARMY, BOAT, BOAT_DEFS, FIRST_RACE, FOODS, HOSTS, JOB, NAVY, SAILING, SIEGE, STEP, TICKS_PER_SECOND, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { appetite, foodOf, radiusOf, take, type City } from '../civ/City';
@@ -73,6 +74,7 @@ export function muster(s: Sim, id: number, k: Kingdom, plan: Plan): Army | null 
   arm(s, k.race, band);
   band = band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow)).slice(0, most);
   if (band.length < ARMY.least) return null;
+  equip(s, k, base, band, !lane);
   const lord = warlord(s, k);
   const seat = s.cities.get(k.capital);
   const first = bestLeader(s, band.map(({ i }) => i));
@@ -95,6 +97,7 @@ export function rally(s: Sim, id: number, war: number, c: City): Army | null {
   const band = callUp(s, c, true);
   if (!k || band.length < SIEGE.least) return null;
   arm(s, c.race, band);
+  equip(s, k, c, band, false);
   band.sort((a, b) => (a.arm & ARM.bow) - (b.arm & ARM.bow));
   band.unshift(...band.splice(bestLeader(s, band.map(({ i }) => i)), 1));
   const army = form(s, id, k, war, c, c, 0, null, band, Float32Array.of(c.x, c.y, c.x, c.y + 1), STAGE.guard);

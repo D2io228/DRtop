@@ -17,6 +17,8 @@ export interface Teller {
   readonly say: (d: EventData, s: Sim, e: Entry) => Said;
 }
 export const teller = (icon: Teller['icon'], tone: ToastTone, topic: TopicId, say: Teller['say']): Teller => ({ icon, tone, topic, say });
+/** "nobody", "1 person", "12 people". */
+export const people = (n: number): string => (n === 0 ? t('tale.nobody') : n === 1 ? t('legend.political.person') : t('legend.political.people', { n: n.toLocaleString('en') }));
 export const lasted = (n: number): string => (n < 1 ? t('tale.months') : years(n));
 
 /** "some days", "a month", "7 months", "2 years": how long something took. */

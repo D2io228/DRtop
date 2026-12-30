@@ -1,4 +1,5 @@
-import { BUILDING, FIRST_RACE, JOB, secondsToTicks, SHOT, SIEGE, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
+import { keepIn } from './Arms';
+import { BUILDING, FIRST_RACE, JOB, KEEP, secondsToTicks, SHOT, SIEGE, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -325,19 +326,22 @@ export class Sieges implements System {
     const { pool } = s.animals;
     let hand = NONE;
     const { range, force, high } = SIEGE.tower;
-    for (const b of c.walls) {
-      if (b.type !== BUILDING.tower || b.stand !== STAND.whole || (s.tick + b.id * 7) % ARROWS !== 0) continue;
+    const keep = keepIn(c);
+    const last = c.walls.length;
+    for (let k = 0; k < (keep ? last + 1 : last); k++) {
+      const b = k === last && keep ? keep : c.walls[k];
+      if ((b.type !== BUILDING.tower && b !== keep) || b.stand !== STAND.whole || (s.tick + b.id * 7) % ARROWS !== 0) continue;
       for (let n = 0; n < c.members.length && hand < 0; n++) {
         const i = c.members[(b.id + n) % c.members.length];
         if (pool.alive[i] === 1 && pool.city[i] === c.id && pool.state[i] <= STATE.indoors && pool.army[i] === 0 && pool.boat[i] === 0 && pool.job[i] !== JOB.none) hand = i;
       }
       if (hand < 0) return;
-      const from = { x: b.x + 0.5, y: b.y + 0.5, z: high };
-      const foe = seek(s, hand, range, from.x, from.y);
+      const from = { x: b.x + b.w / 2, y: b.y + 0.5, z: b === keep ? KEEP.high : high };
+      const foe = seek(s, hand, b === keep ? KEEP.range : range, from.x, from.y);
       if (foe < 0) continue;
       const { rng } = s;
       const off = rng.range(-0.7, 0.7);
-      s.projectiles.fire(s, SHOT.arrow, hand, pool.x[foe] + off, pool.y[foe] + rng.range(-0.7, 0.7), foe, SOLDIER.arrow * force, 'slain', from);
+      s.projectiles.fire(s, SHOT.arrow, hand, pool.x[foe] + off, pool.y[foe] + rng.range(-0.7, 0.7), foe, SOLDIER.arrow * (b === keep ? KEEP.force : force), 'slain', from);
       s.effects.sound('bow', from.x, from.y, 0.6, rng.range(0.85, 0.95));
     }
   }
