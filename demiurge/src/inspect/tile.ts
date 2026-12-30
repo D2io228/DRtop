@@ -20,6 +20,7 @@ import { perilRows } from './perils';
 import { iceRows } from './ice';
 import { loadRows } from './loads';
 import { dikeRows } from './water';
+import { ditchRows } from './canals';
 import { tempestSections } from './tempest';
 import { basaltReason, upheavalSections } from './upheaval';
 import type { InspectorModel, InspectorRow, Tone } from './model';
@@ -142,7 +143,6 @@ function waterRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.depth'), value: t('inspect.meters', { n: whole(Math.max(1, depth)) }) },
     ...iceRows(s, i),
     ...loadRows(s, i),
-    ...dikeRows(s, i),
     temperatureRow(world, i),
     ...airRows(s, i),
     ...weatherRows(s, i),
@@ -178,7 +178,7 @@ function landRows(s: Sim, i: number): InspectorRow[] {
     { label: t('inspect.fertility'), value: percent(fertility), bar: fertility, tone: tone(fertility) },
     { label: t('inspect.grass'), value: percent(grass), bar: grass, tone: limit < 0.02 ? 'plain' : tone(grass / limit), why: world.road[i] !== ROAD.none ? t('why.worn') : grassReason(s, i, grass, limit) },
   ];
-  rows.push(...earthRows(s, i), ...cropRows(s, i));
+  rows.push(...earthRows(s, i), ...cropRows(s, i), ...ditchRows(s, i), ...dikeRows(s, i));
   if (world.road[i] !== ROAD.none || yearly(world, i) >= 1) rows.push(wayRow(world, i));
   return rows;
 }

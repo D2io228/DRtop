@@ -1,5 +1,6 @@
 import { mannerRows } from './customs';
 import { waterSection } from './water';
+import { canalRows } from './canals';
 import { BUILDINGS, CITY, EXPAND, GOOD, JOBS, RACES, RANKS, TICKS_PER_YEAR } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
@@ -63,7 +64,7 @@ export function describeCity(s: Sim, c: City): InspectorModel {
       { label: t('inspect.lore'), rows: loreRows(s, c) },
       { label: t('inspect.guard'), rows: guardRows(s, c) },
       { label: t('inspect.city.work'), rows: [...workRows(c), ...fleetRow(s, c), ...masterRow(s, c)] },
-      { label: t('inspect.site'), rows: placeRows(c) },
+      { label: t('inspect.site'), rows: [...placeRows(c), ...canalRows(s, c)] },
     ],
     actions: [
       { id: 'flyTo', labelKey: 'inspect.flyTo', descKey: 'inspect.flyTo.desc' },

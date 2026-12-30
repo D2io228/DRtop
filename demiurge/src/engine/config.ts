@@ -1,6 +1,7 @@
 /** All tunables, grouped by domain. Systems import from here, never hard-code numbers. */
 export * from './config/time';
 export * from './config/atlas';
+export * from './config/canals';
 export * from './config/loop';
 export * from './config/palette';
 export * from './config/world';

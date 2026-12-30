@@ -6,6 +6,7 @@ import type { Family } from '../family/Families';
 import { slotOf } from '../folk/Person';
 import { leansTo } from '../mind/Temper';
 import { handOf } from './Bodies';
+import { borrowFor, owedBy, settleCrown } from './CrownDebts';
 import { bodyOf, lawIn, type State } from './State';
 
 const clamp = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
@@ -83,6 +84,7 @@ const familyOf = (s: Sim, id: number): Family | null => {
 function pay(s: Sim, k: Kingdom, st: State, years: number): void {
   const bill = billOf(k, st);
   const sum = (bill.soldiers + bill.offices + bill.court + bill.schools) * years;
+  if (st.chest < sum) borrowFor(s, k, st, sum - st.chest);
   const share = sum <= 0 ? 1 : clamp(st.chest / sum, 0, 1);
   st.unpaid += (1 - share - st.unpaid) * 0.5;
   st.chest -= sum * share;
@@ -122,11 +124,12 @@ function aid(k: Kingdom, st: State): City | null {
 }
 
 /** What drives the rate up or down, as a wish per year. */
-export function weighRate(s: Sim, k: Kingdom, st: State): ReadonlyArray<{ key: 'chest' | 'greed' | 'mercy' | 'war' | 'anger' | 'habit'; points: number }> {
+export function weighRate(s: Sim, k: Kingdom, st: State): ReadonlyArray<{ key: 'chest' | 'debts' | 'greed' | 'mercy' | 'war' | 'anger' | 'habit'; points: number }> {
   const p = s.folk.get(k.ruler?.person ?? 0);
   const years = st.spent > 0 ? st.chest / st.spent : 1;
   return ([
     { key: 'chest', points: clamp(1 - years / TREASURY.reserve, -0.8, 1) * 0.6 },
+    { key: 'debts', points: Math.min(0.5, (owedBy(st) / Math.max(1, st.spent)) * 0.4) },
     { key: 'greed', points: p ? leansTo(p, 'greed') * 0.8 : 0 },
     { key: 'mercy', points: p ? -leansTo(p, 'empathy') * 0.6 : 0 },
     { key: 'war', points: s.diplomacy.wars(k.id) > 0 ? 0.3 : 0 },
@@ -138,6 +141,7 @@ export function weighRate(s: Sim, k: Kingdom, st: State): ReadonlyArray<{ key: '
 /** Taxes in, pay out, and a look at whether that is enough. Returns the town that was helped. */
 export function keepBooks(s: Sim, k: Kingdom, st: State, years: number): City | null {
   collect(s, k, st);
+  settleCrown(s, k, st, years);
   pay(s, k, st, years);
   const helped = aid(k, st);
   st.income += (st.got / years - st.income) * 0.5;

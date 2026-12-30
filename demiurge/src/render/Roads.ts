@@ -1,4 +1,4 @@
-import { CHUNK, ROAD, WATER } from '../engine/config';
+import { CHUNK, DITCH, ROAD, WATER } from '../engine/config';
 import { hash01, hash2 } from '../engine/Rng';
 import { DX, DY, type World } from '../world/World';
 import { lightAt } from './ChunkWindow';
@@ -12,13 +12,18 @@ const COBBLE = codesOf('peaks');
 const JOINT = codesOf('rock');
 const PLANK = codesOf('plank');
 const BEAM = codesOf('timber');
+const WET = codesOf('shallow');
+const MURK = codesOf('swampLeaf');
 
 /** The level of a dike: it runs from tile to tile as a road does. Below this height nobody sees it. */
 const BANK = 4;
 const LOW = 20;
+/** Above it come the ditches, by what is in them (DITCH). */
+const FULL = BANK + DITCH.full;
+const DUG = BANK + DITCH.dug;
 /** Half the width by level, in tiles; paths wander a little from the middle of their tiles. */
-const HALF = [0, 0.3, 0.44, 0.5, 0.56];
-const SWAY = [0, 0.34, 0.16, 0.06, 0.12];
+const HALF = [0, 0.3, 0.44, 0.5, 0.56, 0.24, 0.27, 0.25];
+const SWAY = [0, 0.34, 0.16, 0.06, 0.12, 0.1, 0.1, 0.1];
 /** Bricks of the pavement in native pixels. */
 const BRICK = { w: 4, h: 3 };
 
@@ -35,9 +40,10 @@ const hit = { depth: 0, level: 0, along: 0, across: 0, lit: 0 };
 
 type LevelAt = (world: World, x: number, y: number) => number;
 const bankAt: LevelAt = (world, x, y) => (world.inside(x, y) && world.bank[y * world.w + x] > LOW ? BANK : 0);
+const ditchAt: LevelAt = (world, x, y) => (world.inside(x, y) && world.ditch[y * world.w + x] !== DITCH.none ? BANK + world.ditch[y * world.w + x] : 0);
 const roadAt: LevelAt = (world: World, x, y) => (world.inside(x, y) && !world.isDeep(y * world.w + x) ? world.road[y * world.w + x] : 0);
 
-/** What is painted right now: roads or dikes. */
+/** What is painted right now: roads, dikes or ditches. */
 let levelAt = roadAt;
 
 /** Paints everything people have trodden over a finished chunk; every tile looks at its eight neighbors. */
@@ -52,6 +58,12 @@ export function paintDikes(world: World, codes: Uint16Array, side: number, np: n
   paint(world, codes, side, np, cx, cy);
 }
 
+/** Ditches lie below the roads: a way leads over them on a few planks. */
+export function paintDitches(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
+  levelAt = ditchAt;
+  paint(world, codes, side, np, cx, cy);
+}
+
 function paint(world: World, codes: Uint16Array, side: number, np: number, cx: number, cy: number): void {
   const { w } = world;
   const x1 = Math.min(w, (cx + 1) * CHUNK);
@@ -59,7 +71,7 @@ function paint(world: World, codes: Uint16Array, side: number, np: number, cx: n
   for (let y = cy * CHUNK; y < y1; y++) {
     for (let x = cx * CHUNK; x < x1; x++) {
       const i = y * w + x;
-      if (world.isDeep(i) || world.crop[i] !== 0) continue;
+      if (world.isDeep(i) || world.crop[i] !== 0 || (levelAt === ditchAt && world.water[i] !== WATER.none)) continue;
       gather(world, x, y);
       if (count > 0) paintTile(world, codes, side, np, x, y, i, ((y - cy * CHUNK) * side + (x - cx * CHUNK)) * np);
     }
@@ -99,6 +111,8 @@ function gather(world: World, x: number, y: number): void {
     if ((d & 1) === 1 && (levelAt(world, x + DX[d], y) > 0 || levelAt(world, x, y + DY[d]) > 0)) continue;
     add(x, y, own, DX[d], DY[d], n, 0, 0);
   }
+  // A ditch opens into the water beside it.
+  if (own > BANK) for (let d = 0; d < 8; d += 2) if (world.inside(x + DX[d], y + DY[d]) && world.water[(y + DY[d]) * world.w + x + DX[d]] !== WATER.none) add(x, y, own, DX[d], DY[d], own, 0, 0);
   if (count === 0) add(x, y, own, 0, 0, own, 0, 0);
 }
 
@@ -132,7 +146,7 @@ function paintTile(world: World, codes: Uint16Array, side: number, np: number, x
       // Rough edges: the grass bites into the way here and there.
       const depth = hit.depth - ((roll & 7) / 7) * (hit.level === ROAD.stone ? 0.06 : 0.2);
       if (depth <= 0) continue;
-      const code = hit.level === BANK ? bank(depth, wx, wy, light, roll) : river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
+      const code = hit.level > BANK ? ditch(hit.level, depth, wx, wy, light, roll) : hit.level === BANK ? bank(depth, wx, wy, light, roll) : river ? crossing(depth, hit.level, np, light, roll) : ground(hit.level, depth, np, wx, wy, light, roll);
       if (code !== 0) codes[at + py * side + px] = code;
     }
   }
@@ -191,6 +205,15 @@ function bank(depth: number, wx: number, wy: number, light: number, roll: number
   if (slope === 0 && depth > 0.6) return (hash2(wx >> 1, wy >> 1, 347) & 7) < 5 ? TURF[clamp(3 + light)] : EARTH[clamp(3 + light)];
   if (depth < 0.16) return EARTH[slope > 0 ? 2 : 0];
   return EARTH[clamp(2 + slope + (depth > 0.5 && slope > 0 ? 1 : 0) - (roll % 9 === 0 ? 1 : 0) + light)];
+}
+
+/** Earth thrown up on both sides, and between them water, or only mud. */
+function ditch(level: number, depth: number, wx: number, wy: number, light: number, roll: number): Code {
+  if (depth < 0.34) return EARTH[clamp((hit.lit > 0 ? 3 : 1) + light)];
+  if (level === DUG) return EARTH[roll % 5 === 0 ? 1 : 0];
+  if (depth < 0.5 && hit.lit > 0) return EARTH[0];
+  const ripple = (hash2(wx >> 1, wy >> 1, 353) & 7) < 2 ? 1 : 0;
+  return level === FULL ? WET[clamp(2 + ripple)] : MURK[clamp(ripple)];
 }
 
 /** Over a river: stepping stones, then a bridge of planks, then one of stone. */

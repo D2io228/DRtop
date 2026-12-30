@@ -1,4 +1,4 @@
-import { CHOICES, ESTATES, FORMS, ORGAN, ORGANS, POLITICS, STATUTES } from '../engine/config';
+import { CHOICES, CROWN_DEBT, ESTATES, FORMS, ORGAN, ORGANS, POLITICS, STATUTES } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
@@ -9,6 +9,7 @@ import { governorOf, handOf, officeOf } from '../politics/Bodies';
 import { estateOf, weighMood, type MoodKey } from '../politics/Estates';
 import { factsOf, weighForm } from '../politics/Forms';
 import { authorityOf, loveOf, rightOf, weighAuthority, weighLove, weighRight, type StandingKey } from '../politics/Standing';
+import { owedBy } from '../politics/CrownDebts';
 import { formOf, type State, type Vote } from '../politics/State';
 import { termLeft, weighPlot } from '../politics/Thrones';
 import { billOf, hides, weighRate } from '../politics/Treasury';
@@ -119,6 +120,28 @@ function voteRow(v: Vote): InspectorRow {
 
 const RATES = [[0.75, 'low'], [1.2, 'usual'], [1.7, 'high'], [Infinity, 'crushing']] as const;
 
+/** What the crown owes, to whom, and what its word is worth. */
+function debtRows(s: Sim, st: State, money: (sum: number) => string): InspectorRow[] {
+  const rows: InspectorRow[] = [];
+  const least = Math.round(CROWN_DEBT.believes * 100);
+  if (st.debts.length > 0) {
+    const names = st.debts.map(({ from }) => t('house.name', { name: s.families.line(s.families.get(from)?.line ?? 0)?.name ?? '' })).join(', ');
+    const n = Math.round(Math.max(...st.debts.map(({ rate }) => rate)) * 100);
+    const late = Math.max(...st.debts.map(({ missed }) => missed));
+    rows.push({
+      label: t('state.debts'), value: money(owedBy(st)), tone: late > 0 ? 'bad' : 'plain',
+      why: late > 0 ? t('state.debts.late', { names, n, late, most: CROWN_DEBT.missed }) : t('state.debts.why', { names, n }),
+    });
+  }
+  if (st.credit < 0.995 || st.debts.length > 0) {
+    rows.push({
+      label: t('state.credit'), value: percent(st.credit), bar: st.credit, tone: st.credit < CROWN_DEBT.believes ? 'bad' : 'plain',
+      why: st.broke >= 0 ? t('state.credit.broke', { year: yearOf(st.broke), n: least }) : t('state.credit.why', { n: least }),
+    });
+  }
+  return rows;
+}
+
 export function governmentView(s: Sim, k: Kingdom): GovernmentView | null {
   const st = s.states.of(k.id);
   if (!st || !k.proclaimed) return null;
@@ -131,6 +154,7 @@ export function governmentView(s: Sim, k: Kingdom): GovernmentView | null {
     { label: t('state.spent'), value: money(st.spent), why: t('state.bill', { soldiers: money(bill.soldiers), offices: money(bill.offices), court: money(bill.court), schools: money(bill.schools) }) },
   ];
   if (hides(st) >= 0.02) chest.push({ label: t('state.hidden'), value: percent(hides(st)), tone: 'bad' });
+  chest.push(...debtRows(s, st, money));
   if (st.unpaid > 0.05) chest.push({ label: t('state.unpaid'), value: percent(st.unpaid), tone: 'bad', why: t('state.unpaid.why') });
   const rate = RATES.find(([most]) => st.rate < most)?.[1] ?? 'usual';
   return {

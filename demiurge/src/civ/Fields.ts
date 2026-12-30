@@ -1,4 +1,4 @@
-import { CROP, CROP_STAGES, DROUGHT, FLOOD, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
+import { CANALS, CROP, CROP_STAGES, DROUGHT, FLOOD, HARVEST, STAGE, TICKS_PER_SEASON, TICKS_PER_YEAR, TRADE } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { cropPace, swingAt } from '../sim/Seasons';
@@ -45,7 +45,7 @@ export class Fields implements System {
         const crop = world.crop[i];
         if (crop < CROP.sown) continue;
         const ripe = crop >= CROP.ripe;
-        const pace = world.flood[i] >= FLOOD.wet ? 0 : cropPace(seasons.airAt(world, i)) * (1 - (DROUGHT.crops * world.dry[i]) / 255);
+        const pace = world.flood[i] >= FLOOD.wet ? 0 : cropPace(seasons.airAt(world, i)) * (1 - (DROUGHT.crops * world.dry[i] * (1 - CANALS.saves * world.watered[i])) / 255);
         let next: number;
         if (world.fire[i] !== 0 || world.treeStage[i] !== STAGE.none) next = CROP.tilled;
         // Frost lets green blades rest until it thaws, and what is ripe rot.
@@ -54,7 +54,7 @@ export class Fields implements System {
           if (rng.float() >= rot) continue;
           next = CROP.tilled;
         } else {
-          const step = grow * light * pace * (0.45 + 0.7 * world.fertilityAt(i)) * (0.6 + 0.5 * world.moistureAt(i));
+          const step = grow * light * pace * (0.45 + 0.7 * world.fertilityAt(i)) * (0.6 + 0.5 * Math.max(CANALS.moist * world.watered[i], world.moistureAt(i)));
           // The layer holds whole numbers: chance carries the rest.
           next = Math.min(CROP.ripe, Math.floor(crop + step + rng.float()));
         }

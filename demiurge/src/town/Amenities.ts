@@ -126,6 +126,8 @@ export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
   // Bread and water come first, but every third house may be one of books or prayer.
   if (higher >= 0 && counts[BUILDING.well] > 0 && c.buildings.length % 3 === 0) return higher;
   for (const key of PUBLIC) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
+  // A canal that has run dry once gets a basin that helps it over the next bad year.
+  if (counts[BUILDING.reservoir] < demandOf(c, 'reservoir') && s.waterworks.failed(c.id)) return BUILDING.reservoir;
   const comfort = comfortWork(c, counts);
   if (comfort >= 0 && (higher < 0 || c.buildings.length % 2 === 0)) return comfort;
   if (higher >= 0) return higher;

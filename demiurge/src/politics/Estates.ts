@@ -1,13 +1,14 @@
-import { CHOICES, CLASS_DEFS, ESTATE, ESTATES, ESTATE_OF, FORM_DEFS, JOB, POLITICS, STATUTES, TICKS_PER_YEAR, type EstateKey } from '../engine/config';
+import { CHOICES, CLASS_DEFS, CROWN_DEBT, ESTATE, ESTATES, ESTATE_OF, FORM_DEFS, JOB, POLITICS, STATUTES, TICKS_PER_YEAR, type EstateKey } from '../engine/config';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
 import { lives } from '../folk/Person';
 import { leaning } from '../realm/Character';
 import { sumOf, type Reason } from '../realm/Opinions';
+import { shameOf } from './CrownDebts';
 import type { State } from './State';
 
-export type MoodKey = `law.${string}` | 'tax' | 'voice' | 'heard' | 'hunger' | 'poor' | 'weary' | 'faith' | 'ruler' | 'plenty' | 'unpaid';
+export type MoodKey = `law.${string}` | 'tax' | 'voice' | 'heard' | 'hunger' | 'poor' | 'weary' | 'faith' | 'ruler' | 'plenty' | 'unpaid' | 'broke';
 
 const ESTATE_AT: readonly number[] = CLASS_DEFS.map(({ key }) => ESTATE[ESTATE_OF[key]]);
 const heads = new Float32Array(ESTATES.length);
@@ -64,6 +65,7 @@ export function weighMood(s: Sim, k: Kingdom, st: State, e: number): Array<Reaso
   if (key === 'commons') add('poor', (heads[e] > 0 ? Math.min(1, poor[e] / Math.max(1, k.people)) : 0) * mood.poor);
   if (key !== 'army') add('weary', k.weary * mood.weary);
   if (key === 'army' || key === 'crown') add('unpaid', st.unpaid * mood.unpaid);
+  if (key === 'merchants' || key === 'nobles') add('broke', -shameOf(s, st) * CROWN_DEBT.anger[key]);
   if (key === 'clergy') {
     const [altar, seat] = [s.faiths.of(s, k.id), s.cities.get(k.capital)];
     if (altar && seat) add('faith', seat.faith === altar.id ? mood.faith : -mood.faith);

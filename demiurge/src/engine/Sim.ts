@@ -54,6 +54,7 @@ import { GreatWaves } from '../physics/GreatWaves';
 import { Slopes } from '../physics/Slopes';
 import { Soil } from '../physics/Soil';
 import { WaterWatch } from '../civ/WaterWatch';
+import { Waterworks } from '../town/Waterworks';
 import { Strand } from '../physics/Strand';
 import { Things } from '../physics/Things';
 import { Waters } from '../physics/Waters';
@@ -133,6 +134,7 @@ export class Sim {
   readonly greatWaves = new GreatWaves();
   /** What towns have learned from floods. */
   readonly waterWatch = new WaterWatch();
+  readonly waterworks = new Waterworks();
   /** Coasts that move. */
   readonly strand = new Strand();
   readonly slopes = new Slopes();
@@ -244,7 +246,7 @@ export class Sim {
       this.climes, this.seasons, this.droughts, this.floods, this.waterWatch, this.cultures, this.houses, this.faiths, this.wind, this.planet.pressure, this.air, this.things, this.bodies, this.animals, this.movement, this.vegetation, this.grass, this.fire, this.rain, this.weather, this.cyclones, this.blizzards, this.storms, this.soil, this.waters, this.seas, this.greatWaves, this.strand, this.ice, this.slopes,
       this.auras, this.planting, this.buildings, this.cities, this.folk, this.kingdoms, this.knowledge, this.envoys, this.wars, this.diplomacy, this.unrest, this.fates, this.treks, this.raids, this.armies, this.sieges, this.battles, this.projectiles, this.routes, this.territory, this.fields, this.traffic, this.meteors, this.quakes, this.volcanoes, this.lava, this.tornadoes, this.ecology, new Calendar(), this.dragons, this.plagues, this.chronicle, this.boats, this.lanes, this.navy, this.castaways, this.trade, this.gales, this.loads, this.shocks, ...this.planet.systems,
       // The age of peoples comes last, so that the hours of everything older stay as they were.
-      this.minds, this.families, this.market, this.transport, this.clans, this.states, this.schools, this.feasts, this.rescues, this.tidings, this.spies, this.coalitions, this.leagues, this.companies, this.campaigns, this.captives, this.science,
+      this.minds, this.families, this.market, this.transport, this.clans, this.states, this.schools, this.feasts, this.rescues, this.tidings, this.spies, this.coalitions, this.leagues, this.companies, this.campaigns, this.captives, this.science, this.waterworks,
     ]) {
       this.scheduler.add(system);
     }

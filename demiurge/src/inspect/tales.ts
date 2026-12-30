@@ -206,6 +206,9 @@ const TELLERS: Record<FactType, Teller> = {
   }),
   'water.watch': teller('river', 'info', 'doom', () => ['tale.watch']),
   'dike.closed': teller('river', 'success', 'city', () => ['tale.dike']),
+  'canal.opened': teller('river', 'success', 'city', ({ kind }) => [kind === 'drain' ? 'tale.canal.drain' : 'tale.canal']),
+  'canal.dry': teller('river', 'warning', 'city', ({ why }) => [why === 'moved' ? 'tale.canal.moved' : 'tale.canal.dry']),
+  'canal.back': teller('river', 'success', 'city', () => ['tale.canal.back']),
   'wave.rose': teller('greatWave', 'danger', 'doom', () => ['tale.wave.rose']),
   'wave.over': teller('greatWave', 'danger', 'doom', (d) => {
     const cause = WAVE_CAUSES.find((id) => id === d.cause) ?? 'god';
@@ -297,6 +300,7 @@ const TELLERS: Record<FactType, Teller> = {
   'person.slew': teller('war', 'warning', 'folk', () => ['tale.person.slew']),
   'realm.coined': teller('crown', 'success', 'crown', () => ['tale.realm.coined']),
   'realm.debased': teller('crown', 'warning', 'crown', () => ['tale.realm.debased']),
+  'state.broke': teller('crown', 'danger', 'crown', () => ['tale.state.broke']),
   'city.defaulted': teller('house', 'warning', 'city', () => ['tale.city.defaulted']),
   'family.ruined': teller('house', 'warning', 'folk', () => ['tale.family.ruined']),
   'state.formed': teller('crown', 'info', 'crown', (d) => [`tale.state.formed.${d.how as 'grown'}`, { form: articled(formName(d.form as FormKey)) }]),

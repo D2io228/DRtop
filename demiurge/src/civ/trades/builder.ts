@@ -13,6 +13,7 @@ import { bag, finish, type Trade } from './trade';
 import { chop } from './woodcutter';
 import { honorBody } from '../../folk/Deeds';
 import { knob } from '../../politics/State';
+import { ditchPlaceOf } from '../../town/Waterworks';
 
 /** Houses whose builder is remembered. */
 const PROUD = new Set<string>(['hall', 'temple', 'barracks']);
@@ -92,16 +93,20 @@ export const builder: Trade = {
     const { buildings } = city;
     // Whoever has seen the water come cares for the dike first, but for one in a few.
     if (i % MASONS !== 0 && beginDike(s, i, city)) return true;
+    // Every second one digs while there is a ditch to dig.
+    if (i % 2 === 0 && s.waterworks.begin(s, i, city)) return true;
     // One in a few is a mason, for whom new houses come last.
     const b = i % MASONS === 0
       ? (pickWall(s, i, city) ?? pick(s, city, buildings, false) ?? pick(s, city, buildings, true))
       : (pick(s, city, buildings, true) ?? pick(s, city, buildings, false) ?? pickWall(s, i, city));
-    if (!b) return beginDike(s, i, city);
+    if (!b) return beginDike(s, i, city) || s.waterworks.begin(s, i, city);
     s.animals.pool.spot[i] = b.id;
     return true;
   },
   labor(s, i, city) {
     const { pool } = s.animals;
+    const ditch = ditchPlaceOf(s, i);
+    if (ditch >= 0) return pool.load[i] > 0 ? void (pool.step[i] = STEP.haul) : s.waterworks.dig(s, i, city, ditch);
     const dike = dikePlaceOf(s, i);
     if (dike >= 0) return pool.load[i] > 0 ? void (pool.step[i] = STEP.haul) : heapUp(s, i, city, dike);
     const b = s.world.buildings[pool.spot[i]];

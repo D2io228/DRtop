@@ -11,7 +11,7 @@ import {
 } from './GroundTextures';
 import { ramp } from './Palette';
 import { paintRivers, RIVER } from './RiverPainter';
-import { paintDikes, paintRoads } from './Roads';
+import { paintDikes, paintDitches, paintRoads } from './Roads';
 
 const SOIL = ink('soil');
 const ROCK = ink('rock');
@@ -109,6 +109,7 @@ export class ChunkBaker {
       this.colorRows(y, Math.min(this.side, y + 32), cx, cy, hasRiver);
       yield;
     }
+    paintDitches(world, this.codes, this.side, this.np, cx, cy);
     paintRoads(world, this.codes, this.side, this.np, cx, cy);
     paintDikes(world, this.codes, this.side, this.np, cx, cy);
     paintDecals(world, this.codes, this.side, this.np, cx, cy);

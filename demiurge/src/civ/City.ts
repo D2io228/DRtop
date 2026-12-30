@@ -102,6 +102,8 @@ export interface City {
   gone: number;
   /** What it remembers of floods; null = it has never seen one, or nobody knows of it any more. */
   high: HighWater | null;
+  /** How full its basin is, 0..1. */
+  basin: number;
   /** Seasons written down so far. */
   seasons: number;
   /** Counted anew with every census. Slots of the pool are only valid until the next birth. */
@@ -170,7 +172,7 @@ export function newCity(id: number, race: number, name: string, x: number, y: nu
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),
-    past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, seasons: 0,
+    past: new Float32Array(GOODS.length * 8), climate: 1, remembers: 0, come: 0, gone: 0, high: null, basin: 0, seasons: 0,
     members: [], buildings: [], walls: [], ring: null, unbuilt: 0, due: new Float32Array(GOODS.length), couples: 0, adults: 0, hands: 0, helpers: 0,
     prices: Float32Array.from(COMMERCE.price), level: 1, coffer: 0, taxed: 0, knobs: Float32Array.from(PLAIN), mood: 0, wealth: 0, richest: 0, poorest: 0, comfort: 0.5, debts: 0, trust: 1,
     clean: 1, care: 0, joy: 0, pride: 0, letters: 0, feast: -1, feasted: -TICKS_PER_YEAR * 9, feasts: 0, rescueDay: -1, blend: 0, foals: 0, mettle: 1, site: [],

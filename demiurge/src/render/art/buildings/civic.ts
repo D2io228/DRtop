@@ -9,7 +9,7 @@ const ELF = 1;
 const DWARF = 2;
 const ORC = 3;
 
-type CivicKey = Extract<BuildingKey, 'well' | 'granary' | 'warehouse' | 'tavern' | 'shop' | 'manor' | 'palace' | 'bath' | 'hospital' | 'theatre' | 'sewer' | 'aqueduct' | 'manufactory'>;
+type CivicKey = Extract<BuildingKey, 'well' | 'granary' | 'warehouse' | 'tavern' | 'shop' | 'manor' | 'palace' | 'bath' | 'hospital' | 'theatre' | 'sewer' | 'aqueduct' | 'reservoir' | 'manufactory'>;
 
 const stoneOf = (race: number): RampId => (race === ELF ? 'marble' : race === DWARF ? 'peaks' : race === ORC ? 'hideRed' : 'masonry');
 const roofOf = (race: number): RampId => (race === ELF ? 'silverLeaf' : race === DWARF ? 'slate' : race === ORC ? 'hide' : 'roofRed');
@@ -233,6 +233,28 @@ export const civic: Record<CivicKey, (c: Site, variant: number) => void> = {
     m.rect(-2, 13, 28, 1, 'shallow', 3);
     m.rect(-2, 14, 28, 1, id, 4);
     for (let x = 0; x < 24; x += 5) m.dot(x, 13, 'foam', 4);
+  },
+
+  /** A basin behind low walls, seen from above, with a sluice in front. */
+  reservoir({ m, race }) {
+    const id = stoneOf(race);
+    m.rect(0, 0, 24, 15, id, 2);
+    m.rect(0, 14, 24, 1, id, 4);
+    m.rect(0, 3, 1, 11, id, 4);
+    m.rect(23, 3, 1, 11, id, 1);
+    m.rect(0, 0, 24, 3, id, 1);
+    for (let x = 1; x < 24; x += 4) m.rect(x, 1, 3, 1, id, 2);
+    m.rect(2, 4, 20, 9, 'shallow', 2);
+    m.rect(2, 12, 20, 1, 'shallow', 0);
+    m.rect(2, 4, 1, 8, 'shallow', 1);
+    for (const [x, y] of [[5, 10], [12, 8], [17, 10], [8, 6], [15, 5]] as const) m.rect(x, y, 3, 1, 'shallow', 3);
+    m.dot(6, 10, 'foam', 4);
+    m.dot(18, 10, 'foam', 4);
+    m.rect(10, 0, 4, 3, 'timber', 1);
+    m.rect(11, 0, 2, 2, 'shallow', 3);
+    m.rect(9, 3, 1, 3, 'timber', 3);
+    m.rect(14, 3, 1, 3, 'timber', 2);
+    m.rect(9, 6, 6, 1, 'timber', 4);
   },
 
   manufactory(c) {

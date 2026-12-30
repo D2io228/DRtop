@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, BUILDINGS, CITY, COMMERCE, CRAFT, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, HORSES, INDUSTRY, JOB, KEEP_OF, KNOWLEDGE, LOOKS_OF_BUILDINGS, LORE, LORE_OF_BUILDING, RAW, RECIPE_LIST, RESOURCES, SHORE, SOLDIER, SOURCE_OF, TRADE, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, BUILDINGS, CANALS, CITY, COMMERCE, CRAFT, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, HORSES, INDUSTRY, JOB, KEEP_OF, KNOWLEDGE, LOOKS_OF_BUILDINGS, LORE, LORE_OF_BUILDING, RAW, RECIPE_LIST, RESOURCES, SHORE, SOLDIER, SOURCE_OF, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
@@ -213,21 +213,31 @@ function worked(world: World, c: City, tile: number): boolean {
   return c.buildings.some((b) => b.type === BUILDING.mine && Math.abs(b.x + 0.5 - x) <= reach + 1 && Math.abs(b.y + 0.5 - y) <= reach + 1);
 }
 
-/** What people expect of their fields in the air of a place, compared with mild land: they plan for the years to come, and see a drought. */
-export function climateAt(s: Sim, tile: number): number {
+/** What people expect of their fields in the air of a place, compared with mild land: they plan for the years to come, and see a drought. `watered` = share of them by a canal. */
+export function climateAt(s: Sim, tile: number, watered = 0): number {
   const { world } = s;
-  return Math.max(HARVEST.least, bountyOf(world.temperature[tile] + s.climes.ahead(s)) * (1 - s.planet.veil.dim) * (1 - (DROUGHT.crops * world.dry[tile]) / 255));
+  return Math.max(HARVEST.least, bountyOf(world.temperature[tile] + s.climes.ahead(s)) * (1 - s.planet.veil.dim) * (1 - (DROUGHT.crops * world.dry[tile] * (1 - CANALS.saves * watered)) / 255));
 }
 
 /** What one farmer of the city brings in per year, for planning. */
 export const reapOf = (c: City): number => TRADE.yields.farmer * harvestOf(c) * c.climate;
+
+/** Share of the fields of a town that drink from its canals. */
+export function wateredShare({ world }: Sim, c: City): number {
+  let [n, all] = [0, 0];
+  for (const b of c.buildings) for (const i of b.land) {
+    all++;
+    n += world.watered[i];
+  }
+  return all === 0 ? 0 : n / all;
+}
 
 /** Once per season the people look around on their land: the climate, ore, gold, and a place for a pier. */
 export function prospect(s: Sim, c: City): void {
   const { world } = s;
   const center = world.at(c.x, c.y);
   const land = world.landmass[center];
-  c.climate = climateAt(s, center);
+  c.climate = climateAt(s, center, wateredShare(s, c));
   const cx = Math.floor(c.x);
   const cy = Math.floor(c.y);
   let ore = Infinity;

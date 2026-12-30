@@ -194,3 +194,15 @@ or with time. `line.ts` shows all of it on the card of the family.
   from the atlas; crime; danger of revolt with the town and its weightiest reason). Government, laws, chest, court, votes, knowledge, throne, wars, armies and relations stood there already.
 - **Crime** (`society/Order.ts`): frauds, brawls and killings are counted in `City.wrongs` where they happen (`mind/Dealings`) and fade within about a year.
 - **Card of a person** also says which estate they stand with, and what it thinks of the crown and why (`standsRow`).
+
+### Works of water (S.13)
+
+- **Ditches** (`town/Canals.ts`, `config/canals.ts`): every third year a town that knows farming of the third age and has at least 16 people asks: which fields lie in dry ground (`thirsty`), is there a bog in the land (`bogsOf`)? `wayTo` looks for the
+  cheapest way over its own land, around houses and fields: a canal needs a river or lake that is nowhere much lower than the ground on the way, a drain has to end lower than it begins.
+- **Digging** (`town/Waterworks.ts`): every second builder works on it, tile by tile, from the far end to the water, whose bank is opened last. Its state is a layer of the world (`World.ditch`: dug, full, drain), painted by `render/Roads.ts` below the roads.
+- **What it does**: `World.watered` marks tiles within three of a full canal. A drought takes only a small part of their crops, and they never lie quite dry (`Fields`, `climateAt`). A drain takes water out of the ground beside it, season by season, until reeds become meadows.
+- **When it fails**: once a season the source is asked. When the river has moved away or a drought holds it, the canal is dry, and the fields are as they were before. A *reservoir* (`City.basin`), built after the first failure, feeds it for about a year.
+  A torn tile has to be dug again; ditches of a dead town fall in.
+- **To look at**: rows on the card of a town (with the reason why there is none), of a tile, of whoever digs; three kinds of news in the Chronicle.
+- **Debts of a crown** (`politics/CrownDebts.ts`, `CROWN_DEBT`): when the chest cannot pay soldiers and offices, and the capital knows coins, the richest house of the land lends, for an interest that grows with a bad name (`State.credit`). Rates are paid before
+  soldiers are. Four missed in a row are a bankruptcy (`state.broke`): the debts are void, nobody lends below 40 % credit, authority and the mood of merchants and nobles suffer for twelve years. Debts also push the tax rate up (`weighRate`).

@@ -1,4 +1,5 @@
 import { ESTATES, FORM_DEFS, KNOBS, KNOB, PLAIN, CHOICES, POLITICS, STATUTES, type FormDef, type FormKey, type KnobKey, type StatuteKey, STATUTE } from '../engine/config';
+import type { CrownDebt } from './CrownDebts';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
@@ -63,6 +64,10 @@ export interface State {
   got: number;
   gave: number;
   hidden: number;
+  /** What it owes to rich houses, its name with them (0..1), and the tick on which it broke its word, -1 = never. */
+  readonly debts: CrownDebt[];
+  credit: number;
+  broke: number;
   /** Share of the pay that soldiers and officials did not get. */
   unpaid: number;
   /** Tick of the last law that was asked for, and of the last crown that was given for a term. */
@@ -83,7 +88,7 @@ export function newState(s: Sim, k: Kingdom, from: State | null): State {
     id: k.id, form: from?.form ?? 0, since: s.tick, next: -1, ripe: 0,
     laws: from ? from.laws.slice() : new Uint8Array(STATUTES.length), passed: new Int32Array(STATUTES.length).fill(s.tick),
     knobs: Float32Array.from(PLAIN), power: new Float32Array(ESTATES.length), mood: new Float32Array(ESTATES.length), bodies: [],
-    chest: 0, rate: 1, income: 0, spent: 0, got: 0, gave: 0, hidden: 0, unpaid: 0, asked: s.tick, barred: 0, term: s.tick, regent: 0, plot: null, votes: [], past: [],
+    chest: 0, rate: 1, income: 0, spent: 0, got: 0, gave: 0, hidden: 0, debts: [], credit: 1, broke: -1, unpaid: 0, asked: s.tick, barred: 0, term: s.tick, regent: 0, plot: null, votes: [], past: [],
   };
   st.power[0] = 1;
   tune(st);

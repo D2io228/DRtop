@@ -183,6 +183,30 @@ export const TREASURY = {
   aid: 0.25,
 } as const;
 
+/** Money that a crown borrows from the rich houses of its land. */
+export const CROWN_DEBT = {
+  /** Loans at a time, share of a purse that a house risks, what the crown asks for (times what it lacks), and what is not worth the talk. */
+  most: 3,
+  share: 0.35,
+  ahead: 2,
+  least: 0.4,
+  /** Name (0..1) below which nobody lends, and debts, in years of income, above which nobody does. */
+  believes: 0.4,
+  burden: 1.5,
+  /** Years to pay it back; interest where the crown is trusted, and what a bad name adds. */
+  years: 6,
+  rate: 0.07,
+  risk: 0.25,
+  /** Rates missed in a row until it is bankrupt, what is left of its name, what it regains in a year, and years of shame. */
+  missed: 4,
+  broken: 0.35,
+  heals: 0.035,
+  shame: 12,
+  /** What a broken promise does to authority (0..1), and to merchants and nobles (points). */
+  weak: 0.14,
+  anger: { merchants: 30, nobles: 14 }
+} as const;
+
 /** Offices: what somebody needs for them, and what good hands are worth. */
 export const OFFICE = {
   seats: { elders: 5, council: 5, senate: 9, assembly: 9, parliament: 10, treasury: 1, courts: 2, governors: 1, taxmen: 2 } satisfies Record<OrganKey, number>,

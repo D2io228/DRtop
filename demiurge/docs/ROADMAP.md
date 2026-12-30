@@ -124,6 +124,8 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
 - [x] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
 - [x] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
+- [x] **S.13 Works of water, debts of crowns** — canals, drains, reservoirs, loans of states; what a last comparison with the wish showed to be missing. *Done when* builders dig a canal
+  that waters fields, it runs dry with its river, a basin helps for a year, a drained bog becomes land, and carts are seen within the first century.
 
 ## Later phases (each starts on "Start Phase N")
 
@@ -664,6 +666,14 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.12 | Horses die one by one, by chance, instead of by shares of the herd | A town with one or two of them lost a tenth of a horse every season and never owned a whole one |
 | S.12 | One trade with several roofs goes where its hands are wanted most (`bestPlace`) | A carpenter sat at the saw or before an empty bench for life; now they build carts once there are boards |
 | S.12 | Markets from 26 people on, wainwrights from 30 and only beside a sawmill, sooner where there are horses; a sawmill gives 12 boards for 7 logs, a wainwright two carts at a time, without iron, which most towns lack | Trade began around year 30 and carts were hardly seen within the first century |
+| S.13 | One more step than planned | Compared with the wish at the end of S.12, towns felled woods and emptied mines but did nothing with water |
+| S.13 | A canal is a line in the ground (`World.ditch`), not a small river | Rivers follow from rain and relief; a second kind would have to be kept out of floods, boats and bridges |
+| S.13 | A canal needs a river that lies high enough: 2 m of digging, and 1.3 m more with every age of farming | Water runs downhill here as well; wheels and pumps come with time |
+| S.13 | Reservoirs only after a canal has failed once | People build for the bad year they have seen |
+| S.13 | A crown borrows from the richest house of its land, at most three times at once | Towns and families had debts, states did not; a rich house now has a hold on the throne, and wars can be paid for years later |
+| S.13 | A bankrupt crown loses its name for years, not its land | Lenders are its own subjects; authority falls, merchants and nobles are angry, and from there the known ways to a revolt lead on |
+| S.13 | No building of their own for the exchange, the dry dock, the coach and the town square | Banks and companies trade shares, shipyards mend ships, post riders carry news, and every town grows around its fire: a second house would be scenery |
+| S.13 | The rows about a dike stand on the card of land, not of water | They were asked for at tiles of rivers, where no dike can be |
 
 ## Known limitations
 

@@ -1,5 +1,6 @@
 import { lettersRow } from './customs';
 import { dikePlaceOf } from '../civ/Dikes';
+import { ditchPlaceOf } from '../town/Waterworks';
 import { waterThought } from './water';
 import { ADULT, BIOMES, BREEDING, BUILDING, BUILDINGS, BURIAL, CROP, EXPAND, FIRE, FIRST_RACE, GOODS, isPerson, JOB, JOBS, RACES, STEP } from '../engine/config';
 import type { Sim } from '../engine/Sim';
@@ -225,6 +226,7 @@ function task(s: Sim, i: number, city: City): string {
     case JOB.woodcutter:
       return t('mind.work.woodcutter');
     case JOB.builder: {
+      if (ditchPlaceOf(s, i) >= 0) return t(s.waterworks.open(pool.city[i])?.kind === 'drain' ? 'mind.work.builder.drain' : 'mind.work.builder.canal');
       if (dikePlaceOf(s, i) >= 0) return t('mind.work.builder.dike');
       const b = s.world.buildings[pool.spot[i]];
       if (!b) return t('mind.work.none');

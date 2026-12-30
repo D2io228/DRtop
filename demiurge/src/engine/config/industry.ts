@@ -71,6 +71,7 @@ export const DEMAND = {
   theatre: { from: 84, each: 260 },
   sewer: { from: 80, each: 90 },
   aqueduct: { from: 90, each: 300 },
+  reservoir: { from: 30, each: 999 },
   manufactory: { from: 70, each: 160 },
   stable: { from: 26, each: 110 },
   inn: { from: 22, each: 130 },

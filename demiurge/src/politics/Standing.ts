@@ -1,4 +1,4 @@
-import { CLAIMS, CREED, ESTATE, JOB, POLITICS, RIGHT, SKILL, TICKS_PER_YEAR } from '../engine/config';
+import { CLAIMS, CREED, CROWN_DEBT, ESTATE, JOB, POLITICS, RIGHT, SKILL, TICKS_PER_YEAR } from '../engine/config';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
 import { leansTo } from '../mind/Temper';
@@ -7,9 +7,10 @@ import { edgeIn } from '../folk/Skill';
 import { sumOf, type Reason } from '../realm/Opinions';
 import { rulerOf } from '../realm/Rulers';
 import { heldFor } from '../realm/Houses';
+import { shameOf } from './CrownDebts';
 import { formOf, type State } from './State';
 
-export type StandingKey = 'claim' | 'years' | 'old' | 'faith' | 'custom' | 'will' | 'craft' | 'wins' | 'chest' | 'army' | 'nobles' | 'commons' | 'fame' | 'warmth' | 'child' | 'plain' | 'merchants';
+export type StandingKey = 'claim' | 'years' | 'old' | 'faith' | 'custom' | 'will' | 'craft' | 'wins' | 'chest' | 'army' | 'nobles' | 'commons' | 'fame' | 'warmth' | 'child' | 'plain' | 'merchants' | 'broke';
 type Reasons = Array<Reason<StandingKey>>;
 
 /** How rightful the crown is in the eyes of the people, 0..1: by claim, by years, by the age of the house, by the blessing of the priests. */
@@ -40,6 +41,7 @@ export function weighAuthority(s: Sim, k: Kingdom, st: State): Reasons {
     { key: 'nobles', points: (st.mood[ESTATE.nobles] / 100) * st.power[ESTATE.nobles] * 0.5 },
     { key: 'custom', points: leanOf(s.cultures.of(s, k.id), 'martial') * CREED.martial.war * 0.002 },
     { key: 'child', points: st.regent !== 0 ? -0.15 : 0 },
+    { key: 'broke', points: -shameOf(s, st) * CROWN_DEBT.weak },
   ] as const).filter(({ points }) => Math.abs(points) >= 0.01);
 }
 

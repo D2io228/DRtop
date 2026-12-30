@@ -31,7 +31,7 @@ const CROWD = 0.0021;
 const PLACE = 1 << 24;
 
 /** Tile of the dike somebody works on, or -1. */
-export const dikePlaceOf = (s: Sim, i: number): number => (s.animals.pool.spot[i] >= PLACE ? s.animals.pool.spot[i] - PLACE : -1);
+export const dikePlaceOf = (s: Sim, i: number): number => (s.animals.pool.spot[i] >= PLACE && s.animals.pool.spot[i] < PLACE * 2 ? s.animals.pool.spot[i] - PLACE : -1);
 
 /** Height a tile of a dike shall have. */
 const aim = (dike: Dike, k: number): number => Math.min(dike.crown, dike.ground[k] + DIKES.most);

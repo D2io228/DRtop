@@ -75,6 +75,7 @@ export const BUILDINGS = [
   { key: 'press', w: 3, h: 2, health: 1.6, wood: 18, stone: 10, work: 40, era: 7 },
   { key: 'castle', w: 4, h: 3, health: 5, wood: 20, stone: 80, work: 130, beds: 6, food: 160, era: 6 },
   { key: 'arsenal', w: 3, h: 2, health: 2.6, wood: 14, stone: 24, work: 46, goods: 40, era: 4 },
+  { key: 'reservoir', w: 3, h: 2, health: 2.4, wood: 4, stone: 26, work: 40, era: 5 },
   { key: 'fortress', w: 3, h: 3, health: 5, wood: 12, stone: 56, work: 96, beds: 4, food: 120, era: 4 },
   { key: 'wall', w: 1, h: 1, health: 2.4, wood: 2, stone: 0, work: 3, era: 4, later: { wood: 0, stone: 2 } },
   { key: 'gate', w: 1, h: 1, health: 2.8, wood: 4, stone: 0, work: 5, era: 4, later: { wood: 1, stone: 3 } },

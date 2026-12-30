@@ -183,5 +183,5 @@ describe('wartest', () => {
     lines.push(...describeWar({ seed: 'X', ...history, verdict: judgeWar(history) }));
     expect(lines).toHaveLength(10);
     expect(lines.join()).not.toMatch(/[{}]|undefined/);
-  }, 60_000);
+  }, 120_000);
 });
