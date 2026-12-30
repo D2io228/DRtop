@@ -195,7 +195,7 @@ One person, one thought every 10 ticks: `Mind.consider` scores the deeds (a pure
 A new trade = one row in `JOBS`, one file in `trades/`, one tool in `art/gear.ts`, its texts.
 
 `Kingdoms` own cities (`City.realm`), colors and capitals. `Territory` floods `World.owner` (city per tile) from all cities once per season and counts up `version`, on which `Borders`, the political map and the minimap wait. `Treks` sends settlers out (`pool.trek`) and founds their city.
-`Knowledge` adds up four lessons per season; an age (`ERAS`) opens buildings by `BuildingDef.era` and sets metal, harvest and look (`Planner.renew`).
+`Knowledge` adds up four lessons per season, `src/science/` turns them into discoveries in twelve fields (`City.ages`); each field opens its buildings by `BuildingDef.era` and sets metal, harvest or look (`Planner.renew`). See SOCIETY.md, S.11.
 `WAYS` (config) holds what sets the four peoples apart, as factors on shared rules; no code asks for a race by name except to draw it.
 `Raids` leads bands (`gather → out → loot → home`; `pool.raid`), `Plunder` picks targets and loot, `Grudges` keeps wrongs between kingdoms: they end trade, close borders and fade. `Combat` serves people, beasts and soldiers. `Routes` floods one field per city for `Walk.travelTo` over long ways.
 `Auras` keeps the gods' circles and draws them into `World.aura`; whoever needs a factor reads `FATE.toil[s.auras.at(…)]` (births, harm, soil …).

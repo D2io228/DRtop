@@ -1,4 +1,4 @@
-import { CREEDS, FACTS, KINDS_OF_FAITH, NEXT_CREED, REFORM, SIGNS_OF_FAITH, TENETS, type FaithKind } from '../engine/config';
+import { CREEDS, FACTS, KINDS_OF_FAITH, LORE, NEXT_CREED, REFORM, SIGNS_OF_FAITH, TENETS, type FaithKind } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -12,14 +12,14 @@ export const creedDef = (faith: Faith): (typeof CREEDS)[FaithKind] => CREEDS[KIN
 /** What a prophet speaks of: whatever the land and the life of the town make people wonder about. */
 export function kindFor(s: Sim, home: City | null, mother: Faith | null, seed: number): number {
   if (mother) {
-    const next = NEXT_CREED[KINDS_OF_FAITH[mother.kind]]?.filter((kind) => CREEDS[kind].era <= (home?.era ?? 0)) ?? [];
+    const next = NEXT_CREED[KINDS_OF_FAITH[mother.kind]]?.filter((kind) => CREEDS[kind].era <= (home?.ages[LORE.philosophy] ?? 0)) ?? [];
     return next.length > 0 && hash01(seed, 3, 611) < REFORM.turns ? KINDS_OF_FAITH.indexOf(next[seed % next.length]) : mother.kind;
   }
   const life = home ? lifeOf(s, [home]) : null;
   let [best, most] = [0, -Infinity];
   for (const [n, key] of KINDS_OF_FAITH.entries()) {
     const { from, era } = CREEDS[key];
-    if (key === 'savior' || era > (home?.era ?? 0)) continue;
+    if (key === 'savior' || era > (home?.ages[LORE.philosophy] ?? 0)) continue;
     let points = hash01(n, seed, 613) * 14;
     if (life) for (const fact of FACTS) points += (from[fact] ?? 0) * life[fact];
     if (points > most) [best, most] = [n, points];

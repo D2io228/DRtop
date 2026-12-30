@@ -1,4 +1,4 @@
-import { ARM, CAMPAIGN, ERAS } from '../engine/config';
+import { ARM, CAMPAIGN, ERAS, LORE } from '../engine/config';
 import { yearOf } from '../engine/Calendar';
 import type { Sim } from '../engine/Sim';
 import { t, type StrKey } from '../engine/strings';
@@ -19,7 +19,7 @@ export function campaignRows(s: Sim, army: Army): InspectorRow[] {
     arms.riders > 0 ? t('inspect.arms.riders', { n: arms.riders }) : '', arms.pikes > 0 ? t('inspect.arms.pikes', { n: arms.pikes }) : '',
     arms.guns > 0 ? t('inspect.arms.guns', { n: arms.guns, shots: arms.shots }) : '',
   ].filter((word) => word !== '');
-  const rows: InspectorRow[] = [{ label: t('inspect.arms'), value: t(`arms.${ERAS[k.era].key}`), why: [...kinds, t('inspect.arms.why')].join('. ') }];
+  const rows: InspectorRow[] = [{ label: t('inspect.arms'), value: t(`arms.${ERAS[k.ages[LORE.war]].key}`), why: [...kinds, t('inspect.arms.why')].join('. ') }];
   const lot = s.campaigns.of(army.id);
   if (!lot) return rows;
   const share = `${Math.round(lot.line * 100)} %`;
@@ -27,7 +27,7 @@ export function campaignRows(s: Sim, army: Army): InspectorRow[] {
     label: t('inspect.line'), value: share, bar: lot.line, tone: lot.line > 0.6 ? 'good' : lot.line > 0.25 ? 'fair' : 'bad',
     why: lot.from === '' ? t('inspect.line.none') : lot.cut !== '' ? t('inspect.line.cut', { name: lot.cut, from: lot.from }) : t('inspect.line.why', { from: lot.from, share }),
   });
-  if (k.era < CAMPAIGN.paid) rows.push({ label: t('inspect.pay'), value: t('inspect.pay.none'), why: t('inspect.pay.none.why') });
+  if (k.ages[LORE.economy] < CAMPAIGN.paid) rows.push({ label: t('inspect.pay'), value: t('inspect.pay.none'), why: t('inspect.pay.none.why') });
   else rows.push({ label: t('inspect.pay'), value: lot.owed < 0.15 ? t('inspect.pay.good') : t('inspect.pay.owed', { time: lasted(lot.owed) }), tone: lot.owed < 0.15 ? 'good' : lot.owed < 0.8 ? 'fair' : 'bad', why: t('inspect.pay.why', { n: Math.round(lot.paid) }) });
   if (lot.sick + lot.dead > 0) rows.push({ label: t('inspect.sick'), value: String(lot.sick), tone: lot.sick > army.people * 0.15 ? 'bad' : 'fair', why: t('inspect.sick.why', { dead: lot.dead }) });
   if (lot.left > 0) rows.push({ label: t('inspect.deserted'), value: String(lot.left), tone: 'bad', why: t('inspect.deserted.why') });

@@ -1,4 +1,4 @@
-import { ORGAN, CHOICES, ESTATE, ESTATES, POLITICS, RELATION, STATUTE, STATUTES, TEMPERS, TICKS_PER_YEAR, VALUES, type EstateKey } from '../engine/config';
+import { CHOICES, ESTATE, ESTATES, LORE, ORGAN, POLITICS, RELATION, STATUTE, STATUTES, TEMPERS, TICKS_PER_YEAR, VALUES, type EstateKey } from '../engine/config';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
 import { leansTo } from '../mind/Temper';
@@ -43,7 +43,7 @@ export function wanted(s: Sim, k: Kingdom, st: State, f: Facts): { topic: number
   for (let topic = 0; topic < CHOICES.length; topic++) {
     const now = sumOf(weighLaw(s, k, st, f, topic, st.laws[topic]));
     for (let choice = 0; choice < CHOICES[topic].length; choice++) {
-      if (choice === st.laws[topic] || (CHOICES[topic][choice].era ?? 0) > k.era) continue;
+      if (choice === st.laws[topic] || (CHOICES[topic][choice].era ?? 0) > k.ages[LORE.government]) continue;
       // A law that has only just been made is left alone for a while.
       const fresh = Math.max(0, 1 - (s.tick - st.passed[topic]) / (POLITICS.settled * 2 * TICKS_PER_YEAR)) * 1.5;
       const lead = sumOf(weighLaw(s, k, st, f, topic, choice)) - now - fresh;

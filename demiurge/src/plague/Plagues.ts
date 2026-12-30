@@ -8,6 +8,7 @@ import { illOf, suffers, tollOf } from './Illness';
 import { makePlague, type OriginKey, type Plague } from './Plague';
 import { review } from './Quarantine';
 import { raise } from './Risen';
+import { relief } from '../science/Fields';
 
 const LOOKS_AT_GATES = Math.max(1, Math.round((QUARANTINE.every * TICKS_PER_YEAR) / SLOW_TICK));
 
@@ -84,7 +85,8 @@ export class Plagues implements System {
       return;
     }
     if (s.tick >= ill.from) {
-      const care = 1 - (s.cities.get(pool.city[i])?.care ?? 0) * TOWN.heal;
+      const home = s.cities.get(pool.city[i]);
+      const care = home ? (1 - home.care * TOWN.heal) * relief(home.ages) : 1;
       pool.health[i] -= care * (tollOf(s, i, plague, ill) / 100) * (THINK_EVERY / Math.max(THINK_EVERY, ill.until - ill.from));
       if (pool.health[i] <= 0) return s.animals.kill(s, i, plague.kind === 0 ? 'plague' : 'undead');
       if (s.tick >= ill.until) {

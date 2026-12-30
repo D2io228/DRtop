@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AURA, AURA_KIND, AURAS, ERAS, FATE, FIRST_RACE, GOOD, LESSON, SPECIE, STAGE, STEP, TICKS_PER_YEAR, TREE, yearsToTicks } from '../src/engine/config';
+import { ERA, AURA, AURA_KIND, AURAS, ERAS, FATE, FIRST_RACE, GOOD, LESSON, SPECIE, STAGE, STEP, TICKS_PER_YEAR, TREE, yearsToTicks } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { t } from '../src/engine/strings';
 import { giftFor, learn } from '../src/civ/Knowledge';
@@ -170,7 +170,10 @@ describe('gift of knowledge', () => {
     if (!k) throw new Error('no kingdom');
     k.knowledge = ERAS[k.era].knowledge;
     for (let era = k.era; era + 1 < ERAS.length; era++) {
-      for (let n = 0; n < 4; n++) learn(s, k, LESSON.gift, giftFor(k));
+      for (let n = 0; n < 4; n++) {
+        learn(s, k, LESSON.gift, giftFor(k));
+        s.science.reveal(s, k);
+      }
       expect(k.era).toBe(era + 1);
       expect(c.era).toBe(era + 1);
     }
@@ -224,11 +227,11 @@ describe('the powers', () => {
     expect(gift.canApply?.(use, c.x + 3, c.y)).toBe(true);
     const before = k.knowledge;
     gift.apply(use, sample(c.x + 3, c.y));
-    expect(k.era).toBe(1);
+    expect(k.era).toBe(ERA.bronze);
     expect(k.knowledge).toBe(before + Math.ceil((ERAS[k.era + 1].knowledge - ERAS[k.era].knowledge) / 4));
     const lore = describeCity(s, c).sections.find(({ label }) => label === t('inspect.lore'));
-    expect(lore?.rows.some(({ why }) => why?.includes('A god has given 50'))).toBe(true);
-    expect(use.said[0]).toContain('+50');
+    expect(lore?.rows.some(({ why }) => why?.includes('A god has given 49'))).toBe(true);
+    expect(use.said[0]).toContain('+49');
   });
 
   it('nobody is touched where no god has been', () => {

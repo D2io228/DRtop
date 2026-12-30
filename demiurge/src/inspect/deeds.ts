@@ -6,6 +6,7 @@ import type { City } from '../civ/City';
 import { fameOf, worth as renownOf } from '../folk/Deeds';
 import type { Deed, Person } from '../folk/Person';
 import { gradeOf, tradesOf } from '../folk/Skill';
+import { findText } from './finds';
 import type { InspectorModel, InspectorRow } from './model';
 import { epithetOf, realmName } from './names';
 import { signed, signedFine } from './stores';
@@ -54,6 +55,7 @@ export function deedText({ key, about, n }: Deed): string {
   const { key: feat } = FEATS[key];
   switch (feat) {
     case 'master': return about === 'ruler' ? t('deed.master.ruler') : t('deed.master', { about: t(`job.${about as JobKey}`).toLowerCase() });
+    case 'discovery': case 'insight': return t(`deed.${feat}`, { about: findText(about) });
     case 'age': return t('deed.age', { about: t(`era.${about as 'iron'}`) });
     case 'built': return t(n === 1 ? 'deed.built' : 'deed.built.many', { n, about: t(`building.${about as 'hall'}`).toLowerCase() });
     case 'beast': return t(n === 1 ? 'deed.beast' : 'deed.beast.many', { n, about: t(n === 1 ? `species.${about as 'wolf'}` : `species.${about as 'wolf'}.many`).toLowerCase() });

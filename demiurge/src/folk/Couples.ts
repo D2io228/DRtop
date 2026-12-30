@@ -1,5 +1,5 @@
 import { manner, mannerOf } from '../culture/Customs';
-import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, LEARNING, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
+import { ADULT, AIM, BEARS, CHILDREN, FAMILY, FIRST_RACE, HOUSE, JOB, LEARNING, LORE, RENOWN, STRANGERS, TEMPER, TRAIT_DEFS, WED, WEDLOCK, yearsToTicks } from '../engine/config';
 import { hash01 } from '../engine/Rng';
 import { atFeud } from '../society/Clan';
 import { weightOfClass } from '../society/Honor';
@@ -218,7 +218,7 @@ function invite(s: Sim, c: City, woman: boolean): void {
     pool.flags[i] = woman ? pool.flags[i] | FLAG.female : pool.flags[i] & ~FLAG.female;
     pool.rations[i] = 1;
     s.folk.of(s, i).origin = ORIGIN.afar;
-    s.folk.of(s, i).letters = rng.chance(Math.min(0.9, c.era * LEARNING.strangers));
+    s.folk.of(s, i).letters = rng.chance(Math.min(0.9, c.ages[LORE.philosophy] * LEARNING.strangers));
     s.cities.join(s, i, c);
     c.strangers++;
     return;

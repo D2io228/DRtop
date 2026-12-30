@@ -63,6 +63,7 @@ export * from './config/diplomacy';
 export * from './config/war';
 export * from './config/army';
 export * from './config/arms';
+export * from './config/discoveries';
 export * from './config/campaign';
 export * from './config/battle';
 export * from './config/siege';

@@ -1,11 +1,11 @@
 import { leanOf } from '../culture/Culture';
 import { lawIn } from '../politics/State';
 import { customIn, manner } from '../culture/Customs';
-import { AMENITY_OF, BUILDING, BUILDING_DEFS, GOOD, HABIT, INN, KEEP, LEARNING, POST, TICKS_PER_YEAR, TOWN } from '../engine/config';
+import { AMENITY_OF, BUILDING, GOOD, HABIT, INN, KEEP, LEARNING, POST, TICKS_PER_YEAR, TOWN } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
-import { demandOf } from '../civ/Supply';
+import { demandOf, knows } from '../civ/Supply';
 import { wildNear } from '../transport/Herd';
 import { STAND } from '../world/Building';
 
@@ -66,7 +66,7 @@ export function wayWork(s: Sim, c: City, counts: Uint16Array): number {
 /** Houses of rule: a court and a treasury where the ruler lives, and somebody who speaks for them in towns far away. */
 function ruleWork(s: Sim, k: Kingdom, c: City, counts: Uint16Array): number {
   const { court, treasury, governor } = TOWN.rule;
-  const may = (type: number): boolean => counts[type] === 0 && c.era >= BUILDING_DEFS[type].era;
+  const may = (type: number): boolean => counts[type] === 0 && knows(c, type);
   if (k.capital === c.id) {
     if (k.people >= treasury && may(BUILDING.treasury)) return BUILDING.treasury;
     return k.people >= court && may(BUILDING.court) ? BUILDING.court : -1;
@@ -90,17 +90,19 @@ function higherWork(s: Sim, k: Kingdom | null, c: City, counts: Uint16Array): nu
   const faith = s.faiths.get(c.faith);
   const state = k ? s.states.of(k.id) : null;
   const law = state ? lawIn(state, 'schooling') : 'family';
-  const lacks = (key: 'school' | 'library' | 'academy' | 'university' | 'monastery'): boolean => counts[BUILDING[key]] < demandOf(c, key);
+  const lacks = (key: 'school' | 'library' | 'academy' | 'university' | 'monastery' | 'press'): boolean => counts[BUILDING[key]] < demandOf(c, key);
   if (faith && faith.cities > 1 && lacks('monastery')) return BUILDING.monastery;
   if (law !== 'family' && law !== 'religious' && lacks('school')) return BUILDING.school;
   // A people that thinks much of books opens a school whatever the law says.
   if (leanOf(s.cultures.get(c.culture), 'scholarly') > LEARNING.keen && lacks('school')) return BUILDING.school;
   if (c.letters >= LEARNING.readers && lacks('library')) return BUILDING.library;
+  // Where many can read, printing pays for itself.
+  if (c.letters >= LEARNING.readers * 1.5 && lacks('press') && knows(c, BUILDING.press)) return BUILDING.press;
   const seat = k !== null && k.capital === c.id;
   if ((seat || c.letters >= LEARNING.readers * 2) && counts[BUILDING.library] > 0 && lacks('academy')) return BUILDING.academy;
   if (seat && counts[BUILDING.academy] > 0 && lacks('university')) return BUILDING.university;
   const holy = faith !== null && (faith.city === c.id || (seat && s.faiths.of(s, c.realm) === faith));
-  return holy && c.members.length >= TOWN.cathedral && c.era >= BUILDING_DEFS[BUILDING.cathedral].era && counts[BUILDING.cathedral] === 0 ? BUILDING.cathedral : -1;
+  return holy && c.members.length >= TOWN.cathedral && knows(c, BUILDING.cathedral) && counts[BUILDING.cathedral] === 0 ? BUILDING.cathedral : -1;
 }
 
 function comfortWork(c: City, counts: Uint16Array): number {
@@ -108,11 +110,23 @@ function comfortWork(c: City, counts: Uint16Array): number {
   return -1;
 }
 
+/** The first school does not wait until every street has its well and its tavern: not where the law wants one, nor where somebody is on to something. */
+function firstSchool(s: Sim, k: Kingdom | null, c: City, counts: Uint16Array): boolean {
+  if (!k || counts[BUILDING.school] > 0 || counts[BUILDING.well] === 0 || demandOf(c, 'school') === 0) return false;
+  const state = s.states.of(k.id);
+  const law = state ? lawIn(state, 'schooling') : 'family';
+  return law === 'town' || law === 'state' || (k.capital === c.id && s.science.pupils.has(k.id));
+}
+
 /** The next public building, or -1. */
 export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
-  for (const key of PUBLIC) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
   const k = s.kingdoms.get(c.realm);
-  const [comfort, higher] = [comfortWork(c, counts), higherWork(s, k, c, counts)];
+  if (firstSchool(s, k, c, counts)) return BUILDING.school;
+  const higher = higherWork(s, k, c, counts);
+  // Bread and water come first, but every third house may be one of books or prayer.
+  if (higher >= 0 && counts[BUILDING.well] > 0 && c.buildings.length % 3 === 0) return higher;
+  for (const key of PUBLIC) if (counts[BUILDING[key]] < demandOf(c, key)) return BUILDING[key];
+  const comfort = comfortWork(c, counts);
   if (comfort >= 0 && (higher < 0 || c.buildings.length % 2 === 0)) return comfort;
   if (higher >= 0) return higher;
   const rule = k && k.proclaimed ? ruleWork(s, k, c, counts) : -1;
@@ -120,7 +134,7 @@ export function publicWork(s: Sim, c: City, counts: Uint16Array): number {
   const arms = k && k.proclaimed ? warWork(s, k, c, counts) : -1;
   if (arms >= 0) return arms;
   // Only the capital of a realm that is worth it gets a palace.
-  if (k && k.proclaimed && k.capital === c.id && k.people >= TOWN.palace && c.era >= BUILDING_DEFS[BUILDING.palace].era && counts[BUILDING.palace] === 0) return BUILDING.palace;
+  if (k && k.proclaimed && k.capital === c.id && k.people >= TOWN.palace && knows(c, BUILDING.palace) && counts[BUILDING.palace] === 0) return BUILDING.palace;
   return -1;
 }
 

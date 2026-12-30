@@ -247,7 +247,7 @@ describe('the Inspector', () => {
 
   it('has words for every deed, every title and every grade', () => {
     for (const { key } of FEATS) {
-      const about = key === 'master' ? 'smith' : key === 'age' ? 'iron' : key === 'built' ? 'temple' : key === 'beast' ? 'bear' : 'Somewhere';
+      const about = key === 'master' ? 'smith' : key === 'age' ? 'iron' : key === 'built' ? 'temple' : key === 'beast' ? 'bear' : key === 'discovery' || key === 'insight' ? 'tally' : 'Somewhere';
       for (const n of [1, 3]) {
         const text = deedText({ key: FEATS.findIndex((def) => def.key === key), about, n, first: 0, last: 0 });
         expect(text).not.toMatch(/[{}]|undefined|deed\./);

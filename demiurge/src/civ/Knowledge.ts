@@ -1,18 +1,19 @@
 import { readingOf } from '../culture/Schools';
-import { ERAS, JOB, KNOB, KNOWLEDGE, LEARNING, LESSON, LESSONS, RACES, TICKS_PER_SEASON } from '../engine/config';
+import { ERAS, JOB, KNOB, KNOWLEDGE, LEARNING, LESSON, LESSONS, LORE, RACES, TICKS_PER_SEASON } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { swayOf } from '../realm/Rulers';
 import type { Kingdom } from './Kingdoms';
 import { honorBody } from '../folk/Deeds';
 import { levelOf } from '../folk/Skill';
+import { lift, spread } from '../science/Fields';
 import { STATE } from '../sim/Creatures';
 
 /** Share of a year's sum that a season keeps: the sum of the last year, about. */
 const FADE = 0.75;
 
 /** How quickly the people of a kingdom learn, led by the ruler they have and by what their culture thinks of books. */
-export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit')) * (k.cities.find(({ id }) => id === k.capital)?.way.wit ?? 1) * (k.era < LEARNING.era ? 1 : readingOf(k));
+export const witOf = (k: Kingdom): number => KNOWLEDGE.wit[RACES[k.race].key] * (1 + swayOf(k, 'wit')) * (k.cities.find(({ id }) => id === k.capital)?.way.wit ?? 1) * (k.ages[LORE.philosophy] < LEARNING.era ? 1 : readingOf(k));
 
 /** What living together teaches in a year. */
 export const fromPeople = (k: Kingdom): number => Math.sqrt(k.people) * KNOWLEDGE.perHead * witOf(k);
@@ -37,13 +38,13 @@ export function meet(a: Kingdom | null, b: Kingdom | null): void {
   b.met.add(a.id);
 }
 
-/** A kingdom learns something. Enough of it opens a new age. */
+/** A kingdom learns something. What becomes of it is a matter of those who think about it (`Science`). */
 export function learn(s: Sim, k: Kingdom, lesson: number, amount: number): void {
   // What a state does for its schools shows in everything people learn by themselves.
   const won = lesson === LESSON.gift ? amount : amount * (s.states.of(k.id)?.knobs[KNOB.learn] ?? 1);
   k.learned[lesson] += won;
   k.knowledge += won;
-  while (k.era + 1 < ERAS.length && k.knowledge >= ERAS[k.era + 1].knowledge) enter(s, k, k.era + 1);
+  spread(k, lesson, won);
 }
 
 /** The scholar who knows most, or -1. */
@@ -52,6 +53,12 @@ function brightest(s: Sim, k: Kingdom): number {
   let best = -1;
   for (const c of k.cities) for (const i of c.members) if (pool.job[i] === JOB.scholar && pool.state[i] !== STATE.dead && pool.city[i] === c.id && (best < 0 || levelOf(s, i, JOB.scholar) > levelOf(s, best, JOB.scholar))) best = i;
   return best;
+}
+
+/** Teaches a kingdom everything up to an age at once. */
+export function raise(s: Sim, k: Kingdom, era: number): void {
+  lift(k.ages, k.fields, era);
+  if (era > k.era) enter(s, k, era);
 }
 
 /** The first day of a new age. */

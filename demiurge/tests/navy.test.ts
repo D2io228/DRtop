@@ -10,7 +10,7 @@ import { landingsAt } from '../src/sea/Landings';
 import { STATE } from '../src/sim/Creatures';
 import { LEG } from '../src/war/Voyage';
 import { armyOf, campaign, heard, moor, NORTH, shores, until } from './straits';
-import { run } from './worlds';
+import { aged, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -75,7 +75,8 @@ describe('an invasion', () => {
   it('goes by itself: the ruler orders the ships, and waits for them', { timeout: 60_000 }, () => {
     const w = shores(90, 14);
     const { s, a, b, from, to } = w;
-    from.era = a.era = 2;
+    aged(a, 4);
+    from.era = 4;
     moor(w, BOAT.fisher);
     expect(until(s, 40, () => s.lanes.best(s, a, to.id) !== null)).toBe(true);
     s.wars.declare(s, a, b);

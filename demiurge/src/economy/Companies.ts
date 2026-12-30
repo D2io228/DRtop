@@ -1,4 +1,4 @@
-import { COMPANY, COMPANY_NAMES, TICKS_PER_YEAR } from '../engine/config';
+import { COMPANY, COMPANY_NAMES, LORE, TICKS_PER_YEAR } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -60,7 +60,7 @@ export class Companies implements System {
   }
 
   private consider(s: Sim, c: City): void {
-    if (c.era < COMPANY.era || c.held !== 0 || this.all.filter(({ ended }) => ended < 0).length >= COMPANY.most) return;
+    if (c.ages[LORE.economy] < COMPANY.era || c.held !== 0 || this.all.filter(({ ended }) => ended < 0).length >= COMPANY.most) return;
     let routes = 0;
     for (const route of s.trade.of(c.id)) if (route.halt === null) routes++;
     if (routes < COMPANY.routes) return;

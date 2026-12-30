@@ -28,7 +28,7 @@ export const EARNED: Record<TitleKey, (p: Person) => boolean> = {
   terrible: (p) => countOf(p, 'foe') >= RENOWN.foes && has(p, 'cruel', 'wrathful'),
   bold: (p) => countOf(p, 'foe') >= RENOWN.foes && has(p, 'brave', 'proud', 'strong'),
   fierce: (p) => countOf(p, 'foe') >= RENOWN.foes,
-  wise: (p) => countOf(p, 'age') > 0,
+  wise: (p) => countOf(p, 'age') + countOf(p, 'discovery') > 0,
   undying: (p) => countOf(p, 'escape') >= RENOWN.escapes,
   silvertongue: (p) => countOf(p, 'pact') >= RENOWN.pacts,
   bearslayer: (p) => countOf(p, 'beast', 'bear') >= RENOWN.bears,

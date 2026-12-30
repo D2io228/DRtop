@@ -2,7 +2,7 @@
 export const LEARNING = {
   /** Ticks between two looks; the age in which people begin to write. */
   every: 50,
-  era: 1,
+  era: 3,
   /** Years between which a child learns to read, chance per year at home when a parent reads, and when nobody is taught at school (law: learning is a matter of the family). */
   ages: [5, 0.95],
   home: 0.02,
@@ -26,7 +26,7 @@ export const LEARNING = {
   keen: 0.15,
   readers: 0.12,
   /** Strangers who can read, for each age. */
-  strangers: 0.12,
+  strangers: 0.06,
 } as const;
 
 /** What people pray to. Order is part of the save format: only append. The last one is founded by towns that were saved, never by a prophet. */
@@ -48,9 +48,9 @@ export const CREEDS: Readonly<Record<FaithKind, CreedDef>> = {
   heavens: { signs: ['sun', 'moon', 'star'], era: 0, from: { farms: 16, dry: 10, cold: 10 }, sermon: 0, schism: 0, loyalty: 1, wit: 0.04, zeal: 1 },
   elders: { signs: ['raven', 'horn', 'eye'], era: 0, from: { clans: 26, old: 8, high: 8 }, sermon: -2, schism: 0.4, loyalty: 3, wit: 0, zeal: 0.8 },
   elements: { signs: ['flame', 'river', 'mountain', 'tree'], era: 0, from: { woods: 16, wet: 12, high: 10, harbor: 8, hunt: 20 }, sermon: 0, schism: 0, loyalty: 0, wit: 0, zeal: 0.8 },
-  many: { signs: ['star', 'flame', 'horn', 'river', 'wheel'], era: 1, from: { crowd: 16, trade: 14, harbor: 10 }, sermon: -1, schism: -0.8, loyalty: 1, wit: 0.02, zeal: 0.6 },
-  one: { signs: ['sun', 'eye', 'hand', 'flame'], era: 2, from: { written: 18, crowd: 10, swords: 10 }, sermon: 3, schism: 0.8, loyalty: 3, wit: 0, zeal: 1.4 },
-  wisdom: { signs: ['wheel', 'eye', 'star', 'mountain'], era: 2, from: { written: 12, trade: 10 }, sermon: 0, schism: -0.4, loyalty: 0, wit: 0.14, zeal: 0.4 },
+  many: { signs: ['star', 'flame', 'horn', 'river', 'wheel'], era: 3, from: { crowd: 16, trade: 14, harbor: 10 }, sermon: -1, schism: -0.8, loyalty: 1, wit: 0.02, zeal: 0.6 },
+  one: { signs: ['sun', 'eye', 'hand', 'flame'], era: 4, from: { written: 18, crowd: 10, swords: 10 }, sermon: 3, schism: 0.8, loyalty: 3, wit: 0, zeal: 1.4 },
+  wisdom: { signs: ['wheel', 'eye', 'star', 'mountain'], era: 4, from: { written: 12, trade: 10 }, sermon: 0, schism: -0.4, loyalty: 0, wit: 0.14, zeal: 0.4 },
   savior: { signs: ['hand'], era: 0, from: {}, sermon: 2, schism: -0.6, loyalty: 4, wit: 0, zeal: 0.7 },
 };
 /** What a daughter faith may turn into: old gods become one, and one god becomes a question. */

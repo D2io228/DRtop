@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AMENITY_OF, BUILDING, BUILDINGS, GOOD, isRampart, JOB, QUARTER, QUARTER_OF, RANKS, TOWN } from '../src/engine/config';
+import { ERA, AMENITY_OF, BUILDING, BUILDINGS, GOOD, isRampart, JOB, QUARTER, QUARTER_OF, RANKS, TOWN } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { rankFor, type City } from '../src/civ/City';
 import { findPlot } from '../src/civ/Layout';
@@ -18,7 +18,7 @@ import { build, flat, hush, realmOf, run, town } from './worlds';
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
 const text = ({ sections }: InspectorModel): string => sections.flatMap(({ label, rows }) => [label, ...rows.map(({ label: name, value, why }) => `${name}: ${value} ${why ?? ''}`)]).join('\n');
-const settled = (s: Sim, people = 20, era = 2): City => {
+const settled = (s: Sim, people = 20, era: number = ERA.iron): City => {
   const c = town(s, people, 100, 100, 0, era);
   run(s, 320);
   return c;

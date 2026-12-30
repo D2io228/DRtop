@@ -1,4 +1,4 @@
-import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, CRAFT, ERAS, RENEW, TRADE, VENTURE, WORKSHOPS } from '../engine/config';
+import { BUILDING, BUILDING_DEFS, BUILDINGS, CITY, CRAFT, ERAS, LORE, RENEW, TRADE, VENTURE, WORKSHOPS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { STAND, type Building } from '../world/Building';
 import { foodOf, goodsOf, hungerOf, wayOf, type City } from './City';
@@ -99,7 +99,7 @@ export function plan(s: Sim, c: City): void {
   const quarter = quarterFor(c, type, buyer);
   const plot = type === BUILDING.hearth ? { x, y } : findPlot(s, c, type, quarter);
   if (!plot || !s.buildings.fits(s.world, type, plot.x, plot.y)) return;
-  const b = s.buildings.begin(s, { type, race: c.race, look: lookFor(quarter, type, ERAS[c.era].look), color: c.color, ...plot, city: c.id });
+  const b = s.buildings.begin(s, { type, race: c.race, look: lookFor(quarter, type, ERAS[c.ages[LORE.building]].look), color: c.color, ...plot, city: c.id });
   b.quarter = quarter;
   c.buildings.push(b);
   if (buyer) buy(s, c, b, buyer);
@@ -108,7 +108,7 @@ export function plan(s: Sim, c: City): void {
 
 /** Brings old buildings to the look of the age, a few at a time: first the hall, then outward from the plaza. */
 export function renew(s: Sim, c: City): void {
-  const { look } = ERAS[c.era];
+  const { look } = ERAS[c.ages[LORE.building]];
   let open = 0;
   for (const b of c.buildings) if (b.next >= 0) open++;
   for (let most = 1 + Math.floor(c.members.length / RENEW.each); open < most; open++) {

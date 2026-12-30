@@ -17,9 +17,9 @@ interface EngineDef {
 }
 export const ENGINES: readonly EngineDef[] = [
   { key: 'ram', crew: 4, least: 2, builds: 7, every: 1.6, pace: 0.62, harm: 0.36, era: 0 },
-  { key: 'catapult', crew: 3, least: 1, builds: 10, every: 4, pace: 0.5, harm: 0.75, era: 2 },
-  { key: 'trebuchet', crew: 5, least: 3, builds: 16, every: 6.5, pace: 0.4, harm: 1.5, era: 3 },
-  { key: 'cannon', crew: 3, least: 2, builds: 6, every: 5.5, pace: 0.42, harm: 1.9, era: 4 },
+  { key: 'catapult', crew: 3, least: 1, builds: 10, every: 4, pace: 0.5, harm: 0.75, era: 4 },
+  { key: 'trebuchet', crew: 5, least: 3, builds: 16, every: 6.5, pace: 0.4, harm: 1.5, era: 6 },
+  { key: 'cannon', crew: 3, least: 2, builds: 6, every: 5.5, pace: 0.42, harm: 1.9, era: 8 },
 ];
 
 /** An army before a city: from the first alarm to the last house. */

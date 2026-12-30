@@ -8,7 +8,7 @@ import type { PastWarView, WarView } from '../inspect/war';
 import { Banner } from './Banner';
 import { Button, IconButton } from './Button';
 import { useEngine, useSlice } from './engine';
-import { Government } from './Government';
+import { Government, Part } from './Government';
 import { Icon } from './Icon';
 import { Row } from './InspectorPanel';
 import { Sum, Why } from './Items';
@@ -136,6 +136,7 @@ function Detail({ view }: { view: KingdomView }) {
           </dl>
         </section>
         {view.government && <Government view={view.government} />}
+        <Part title="inspect.science" rows={view.science} />
         {view.reigns.length > 0 && (
           <section>
             <h3 className="panel-group">{t('house.rulers')}</h3>

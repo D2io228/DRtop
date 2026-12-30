@@ -9,7 +9,7 @@ const ELF = 1;
 const DWARF = 2;
 const ORC = 3;
 
-type LearnedKey = Extract<BuildingKey, 'school' | 'library' | 'academy' | 'university' | 'shrine' | 'monastery' | 'cathedral'>;
+type LearnedKey = Extract<BuildingKey, 'school' | 'library' | 'academy' | 'university' | 'shrine' | 'monastery' | 'cathedral' | 'press'>;
 
 const stoneOf = (race: number): RampId => (race === ELF ? 'marble' : race === DWARF ? 'peaks' : race === ORC ? 'hideRed' : 'masonry');
 const roofOf = (race: number): RampId => (race === ELF ? 'silverLeaf' : race === DWARF ? 'slate' : race === ORC ? 'hide' : 'roofRed');
@@ -91,6 +91,40 @@ export const learning: Record<LearnedKey, (c: Site) => void> = {
     banner(m, 4, 2, 1, 4, cloth);
     if (race === ORC) skull(m, 7, 19);
     else lantern(m, 16, 0);
+  },
+
+  press(c) {
+    const { m, race, cloth } = c;
+    const id = stoneOf(race);
+    // A wide workshop with a great window, sheets hung up to dry, and the sign of the open book.
+    m.rect(-1, 0, 25, 1, id, 2);
+    m.wall(0, 1, 23, 11, race === ELF || race === ORC ? 'timber' : 'plaster', race === ORC ? boards : plain);
+    m.rect(0, 1, 23, 2, id, 3);
+    for (const x of [0, 7, 22]) m.rect(x, 1, 1, 11, 'timber', 2);
+    m.rect(2, 1, 4, 7, 'night', 1);
+    m.rect(3, 1, 2, 6, 'timber', 3);
+    m.shines('door', 2, 1, 4, 7);
+    // The press itself, seen through the window.
+    m.rect(9, 3, 8, 7, 'night', 1);
+    m.shines('pane', 9, 3, 8, 7);
+    m.rect(10, 3, 1, 6, 'timber', 4);
+    m.rect(15, 3, 1, 6, 'timber', 4);
+    m.rect(10, 8, 6, 1, 'timber', 3);
+    m.rect(12, 6, 2, 2, 'iron', 3);
+    m.rect(11, 5, 4, 1, 'iron', 2);
+    m.rect(11, 3, 4, 1, 'bone', 4);
+    // Fresh sheets on a line.
+    m.rect(18, 8, 4, 1, 'timber', 2);
+    for (const x of [18, 20]) {
+      m.rect(x, 5, 1, 3, 'bone', 4);
+      m.dot(x, 6, 'bone', 1);
+    }
+    m.roof(-1, 12, 25, 6, 5, ramp(roofOf(race)), tileOf(race));
+    m.rect(-1, 12, 25, 1, id, 4);
+    book(m, 1, 13);
+    banner(m, 18, 14, 2, 4, cloth);
+    if (race === ORC) skull(m, 10, 18);
+    else lantern(m, 7, 5);
   },
 
   academy(c) {

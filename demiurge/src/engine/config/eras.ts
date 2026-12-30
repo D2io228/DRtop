@@ -16,11 +16,15 @@ interface EraDef {
 }
 
 export const ERAS = [
-  { key: 'stone', knowledge: 0, look: 0, wall: -1, metal: 'masonry', craft: 1, harvest: 1 },
-  { key: 'bronze', knowledge: 60, look: 0, wall: -1, metal: 'bronze', craft: 1.2, harvest: 1.08 },
+  { key: 'first', knowledge: 0, look: 0, wall: -1, metal: 'bone', craft: 1, harvest: 1 },
+  { key: 'neolithic', knowledge: 10, look: 0, wall: -1, metal: 'masonry', craft: 1.05, harvest: 1.02 },
+  { key: 'copper', knowledge: 30, look: 0, wall: -1, metal: 'copper', craft: 1.12, harvest: 1.05 },
+  { key: 'bronze', knowledge: 65, look: 0, wall: -1, metal: 'bronze', craft: 1.2, harvest: 1.08 },
   { key: 'iron', knowledge: 260, look: 1, wall: 0, metal: 'iron', craft: 1.45, harvest: 1.18 },
-  { key: 'medieval', knowledge: 900, look: 1, wall: 1, metal: 'steel', craft: 1.7, harvest: 1.3 },
-  { key: 'renaissance', knowledge: 3800, look: 2, wall: 2, metal: 'blueSteel', craft: 2, harvest: 1.45 },
+  { key: 'antiquity', knowledge: 520, look: 1, wall: 0, metal: 'wrought', craft: 1.56, harvest: 1.24 },
+  { key: 'early', knowledge: 900, look: 1, wall: 1, metal: 'steel', craft: 1.7, harvest: 1.3 },
+  { key: 'high', knowledge: 1900, look: 2, wall: 1, metal: 'brightSteel', craft: 1.85, harvest: 1.38 },
+  { key: 'modern', knowledge: 3800, look: 2, wall: 2, metal: 'blueSteel', craft: 2, harvest: 1.45 },
 ] as const satisfies readonly EraDef[];
 export type EraKey = (typeof ERAS)[number]['key'];
 export const ERA = Object.fromEntries(ERAS.map((e, i) => [e.key, i])) as Record<EraKey, number>;
@@ -40,7 +44,7 @@ export const KNOWLEDGE = {
   kin: 0.3,
   /** Every people that is known, and every age it is ahead. */
   known: 0.8,
-  ahead: 2.6,
+  ahead: 1.3,
   /** A gift of the gods: share of the way from one age to the next. */
   gift: 0.25,
   /** How quickly each race learns. */

@@ -1,11 +1,12 @@
-import { BUILDING, BUILDINGS, CITY, DEMAND, ERAS, FOODS, GOOD, GOODS, INDUSTRY, SOURCE_OF } from '../engine/config';
+import { BUILDING, BUILDINGS, CITY, DEMAND, FOODS, GOOD, GOODS, INDUSTRY, SOURCE_OF } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { foodOf, goodsOf, hungerOf, usedFood, wayOf, wonFood, type City } from '../civ/City';
 import { bestDeal, partners } from '../civ/Commerce';
-import { countOf, craftOf, eraFor, forceOf, goalOf, knows, reasonOf } from '../civ/Supply';
+import { countOf, craftOf, forceOf, goalOf, knows, reasonOf } from '../civ/Supply';
 import type { InspectorRow, Tone } from './model';
 import { percent, tone } from './tile';
+import { wantedFor } from './finds';
 
 const round = (n: number): number => Math.round(n);
 /** "+12" or "−3": a real minus sign, so that the numbers line up. */
@@ -70,7 +71,7 @@ export function lack(s: Sim, c: City, good: number): string {
   if (recipe && reasonOf(s.world, c, good) === 'input') return t('lack.input.of', { building: t(`building.${BUILDINGS[recipe.at].key}`).toLowerCase(), what: recipe.takes.map(([g]) => t(`good.${GOODS[g].key}`).toLowerCase()).join(', ') });
   const source = recipe ? (BUILDINGS[recipe.at].key as 'mill') : SOURCE[good];
   const building = source ? t(`building.${source}`).toLowerCase() : '';
-  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? Math.ceil(DEMAND[source].from / wayOf(c).earth) : 0, era: source ? t(`era.${ERAS[eraFor(c.race, BUILDING[source])].key}`) : '' });
+  return t(`lack.${reasonOf(s.world, c, good)}`, { city: c.name, good: t(`good.${GOODS[good].key}`).toLowerCase(), building, n: source ? Math.ceil(DEMAND[source].from / wayOf(c).earth) : 0, find: source ? wantedFor(c.race, BUILDING[source]) : '' });
 }
 
 /** Tools, weapons and trade: what industry does for the people. */
@@ -89,7 +90,7 @@ export function craftRows(s: Sim, c: City): InspectorRow[] {
 /** The best journey a trader could make right now, or what stands in the way. */
 function trade(s: Sim, c: City): string {
   if (countOf(c, BUILDING.market) === 0) {
-    if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), era: t(`era.${ERAS[eraFor(c.race, BUILDING.market)].key}`) });
+    if (!knows(c, BUILDING.market)) return t('lack.era', { city: c.name, building: t('building.market').toLowerCase(), find: wantedFor(c.race, BUILDING.market) });
     return c.members.length < DEMAND.market.from ? t('inspect.city.trade.young', { n: DEMAND.market.from }) : countOf(c, BUILDING.market, true) > 0 ? t('inspect.city.trade.market') : t('lack.planned', { building: t(`building.${BUILDINGS[BUILDING.market].key}`).toLowerCase() });
   }
   if (s.trade.merchants.hasOffer(c.id) && !bestDeal(s, c)) return t('inspect.city.trade.sea');

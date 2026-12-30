@@ -1,5 +1,5 @@
 import { keepIn } from './Arms';
-import { BUILDING, FIRST_RACE, JOB, KEEP, secondsToTicks, SHOT, SIEGE, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
+import { BUILDING, FIRST_RACE, JOB, KEEP, LORE, secondsToTicks, SHOT, SIEGE, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -109,7 +109,7 @@ export class Sieges implements System {
     if (way) return this.storm(s, siege, army, c, way);
     if (!this.aim(s, siege, army, c)) return s.armies.turnBack(s, army);
     this.enter(s, siege, SIEGE_PHASE.works);
-    siege.engines = assemble(s, siege, army, s.kingdoms.get(army.kingdom)?.era ?? 0);
+    siege.engines = assemble(s, siege, army, s.kingdoms.get(army.kingdom)?.ages[LORE.war] ?? 0);
   }
 
   private enter(s: Sim, siege: Siege, phase: number): void {
@@ -216,7 +216,7 @@ export class Sieges implements System {
     const way = wayOut(s, this.scout, c);
     if (way) return this.storm(s, siege, army, c, way);
     if (siege.engines.length === 0) {
-      siege.engines = assemble(s, siege, army, s.kingdoms.get(army.kingdom)?.era ?? 0);
+      siege.engines = assemble(s, siege, army, s.kingdoms.get(army.kingdom)?.ages[LORE.war] ?? 0);
       return this.enter(s, siege, SIEGE_PHASE.works);
     }
     // The gate is gone, but something else is in the way.

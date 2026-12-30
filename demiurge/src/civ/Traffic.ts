@@ -1,4 +1,4 @@
-import { GOOD, ROAD, ROADS, STAGE, WATER } from '../engine/config';
+import { GOOD, LORE, ROAD, ROADS, STAGE, WATER } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { clearTree, isTall, uproot } from '../sim/Trees';
@@ -88,7 +88,7 @@ export class Traffic implements System {
     let payer: City | null = null;
     for (const c of s.cities.list) {
       const reach = radiusOf(c);
-      if (c.rank < ROADS.paver || c.era < ROADS.era || c.stock[GOOD.stone] < ROADS.spare || (c.x - x) ** 2 + (c.y - y) ** 2 > reach * reach) continue;
+      if (c.rank < ROADS.paver || c.ages[LORE.building] < ROADS.era || c.stock[GOOD.stone] < ROADS.spare || (c.x - x) ** 2 + (c.y - y) ** 2 > reach * reach) continue;
       if (!payer || c.stock[GOOD.stone] > payer.stock[GOOD.stone]) payer = c;
     }
     if (!payer) return false;

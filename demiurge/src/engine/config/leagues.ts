@@ -29,7 +29,7 @@ export const COALITION = {
 export const LEAGUE = {
   every: 150,
   /** Age, standing routes to towns of other crowns, and share of merchants it takes to think of it. */
-  era: 1,
+  era: 3,
   routes: 1,
   people: 20,
   most: 9,
@@ -63,7 +63,7 @@ export const LEAGUE_NAMES = {
 /** Merchants who put their money together. */
 export const COMPANY = {
   every: 150,
-  era: 3,
+  era: 6,
   /** Routes a town needs, families who take part, coins each puts in at least, and share of what they have. */
   routes: 2,
   holders: [3, 7],

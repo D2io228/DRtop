@@ -5,7 +5,7 @@ import { AFLOAT, ORDER } from '../src/sea/Fleet';
 import { sendTo } from '../src/sea/Orders';
 import { flagshipOf, LEG } from '../src/war/Voyage';
 import { armyOf, campaign, crew, harbors, heard, moor, NORTH, until } from './straits';
-import { build, run } from './worlds';
+import { aged, build, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -13,7 +13,7 @@ describe('warships', () => {
   it('are built by harbors at war, for wood and iron, and find a crew', { timeout: 60_000 }, () => {
     const { s, from } = harbors();
     const { fleet } = s.boats;
-    from.era = 2;
+    aged(from, 4);
     from.stock[GOOD.ore] = 0;
     from.stock[GOOD.tools] = from.stock[GOOD.weapons] = 0;
     run(s, 400);

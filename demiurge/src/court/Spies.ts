@@ -1,4 +1,4 @@
-import { BUILDING, LESSON, SPY, TEMPER, TICKS_PER_YEAR, type MissionKey } from '../engine/config';
+import { BUILDING, LESSON, LORE, SPY, TEMPER, TICKS_PER_YEAR, type MissionKey } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -95,7 +95,7 @@ export class Spies implements System {
 
   private consider(s: Sim, k: Kingdom): void {
     const st = s.states.of(k.id);
-    if (!st || k.era < SPY.era || st.chest < SPY.cost * 2 || rulerOf(s, k) < 0 || s.tick < (this.rest.get(k.id) ?? 0)) return;
+    if (!st || k.ages[LORE.government] < SPY.era || st.chest < SPY.cost * 2 || rulerOf(s, k) < 0 || s.tick < (this.rest.get(k.id) ?? 0)) return;
     let best: { o: Kingdom; mission: MissionKey } | null = null;
     let most: number = SPY.least;
     for (const id of k.met) {

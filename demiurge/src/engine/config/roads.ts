@@ -19,7 +19,7 @@ export const ROADS = {
   trample: 5,
   /** Paving: only a settlement of this rank and age does it, within its reach, with stone from its own store. */
   paver: 3,
-  era: 2,
+  era: 4,
   stone: 1,
   spare: 12,
   /** Speed of walkers by level; a path through a river is a ford, everything above is a bridge. */

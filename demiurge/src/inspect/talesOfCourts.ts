@@ -2,7 +2,9 @@ import type { MissionKey, TidingKey } from '../engine/config';
 import type { EventData, EventType } from '../engine/EventBus';
 import { t } from '../engine/strings';
 import type { WordKey } from '../court/Tidings';
+import type { LapseKey } from '../science/Science';
 import type { EndOfMarch } from '../war/Campaigns';
+import { findText } from './finds';
 import { lasted, people, teller, timeOf, type Teller } from './teller';
 
 const newsOf = (d: EventData): Record<string, string> => ({ news: t(`news.${d.news as TidingKey}`), late: timeOf(Number(d.late ?? 0)), by: d.by === undefined ? '' : t(`news.by.${d.by as WordKey}`) });
@@ -10,6 +12,8 @@ const mission = (d: EventData): string => t(`mission.${d.mission as MissionKey}`
 
 /** What is told about courts, leagues and companies. */
 export const COURT_TELLERS = {
+  'discovery.made': teller('book', 'success', 'crown', (d) => [`tale.discovery${d.who === '' ? '.nobody' : ''}${d.first === 1 ? '.first' : ''}`, { find: findText(d.find) }]),
+  'knowledge.lost': teller('book', 'warning', 'crown', (d) => [d.world === 1 ? 'tale.lost.world' : `tale.lost.${d.why as LapseKey}`, { find: findText(d.find) }]),
   'army.melted': teller('swords', 'warning', 'war', (d) => [`tale.army.melted.${d.why as EndOfMarch}`, { left: people(Number(d.left)), dead: people(Number(d.dead)), people: people(Number(d.people)) }]),
   'captives.taken': teller('swords', 'warning', 'war', (d) => ['tale.captives.taken', { people: people(Number(d.n)), place: d.place }]),
   'captives.exchanged': teller('peace', 'success', 'war', (d) => ['tale.captives.exchanged', { a: d.a, b: d.b }]),

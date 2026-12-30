@@ -1,4 +1,4 @@
-import { ADULT, BUILDING, JOB, LEARNING, TICKS_PER_YEAR } from '../engine/config';
+import { ADULT, BUILDING, JOB, LEARNING, LORE, PRINT, TICKS_PER_YEAR } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
@@ -56,14 +56,14 @@ export class Schools implements System {
   }
 
   private teach(s: Sim, c: City): void {
-    if (c.era < LEARNING.era) return;
+    if (c.ages[LORE.philosophy] < LEARNING.era) return;
     const { pool } = s.animals;
     const { rng } = s;
     const adult = ADULT[c.race];
     const [from, to] = [LEARNING.ages[0], adult * LEARNING.ages[1]];
     let [kids, grown, readers] = [0, 0, 0];
     for (const i of c.members) if (pool.age[i] >= from && pool.age[i] < to && !s.folk.of(s, i).letters) kids++;
-    const seat = kids > 0 ? Math.min(1, desksOf(s, c) / kids) * LEARNING.class : 0;
+    const seat = kids > 0 ? Math.min(1, desksOf(s, c) / kids) * LEARNING.class * (s.science.printing.has(c.realm) ? PRINT.letters : 1) : 0;
     const state = s.states.of(c.realm);
     const home = !state || lawIn(state, 'schooling') === 'family' ? LEARNING.family : LEARNING.home;
     for (const i of c.members) {

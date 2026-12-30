@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AIM, BUILDING, CREDIT, FOODS, GOOD, JOB, KEEP_OF, MARKET, MEMORIES, MONEY, RECIPE_LIST, TEMPER, TICKS_PER_YEAR, WAGE, WANTS } from '../src/engine/config';
+import { ERA, AIM, BUILDING, CREDIT, FOODS, GOOD, JOB, KEEP_OF, MARKET, MEMORIES, MONEY, RECIPE_LIST, TEMPER, TICKS_PER_YEAR, WAGE, WANTS } from '../src/engine/config';
 import type { Sim } from '../src/engine/Sim';
 import { store, type City } from '../src/civ/City';
 import { bestDeal } from '../src/civ/Commerce';
@@ -14,7 +14,7 @@ import { describeCity } from '../src/inspect/city';
 import { sumIn } from '../src/inspect/money';
 import type { InspectorModel } from '../src/inspect/model';
 import { weighLoyalty } from '../src/realm/Loyalty';
-import { build, courts, flat, hush, realmOf, run, town } from './worlds';
+import { aged, build, courts, flat, hush, realmOf, run, town } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -22,7 +22,7 @@ const text = ({ sections }: InspectorModel): string => sections.flatMap(({ rows 
 const homes = (s: Sim, c: City): Family[] => [...s.families.living(c.id)];
 /** All the money there is: in chests and purses. */
 const money = (s: Sim): number => s.cities.list.reduce((n, { coffer }) => n + coffer, 0) + s.families.all.reduce((n, f) => n + (f && f.ended < 0 ? f.purse : 0), 0);
-const settled = (s: Sim, people = 20, era = 2): City => {
+const settled = (s: Sim, people = 20, era: number = ERA.iron): City => {
   const c = town(s, people, 100, 100, 0, era);
   run(s, 320);
   return c;
@@ -98,7 +98,7 @@ describe('property and economy', () => {
 
   it('grain becomes bread and wool becomes cloth, and families buy it', () => {
     const s = hush(flat('crafts'));
-    const c = town(s, 40, 100, 100, 0, 2);
+    const c = town(s, 40, 100, 100, 0, 4);
     [BUILDING.mill, BUILDING.bakery, BUILDING.pasture, BUILDING.weaver].forEach((type, n) => build(s, c, type, [92, 105, 110, 115][n], 103));
     c.stock[GOOD.grain] = 250;
     c.stock[GOOD.wood] = 200;
@@ -173,7 +173,7 @@ describe('property and economy', () => {
 
   it('first they swap, then they count coins; bad coins make everything dear and people angry', () => {
     const s = hush(flat('coins'));
-    const c = settled(s, 30, 3);
+    const c = settled(s, 30, 6);
     const k = realmOf(s, c);
     expect(MONEY[moneyOf(c)]).toBe('currency');
     mint(s, c);
@@ -191,7 +191,7 @@ describe('property and economy', () => {
       expect(money(s)).toBeGreaterThan(before);
       expect(weighLoyalty(s, k, c).some(({ key }) => key === 'coin')).toBe(true);
     }
-    c.era = 0;
+    aged(c, 0);
     expect(sumIn(s, c, 12)).toContain('12');
     expect(MONEY[moneyOf(c)]).toBe('barter');
     expect(JOB.banker).toBeGreaterThan(0);

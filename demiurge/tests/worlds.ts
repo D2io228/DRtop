@@ -1,7 +1,7 @@
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
 import { meet } from '../src/civ/Knowledge';
-import { FIRST_RACE, BUILDING, CITY, GOOD, LAWS, TICKS_PER_YEAR, TRAITS, type LawKey, type TraitKey } from '../src/engine/config';
+import { FIRST_RACE, BUILDING, CITY, ERA, GOOD, LAWS, TICKS_PER_YEAR, TRAITS, type LawKey, type TraitKey } from '../src/engine/config';
 import { parseSeed } from '../src/engine/Seed';
 import { Sim } from '../src/engine/Sim';
 import type { Person } from '../src/folk/Person';
@@ -11,6 +11,7 @@ import { passable } from '../src/sim/Ground';
 import type { Building } from '../src/world/Building';
 import type { WorldParams } from '../src/world/World';
 import { WorldGen } from '../src/world/WorldGen';
+import { lift } from '../src/science/Fields';
 
 /** A small living world in which every fault of a system fails the test. */
 export function live(seed: string, change: Partial<WorldParams> = {}): Sim {
@@ -99,16 +100,25 @@ export function build(s: Sim, c: City, type: number, x: number, y: number): Buil
   return b;
 }
 
+/** From now on a town or a kingdom lives in this age, and knows everything that belongs to it. */
+export function aged(of: { era: number; readonly ages: Uint8Array }, era: number): void {
+  of.era = era;
+  of.ages.fill(era);
+}
+
 /** A town with a hearth, stores, and nothing to worry about, from the Bronze Age on. */
-export function town(s: Sim, people = 20, x = 100, y = 100, race = 0, era = 1): City {
+export function town(s: Sim, people = 20, x = 100, y = 100, race = 0, era: number = ERA.bronze): City {
   const c = city(s, x, y, people, race);
   build(s, c, BUILDING.hearth, x - 1, y - 1);
   build(s, c, BUILDING.store, x - 7, y - 6);
   for (let n = 0; n < Math.ceil(people / 5); n++) build(s, c, BUILDING.house, x - 10 + n * 4, y + 9);
   run(s, 40);
-  c.era = era;
+  aged(c, era);
   const realm = s.kingdoms.get(c.realm);
-  if (realm) realm.era = era;
+  if (realm) {
+    realm.era = era;
+    lift(realm.ages, realm.fields, era);
+  }
   c.stock[GOOD.grain] = 200;
   c.stock[GOOD.wood] = 80;
   return c;

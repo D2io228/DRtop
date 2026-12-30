@@ -1,12 +1,14 @@
-import { BUILDING, ERAS, LESSON, LESSONS, RANKS, WALLS } from '../engine/config';
+import { BUILDING, ERAS, LESSON, LESSONS, RANKS, SCIENCE, WALLS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { walllessOf, wallState } from '../civ/Walls';
+import { lettersOf } from '../culture/Schools';
+import { costOf } from '../science/Fields';
 import type { InspectorRow } from './model';
 import { signed } from './stores';
-import { percent, years } from './tile';
+import { percent } from './tile';
 
 export const eraName = (era: number): string => t(`era.${ERAS[era].key}`);
 
@@ -25,17 +27,21 @@ export function loreRows(s: Sim, c: City): InspectorRow[] {
 /** What it learns in a year on its own. */
 const paceOf = ({ yearly }: Kingdom): number => yearly.reduce((sum, n, lesson) => (lesson === LESSON.gift ? sum : sum + n), 0);
 
+/** An age is there once enough fields are that far. */
 function nextRow(k: Kingdom): InspectorRow {
   const label = t('inspect.lore.next');
-  if (k.era + 1 >= ERAS.length) return { label, value: '', why: t('inspect.lore.last') };
-  const from = ERAS[k.era].knowledge;
-  const goal = ERAS[k.era + 1].knowledge;
-  const rate = paceOf(k);
-  const n = Math.floor(k.knowledge);
-  return {
-    label, value: eraName(k.era + 1), bar: Math.min(1, (k.knowledge - from) / (goal - from)), tone: 'plain',
-    why: rate > 0.1 ? t('inspect.lore.progress', { n, goal, years: years(Math.ceil((goal - k.knowledge) / rate)) }) : t('inspect.lore.progress.never', { n, goal }),
-  };
+  const next = k.era + 1;
+  if (next >= ERAS.length) return { label, value: '', why: t('inspect.lore.last') };
+  let n = 0;
+  const ways: number[] = [];
+  for (let f = 0; f < k.ages.length; f++) {
+    if (k.ages[f] >= next) n++;
+    ways.push(k.ages[f] >= next ? 1 : Math.min(0.95, k.fields[f] / costOf(next)));
+  }
+  const goal = SCIENCE.fields;
+  const bar = ways.sort((a, b) => b - a).slice(0, goal).reduce((sum, way) => sum + way, 0) / goal;
+  const slips = k.people * (0.3 + lettersOf(k)) < k.crest * SCIENCE.forgets.below;
+  return { label, value: eraName(next), bar, tone: slips ? 'bad' : 'plain', why: `${t('inspect.lore.progress', { n, goal })}${slips ? ` ${t('inspect.lore.slipping')}` : ''}` };
 }
 
 function rateRow(s: Sim, k: Kingdom): InspectorRow {

@@ -32,6 +32,7 @@ export const PEOPLES: readonly PowerDef[] = [
       s.effects.burst('insight', seat.x, seat.y, 2.5, 1);
       s.effects.sound('gift', seat.x, seat.y);
       learn(s, realm, LESSON.gift, n);
+      s.science.reveal(s, realm);
       say(t('label.gift', { name: realm.name, n }), seat.x, seat.y + 2.4, 'gold');
     },
   },

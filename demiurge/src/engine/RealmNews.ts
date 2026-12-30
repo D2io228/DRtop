@@ -1,9 +1,10 @@
-import type { TidingKey } from './config';
+import { SCIENCE, type TidingKey } from './config';
 import type { EventData } from './EventBus';
 import type { Game } from './Game';
 import type { Sim } from './Sim';
 import type { EndOfMarch } from '../war/Campaigns';
 import { t } from './strings';
+import { findText } from '../inspect/finds';
 import { gistOf } from '../inspect/grounds';
 import { timeOf } from '../inspect/teller';
 
@@ -24,8 +25,20 @@ export function reportTidings(g: Game, sim: Sim): void {
     labels.add(t('label.army.melted'), x, y - 1.8, 'wool');
     g.toasts.push({ key: `melted ${word(data, 'name')}`, icon: 'swords', tone: 'warning', text: () => t(`toast.army.melted.${data?.why as EndOfMarch}`, { name: word(data, 'name') }), action: { x, y } });
   });
+  sim.events.on('discovery.made', ({ data, x, y }) => {
+    if (quiet() || x === undefined || y === undefined) return;
+    const find = findText(data?.find);
+    labels.add(t('label.discovery', { find }), x, y - 1.8, 'gold');
+    if (data?.first !== 1 || Number(data.level) < SCIENCE.toast) return;
+    g.toasts.push({ key: 'discovery', icon: 'book', tone: 'info', light: true, text: () => t('toast.discovery', { name: word(data, 'name'), find }), action: { x, y } });
+  });
+  sim.events.on('knowledge.lost', ({ data, x, y }) => {
+    if (quiet()) return;
+    const [name, find] = [word(data, 'name'), findText(data?.find)];
+    g.toasts.push({ key: `lost ${find}`, icon: 'book', tone: 'warning', text: () => (data?.world === 1 ? t('toast.lost.world', { find }) : t('toast.lost', { name, find })), ...(x === undefined || y === undefined ? {} : { action: { x, y } }) });
+  });
   sim.events.on('captives.taken', ({ data, x = 0, y = 0 }) => {
-    if (!quiet()) labels.add(t('label.captives', { n: Number(data?.n) }), x, y - 1.8, 'wool');
+    if (!quiet()) labels.add(Number(data?.n) === 1 ? t('label.captives.one') : t('label.captives', { n: Number(data?.n) }), x, y - 1.8, 'wool');
   });
   sim.events.on('news.caught', ({ data, x = 0, y = 0 }) => {
     if (quiet()) return;

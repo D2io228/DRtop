@@ -176,7 +176,7 @@ describe('raids', () => {
     const s = flat();
     for (let n = 0; n < luck; n++) s.rng.float();
     const a = town(s, 12, 90, 100, ORC);
-    const b = town(s, 40, 124, 100, DWARF, 2);
+    const b = town(s, 40, 124, 100, DWARF, 4);
     build(s, b, BUILDING.barracks, 128, 92);
     build(s, b, BUILDING.barracks, 116, 92);
     b.drill = b.armed = 1;

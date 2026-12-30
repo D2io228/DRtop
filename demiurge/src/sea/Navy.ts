@@ -1,4 +1,4 @@
-import { ARMY, BOAT, BOAT_DEFS, BOAT_HARM, BUILDING, GOOD, HARBOR, HOSTS, JOB, NAVY, SIEGE, secondsToTicks, yearsToTicks, SHIP_DEFS } from '../engine/config';
+import { ARMY, BOAT, BOAT_DEFS, BOAT_HARM, BUILDING, GOOD, HARBOR, HOSTS, JOB, LORE, NAVY, secondsToTicks, SHIP_DEFS, SIEGE, yearsToTicks } from '../engine/config';
 import { take, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { System } from '../engine/Scheduler';
@@ -160,7 +160,7 @@ export class Navy implements System {
   private arm(s: Sim, c: City): void {
     const { ships } = NAVY;
     const wanted = Math.min(ships.most, ships.each + Math.floor(c.members.length / ships.people));
-    if (c.era < BOAT_DEFS[BOAT.warship].era || c.held !== 0 || c.famine || c.adults * ships.crew < BOAT_DEFS[BOAT.warship].crew[0] || s.boats.countOf(c.id, BOAT.warship, true) >= wanted) return;
+    if (c.ages[LORE.seafaring] < BOAT_DEFS[BOAT.warship].era || c.held !== 0 || c.famine || c.adults * ships.crew < BOAT_DEFS[BOAT.warship].crew[0] || s.boats.countOf(c.id, BOAT.warship, true) >= wanted) return;
     for (const dock of c.buildings) {
       const harbor = dock.type === BUILDING.dock && dock.stand === STAND.whole ? s.boats.harbors.of(s, dock.id) : null;
       if (!harbor || !threatened(s, c.realm, s.boats.ways.bodyOf(harbor.gate))) continue;

@@ -1,6 +1,6 @@
 import type { HighWater } from './WaterWatch';
 import type { Reason } from '../realm/Opinions';
-import { BUILDING_DEFS, CITY, COMMERCE, FIRST_RACE, FOODS, GOODS, JOBS, LOYALTY, PLAIN, RANKS, TICKS_PER_YEAR, WAYS, type SiteKey, type Way } from '../engine/config';
+import { BUILDING_DEFS, CITY, COMMERCE, FIRST_RACE, FOODS, GOODS, JOBS, LORES, LOYALTY, PLAIN, RANKS, TICKS_PER_YEAR, WAYS, type SiteKey, type Way } from '../engine/config';
 import { DEFS } from '../sim/Kinds';
 import { STAND, type Building } from '../world/Building';
 import type { World } from '../world/World';
@@ -38,6 +38,8 @@ export interface City {
   way: Way;
   /** The age of its kingdom: index into ERAS. */
   era: number;
+  /** Level it has reached in every field: the list of its kingdom. */
+  ages: Uint8Array;
   /** Tick from which the city may send out settlers again. */
   nextTrek: number;
   /** The last search for free land around it found none. */
@@ -159,7 +161,7 @@ export interface City {
 
 export function newCity(id: number, race: number, name: string, x: number, y: number, tick: number): City {
   return {
-    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, grief: '', taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], era: 0, nextTrek: 0, landless: false, rank: 0,
+    id, race, name, x, y, founded: tick, realm: 0, color: 0, held: 0, loyalty: LOYALTY.start, grief: '', taken: 0, before: 0, culture: 0, customs: new Map(), apart: 0, faith: 0, creeds: new Map(), strain: 0, way: WAYS[race], era: 0, ages: new Uint8Array(LORES.length), nextTrek: 0, landless: false, rank: 0,
     stock: new Float32Array(GOODS.length),
     won: new Float32Array(GOODS.length), used: new Float32Array(GOODS.length),
     winning: new Float32Array(GOODS.length), using: new Float32Array(GOODS.length),

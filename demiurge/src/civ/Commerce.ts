@@ -7,6 +7,7 @@ import { shunned } from '../plague/Quarantine';
 import { atOdds } from './Grudges';
 import { learn, meet, witOf } from './Knowledge';
 import { goalOf, lackOf, spareOf } from './Supply';
+import { boon } from '../science/Fields';
 
 const { price, bag: BAG, least: LEAST } = COMMERCE;
 const COIN = price[GOOD.gold];
@@ -107,14 +108,18 @@ export function deals(s: Sim, a: number, b: number): boolean {
 /** Has the league of one town closed its markets to the crown of the other? */
 export const barred = (s: Sim, c: City, o: City): boolean => s.leagues.shuns(s, c.id, o.realm) || s.leagues.shuns(s, o.id, c.realm);
 
-const FAVORED: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.defense, RELATION.crowns]);
+/** Partners: whoever has signed something with somebody. */
+export const FAVORED: ReadonlySet<number> = new Set([RELATION.trade, RELATION.alliance, RELATION.vassal, RELATION.defense, RELATION.crowns]);
+
+/** How far traders go on foot: the better their maps, the farther. */
+export const reachOf = (c: City): number => COMMERCE.reach * boon(c.ages, 'maps');
 
 /** Cities a trader can walk to. Those beyond the sea are the business of ships (`trade/Overseas`). */
 export function* partners(s: Sim, c: City): Generator<City> {
   const { world } = s;
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
-    if (o !== c && o.members.length > 0 && !shunned(c, o) && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && !barred(s, c, o) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
+    if (o !== c && o.members.length > 0 && !shunned(c, o) && Math.hypot(o.x - c.x, o.y - c.y) <= reachOf(c) && world.landmass[world.at(o.x, o.y)] === land && deals(s, c.realm, o.realm) && !barred(s, c, o) && s.routes.between(s, c, o) <= COMMERCE.reach) yield o;
   }
 }
 

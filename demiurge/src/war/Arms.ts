@@ -1,4 +1,4 @@
-import { ARM, ARMORY, BUILDING, GOOD, JOB, secondsToTicks, SHOT, SHOTS, SKILL, WEAPONS } from '../engine/config';
+import { ARM, ARMORY, BUILDING, GOOD, JOB, LORE, secondsToTicks, SHOT, SHOTS, SKILL, WEAPONS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import type { City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
@@ -18,7 +18,7 @@ export const keepIn = (c: City): Building | null => c.buildings.find((b) => (b.t
 /** What the age has to give, on top of blade and bow: horses from the stables of each town, pikes for those on foot, guns for some of the shooters. */
 export function equip(s: Sim, k: Kingdom, base: City, band: readonly Fighter[], rides: boolean): void {
   const { pool } = s.animals;
-  const armory = ARMORY[Math.min(k.era, ARMORY.length - 1)];
+  const armory = ARMORY[Math.min(k.ages[LORE.war], ARMORY.length - 1)];
   let riders = rides ? Math.round(band.length * armory.riders) : 0;
   let guns = Math.round(band.filter((one) => (one.arm & ARM.bow) !== 0).length * armory.guns);
   const shots = Math.round(WEAPONS.gun.shots * (arsenalIn(base) ? WEAPONS.arsenal.shots : 1));
@@ -81,7 +81,7 @@ export function shootGun(s: Sim, i: number, foe: number, harm: number): void {
   effects.burst('muzzle', pool.x[i] + (dx / d) * 0.5, pool.y[i] + (dy / d) * 0.5, 0.7, 0.8, (dx / d) * 1.6, (dy / d) * 1.6);
   effects.sound('musket', pool.x[i], pool.y[i], 0.8, rng.range(0.92, 1.08));
   // The noise alone takes the heart of those who have never heard it.
-  const era = s.cities.get(pool.city[foe])?.era ?? 0;
+  const era = s.cities.get(pool.city[foe])?.ages[LORE.war] ?? 0;
   const army = s.armies.get(pool.army[foe]);
   if (army && ARMORY[Math.min(era, ARMORY.length - 1)].guns === 0) army.shaken += gun.frightens;
 }
@@ -99,11 +99,11 @@ export function clashOf(s: Sim, i: number, foe: number): number {
 export function armorOf(s: Sim, i: number): number {
   const { pool } = s.animals;
   if (pool.army[i] === 0) return 1;
-  return ARMORY[Math.min(s.cities.get(pool.city[i])?.era ?? 0, ARMORY.length - 1)].armor;
+  return ARMORY[Math.min(s.cities.get(pool.city[i])?.ages[LORE.metal] ?? 0, ARMORY.length - 1)].armor;
 }
 
 /** What an arrow of this age is worth. */
-export const bowOf = (s: Sim, i: number): number => (s.animals.pool.army[i] === 0 ? 1 : ARMORY[Math.min(s.cities.get(s.animals.pool.city[i])?.era ?? 0, ARMORY.length - 1)].bows);
+export const bowOf = (s: Sim, i: number): number => (s.animals.pool.army[i] === 0 ? 1 : ARMORY[Math.min(s.cities.get(s.animals.pool.city[i])?.ages[LORE.war] ?? 0, ARMORY.length - 1)].bows);
 
 /** Riders, pikes and guns of an army, and the shots that are left in the bags. */
 export function countArms(s: Sim, army: number): { riders: number; pikes: number; guns: number; shots: number } {

@@ -1,4 +1,4 @@
-import { ARM, BOAT, SHIP_DEFS, NAVY, secondsToTicks, SHOT, SHOTS, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
+import { ARM, BOAT, LORE, NAVY, secondsToTicks, SHIP_DEFS, SHOT, SHOTS, SOLDIER, TICKS_PER_SECOND } from '../engine/config';
 import { mightOf, pierce } from '../civ/Combat';
 import type { Sim } from '../engine/Sim';
 import type { Cause } from '../sim/Creatures';
@@ -36,7 +36,7 @@ function inRange(s: Sim, b: number): number {
 }
 
 /** Does this ship carry guns? Only those that were built for war. */
-export const armed = (s: Sim, b: number): boolean => s.boats.fleet.kind[b] === BOAT.warship && (s.cities.get(s.boats.fleet.city[b])?.era ?? 0) >= fight.guns.era;
+export const armed = (s: Sim, b: number): boolean => s.boats.fleet.kind[b] === BOAT.warship && (s.cities.get(s.boats.fleet.city[b])?.ages[LORE.war] ?? 0) >= fight.guns.era;
 
 /** A shot from the side of a ship. Returns whether its guns speak at all. */
 function broadside(s: Sim, b: number, foe: number, ticks: number): boolean {
@@ -121,7 +121,7 @@ export function hitDeck(s: Sim, i: number, x: number, y: number, force: number, 
   s.effects.burst('chips', x, y, 0.4, 0.4);
   const target = rng.float() < fight.finds * Math.min(1, fleet.crew[b] / 6) && fleet.crew[b] > 0 ? mate(s, b, rng.int(0, fleet.crew[b] - 1)) : -1;
   if (target >= 0) pierce(s, i, target, force, cause);
-  else if ((s.cities.get(s.animals.pool.city[i])?.era ?? 0) >= fight.era && rng.float() < fight.fire) ignite(s, b);
+  else if ((s.cities.get(s.animals.pool.city[i])?.ages[LORE.war] ?? 0) >= fight.era && rng.float() < fight.fire) ignite(s, b);
   hurtBoat(s, b, fight.prick, 'war');
   return true;
 }

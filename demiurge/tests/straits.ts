@@ -10,7 +10,7 @@ import { turnTo } from '../src/sea/Orders';
 import { layKeel } from '../src/sea/Shipyard';
 import type { Army } from '../src/war/Army';
 import type { Building } from '../src/world/Building';
-import { build, flat, realmOf, run, temper, town } from './worlds';
+import { aged, build, flat, realmOf, run, temper, town } from './worlds';
 
 /** A strait from west to east: the south is one land, the north another. */
 export const SOUTH = 130;
@@ -65,7 +65,7 @@ export function shores(here = 70, there = 24): Shores {
 /** A finished ship at its place in the harbor. */
 export function moor({ s, from, dock }: Shores, kind: number, city = from, pier = dock): number {
   city.stock[GOOD.wood] = 400;
-  city.era = Math.max(city.era, BOAT_DEFS[kind].era);
+  aged(city, Math.max(city.era, BOAT_DEFS[kind].era));
   const b = layKeel(s, city, pier, kind);
   const { fleet, harbors } = s.boats;
   const harbor = harbors.of(s, pier.id);

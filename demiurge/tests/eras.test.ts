@@ -4,7 +4,7 @@ import type { Sim } from '../src/engine/Sim';
 import { costOf, dueOf, inWork } from '../src/civ/Bill';
 import type { City } from '../src/civ/City';
 import type { Kingdom } from '../src/civ/Kingdoms';
-import { enter, fromContact, fromPeople, learn, meet } from '../src/civ/Knowledge';
+import { fromContact, fromPeople, learn, meet, raise } from '../src/civ/Knowledge';
 import { nextBuilding, renew } from '../src/civ/Planner';
 import { isRover, reserved, within } from '../src/civ/Ring';
 import { craftOf, demandOf, forceOf, harvestOf, metalOf } from '../src/civ/Supply';
@@ -17,7 +17,7 @@ import { PHASE, phaseOf, STAND } from '../src/world/Building';
 import { passable } from '../src/sim/Ground';
 import { drawBuilding } from '../src/render/art/buildings/plans';
 import { kingdomRamp, ramp } from '../src/render/Palette';
-import { build, flat, run, town } from './worlds';
+import { aged, build, flat, run, town } from './worlds';
 
 const realmOf = (s: Sim, c: City): Kingdom => {
   const k = s.kingdoms.get(c.realm);
@@ -72,7 +72,7 @@ describe('knowledge', () => {
     meet(k, o);
     expect(fromContact(s, k)).toBeGreaterThan(0);
     const equal = fromContact(s, o);
-    enter(s, k, 2);
+    raise(s, k, 2);
     // Whoever lags behind learns most from the others.
     expect(fromContact(s, o)).toBeCloseTo(equal + 2 * KNOWLEDGE.ahead * KNOWLEDGE.wit.orc * b.way.wit);
     const before = o.knowledge;
@@ -87,14 +87,17 @@ describe('knowledge', () => {
     const k = realmOf(s, c);
     const seen: number[] = [];
     s.events.on('era.reached', ({ data }) => seen.push(Number(data?.era)));
-    learn(s, k, LESSON.trade, ERAS[1].knowledge - k.knowledge - 1);
+    // Whatever everybody thinks about, it takes enough of it, and somebody who finds it.
+    learn(s, k, LESSON.trade, 2);
+    s.science.reveal(s, k);
     expect(c.era).toBe(0);
-    learn(s, k, LESSON.trade, 1.5);
-    expect(c.era).toBe(1);
-    learn(s, k, LESSON.trade, ERAS[3].knowledge);
-    expect([k.era, c.era]).toEqual([3, 3]);
+    learn(s, k, LESSON.people, ERAS[4].knowledge * 1.6);
+    for (let n = 0; n < 6 && k.era < 4; n++) s.science.reveal(s, k);
+    expect(k.era).toBeGreaterThanOrEqual(4);
+    expect([c.era, c.ages]).toEqual([k.era, k.ages]);
     run(s, 1);
-    expect(seen).toEqual([1, 2, 3]);
+    expect(seen).toEqual([...seen].sort());
+    expect(seen.at(-1)).toBe(k.era);
   });
 
   it('is brought home by scholars who go out and look', { timeout: 30000 }, () => {
@@ -120,24 +123,24 @@ describe('a new age', () => {
     const s = flat();
     const c = town(s, 40, 100, 100, 0, 0);
     expect(['mine', 'market', 'temple'].map((key) => demandOf(c, key as 'mine'))).toEqual([0, 0, 0]);
-    c.era = 1;
+    aged(c, 3);
     expect(['mine', 'market', 'temple'].map((key) => demandOf(c, key as 'mine'))).toEqual([1, 1, 1]);
     c.equipped = c.armed = 0.8;
     const [craft, force, harvest] = [craftOf(c), forceOf(c), harvestOf(c)];
-    c.era = 4;
+    aged(c, 8);
     expect(craftOf(c)).toBeGreaterThan(craft * 1.4);
     expect(forceOf(c)).toBeGreaterThan(force * 1.4);
     expect(harvestOf(c)).toBeGreaterThan(harvest);
-    expect(metalOf(c)).toBe(4);
+    expect(metalOf(c)).toBe(8);
     c.equipped = 0;
-    expect(metalOf(c)).toBe(3);
+    expect(metalOf(c)).toBe(7);
   });
 
   it('changes the look of old houses, with people living in them', { timeout: 30000 }, () => {
     const s = flat();
     const c = town(s, 24);
     const k = realmOf(s, c);
-    enter(s, k, 2);
+    raise(s, k, 4);
     feed(c);
     renew(s, c);
     const site = c.buildings.find((b) => b.next >= 0);
@@ -162,7 +165,7 @@ describe('a new age', () => {
     expect(rows()[0]).toContain('Bronze Age');
     expect(rows()[1]).toContain('Iron Age');
     expect(rows()[3]).toContain('Iron Age');
-    enter(s, realmOf(s, c), 4);
+    raise(s, realmOf(s, c), 8);
     expect(rows()[1]).toContain('Nothing is hidden');
     expect(rows()[3]).toContain('town');
   });
@@ -173,7 +176,7 @@ describe('a city wall', () => {
     const s = flat();
     const c = town(s, 20);
     expect(walllessOf(c)).toBe('era');
-    c.era = 2;
+    aged(c, 4);
     c.rank = 1;
     expect(walllessOf(c)).toBe('rank');
     c.rank = WALLS.rank;
@@ -184,7 +187,7 @@ describe('a city wall', () => {
 
   it('closes around the houses, and the gates let people through', () => {
     const s = flat();
-    const c = walled(s, 2);
+    const c = walled(s, 4);
     const { whole, all } = wallState(s, c);
     expect(whole).toBe(all);
     expect(all).toBeGreaterThan(40);
@@ -196,7 +199,7 @@ describe('a city wall', () => {
 
   it('never stands on a doorstep, nor a house where the wall will run', { timeout: 30000 }, () => {
     const s = flat();
-    const c = town(s, 60, 100, 100, 0, 2);
+    const c = town(s, 60, 100, 100, 0, 4);
     c.rank = WALLS.rank;
     for (let n = 0; n < TICKS_PER_YEAR * 5; n++) {
       if (n % 50 === 0) feed(c);
@@ -211,7 +214,7 @@ describe('a city wall', () => {
 
   it('joins its pieces, burns as a palisade and lasts in stone', () => {
     const s = flat();
-    const c = walled(s, 2);
+    const c = walled(s, 4);
     const { world } = s;
     for (const b of c.walls) {
       if (b.type !== BUILDING.wall) continue;
@@ -232,9 +235,9 @@ describe('a city wall', () => {
 
   it('is rebuilt in stone where it stands, and pulled down when the city outgrows it', () => {
     const s = flat();
-    const c = walled(s, 2);
+    const c = walled(s, 4);
     const old = c.ring;
-    c.era = 3;
+    aged(c, 6);
     expect(wallState(s, c)).toMatchObject({ done: 0 });
     fortify(s, c);
     expect(c.walls.some((b) => b.next === 1 && b.stand === STAND.whole)).toBe(true);
@@ -273,7 +276,7 @@ describe('pictures of the ages', () => {
 
   it('call for a temple once people know what one is', () => {
     const s = flat();
-    const c = town(s, 30, 100, 100, 0, 1);
+    const c = town(s, 30, 100, 100, 0, 3);
     for (const [k, type] of [BUILDING.hall, BUILDING.farm, BUILDING.lumber, BUILDING.quarry, BUILDING.smithy, BUILDING.mine, BUILDING.market].entries()) build(s, c, type, 84 + (k % 4) * 6, 80 + (k >> 2) * 5);
     const asked: number[] = [];
     for (let n = 0; n < 6; n++) {

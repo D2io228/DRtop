@@ -30,7 +30,7 @@ export const AGE_POINTS = {
   dragon: { 'dragon.came': 30, 'dragon.raid': 30, 'dragon.beaten': 5, 'dragon.slain': 20 },
   faith: { 'faith.founded': 26, 'faith.split': 34, 'crown.faith': 6, 'city.faith': 4 },
   settlers: { 'city.founded': 9, 'kingdom.founded': 6 },
-  learning: { 'era.reached': 9 },
+  learning: { 'era.reached': 9, 'discovery.made': 1.5 },
   ruin: { 'city.revolted': 14, 'kingdom.fallen': 18, 'kingdom.split': 30, 'ruler.deposed': 14, 'city.abandoned': 9 },
   famine: { 'city.famine': 13, 'drought.began': 4, 'city.left': 14 },
 } as const satisfies Partial<Record<ThemeKey, Partial<Record<EventType, number>>>>;

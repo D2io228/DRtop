@@ -54,8 +54,8 @@ export const VENTURE = {
 
 export const MONEY = ['barter', 'tokens', 'coins', 'currency', 'banks'] as const;
 export type MoneyKey = (typeof MONEY)[number];
-/** By number of the era. */
-export const MONEY_OF: readonly number[] = [0, 1, 2, 3, 4];
+/** By level of trade and money: tokens with weights, coins with coinage, own coins, and bills of exchange. */
+export const MONEY_OF: readonly number[] = [0, 0, 1, 1, 2, 2, 3, 4, 4];
 
 export const MINT = {
   /** Share of the gold in store that becomes coins per season, and the worth of one piece. */

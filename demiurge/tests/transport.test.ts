@@ -10,7 +10,7 @@ import { TREK } from '../src/trade/Caravan';
 import { TRIP } from '../src/trade/Caravans';
 import type { TradeRoute } from '../src/trade/Route';
 import { HORSE, keep, vehicleOf } from '../src/transport/Herd';
-import { city, build, flat, run, town } from './worlds';
+import { aged, build, city, flat, run, town } from './worlds';
 
 function stabled(people = 24): { s: Sim; c: City } {
   const s = flat();
@@ -167,9 +167,9 @@ describe('ships', () => {
     const c = city(s, 100, 100, 12);
     c.stock[GOOD.wood] = 500;
     c.stock[GOOD.cloth] = 100;
-    c.era = 1;
+    aged(c, 3);
     const early = modelFor(c, 1);
-    c.era = 3;
+    aged(c, 6);
     const bare = modelFor(c, 1);
     build(s, c, BUILDING.shipyard, 110, 100);
     const late = modelFor(c, 1);

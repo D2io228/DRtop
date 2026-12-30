@@ -1,4 +1,4 @@
-import { CITY, COMMERCE, GOODS, MARKET, MONEY_OF, RECIPE_LIST, TICKS_PER_YEAR } from '../engine/config';
+import { CITY, COMMERCE, GOODS, LORE, MARKET, MONEY_OF, RECIPE_LIST, TICKS_PER_YEAR } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { foodOf, hungerOf, isFood, type City } from '../civ/City';
@@ -112,7 +112,7 @@ export function dearness(c: City, type: number): number {
 }
 
 /** How people pay here: number of MONEY. */
-export const moneyOf = (c: City): number => MONEY_OF[Math.min(c.era, MONEY_OF.length - 1)];
+export const moneyOf = (c: City): number => MONEY_OF[Math.min(c.ages[LORE.economy], MONEY_OF.length - 1)];
 
 /** Years since a tick. */
 export const yearsSince = (s: Sim, tick: number): number => (s.tick - tick) / TICKS_PER_YEAR;

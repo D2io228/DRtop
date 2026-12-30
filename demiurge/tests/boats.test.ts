@@ -17,7 +17,7 @@ import { floats } from '../src/sea/SeaChart';
 import { STATE } from '../src/sim/Creatures';
 import type { Building } from '../src/world/Building';
 import { fishDensity } from '../src/world/Biomes';
-import { build, city, flat, run } from './worlds';
+import { aged, build, city, flat, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -84,7 +84,7 @@ function port(people = 20): Port {
 /** A finished fishing boat at its quay. */
 function moor({ s, c, dock, harbor }: Port, kind: number = BOAT.fisher): number {
   c.stock[GOOD.wood] = 200;
-  c.era = Math.max(c.era, BOAT_DEFS[kind].era);
+  aged(c, Math.max(c.era, BOAT_DEFS[kind].era));
   const b = layKeel(s, c, dock, kind);
   const { fleet, harbors } = s.boats;
   const { x, y, dir } = harbors.berth(harbor, kind, fleet.berth[b]);

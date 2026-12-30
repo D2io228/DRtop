@@ -37,6 +37,8 @@ const OWN: Partial<Record<FactType, readonly EventData[]>> = {
   'captives.taken': [{ n: 1 }, { n: 7 }],
   'captives.exchanged': [{ a: 'Mira', b: 'Oren' }],
   'captive.ransomed': [{ price: 12 }],
+  'discovery.made': [{ find: 'zero', who: 'Mira', first: 1 }, { find: 'zero', who: '', first: 1 }, { find: 'roundEarth', who: 'Mira', first: 0 }, { find: 'smelting', who: '', first: 0 }],
+  'knowledge.lost': [...['plague', 'war', 'hunger', 'few'].map((why) => ({ find: 'dome', why, world: 0 })), { find: 'dome', why: 'few', world: 1 }],
   'army.melted': ['hunger', 'pay', 'winter', 'sick', 'desertion'].map((why) => ({ why, left: 4, dead: 3, people: 12 })),
   'news.heard': TIDINGS.flatMap((news) => ['rider', 'rumor', 'ship', 'letters'].map((by) => ({ news, by, late: 150, lost: by === 'rumor' ? 1 : 0 }))),
   'news.caught': TIDINGS.map((news) => ({ news, by: 'the host of Westmoor' })),

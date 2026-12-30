@@ -151,6 +151,8 @@ export const FACTS = {
   'hero.fell': { refs: { name: PERSON, realm: ['realm', 'realmId'], place: ['city', 'placeId'] }, weight: 2 },
   'culture.born': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], place: ['city', 'placeId'] }, weight: 2 },
   'culture.mixed': { refs: { name: ['culture', 'culture'], from: ['culture', 'fromId'], other: ['culture', 'otherId'], place: ['city', 'placeId'] }, weight: 2 },
+  'discovery.made': { refs: { name: REALM, who: ['person', 'person'] }, weight: (d) => (d.first === 1 ? (Number(d.level) >= 4 ? 3 : 2) : 1) },
+  'knowledge.lost': { refs: { name: REALM }, weight: (d) => (d.world === 1 ? 3 : 2) },
   'army.melted': { refs: { name: ['realm', 'kingdom'], goal: ['city', 'goalId'] }, weight: 2 },
   'captives.taken': { refs: { ...REALMS, name: CITY }, weight: (d) => (Number(d.n) > 5 ? 2 : 1) },
   'captives.exchanged': { refs: REALMS, weight: 1 },

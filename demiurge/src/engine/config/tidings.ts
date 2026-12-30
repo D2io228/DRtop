@@ -41,7 +41,7 @@ export const SPY = {
   /** Years between two of them, coins it takes, age from which it is done. */
   years: 3,
   cost: 30,
-  era: 1,
+  era: 3,
   /** Years somebody stays at a court, and the chance to be found out: at least, for the guards of a court, for wit, and at most. */
   stays: 0.6,
   risk: [0.12, 0.4, -0.3, 0.75],

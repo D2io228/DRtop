@@ -1,4 +1,5 @@
-import { CITY, LESSONS, LOYALTY, RANKS } from '../engine/config';
+import { CITY, LORES, LESSONS, LOYALTY, RANKS } from '../engine/config';
+import type { Find } from '../science/Fields';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import type { City } from './City';
@@ -26,9 +27,17 @@ export interface Kingdom {
   people: number;
   /** Tiles of land, from the last survey. */
   tiles: number;
-  /** Index into ERAS, and all it has learned. */
+  /** Index into ERAS: the age that enough of its fields have reached; and all it has learned. */
   era: number;
   knowledge: number;
+  /** By field: level reached (its cities look at the same list), points on the way, and what its people think about (one on average). */
+  readonly ages: Uint8Array;
+  readonly fields: Float32Array;
+  readonly mindful: Float32Array;
+  /** What it has found out or been taught, in order; those who keep it alive in the best years; tick at which something was last forgotten. */
+  readonly finds: Find[];
+  crest: number;
+  lapse: number;
   /** By lesson: what this season has taught so far, and the last year. */
   readonly learned: Float32Array;
   readonly yearly: Float32Array;
@@ -118,6 +127,7 @@ export class Kingdoms implements System {
     const id = this.byId.length;
     const k: Kingdom = {
       id, race: city.race, name: realmName(s, s.cultures.get(city.culture) ?? s.cultures.at(s, city.race, city.x, city.y), city.name, this.names), color: id, founded: s.tick, capital: city.id, coin: '', debased: -1e9, cities: [city], people: city.members.length, tiles: 0,
+      ages: from?.ages.slice() ?? new Uint8Array(LORES.length), fields: from?.fields.slice() ?? new Float32Array(LORES.length), mindful: from?.mindful.slice() ?? new Float32Array(LORES.length).fill(1), finds: from?.finds.slice() ?? [], crest: 0, lapse: s.tick,
       era: from?.era ?? 0, knowledge: from?.knowledge ?? 0, learned: from?.learned.slice() ?? new Float32Array(LESSONS.length), yearly: from?.yearly.slice() ?? new Float32Array(LESSONS.length),
       met: new Set(), grudges: new Map(), deeds: new Map(), asked: new Map(), proclaimed: from !== null, ruler: null, patent: s.tick, reigns: [], vacant: 0, calm: s.tick, weary: from?.weary ?? 0, discord: from?.discord ?? 0, inspired: 0,
     };
@@ -126,6 +136,7 @@ export class Kingdoms implements System {
     this.names.add(k.name);
     this.list.push(k);
     this.join(s, city, k);
+    if (from) s.science.part(s, k, city);
     if (from) s.states.found(s, k, from);
     if (from) s.territory.touched();
     return k;
@@ -136,6 +147,7 @@ export class Kingdoms implements System {
     city.realm = k.id;
     city.color = k.color;
     city.era = k.era;
+    city.ages = k.ages;
     for (const list of [city.buildings, city.walls]) for (const b of list) s.buildings.refit(s.world, b, b.look, k.color);
   }
 

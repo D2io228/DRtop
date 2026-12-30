@@ -12,9 +12,13 @@ export interface Armory {
 
 export const ARMORY: readonly Armory[] = [
   { riders: 0, pikes: 0, guns: 0, bows: 0.85, armor: 1 },
+  { riders: 0, pikes: 0.04, guns: 0, bows: 0.88, armor: 0.99 },
+  { riders: 0, pikes: 0.08, guns: 0, bows: 0.92, armor: 0.98 },
   { riders: 0.08, pikes: 0.1, guns: 0, bows: 0.95, armor: 0.96 },
-  { riders: 0.14, pikes: 0.22, guns: 0, bows: 1, armor: 0.92 },
-  { riders: 0.24, pikes: 0.2, guns: 0, bows: 1.3, armor: 0.82 },
+  { riders: 0.14, pikes: 0.2, guns: 0, bows: 1, armor: 0.92 },
+  { riders: 0.14, pikes: 0.32, guns: 0, bows: 1.05, armor: 0.88 },
+  { riders: 0.24, pikes: 0.18, guns: 0, bows: 1.15, armor: 0.85 },
+  { riders: 0.26, pikes: 0.26, guns: 0, bows: 1.35, armor: 0.8 },
   { riders: 0.18, pikes: 0.42, guns: 0.6, bows: 1.2, armor: 0.88 },
 ];
 

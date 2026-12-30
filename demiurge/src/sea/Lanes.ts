@@ -1,5 +1,5 @@
 import { AFLOAT, type Fleet } from './Fleet';
-import { BOAT, BOAT_DEFS, BUILDING, FIRST_RACE, NAVY, SAILING, secondsToTicks, TICKS_PER_YEAR } from '../engine/config';
+import { BOAT, BOAT_DEFS, BUILDING, FIRST_RACE, LORE, NAVY, SAILING, secondsToTicks, TICKS_PER_YEAR } from '../engine/config';
 import { radiusOf, type City } from '../civ/City';
 import type { Kingdom } from '../civ/Kingdoms';
 import { meet } from '../civ/Knowledge';
@@ -193,7 +193,7 @@ export class Lanes implements System {
 }
 
 /** Does this city know how to build the ships an army needs, and is it free to do so? */
-export const seaworthy = (c: City): boolean => c.era >= BOAT_DEFS[BOAT.transport].era && c.held === 0;
+export const seaworthy = (c: City): boolean => c.ages[LORE.seafaring] >= BOAT_DEFS[BOAT.transport].era && c.held === 0;
 
 /** The best landing place for each sea that comes near a city: level, open, near, but not right under its walls. */
 export function beachesOf(s: Sim, c: City): Beach[] {

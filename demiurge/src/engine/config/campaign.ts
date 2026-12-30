@@ -3,7 +3,7 @@ export const CAMPAIGN = {
   /** Ticks between two looks at every army. */
   every: 100,
   /** The line of supply: tiles that cost nothing, tiles after which nothing arrives any more, what a road adds to that, for each age, what is left of it in winter and in snow, and how near an enemy host has to be to cut it. */
-  line: { free: 14, reach: 95, era: 14, winter: 0.55, cuts: 9 },
+  line: { free: 14, reach: 95, era: 7, winter: 0.55, cuts: 9 },
   /** People in the ranks for one cart behind them, and carts at most. */
   cart: 12,
   carts: 6,
@@ -11,13 +11,13 @@ export const CAMPAIGN = {
   bag: 0.7,
   share: 0.12,
   /** The age from which soldiers are paid, coins for a year in the ranks, by how rich the age is; what comes out of a sacked town counts as pay of so many years. */
-  paid: 1,
+  paid: 3,
   pay: 1.5,
   sack: 1.5,
   /** Years without pay are never remembered longer than this. */
   owed: 3,
   /** Camp fever: chance per look for one of a hundred people; for each year in one place, for hunger, in summer, in winter; what a hospital, an age and a friendly town take off it; what it does to somebody. */
-  fever: { base: 0.12, stands: 1.1, hunger: 1.6, summer: 1.35, winter: 1.25, hospital: 0.45, era: 0.12, town: 0.5, harm: [0.18, 0.5], most: 0.3 },
+  fever: { base: 0.12, stands: 1.1, hunger: 1.6, summer: 1.35, winter: 1.25, hospital: 0.45, town: 0.5, harm: [0.18, 0.5], most: 0.3 },
   /** Cold: harm per look to somebody who sleeps outside in winter, less for each age. */
   cold: 0.035,
   /** From this openness of the line on, an army on foreign soil goes home when winter comes. */

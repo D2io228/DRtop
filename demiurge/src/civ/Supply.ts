@@ -1,4 +1,4 @@
-import { BIOMES, BUILDING, BUILDING_DEFS, CITY, COMMERCE, CRAFT, KEEP_OF, RAW, RECIPE_LIST, SOURCE_OF, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HORSES, HARVEST, INDUSTRY, JOB, KNOWLEDGE, LOOKS_OF_BUILDINGS, RESOURCES, SHORE, SOLDIER, TRADE, WAYS } from '../engine/config';
+import { BIOMES, BUILDING, BUILDING_DEFS, BUILDINGS, CITY, COMMERCE, CRAFT, DEMAND, DROUGHT, ERAS, FAMINE, GOALS, GOOD, HARBOR, HARVEST, HORSES, INDUSTRY, JOB, KEEP_OF, KNOWLEDGE, LOOKS_OF_BUILDINGS, LORE, LORE_OF_BUILDING, RAW, RECIPE_LIST, RESOURCES, SHORE, SOLDIER, SOURCE_OF, TRADE, WAYS } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { shoreAt } from '../sea/Piers';
 import { passable } from '../sim/Ground';
@@ -7,6 +7,7 @@ import type { World } from '../world/World';
 import { bountyOf } from './Fields';
 import { foodOf, goodsOf, hungerOf, isFood, radiusOf, take, wayOf, type City } from './City';
 import { knob } from '../politics/State';
+import { boon } from '../science/Fields';
 
 /** Kinds of deposits by number of the resource: iron, copper, gold, gems. */
 const METAL = [false, true, true, false, false];
@@ -26,29 +27,34 @@ export function countOf(c: City, type: number, planned = false): number {
   return n;
 }
 
+const FIELD_OF = BUILDINGS.map(({ key }) => LORE[LORE_OF_BUILDING[key] ?? 'building']);
+
+/** The field of knowledge a kind of building belongs to. */
+export const fieldOf = (type: number): number => FIELD_OF[type];
+
 /** Do the people know how to build this? */
-export const knows = (c: City, type: number): boolean => c.era >= eraFor(c.race, type);
+export const knows = (c: City, type: number): boolean => c.ages[fieldOf(type)] >= eraFor(c.race, type);
 
 /** The age in which a people learns to build it. */
 export const eraFor = (race: number, type: number): number => Math.max(0, BUILDING_DEFS[type].era - (type === BUILDING.barracks ? WAYS[race].drill : 0));
 
 /** Extra work that good tools allow in this city, as a share. */
-export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.era].craft * c.equipped;
+export const craftOf = (c: City): number => INDUSTRY.tools * ERAS[c.ages[LORE.metal]].craft * c.equipped * boon(c.ages, 'mathematics');
 
 /** Extra force of its weapons. */
-export const forceOf = (c: City): number => INDUSTRY.weapons * ERAS[c.era].craft * c.armed;
+export const forceOf = (c: City): number => INDUSTRY.weapons * ERAS[c.ages[LORE.metal]].craft * c.armed;
 
 /** What a field gives compared with the first ones ever sown. */
-export const harvestOf = (c: City): number => ERAS[c.era].harvest * wayOf(c).farming * knob(c, 'harvest');
+export const harvestOf = (c: City): number => ERAS[c.ages[LORE.farming]].harvest * boon(c.ages, 'astronomy') * wayOf(c).farming * knob(c, 'harvest');
 
 /** The style of the walls it would build now; -1 = none yet. Masons are ahead of their time. */
 export function wallLook(c: City): number {
-  const { wall } = ERAS[c.era];
+  const { wall } = ERAS[c.ages[LORE.war]];
   return wall < 0 ? wall : Math.min(LOOKS_OF_BUILDINGS - 1, wall + wayOf(c).masonry);
 }
 
 /** Metal seen in the hands of its people: those without good tools use what their grandparents left. */
-export const metalOf = (c: City): number => (c.equipped >= KNOWLEDGE.shows ? c.era : Math.max(0, c.era - 1));
+export const metalOf = (c: City): number => (c.equipped >= KNOWLEDGE.shows ? c.ages[LORE.metal] : Math.max(0, c.ages[LORE.metal] - 1));
 
 /** Buildings of a kind that suit the number of people and their knowledge, before other conditions. */
 export function demandOf(c: City, kind: Exclude<keyof typeof DEMAND, 'altar'> | 'barracks'): number {

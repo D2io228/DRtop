@@ -15,7 +15,7 @@ import { LEG } from '../src/trade/Merchants';
 import { bestVoyage, ports } from '../src/trade/Overseas';
 import { gainOf, richFrom } from '../src/trade/Route';
 import { harborOf } from '../src/trade/Survey';
-import { build, city, flat, run } from './worlds';
+import { aged, build, city, flat, run } from './worlds';
 
 vi.mock('../src/render/Cursors', () => ({ cursorStyle: (id: string) => id }));
 
@@ -49,9 +49,9 @@ function shores(people = 26): Shores {
     if (!plot) throw new Error('no place for a pier');
     build(s, c, BUILDING.dock, plot.x, plot.y);
     c.shore = shore * world.w + 100;
-    c.era = 2;
+    aged(c, 4);
     const realm = s.kingdoms.get(c.realm);
-    if (realm) realm.era = 2;
+    if (realm) realm.era = 4;
     return c;
   };
   const a = found(100.5, STRAIT.y1, 0);

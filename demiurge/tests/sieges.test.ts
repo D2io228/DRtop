@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fortify } from '../src/civ/Walls';
 import type { City } from '../src/civ/City';
-import { BUILDING, ENGINE, JOB, SIEGE, WALLS } from '../src/engine/config';
+import { ERA, BUILDING, ENGINE, JOB, SIEGE, WALLS } from '../src/engine/config';
 import type { GameEvent } from '../src/engine/EventBus';
 import type { Sim } from '../src/engine/Sim';
 import { describeCity } from '../src/inspect/city';
@@ -13,7 +13,7 @@ import { STAGE, type Army } from '../src/war/Army';
 import { crewOf, SIEGE_PHASE, type Siege } from '../src/war/Siege';
 import { weighFate } from '../src/war/Spoils';
 import { STAND } from '../src/world/Building';
-import { city, courts, run, temper, town } from './worlds';
+import { aged, city, courts, run, temper, town } from './worlds';
 
 const [HUMAN, ELF, ORC] = [0, 1, 3];
 const NEWS = ['siege.begun', 'siege.lifted', 'wall.breached', 'city.captured', 'city.razed', 'city.freed', 'refugees.fled'] as const;
@@ -21,13 +21,13 @@ const NEWS = ['siege.begun', 'siege.lifted', 'wall.breached', 'city.captured', '
 type Field = ReturnType<typeof courts> & { news: GameEvent[]; until: (done: () => boolean, ticks?: number) => void };
 
 /** Two towns at war; the second one has a ring of walls if it knows how to build one. */
-function war(attackers = 90, defenders = 40, era = 2, one = HUMAN, two = HUMAN): Field {
+function war(attackers = 90, defenders = 40, era = 4, one = HUMAN, two = HUMAN): Field {
   const world = courts(one, two, 60, Math.max(attackers, defenders));
   const { s, a, b, from, to } = world;
   for (const [c, n] of [[from, attackers], [to, defenders]] as const) {
     for (const i of c.members.slice(n)) s.animals.kill(s, i, 'erased');
     c.stock.fill(900);
-    c.era = era;
+    aged(c, era);
   }
   a.era = b.era = era;
   run(s, 1);
@@ -181,7 +181,7 @@ describe('the fate of a city', () => {
   });
 
   it('can be fire: everything burns down and the people run to their neighbors', { timeout: 60_000 }, () => {
-    const { s, a, b, to, news, until } = war(80, 24, 1, ORC, HUMAN);
+    const { s, a, b, to, news, until } = war(80, 24, ERA.bronze, ORC, HUMAN);
     temper(a, 'wrathful', 'cruel');
     remember(a, b, 'war', 2);
     const haven = town(s, 12, 190, 60, HUMAN);
@@ -205,7 +205,7 @@ describe('the fate of a city', () => {
 
 describe('an occupied city', () => {
   it('is freed by its own kingdom', { timeout: 60_000 }, () => {
-    const { s, a, b, from, to, news, until } = war(30, 90, 1);
+    const { s, a, b, from, to, news, until } = war(30, 90, ERA.high);
     const outpost = town(s, 14, 110, 60, HUMAN);
     s.kingdoms.join(s, outpost, b);
     s.wars.declare(s, a, b);
@@ -223,7 +223,7 @@ it('elves shoot over the wall while it stands', { timeout: 60_000 }, () => {
   // Two sieges: a single one can be over quickly (measured over seven: 19 to 107 shots).
   let shots = 0;
   for (const attackers of [86, 94]) {
-    const { s, a, b, to, until } = war(attackers, 40, 2, ELF, HUMAN);
+    const { s, a, b, to, until } = war(attackers, 40, ERA.iron, ELF, HUMAN);
     s.wars.declare(s, a, b);
     until(() => s.sieges.of(to.id)?.phase === SIEGE_PHASE.batter);
     const { projectiles } = s;

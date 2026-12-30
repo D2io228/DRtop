@@ -6,8 +6,8 @@ import { resents } from '../civ/Grudges';
 import { guardsOf } from '../civ/Jobs';
 import { MARCH, type Raid } from '../civ/Raids';
 import { SIEGE_PHASE } from '../war/Siege';
-import { countOf, eraFor, forceOf, knows } from '../civ/Supply';
-import { eraName } from './lore';
+import { countOf, forceOf, knows } from '../civ/Supply';
+import { wantedFor } from './finds';
 import type { InspectorRow } from './model';
 import { years } from './tile';
 
@@ -47,7 +47,7 @@ function soldiersRow(s: Sim, c: City): InspectorRow {
     };
   }
   const { from } = wayOf(c).barracks;
-  const why = !knows(c, BUILDING.barracks) ? t('inspect.guard.soldiers.era', { era: eraName(eraFor(c.race, BUILDING.barracks)) })
+  const why = !knows(c, BUILDING.barracks) ? t('inspect.guard.soldiers.era', { find: wantedFor(c.race, BUILDING.barracks) })
     : countOf(c, BUILDING.barracks, true) > 0 ? t('inspect.guard.soldiers.site')
       : c.members.length < from ? t('inspect.guard.soldiers.young', { n: from }) : t('inspect.guard.soldiers.planned');
   return { label, value: t('inspect.guard.grudge.none.value'), why };

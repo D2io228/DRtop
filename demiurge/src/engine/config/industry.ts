@@ -85,6 +85,7 @@ export const DEMAND = {
   library: { from: 44, each: 600 },
   academy: { from: 58, each: 900 },
   university: { from: 80, each: 1400 },
+  press: { from: 60, each: 1200 },
   shrine: { from: 10, each: 90 },
   monastery: { from: 32, each: 260 },
   /** A city of one faith wants a temple earlier. */

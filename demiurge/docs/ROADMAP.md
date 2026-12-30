@@ -122,7 +122,7 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 - [x] **S.8 Cultures, faiths, learning** — customs that evolve, mixed peoples, kinds of faith, the cult of the rescuer, schools. *Done when* a far colony has become a people
 - [x] **S.9 States among states** — pacts, coalitions, leagues of towns, news that travels, spies. *Done when* a ruler hears of a revolt only when a messenger arrives
 - [x] **S.10 War and supply** — weapons by age, pay, supply lines, winter, desertion, captives. *Done when* an army can lose without a battle
-- [ ] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
+- [x] **S.11 Nine ages and discoveries** — twelve fields, great people, setbacks. *Done when* two peoples of one world are ahead in different things
 - [ ] **S.12 World History** — cards, maps, time line of borders, verification. *Done when* the Definition of Done holds, and a report is written
 
 ## Later phases (each starts on "Start Phase N")
@@ -652,6 +652,11 @@ Specification: [SOCIETY.md](SOCIETY.md). It builds on what is there (traits, tie
 | S.10 | Rulers and heroes are never taken captive | A crown in a cell would need regencies and a second kind of war; they have the best horses |
 | S.10 | Powder is part of the weapons in store, not a good of its own | One more good in every store and on every route for one age only |
 | S.10 | Elves and orcs get pikes, lances and guns that look the same as everywhere | What an age gives belongs to all; their own weapons stay in the hands of everybody else |
+| S.11 | Twelve fields with eight steps each instead of one ladder of ages; the age is the sixth best field | Two peoples can be ahead in different things, and an age still means something |
+| S.11 | An age once reached is never taken back, only fields fall | Looks, names and laws of a whole people should not jump back and forth over one lost art |
+| S.11 | What is learned from others is a line in the records, not an event | Hundreds of them in a century would bury what matters |
+| S.11 | The numbers of ages in all configs moved from five to nine (0, 3, 4, 6, 8) | No save exists yet; old and new ages begin at about the same time |
+| S.11 | A capital builds a school when a discovery waits for it, even where learning is a matter of the family | Otherwise the law would stop a whole people at the fifth step for good |
 
 ## Known limitations
 

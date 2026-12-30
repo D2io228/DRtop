@@ -7,7 +7,7 @@ import { ChunkBaker } from '../src/render/ChunkBaker';
 import { paintRoads, roadCode } from '../src/render/Roads';
 import { paceAt } from '../src/sim/Ground';
 import { go } from '../src/sim/Travel';
-import { live, meadow } from './worlds';
+import { aged, live, meadow } from './worlds';
 
 function empty(): Sim {
   const s = live('velmora');
@@ -81,7 +81,7 @@ describe('desire paths', () => {
     s.tick = Math.ceil(s.tick / ROADS.slices) * ROADS.slices + pass;
     s.traffic.tick(s);
     expect(s.world.road[tile]).toBe(ROAD.road);
-    c.era = ROADS.era;
+    aged(c, ROADS.era);
     s.world.traffic[tile] = 60000;
     s.traffic.tick(s);
     expect(s.world.road[tile]).toBe(ROAD.stone);

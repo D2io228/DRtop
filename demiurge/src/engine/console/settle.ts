@@ -1,7 +1,7 @@
 import { STAND } from '../../world/Building';
 import { STATE } from '../../sim/Creatures';
 import { MATURITY } from '../../sim/Kinds';
-import { enter } from '../../civ/Knowledge';
+import { raise } from '../../civ/Knowledge';
 import { BUILDINGS, ERAS, JOB, RACES, RAID } from '../config';
 import type { Game } from '../Game';
 import { t } from '../strings';
@@ -51,7 +51,7 @@ export function era(g: Game, args: string[]): boolean {
   let n = 0;
   for (const k of list) {
     if (!sim || k.era >= to) continue;
-    enter(sim, k, to);
+    raise(sim, k, to);
     n++;
   }
   log.print(list.length === 0 ? t('cmd.era.none') : t('cmd.era.done', { n, era: t(`era.${ERAS[to].key}`) }), list.length === 0 ? 'error' : 'info');

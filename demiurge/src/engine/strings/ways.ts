@@ -21,7 +21,7 @@ export const ways = {
   'inspect.guard': 'Guard and grudges',
   'inspect.guard.soldiers': 'Soldiers',
   'inspect.guard.soldiers.why': 'Training stands at {n} %. Weapons make them {force} % stronger.',
-  'inspect.guard.soldiers.era': 'A barracks takes the {era}.',
+  'inspect.guard.soldiers.era': 'A barracks takes {find}.',
   'inspect.guard.soldiers.young': 'A barracks is built once {n} people live here.',
   'inspect.guard.soldiers.planned': 'A barracks is missing. It comes when there are hands and stone for it.',
   'inspect.guard.soldiers.site': 'The barracks is still being built.',

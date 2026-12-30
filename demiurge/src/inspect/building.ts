@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, BUILDING_DEFS, CROP, ERAS, RACES, RESOURCES, STRUCTURE, TICKS_PER_YEAR, QUARTERS, TRADE, WORKSHOPS, isRampart } from '../engine/config';
+import { BUILDING, BUILDINGS, BUILDING_DEFS, CROP, ERAS, LORE, RACES, RESOURCES, STRUCTURE, TICKS_PER_YEAR, QUARTERS, TRADE, WORKSHOPS, isRampart } from '../engine/config';
 import type { Sim } from '../engine/Sim';
 import { t } from '../engine/strings';
 import { billOf } from '../civ/Bill';
@@ -10,6 +10,7 @@ import { shortage } from './city';
 import { faithLink, sealOf } from './faith';
 import { eraName } from './lore';
 import type { InspectorModel, InspectorRow } from './model';
+import { pressRows } from './science';
 import { ownerRows } from './money';
 import { percent, tone, years } from './tile';
 
@@ -48,7 +49,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
     why: burning ? t('inspect.building.burning') : b.health < TRADE.mend.below && b.harm !== '' ? t(`harmed.${b.harm}`) : undefined,
   });
   if (b.next >= 0) {
-    const era = eraName(city ? city.era : ERAS.findIndex(({ look }) => look >= b.next));
+    const era = eraName(city ? city.ages[LORE.building] : ERAS.findIndex(({ look }) => look >= b.next));
     list.push({ label: t('inspect.building.look'), value: percent(b.progress), bar: b.progress, tone: 'plain', why: (city && shortage(city, b)) || t('inspect.building.look.why', { era }) }, materials(b));
   }
   if (isRampart(b.type)) return belongs(list, city);
@@ -66,6 +67,7 @@ function rows(s: Sim, b: Building): InspectorRow[] {
   if (city && !isRampart(b.type)) list.push({ label: t('inspect.quarter'), value: t(`quarter.${QUARTERS[b.quarter]}`) });
   list.push(...ownerRows(s, b, city));
   if (b.type === BUILDING.dock) list.push(...dockRows(s, b, city));
+  if (b.type === BUILDING.press && city) list.push(...pressRows(s, city));
   if (b.type === BUILDING.mine) list.push(veins(s, b));
   if (b.type === BUILDING.quarry) {
     const rock = quarryYield(s.world, b);

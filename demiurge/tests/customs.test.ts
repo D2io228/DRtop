@@ -19,7 +19,7 @@ import { enact } from '../src/politics/Laws';
 import { sumOf } from '../src/realm/Opinions';
 import { drawBuilding } from '../src/render/art/buildings/plans';
 import { ramp } from '../src/render/Palette';
-import { build, flat, realmOf, run, town } from './worlds';
+import { aged, build, flat, realmOf, run, town } from './worlds';
 
 const NONE = new Map<number, number>();
 const cultureOf = (s: Sim, c: City): Culture => {
@@ -34,7 +34,7 @@ const live = (culture: Culture, topic: CustomKey, key: string): void => {
 };
 
 /** A town that looks at itself for the first time. */
-function settled(people = 24, era = 1): { s: Sim; c: City; own: Culture } {
+function settled(people = 24, era = 3): { s: Sim; c: City; own: Culture } {
   const s = flat();
   const c = town(s, people, 100, 100, 0, era);
   run(s, 60);
@@ -159,7 +159,7 @@ describe('feasts', () => {
 
 describe('learning', () => {
   it('needs a school, a teacher and a law', () => {
-    const { s, c } = settled(40, 2);
+    const { s, c } = settled(40, 4);
     const st = s.states.of(c.realm);
     if (!st) throw new Error('no state');
     expect(desksOf(s, c)).toBe(0);
@@ -181,7 +181,7 @@ describe('learning', () => {
     expect(kids.filter((i) => s.folk.of(s, i).letters).length).toBeGreaterThan(3);
     // Whoever reads learns faster, and books help those who think.
     const k = realmOf(s, c);
-    k.era = 2;
+    aged(k, 4);
     c.letters = 0;
     const slow = fromPeople(k);
     c.letters = 1;
@@ -193,25 +193,25 @@ describe('learning', () => {
   });
 
   it('houses of books and of prayer are built when there is a reason', () => {
-    const { s, c } = settled(130, 4);
+    const { s, c } = settled(130, 8);
     const count = (): Uint16Array => {
       const list = new Uint16Array(BUILDINGS.length);
       for (const b of c.buildings) list[b.type]++;
       return list;
     };
     const counts = count();
-    const { school, library, academy, university } = BUILDING;
+    const { school, library, press, academy, university } = BUILDING;
     for (const key of ['well', 'tavern', 'granary', 'shop', 'warehouse', 'bath', 'hospital', 'sewer', 'theatre', 'aqueduct', 'court', 'treasury'] as const) counts[BUILDING[key]] = 99;
     const st = s.states.of(c.realm);
     if (!st) throw new Error('no state');
     enact(s, st, STATUTE.schooling, choiceOf('schooling', 'town'));
     const order: number[] = [];
     c.letters = 0.5;
-    for (let type = publicWork(s, c, counts); [school, library, academy, university].includes(type); type = publicWork(s, c, counts)) {
+    for (let type = publicWork(s, c, counts); [school, library, press, academy, university].includes(type); type = publicWork(s, c, counts)) {
       if (order.at(-1) !== type) order.push(type);
       counts[type]++;
     }
-    expect(order).toEqual([school, library, academy, university]);
+    expect(order).toEqual([school, library, press, academy, university]);
   });
 });
 

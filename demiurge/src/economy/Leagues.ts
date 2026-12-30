@@ -1,4 +1,4 @@
-import { ESTATE, LEAGUE, LEAGUE_NAMES, RELATION, TICKS_PER_YEAR } from '../engine/config';
+import { ESTATE, LEAGUE, LEAGUE_NAMES, LORE, RELATION, TICKS_PER_YEAR } from '../engine/config';
 import { hash2 } from '../engine/Rng';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -88,7 +88,7 @@ export class Leagues implements System {
 
   /** A town without a league looks around among those it trades with. */
   private consider(s: Sim, c: City): void {
-    if (c.era < LEAGUE.era || c.members.length < LEAGUE.people || c.held !== 0) return;
+    if (c.ages[LORE.economy] < LEAGUE.era || c.members.length < LEAGUE.people || c.held !== 0) return;
     const partners: City[] = [];
     for (const route of s.trade.of(c.id)) {
       const o = s.cities.get(route.a === c.id ? route.b : route.a);

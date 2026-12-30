@@ -16,17 +16,17 @@ import { planOf } from '../src/war/Strategy';
 import { AFLOAT } from '../src/sea/Fleet';
 import { armed, holed } from '../src/sea/Gunnery';
 import { harbors, moor } from './straits';
-import { build, courts, run } from './worlds';
+import { aged, build, courts, run } from './worlds';
 
 const [HUMAN, ELF] = [0, 1];
 
 /** Two kingdoms at war, and the host of the first one on its way. */
-function march(apart = 90, era = 1, people = 60): ReturnType<typeof courts> & { army: Army; news: GameEvent[] } {
+function march(apart = 90, era = 3, people = 60): ReturnType<typeof courts> & { army: Army; news: GameEvent[] } {
   const world = courts(HUMAN, ELF, apart, people);
   const { s, a, b, from, to } = world;
   for (const c of [from, to]) {
     c.stock.fill(900);
-    c.era = era;
+    aged(c, era);
   }
   for (const k of [a, b]) Object.assign(k, { era });
   const news: GameEvent[] = [];
@@ -160,11 +160,11 @@ describe('weapons', () => {
   it('follow the age: horses and lances, then pikes and guns', () => {
     const old = march(90, 0);
     expect(countArms(old.s, old.army.id)).toEqual({ riders: 0, pikes: 0, guns: 0, shots: 0 });
-    const knights = march(90, 3);
+    const knights = march(90, 6);
     const middle = countArms(knights.s, knights.army.id);
     expect(middle.riders).toBeGreaterThan(0);
     expect(middle.guns).toBe(0);
-    const late = march(90, 4);
+    const late = march(90, 8);
     const all = countArms(late.s, late.army.id);
     expect(all.guns).toBeGreaterThan(0);
     expect(all.pikes).toBeGreaterThan(all.riders);
@@ -173,7 +173,7 @@ describe('weapons', () => {
   });
 
   it('leave no horse behind: it comes home to the stable', () => {
-    const { s, army, from } = march(90, 3);
+    const { s, army, from } = march(90, 6);
     const riders = ranks(s, army).filter((i) => s.animals.pool.mount[i] !== 0);
     const left = from.stock[GOOD.horses];
     expect(riders.length).toBeGreaterThan(0);
@@ -185,7 +185,7 @@ describe('weapons', () => {
   });
 
   it('decide who breaks whom: a charge, a hedge of pikes, wet powder', () => {
-    const { s, army, b } = march(90, 4);
+    const { s, army, b } = march(90, 8);
     const { pool } = s.animals;
     const [i] = ranks(s, army);
     const foe = s.animals.spawn(s, 8, pool.x[i] + 4, pool.y[i]);
@@ -213,13 +213,13 @@ describe('weapons', () => {
   });
 
   it('break walls: the best engine that an age knows', () => {
-    const { s, army } = march(90, 2);
+    const { s, army } = march(90, 4);
     const siege = { id: 1 } as unknown as Siege;
     const kinds = (era: number): Set<number> => new Set(assemble(s, siege, army, era).map(({ kind }) => kind));
-    expect(kinds(2)).toEqual(new Set([ENGINE.ram, ENGINE.catapult]));
-    expect(kinds(3).has(ENGINE.trebuchet)).toBe(true);
-    expect(kinds(4).has(ENGINE.cannon)).toBe(true);
-    expect(kinds(4).has(ENGINE.catapult)).toBe(false);
+    expect(kinds(4)).toEqual(new Set([ENGINE.ram, ENGINE.catapult]));
+    expect(kinds(6).has(ENGINE.trebuchet)).toBe(true);
+    expect(kinds(8).has(ENGINE.cannon)).toBe(true);
+    expect(kinds(8).has(ENGINE.catapult)).toBe(false);
   });
 });
 
@@ -287,9 +287,9 @@ describe('captives', () => {
 describe('houses of war', () => {
   it('stand where they are needed: an arsenal by the barracks, a fortress on the border, a castle where the crown lives', () => {
     const { s, a, from } = courts(HUMAN, ELF, 30, 40);
-    from.era = 3;
+    aged(from, 6);
     from.stock.fill(900);
-    Object.assign(a, { era: 3 });
+    a.era = 6;
     const counts = new Uint16Array(BUILDING.tower + 1).fill(9);
     for (const key of ['arsenal', 'castle', 'fortress'] as const) counts[BUILDING[key]] = 0;
     expect(publicWork(s, from, counts)).toBe(BUILDING.arsenal);
@@ -321,9 +321,9 @@ describe('guns at sea', () => {
     expect(holed(s, -1, fleet.x[two], fleet.y[two], 0.1)).toBe(true);
     expect(fleet.health[two]).toBeLessThan(health);
     expect(holed(s, -1, fleet.x[two] + 40, fleet.y[two], 0.1)).toBe(false);
-    from.era = 2;
+    aged(from, 4);
     expect(armed(s, one)).toBe(false);
-    from.era = 4;
+    aged(from, 8);
     expect(armed(s, one)).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { ESTATE, FORMS, FORM_DEFS, LAW, POLITICS, TICKS_PER_YEAR, type FormKey, type ValueKey } from '../engine/config';
+import { ESTATE, FORM_DEFS, FORMS, LAW, LORE, POLITICS, TICKS_PER_YEAR, type FormKey, type ValueKey } from '../engine/config';
 import type { Kingdom } from '../civ/Kingdoms';
 import type { Sim } from '../engine/Sim';
 import { leanOf } from '../culture/Culture';
@@ -38,7 +38,7 @@ export function factsOf(s: Sim, k: Kingdom, st: State): Facts {
   }
   const people = Math.max(1, k.people);
   return {
-    people: k.people, towns: k.cities.length, era: k.era, far: far / people, strangers: strangers / people, hand: authorityOf(s, k, st), routes,
+    people: k.people, towns: k.cities.length, era: k.ages[LORE.government], far: far / people, strangers: strangers / people, hand: authorityOf(s, k, st), routes,
     blood: LAW[customOf(s, k)].blood !== 'none', power: st.power, lean: (value) => leanOf(customs, value), law: (topic) => lawIn(st, topic),
   };
 }

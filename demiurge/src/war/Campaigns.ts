@@ -1,4 +1,4 @@
-import { BUILDING, CAMPAIGN, DESERT, FOODS, GOOD, isPerson, JOB, KEEP, WEAPONS, ARM, TICKS_PER_YEAR } from '../engine/config';
+import { ARM, BUILDING, CAMPAIGN, DESERT, FOODS, GOOD, isPerson, JOB, KEEP, LORE, TICKS_PER_YEAR, WEAPONS } from '../engine/config';
 import { seasonOf } from '../engine/Calendar';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
@@ -14,6 +14,7 @@ import { blockaded } from '../trade/Survey';
 import { STAND } from '../world/Building';
 import { arsenalIn, keepIn } from './Arms';
 import { inField, STAGE, type Army } from './Army';
+import { relief } from '../science/Fields';
 
 export type DesertKey = 'base' | 'hunger' | 'pay' | 'far' | 'long' | 'winter' | 'sick' | 'beaten' | 'weary' | 'general' | 'loyalty' | 'soldiers' | 'home';
 /** Why an army went home without a battle. */
@@ -103,7 +104,7 @@ export class Campaigns implements System {
       return null;
     }
     lot.from = best.name;
-    let open = Math.max(0, Math.min(1, 1 - (least - line.free) / (line.reach + k.era * line.era)));
+    let open = Math.max(0, Math.min(1, 1 - (least - line.free) / (line.reach + k.ages[LORE.maps] * line.era)));
     if (seasonOf(s.tick) === WINTER) open *= line.winter;
     for (const foe of s.armies.list) {
       if (!inField(foe) || foe.stage >= STAGE.home || !s.wars.between(k.id, foe.kingdom) || !between(best, army, foe)) continue;
@@ -142,7 +143,7 @@ export class Campaigns implements System {
     const st = s.states.of(k.id);
     const level = k.cities[0]?.level ?? 1;
     // Nobody paid anybody before there was money: they fight for bread and booty.
-    if (!st || k.era < CAMPAIGN.paid) return;
+    if (!st || k.ages[LORE.economy] < CAMPAIGN.paid) return;
     const bill = men.length * CAMPAIGN.pay * level * LOOK_YEARS;
     const sum = Math.min(st.chest, bill * (1 + lot.owed / 2));
     st.chest -= sum;
@@ -164,13 +165,13 @@ export class Campaigns implements System {
     const season = seasonOf(s.tick);
     const waited = army.stage === STAGE.stand ? (s.tick - army.since) / TICKS_PER_YEAR : 0;
     const healers = k.cities.some((c) => c.buildings.some((b) => b.type === BUILDING.hospital && b.stand === STAND.whole));
-    let chance = fever.base * (0.4 + Math.min(1.5, men.length / 40)) * (1 + waited * fever.stands + army.hunger * fever.hunger) * (healers ? fever.hospital : 1) * (1 - Math.min(0.6, k.era * fever.era));
+    let chance = fever.base * (0.4 + Math.min(1.5, men.length / 40)) * (1 + waited * fever.stands + army.hunger * fever.hunger) * (healers ? fever.hospital : 1) * relief(k.ages);
     if (season === SUMMER) chance *= fever.summer;
     else if (season === WINTER) chance *= fever.winter;
     chance = Math.min(fever.most, chance / 10);
     lot.sick = 0;
     for (const i of men) {
-      if (season === WINTER && lot.line < 0.8 && pool.health[i] > 0.25) pool.health[i] -= CAMPAIGN.cold * (1 - k.era * 0.12) * (1 - lot.line);
+      if (season === WINTER && lot.line < 0.8 && pool.health[i] > 0.25) pool.health[i] -= CAMPAIGN.cold * relief(k.ages) * (1 - lot.line);
       if (s.rng.float() < chance) {
         s.animals.hurt(s, i, s.rng.range(fever.harm[0], fever.harm[1]), 'fever');
         this.count.fever++;

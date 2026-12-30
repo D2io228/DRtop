@@ -1,6 +1,6 @@
-import { COMMERCE, VOYAGE } from '../engine/config';
+import { VOYAGE } from '../engine/config';
 import type { City } from '../civ/City';
-import { type Deal, barred, dealWith, deals } from '../civ/Commerce';
+import { type Deal, barred, dealWith, deals, reachOf } from '../civ/Commerce';
 import type { Sim } from '../engine/Sim';
 import { shunned } from '../plague/Quarantine';
 import type { Harbor } from '../sea/Harbors';
@@ -20,6 +20,7 @@ export function ports(s: Sim, c: City, harbor: Harbor): Port[] | null {
   const course = ways.toward(harbor.gate);
   if (!course) return null;
   const list: Port[] = [];
+  const reach = reachOf(c);
   const land = world.landmass[world.at(c.x, c.y)];
   for (const o of s.cities.list) {
     if (o === c || o.members.length === 0 || shunned(c, o) || !deals(s, c.realm, o.realm) || barred(s, c, o)) continue;
@@ -28,9 +29,9 @@ export function ports(s: Sim, c: City, harbor: Harbor): Port[] | null {
     const far = ways.length(course, other.x, other.y);
     if (far > VOYAGE.reach) continue;
     // Whoever can walk there with dry feet does not need a ship, unless the way around is much longer.
-    if (world.landmass[world.at(o.x, o.y)] === land && Math.hypot(o.x - c.x, o.y - c.y) <= COMMERCE.reach) {
+    if (world.landmass[world.at(o.x, o.y)] === land && Math.hypot(o.x - c.x, o.y - c.y) <= reach) {
       const walk = s.routes.between(s, c, o);
-      if (walk <= COMMERCE.reach && far > walk * VOYAGE.detour) continue;
+      if (walk <= reach && far > walk * VOYAGE.detour) continue;
     }
     list.push({ city: o, harbor: other, far });
   }

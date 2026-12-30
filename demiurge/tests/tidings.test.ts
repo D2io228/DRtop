@@ -15,7 +15,7 @@ import { priceOfTown, sell, share } from '../src/realm/Crowns';
 import { rulerOf } from '../src/realm/Rulers';
 import { rebel } from '../src/realm/Secession';
 import { treatyOf } from '../src/realm/Treaty';
-import { build, courts, flat, realmOf, run, temper, town } from './worlds';
+import { aged, build, courts, flat, realmOf, run, temper, town } from './worlds';
 
 const heard = (s: Sim, type: FactType): Array<Record<string, unknown>> => {
   const list: Array<Record<string, unknown>> = [];
@@ -236,7 +236,7 @@ describe('merchants', () => {
   function traders(): ReturnType<typeof four> {
     const all = four();
     const { s, towns } = all;
-    for (const c of towns) c.era = 3;
+    for (const c of towns) aged(c, 6);
     for (let n = 0; n < towns.length; n++) for (let m = n + 1; m < towns.length; m++) s.trade.open(s, towns[n], towns[m], false);
     return all;
   }

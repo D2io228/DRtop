@@ -1,4 +1,4 @@
-import { BREAD_AID, BUILDING, GOOD, INN, POST, RUMOR, TICKS_PER_YEAR, type TidingKey } from '../engine/config';
+import { BREAD_AID, BUILDING, GOOD, INN, POST, PRINT, RUMOR, TICKS_PER_YEAR, type TidingKey } from '../engine/config';
 import type { System } from '../engine/Scheduler';
 import type { Sim } from '../engine/Sim';
 import { foodOf, radiusOf, type City } from '../civ/City';
@@ -170,8 +170,10 @@ export class Tidings implements System {
     const way = near ? 0 : s.routes.between(s, c, seat);
     const sea = way === Infinity;
     const far = sea ? Math.hypot((seat?.x ?? c.x) - c.x, (seat?.y ?? c.y) - c.y) * RUMOR.sea : way * RUMOR.land;
+    // Where papers are printed, everybody knows it sooner.
+    const late = s.science.printing.has(k.id) ? PRINT.news : 1;
     const one: Tiding = {
-      id: ++this.last, kind, city: c.id, name: c.name, realm: k.id, about: about?.id ?? 0, foe: about?.name ?? '', since: s.tick, rumor: s.tick + Math.round(far), sea,
+      id: ++this.last, kind, city: c.id, name: c.name, realm: k.id, about: about?.id ?? 0, foe: about?.name ?? '', since: s.tick, rumor: s.tick + Math.round(far * late), sea,
       rider: 0, lost: false, heard: -1, by: '',
     };
     const kept = this.list.filter(({ realm, heard }) => realm === k.id && heard >= 0);

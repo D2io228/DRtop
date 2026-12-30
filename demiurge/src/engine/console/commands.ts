@@ -36,7 +36,7 @@ const COMMANDS: readonly ConsoleCommand[] = [
   { name: 'spawn', usage: '<species> <n>', descKey: 'cmd.spawn.desc', run: spawn },
   { name: 'kill', usage: '<species>', descKey: 'cmd.kill.desc', run: kill },
   { name: 'build', usage: '<race> <building> [look 1-3]', descKey: 'cmd.build.desc', run: build },
-  { name: 'era', usage: '<1-5>', descKey: 'cmd.era.desc', run: era },
+  { name: 'era', usage: '<1-9>', descKey: 'cmd.era.desc', run: era },
   { name: 'raid', usage: '', descKey: 'cmd.raid.desc', run: raid },
   { name: 'plague', usage: '', descKey: 'console.plague.help', run: plague },
   { name: 'undead', usage: '', descKey: 'console.undead.help', run: undead },

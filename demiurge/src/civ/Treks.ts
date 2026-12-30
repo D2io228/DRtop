@@ -12,6 +12,7 @@ import { travelTo, WAY, walkTo } from './Walk';
 import { dropWork } from './Work';
 import { honorBody } from '../folk/Deeds';
 import { wayOf } from './City';
+import { boon } from '../science/Fields';
 
 /** People on their way to found a new settlement. */
 export interface Trek {
@@ -256,7 +257,7 @@ export function newLand(s: Sim, c: City): { x: number; y: number } | null {
   let most: number = EXPAND.least;
   for (let n = 0; n < EXPAND.tries; n++) {
     const angle = rng.range(0, Math.PI * 2);
-    const away = rng.range(EXPAND.from, EXPAND.to);
+    const away = rng.range(EXPAND.from, EXPAND.to * boon(c.ages, 'maps'));
     const x = Math.floor(c.x + Math.cos(angle) * away);
     const y = Math.floor(c.y + Math.sin(angle) * away);
     if (!world.inside(x, y)) continue;

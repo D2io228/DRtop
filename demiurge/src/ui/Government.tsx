@@ -5,7 +5,8 @@ import type { GovernmentView } from '../inspect/politics';
 import { Row } from './InspectorPanel';
 import { Why } from './Items';
 
-function Part({ title, rows, children }: { title: StrKey; rows: readonly InspectorRow[]; children?: ReactNode }) {
+/** One part of what is known about a kingdom. */
+export function Part({ title, rows, children }: { title: StrKey; rows: readonly InspectorRow[]; children?: ReactNode }) {
   return (
     <section>
       <h3 className="panel-group">{t(title)}</h3>
